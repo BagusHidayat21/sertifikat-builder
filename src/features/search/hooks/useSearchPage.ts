@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useSearchCore } from "./useSearchCore";
 import { useCertificateExport } from "@/features/certificates/hooks/useCertificateExport";
 import { useCertificateEmail } from "@/features/certificates/hooks/useCertificateEmail";
@@ -19,15 +19,20 @@ export function useSearchPage() {
     core.setIsModalOpen(false);
   }, [emailOps, core]);
 
-  // If the emailOps internally closes the send modal (e.g. after a successful send),
-  // we should also ensure the preview dialong gets closed to stay consistent with original behavior.
+  // If emailOps closes the send modal by itself (e.g. after a successful send), close the preview
+  // too. Only react to the open -> closed transition: the modal is closed whenever the preview is
+  // merely opened, and closing the preview then would make search results impossible to open.
+  const wasSendModalOpen = useRef(false);
+  const { sendModalOpen } = emailOps;
+  const { setPreviewOpen, setPreviewCert, setIsModalOpen } = core;
   useEffect(() => {
-    if (!emailOps.sendModalOpen && core.previewOpen) {
-      core.setPreviewOpen(false);
-      core.setPreviewCert(null);
-      core.setIsModalOpen(false);
+    if (wasSendModalOpen.current && !sendModalOpen) {
+      setPreviewOpen(false);
+      setPreviewCert(null);
+      setIsModalOpen(false);
     }
-  }, [emailOps.sendModalOpen, core.previewOpen, core]);
+    wasSendModalOpen.current = sendModalOpen;
+  }, [sendModalOpen, setPreviewOpen, setPreviewCert, setIsModalOpen]);
 
   // Wrap the confirmSendEmail so that it also triggers the dialog close cleanup consistently
   const handleConfirmSendEmail = useCallback(async () => {

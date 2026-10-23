@@ -25,43 +25,111 @@ import { FilterDialog } from "@/features/certificates/components/FilterDialog";
 function CertificatesContent(): ReactElement {
   const {
     // Tenant
-    tenants, selectedTenantId, setSelectedTenantId, loadingTenants, tenantRole,
+    tenants,
+    selectedTenantId,
+    setSelectedTenantId,
+    loadingTenants,
+    tenantRole,
     // Data
-    loading, error,
+    loading,
+    error,
     // Search / filter
-    searchInput, setSearchInput, categoryFilter, dateFilter,
-    filterModalOpen, setFilterModalOpen,
-    tempCategoryFilter, setTempCategoryFilter,
-    tempDateFilter, setTempDateFilter,
-    openFilterModal, applyFilters, cancelFilters,
+    searchInput,
+    setSearchInput,
+    categoryFilter,
+    dateFilter,
+    filterModalOpen,
+    setFilterModalOpen,
+    tempCategoryFilter,
+    setTempCategoryFilter,
+    tempDateFilter,
+    setTempDateFilter,
+    openFilterModal,
+    applyFilters,
+    cancelFilters,
     // Pagination
-    currentPage, setCurrentPage, totalPages, currentCertificates, filtered, indexOfFirstItem, indexOfLastItem,
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    currentCertificates,
+    filtered,
+    indexOfFirstItem,
+    indexOfLastItem,
     // Helpers
-    formatDateShort, isCertificateExpired, getExpiredOverlayUrl, handleOpenImagePreview, language, t,
+    formatDateShort,
+    isCertificateExpired,
+    getExpiredOverlayUrl,
+    handleOpenImagePreview,
+    language,
+    t,
     // Export
-    exportingPDF, exportingPNG, generatingLink, exportToPDF, exportToPNG, generateCertificateLink,
+    exportingPDF,
+    exportingPNG,
+    generatingLink,
+    exportToPDF,
+    exportToPNG,
+    generateCertificateLink,
     // Send email
-    sendModalOpen, isSendingEmail, sendFormErrors, sendForm, setSendForm, sendPreviewSrcs, openSendEmailModal, confirmSendEmail, closeSendModal,
+    sendModalOpen,
+    isSendingEmail,
+    sendFormErrors,
+    sendForm,
+    setSendForm,
+    sendPreviewSrcs,
+    openSendEmailModal,
+    confirmSendEmail,
+    closeSendModal,
     // Generate
-    quickGenerateOpen, setQuickGenerateOpen, wizardGenerateOpen, setWizardGenerateOpen, templates, members, handleOpenWizardGenerate, handleQuickGenerate,
+    quickGenerateOpen,
+    setQuickGenerateOpen,
+    wizardGenerateOpen,
+    setWizardGenerateOpen,
+    templates,
+    members,
+    handleOpenWizardGenerate,
+    handleQuickGenerate,
     // Edit
-    isEditOpen, setIsEditOpen, draft, setDraft, openEdit, submitEdit,
+    isEditOpen,
+    setIsEditOpen,
+    draft,
+    setDraft,
+    openEdit,
+    submitEdit,
     // Delete
-    deletingCertificateId, canDelete, requestDelete,
+    deletingCertificateId,
+    canDelete,
+    requestDelete,
     // Preview
-    previewCertificate, setPreviewCertificate, previewTemplate, previewMode, setPreviewMode, scoreDefaults, previewContainerRef, containerDimensions,
-    memberDetailOpen, setMemberDetailOpen, detailMember, loadingMemberDetail,
+    previewCertificate,
+    setPreviewCertificate,
+    previewTemplate,
+    previewMode,
+    setPreviewMode,
+    scoreDefaults,
+    previewContainerRef,
+    containerDimensions,
+    memberDetailOpen,
+    setMemberDetailOpen,
+    detailMember,
+    loadingMemberDetail,
   } = useCertificatesPage();
 
   // Set document title
   useEffect(() => {
-    const setTitle = () => { if (typeof document !== "undefined") document.title = "Certificates | Certify - Certificate Platform"; };
+    const setTitle = () => {
+      if (typeof document !== "undefined")
+        document.title = "Certificates | Certify - Certificate Platform";
+    };
     setTitle();
-    const timeouts = [setTimeout(setTitle, 50), setTimeout(setTitle, 200), setTimeout(setTitle, 500)];
+    const timeouts = [
+      setTimeout(setTitle, 50),
+      setTimeout(setTitle, 200),
+      setTimeout(setTitle, 500),
+    ];
     return () => timeouts.forEach(clearTimeout);
   }, []);
 
-  const isDualTemplate = !!(previewTemplate?.score_image_url);
+  const isDualTemplate = !!previewTemplate?.score_image_url;
   const expiredOverlayUrl = getExpiredOverlayUrl();
 
   const getImageSrc = (cert: typeof previewCertificate, side: "certificate" | "score") => {
@@ -69,24 +137,43 @@ function CertificatesContent(): ReactElement {
     const url = side === "certificate" ? cert.certificate_image_url : cert.score_image_url;
     if (!url) return null;
     let src = url;
-    if (!/^https?:\/\//i.test(src) && !src.startsWith("/") && !src.startsWith("data:")) src = `/${src}`;
-    if (src.startsWith("/") && typeof window !== "undefined") src = `${window.location.origin}${src}`;
+    if (!/^https?:\/\//i.test(src) && !src.startsWith("/") && !src.startsWith("data:"))
+      src = `/${src}`;
+    if (src.startsWith("/") && typeof window !== "undefined")
+      src = `${window.location.origin}${src}`;
     if (cert.updated_at) src = `${src}?v=${new Date(cert.updated_at).getTime()}`;
     return src;
   };
 
   const previewImageSrc = previewCertificate
-    ? (previewMode === "score" ? getImageSrc(previewCertificate, "score") : getImageSrc(previewCertificate, "certificate"))
+    ? previewMode === "score"
+      ? getImageSrc(previewCertificate, "score")
+      : getImageSrc(previewCertificate, "certificate")
     : null;
 
-  const containerScale = containerDimensions ? containerDimensions.width / STANDARD_CANVAS_WIDTH : 0;
+  const containerScale = containerDimensions
+    ? containerDimensions.width / STANDARD_CANVAS_WIDTH
+    : 0;
 
   const sharedTableProps = {
-    currentCertificates, exportingPDF, exportingPNG, generatingLink,
-    deletingCertificateId, canDelete, tenantRole,
-    isCertificateExpired, formatDateShort,
-    setPreviewCertificate, setPreviewMode,
-    exportToPDF, exportToPNG, generateCertificateLink, openSendEmailModal, openEdit, requestDelete, t,
+    currentCertificates,
+    exportingPDF,
+    exportingPNG,
+    generatingLink,
+    deletingCertificateId,
+    canDelete,
+    tenantRole,
+    isCertificateExpired,
+    formatDateShort,
+    setPreviewCertificate,
+    setPreviewMode,
+    exportToPDF,
+    exportToPNG,
+    generateCertificateLink,
+    openSendEmailModal,
+    openEdit,
+    requestDelete,
+    t,
   };
 
   return (
@@ -96,7 +183,6 @@ function CertificatesContent(): ReactElement {
         style={{ backgroundColor: "var(--background, #f9fafb)" } as React.CSSProperties}
       >
         <div className="w-full max-w-[1280px] mx-auto px-3 sm:px-4 md:px-6 lg:px-4 xl:px-0 relative overflow-x-hidden">
-
           {/* Header */}
           <CertificatesHeader
             tenants={tenants}
@@ -118,8 +204,12 @@ function CertificatesContent(): ReactElement {
             <div className="min-h-[400px] flex items-center justify-center">
               <div className="text-center">
                 <div className="w-12 h-12 border-b-2 border-blue-600 rounded-full animate-spin mx-auto mb-6" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">{t("certificates.loading")}</h3>
-                <p className="text-gray-500 dark:text-gray-400 text-sm">{t("certificates.loadingMessage")}</p>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
+                  {t("certificates.loading")}
+                </h3>
+                <p className="text-gray-500 dark:text-gray-400 text-sm">
+                  {t("certificates.loadingMessage")}
+                </p>
               </div>
             </div>
           )}
@@ -131,7 +221,9 @@ function CertificatesContent(): ReactElement {
                 <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6">
                   <span className="text-3xl">⚠️</span>
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-3">{t("certificates.errorTitle")}</h3>
+                <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-3">
+                  {t("certificates.errorTitle")}
+                </h3>
                 <p className="text-gray-600 dark:text-gray-400 mb-6">{error}</p>
               </div>
             </div>
@@ -144,8 +236,12 @@ function CertificatesContent(): ReactElement {
                 <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
                   <FileText className="w-8 h-8 text-blue-500" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-3">{t("certificates.selectTenantTitle")}</h3>
-                <p className="text-gray-600 dark:text-gray-400">{t("certificates.selectTenantMessage")}</p>
+                <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-3">
+                  {t("certificates.selectTenantTitle")}
+                </h3>
+                <p className="text-gray-600 dark:text-gray-400">
+                  {t("certificates.selectTenantMessage")}
+                </p>
               </div>
             </div>
           )}
@@ -167,17 +263,30 @@ function CertificatesContent(): ReactElement {
               {totalPages > 1 && (
                 <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
                   <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Showing {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, filtered.length)} of {filtered.length} certificates
+                    Showing {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, filtered.length)} of{" "}
+                    {filtered.length} certificates
                   </p>
                   <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                      disabled={currentPage === 1}
+                    >
                       <ChevronLeft className="h-4 w-4" />
                       {t("certificates.previous")}
                     </Button>
                     <span className="text-sm text-gray-700 dark:text-gray-300">
-                      {t("certificates.page").replace("{current}", String(currentPage)).replace("{total}", String(totalPages))}
+                      {t("certificates.page")
+                        .replace("{current}", String(currentPage))
+                        .replace("{total}", String(totalPages))}
                     </span>
-                    <Button variant="outline" size="sm" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                      disabled={currentPage === totalPages}
+                    >
                       {t("certificates.next")}
                       <ChevronRight className="h-4 w-4" />
                     </Button>
@@ -274,11 +383,13 @@ function CertificatesContent(): ReactElement {
 
 export default function CertificatesPage() {
   return (
-    <Suspense fallback={
-      <ModernLayout>
-        <CertificatesPageSkeleton />
-      </ModernLayout>
-    }>
+    <Suspense
+      fallback={
+        <ModernLayout>
+          <CertificatesPageSkeleton />
+        </ModernLayout>
+      }
+    >
       <CertificatesContent />
     </Suspense>
   );

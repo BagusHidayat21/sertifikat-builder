@@ -8,7 +8,7 @@ import { getCertificateByNumber, Certificate } from "@/features/certificates";
 export function useCertificateDetailPage() {
   const params = useParams();
   const router = useRouter();
-  
+
   const [certificate, setCertificate] = useState<Certificate | null>(null);
   const [loading, setLoading] = useState(true);
   const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
@@ -46,11 +46,11 @@ export function useCertificateDetailPage() {
   // Set document title dinamis robust berdasarkan certificate
   useEffect(() => {
     const setTitle = (title: string) => {
-      if (typeof document !== 'undefined') {
+      if (typeof document !== "undefined") {
         document.title = title;
       }
     };
-    
+
     let titleToSet: string;
     if (certificate?.name && certificate?.certificate_no) {
       titleToSet = `${certificate.certificate_no} - ${certificate.name} | Certify - Certificate Platform`;
@@ -61,15 +61,15 @@ export function useCertificateDetailPage() {
     } else {
       titleToSet = "Certificate Not Found | Certify - Certificate Platform";
     }
-    
+
     setTitle(titleToSet);
-    
+
     const timeouts = [
       setTimeout(() => setTitle(titleToSet), 50),
       setTimeout(() => setTitle(titleToSet), 200),
-      setTimeout(() => setTitle(titleToSet), 500)
+      setTimeout(() => setTitle(titleToSet), 500),
     ];
-    
+
     return () => {
       timeouts.forEach(clearTimeout);
     };
@@ -95,6 +95,6 @@ export function useCertificateDetailPage() {
     loading,
     imagePreviewOpen,
     setImagePreviewOpen,
-    router
+    router,
   };
 }

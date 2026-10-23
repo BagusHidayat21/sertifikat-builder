@@ -13,7 +13,9 @@ async function invalidateMembersCache(): Promise<void> {
     try {
       const { dataCache, CACHE_KEYS } = await import("@/lib/cache/data-cache");
       dataCache.delete(CACHE_KEYS.MEMBERS);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 }
 
@@ -41,8 +43,7 @@ export async function createMember(input: CreateMemberInput): Promise<Member> {
       .eq("email", insertData.email)
       .limit(1);
     if (existErr) throw new Error(`Failed checking existing member: ${existErr.message}`);
-    if (existing && existing.length > 0)
-      throw new Error("A member with this email already exists");
+    if (existing && existing.length > 0) throw new Error("A member with this email already exists");
   }
 
   const { data, error } = await supabaseClient

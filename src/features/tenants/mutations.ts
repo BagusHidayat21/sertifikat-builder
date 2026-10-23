@@ -6,7 +6,9 @@ import { getUserRoleByEmail } from "@/features/auth";
 // ─── Assertions ───────────────────────────────────────────────────────────────
 
 export async function assertTenantOwner(tenantId: string): Promise<string> {
-  const { data: { session } } = await supabaseClient.auth.getSession();
+  const {
+    data: { session },
+  } = await supabaseClient.auth.getSession();
   if (!session?.user) throw new Error("Not authenticated");
 
   const tenant = await getTenantById(tenantId);
@@ -26,10 +28,24 @@ export async function createTenant(
   logoUrl?: string | null,
   coverUrl?: string | null,
 ): Promise<Tenant> {
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
   const { data, error } = await supabaseClient
     .from("tenants")
-    .insert([{ name, slug, owner_user_id: ownerUserId, tenant_type: tenantType || null, description: description || null, logo_url: logoUrl || null, cover_url: coverUrl || null, status: "active" }])
+    .insert([
+      {
+        name,
+        slug,
+        owner_user_id: ownerUserId,
+        tenant_type: tenantType || null,
+        description: description || null,
+        logo_url: logoUrl || null,
+        cover_url: coverUrl || null,
+        status: "active",
+      },
+    ])
     .select("*")
     .single();
   if (error) throw new Error(`Failed to create tenant: ${error.message}`);
@@ -43,7 +59,9 @@ export async function createTenantForCurrentUser(
   logoUrl?: string | null,
   coverUrl?: string | null,
 ): Promise<Tenant> {
-  const { data: { session } } = await supabaseClient.auth.getSession();
+  const {
+    data: { session },
+  } = await supabaseClient.auth.getSession();
   if (!session?.user) throw new Error("Not authenticated");
   return createTenant(name, session.user.id, tenantType, description, logoUrl, coverUrl);
 }
@@ -72,8 +90,7 @@ export async function updateTenant(
   };
   const payload: PayloadType = { ...updates, updated_at: new Date().toISOString() };
   Object.keys(payload).forEach((k) => {
-    if (payload[k as keyof PayloadType] === undefined)
-      delete payload[k as keyof PayloadType];
+    if (payload[k as keyof PayloadType] === undefined) delete payload[k as keyof PayloadType];
   });
   const { data, error } = await supabaseClient
     .from("tenants")
@@ -100,11 +117,23 @@ export async function createTenantInvite(
 ): Promise<TenantInvite> {
   const token = crypto.randomUUID();
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-  const { data: { session } } = await supabaseClient.auth.getSession();
+  const {
+    data: { session },
+  } = await supabaseClient.auth.getSession();
 
   const { data, error } = await supabaseClient
     .from("tenant_invites")
-    .insert([{ tenant_id: tenantId, token, role, status: "pending", expires_at: expiresAt, invited_by_user_id: session?.user?.id || null, created_by_user_id: session?.user?.id || null }])
+    .insert([
+      {
+        tenant_id: tenantId,
+        token,
+        role,
+        status: "pending",
+        expires_at: expiresAt,
+        invited_by_user_id: session?.user?.id || null,
+        created_by_user_id: session?.user?.id || null,
+      },
+    ])
     .select("*")
     .single();
   if (error) throw new Error(`Failed to create invite: ${error.message}`);
@@ -127,10 +156,7 @@ export async function updateTenantMemberRole(
   return data as TenantMember;
 }
 
-export async function removeTenantMember(
-  tenantId: string,
-  memberId: string,
-): Promise<void> {
+export async function removeTenantMember(tenantId: string, memberId: string): Promise<void> {
   const { error } = await supabaseClient
     .from("tenant_members")
     .delete()

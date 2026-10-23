@@ -49,16 +49,32 @@ interface CertificatePreviewDialogProps {
 }
 
 export function CertificatePreviewDialog({
-  previewCertificate, setPreviewCertificate,
-  isDualTemplate, previewMode, setPreviewMode,
-  previewImageSrc, previewContainerRef, containerScale,
-  scoreDefaults, expiredOverlayUrl,
-  isCertificateExpired, handleOpenImagePreview,
-  canDelete, deletingCertificateId, tenantRole,
-  requestDelete, openEdit, t,
+  previewCertificate,
+  setPreviewCertificate,
+  isDualTemplate,
+  previewMode,
+  setPreviewMode,
+  previewImageSrc,
+  previewContainerRef,
+  containerScale,
+  scoreDefaults,
+  expiredOverlayUrl,
+  isCertificateExpired,
+  handleOpenImagePreview,
+  canDelete,
+  deletingCertificateId,
+  tenantRole,
+  requestDelete,
+  openEdit,
+  t,
 }: CertificatePreviewDialogProps) {
   return (
-    <Dialog open={!!previewCertificate} onOpenChange={(open) => { if (!open) setPreviewCertificate(null); }}>
+    <Dialog
+      open={!!previewCertificate}
+      onOpenChange={(open) => {
+        if (!open) setPreviewCertificate(null);
+      }}
+    >
       <DialogContent className="max-w-4xl w-full max-h-[95vh] sm:max-h-[90vh] overflow-hidden flex flex-col p-4 sm:p-6">
         <DialogHeader className="flex-shrink-0 pb-2 sm:pb-4">
           <DialogTitle className="text-xl sm:text-2xl font-bold">
@@ -94,7 +110,10 @@ export function CertificatePreviewDialog({
             <div className="flex-1 overflow-auto min-h-0 flex items-center justify-center">
               <div
                 className="relative w-full"
-                style={{ maxWidth: "100%", aspectRatio: `${STANDARD_CANVAS_WIDTH}/${STANDARD_CANVAS_HEIGHT}` }}
+                style={{
+                  maxWidth: "100%",
+                  aspectRatio: `${STANDARD_CANVAS_WIDTH}/${STANDARD_CANVAS_HEIGHT}`,
+                }}
                 ref={previewContainerRef}
               >
                 {previewImageSrc ? (
@@ -105,7 +124,9 @@ export function CertificatePreviewDialog({
                       fill
                       className="object-contain"
                       unoptimized
-                      onClick={() => handleOpenImagePreview(previewImageSrc, previewCertificate.updated_at)}
+                      onClick={() =>
+                        handleOpenImagePreview(previewImageSrc, previewCertificate.updated_at)
+                      }
                     />
                     {/* Expired overlay */}
                     {isCertificateExpired(previewCertificate) && expiredOverlayUrl && (
@@ -125,12 +146,20 @@ export function CertificatePreviewDialog({
                 ) : (
                   <div className="relative z-10 text-center p-6 xl:p-10">
                     <div className="mb-4 xl:mb-6">
-                      <h3 className="text-2xl xl:text-3xl font-bold text-gray-800 dark:text-gray-100 mb-2">{t("certificates.certificateTitle")}</h3>
+                      <h3 className="text-2xl xl:text-3xl font-bold text-gray-800 dark:text-gray-100 mb-2">
+                        {t("certificates.certificateTitle")}
+                      </h3>
                       <div className="w-16 xl:w-20 h-1 bg-[#2563eb] mx-auto rounded-full" />
                     </div>
-                    <p className="text-gray-600 dark:text-gray-400 mb-3 xl:mb-4">{t("certificates.certifyText")}</p>
-                    <h4 className="text-xl xl:text-2xl font-bold text-gray-800 dark:text-gray-100 mb-3 xl:mb-4">{previewCertificate.name}</h4>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">{t("certificates.fallbackPreview")}</p>
+                    <p className="text-gray-600 dark:text-gray-400 mb-3 xl:mb-4">
+                      {t("certificates.certifyText")}
+                    </p>
+                    <h4 className="text-xl xl:text-2xl font-bold text-gray-800 dark:text-gray-100 mb-3 xl:mb-4">
+                      {previewCertificate.name}
+                    </h4>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      {t("certificates.fallbackPreview")}
+                    </p>
                   </div>
                 )}
               </div>
@@ -149,9 +178,15 @@ export function CertificatePreviewDialog({
                   disabled={!canDelete || deletingCertificateId === previewCertificate.id}
                 >
                   {deletingCertificateId === previewCertificate.id ? (
-                    <><div className="w-4 h-4 mr-1 border-b-2 border-white rounded-full animate-spin" />{t("certificates.deleting")}</>
+                    <>
+                      <div className="w-4 h-4 mr-1 border-b-2 border-white rounded-full animate-spin" />
+                      {t("certificates.deleting")}
+                    </>
                   ) : (
-                    <><Trash2 className="w-4 h-4 mr-1" />{t("certificates.deleteCertificate")}</>
+                    <>
+                      <Trash2 className="w-4 h-4 mr-1" />
+                      {t("certificates.deleteCertificate")}
+                    </>
                   )}
                 </button>
               </div>

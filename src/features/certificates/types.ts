@@ -65,7 +65,7 @@ export interface Certificate {
 
 export interface CreateCertificateData {
   certificate_no?: string; // Optional – auto-generated if not provided
-  check_number?: string;   // Optional – auto-generated for templates using custom numbering
+  check_number?: string; // Optional – auto-generated for templates using custom numbering
   name: string;
   description?: string;
   issue_date: string;

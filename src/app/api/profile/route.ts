@@ -9,7 +9,12 @@ const PROFILE_COLUMNS =
   "id, email, full_name, username, gender, avatar_url, role, created_at, updated_at";
 
 const patchSchema = z.object({
-  full_name: z.string().trim().min(2, "Full name must be at least 2 characters").max(100).optional(),
+  full_name: z
+    .string()
+    .trim()
+    .min(2, "Full name must be at least 2 characters")
+    .max(100)
+    .optional(),
   username: z
     .string()
     .trim()
@@ -19,9 +24,7 @@ const patchSchema = z.object({
     .regex(/^[a-z0-9_]+$/, "Username can only contain letters, numbers, and underscores")
     .optional(),
   gender: z.enum(["male", "female"]).optional(),
-  avatar_url: z
-    .union([z.literal(""), z.url({ protocol: /^https$/ }).max(2048)])
-    .nullish(),
+  avatar_url: z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(2048)]).nullish(),
 });
 
 export async function GET(request: NextRequest) {

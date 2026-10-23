@@ -95,7 +95,10 @@ export function useTenants() {
         const { error: uploadError } = await supabaseClient.storage
           .from("tenants")
           .upload(path, file, { upsert: true });
-        if (uploadError) { toast.error(`Gagal mengunggah gambar: ${uploadError.message}`); return; }
+        if (uploadError) {
+          toast.error(`Gagal mengunggah gambar: ${uploadError.message}`);
+          return;
+        }
         const { data } = supabaseClient.storage.from("tenants").getPublicUrl(path);
         if (data?.publicUrl) setUrl(data.publicUrl);
       } catch (e) {
@@ -125,7 +128,9 @@ export function useTenants() {
   const handleDeleteTenant = useCallback(
     async (tenant: Tenant) => {
       if (tenantsWithData.has(tenant.id)) {
-        toast.error(`Tidak dapat menghapus tenant "${tenant.name}" karena masih memiliki data (templates, sertifikat, atau member). Hapus semua data terlebih dahulu.`);
+        toast.error(
+          `Tidak dapat menghapus tenant "${tenant.name}" karena masih memiliki data (templates, sertifikat, atau member). Hapus semua data terlebih dahulu.`,
+        );
         return;
       }
       const ok = await confirmToast(
@@ -138,11 +143,16 @@ export function useTenants() {
         await deleteTenant(tenant.id);
         const next = tenants.filter((t) => t.id !== tenant.id);
         setTenants(next);
-        setTenantsWithData((prev) => { const s = new Set(prev); s.delete(tenant.id); return s; });
+        setTenantsWithData((prev) => {
+          const s = new Set(prev);
+          s.delete(tenant.id);
+          return s;
+        });
         toast.success(`Tenant "${tenant.name}" berhasil dihapus.`);
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Failed to delete tenant";
-        setError(msg); toast.error(msg);
+        setError(msg);
+        toast.error(msg);
       }
     },
     [tenants, tenantsWithData],
@@ -165,23 +175,39 @@ export function useTenants() {
       setTenants(next);
       await checkTenantsData(next);
       setCreateOpen(false);
-      setNewTenantName(""); setNewTenantType("company"); setNewTenantDescription("");
-      setNewTenantLogoUrl(""); setNewTenantCoverUrl("");
+      setNewTenantName("");
+      setNewTenantType("company");
+      setNewTenantDescription("");
+      setNewTenantLogoUrl("");
+      setNewTenantCoverUrl("");
       router.push(`/tenants/${tenant.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to create tenant");
     } finally {
       setCreating(false);
     }
-  }, [newTenantName, newTenantType, newTenantDescription, newTenantLogoUrl, newTenantCoverUrl, tenants, checkTenantsData, router]);
+  }, [
+    newTenantName,
+    newTenantType,
+    newTenantDescription,
+    newTenantLogoUrl,
+    newTenantCoverUrl,
+    tenants,
+    checkTenantsData,
+    router,
+  ]);
 
   // ── save edit ──────────────────────────────────────────────────────────────
   const handleSubmitEditTenant = useCallback(async () => {
     if (!editingTenant) return;
     const trimmed = editTenantName.trim();
-    if (!trimmed) { toast.error("Nama tenant tidak boleh kosong."); return; }
+    if (!trimmed) {
+      toast.error("Nama tenant tidak boleh kosong.");
+      return;
+    }
     try {
-      setEditing(true); setError(null);
+      setEditing(true);
+      setError(null);
       const updated = await updateTenant(editingTenant.id, {
         name: trimmed,
         tenant_type: editTenantType || null,
@@ -192,16 +218,29 @@ export function useTenants() {
       const next = tenants.map((t) => (t.id === editingTenant.id ? updated : t));
       setTenants(next);
       await checkTenantsData(next);
-      setEditingTenant(null); setEditOpen(false);
-      setEditTenantDescription(""); setEditTenantLogoUrl(""); setEditTenantCoverUrl("");
+      setEditingTenant(null);
+      setEditOpen(false);
+      setEditTenantDescription("");
+      setEditTenantLogoUrl("");
+      setEditTenantCoverUrl("");
       toast.success("Tenant berhasil diperbarui.");
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Failed to update tenant";
-      setError(msg); toast.error(msg);
+      setError(msg);
+      toast.error(msg);
     } finally {
       setEditing(false);
     }
-  }, [editingTenant, editTenantName, editTenantType, editTenantDescription, editTenantLogoUrl, editTenantCoverUrl, tenants, checkTenantsData]);
+  }, [
+    editingTenant,
+    editTenantName,
+    editTenantType,
+    editTenantDescription,
+    editTenantLogoUrl,
+    editTenantCoverUrl,
+    tenants,
+    checkTenantsData,
+  ]);
 
   // ── navigate to tenant ─────────────────────────────────────────────────────
   const handleOpenTenant = useCallback((id: string) => router.push(`/tenants/${id}`), [router]);
@@ -216,7 +255,8 @@ export function useTenants() {
   useEffect(() => {
     void (async () => {
       try {
-        setLoading(true); setError(null);
+        setLoading(true);
+        setError(null);
         const data = await getTenantsForCurrentUser();
         setTenants(data);
         await checkTenantsData(data);
@@ -236,31 +276,58 @@ export function useTenants() {
 
   return {
     // list
-    tenants, loading, error, currentUserId, tenantsWithData,
-    handleOpenTenant, handleEditTenant, handleDeleteTenant,
+    tenants,
+    loading,
+    error,
+    currentUserId,
+    tenantsWithData,
+    handleOpenTenant,
+    handleEditTenant,
+    handleDeleteTenant,
     // create dialog
-    createOpen, setCreateOpen, creating,
-    newTenantName, setNewTenantName,
-    newTenantType, setNewTenantType,
-    newTenantDescription, setNewTenantDescription,
-    newTenantLogoUrl, setNewTenantLogoUrl,
-    newTenantCoverUrl, setNewTenantCoverUrl,
-    uploadingNewLogo, uploadingNewCover,
+    createOpen,
+    setCreateOpen,
+    creating,
+    newTenantName,
+    setNewTenantName,
+    newTenantType,
+    setNewTenantType,
+    newTenantDescription,
+    setNewTenantDescription,
+    newTenantLogoUrl,
+    setNewTenantLogoUrl,
+    newTenantCoverUrl,
+    setNewTenantCoverUrl,
+    uploadingNewLogo,
+    uploadingNewCover,
     handleCreateTenant,
     // edit dialog
-    editOpen, handleCloseEditDialog, editing, editingTenant,
-    editTenantName, setEditTenantName,
-    editTenantType, setEditTenantType,
-    editTenantDescription, setEditTenantDescription,
-    editTenantLogoUrl, setEditTenantLogoUrl,
-    editTenantCoverUrl, setEditTenantCoverUrl,
-    uploadingEditLogo, uploadingEditCover,
+    editOpen,
+    handleCloseEditDialog,
+    editing,
+    editingTenant,
+    editTenantName,
+    setEditTenantName,
+    editTenantType,
+    setEditTenantType,
+    editTenantDescription,
+    setEditTenantDescription,
+    editTenantLogoUrl,
+    setEditTenantLogoUrl,
+    editTenantCoverUrl,
+    setEditTenantCoverUrl,
+    uploadingEditLogo,
+    uploadingEditCover,
     handleSubmitEditTenant,
     // shared
     handleUploadImage,
-    setUploadingNewLogo, setNewTenantLogoUrlSetter: setNewTenantLogoUrl,
-    setUploadingNewCover, setNewTenantCoverUrlSetter: setNewTenantCoverUrl,
-    setUploadingEditLogo, setEditTenantLogoUrlSetter: setEditTenantLogoUrl,
-    setUploadingEditCover, setEditTenantCoverUrlSetter: setEditTenantCoverUrl,
+    setUploadingNewLogo,
+    setNewTenantLogoUrlSetter: setNewTenantLogoUrl,
+    setUploadingNewCover,
+    setNewTenantCoverUrlSetter: setNewTenantCoverUrl,
+    setUploadingEditLogo,
+    setEditTenantLogoUrlSetter: setEditTenantLogoUrl,
+    setUploadingEditCover,
+    setEditTenantCoverUrlSetter: setEditTenantCoverUrl,
   };
 }

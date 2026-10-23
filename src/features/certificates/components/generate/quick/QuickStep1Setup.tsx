@@ -1,13 +1,19 @@
-import React from 'react';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Users, FileSpreadsheet, Calendar as CalendarIcon } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { ExcelUploadStep } from '../ExcelUploadStep';
-import { DATE_FORMATS, DateFormat } from '@/types/certificate-generator';
-import { QuickGenerateState } from './quick-types';
+import React from "react";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Users, FileSpreadsheet, Calendar as CalendarIcon } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { ExcelUploadStep } from "../ExcelUploadStep";
+import { DATE_FORMATS, DateFormat } from "@/types/certificate-generator";
+import { QuickGenerateState } from "./quick-types";
 
 interface QuickStep1SetupProps {
   state: QuickGenerateState;
@@ -15,11 +21,28 @@ interface QuickStep1SetupProps {
 
 export function QuickStep1Setup({ state }: QuickStep1SetupProps) {
   const {
-    t, templates, selectedTemplate, setSelectedTemplate, dataSource, setDataSource,
-    members, selectedMembers, setSelectedMembers, dateFormat, setDateFormat,
-    issueDate, setIssueDate, expiredDate, setExpiredDate,
-    excelMainData, setExcelMainData, excelScoreData, setExcelScoreData,
-    isDualTemplate, getAllFrontSideFields, getAllScoreFields
+    t,
+    templates,
+    selectedTemplate,
+    setSelectedTemplate,
+    dataSource,
+    setDataSource,
+    members,
+    selectedMembers,
+    setSelectedMembers,
+    dateFormat,
+    setDateFormat,
+    issueDate,
+    setIssueDate,
+    expiredDate,
+    setExpiredDate,
+    excelMainData,
+    setExcelMainData,
+    excelScoreData,
+    setExcelScoreData,
+    isDualTemplate,
+    getAllFrontSideFields,
+    getAllScoreFields,
   } = state;
 
   return (
@@ -27,15 +50,20 @@ export function QuickStep1Setup({ state }: QuickStep1SetupProps) {
       {/* Step 1: Select Template */}
       <div className="space-y-3">
         <Label className="text-base font-semibold flex items-center gap-2">
-          <span className="bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm">1</span>
-          {t('quickGenerate.selectTemplate')}
+          <span className="bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm">
+            1
+          </span>
+          {t("quickGenerate.selectTemplate")}
         </Label>
-        <Select value={selectedTemplate?.id || ''} onValueChange={(id) => {
-          const template = templates.find(t => t.id === id);
-          setSelectedTemplate(template || null);
-        }}>
+        <Select
+          value={selectedTemplate?.id || ""}
+          onValueChange={(id) => {
+            const template = templates.find((t) => t.id === id);
+            setSelectedTemplate(template || null);
+          }}
+        >
           <SelectTrigger>
-            <SelectValue placeholder={t('quickGenerate.chooseTemplate')} />
+            <SelectValue placeholder={t("quickGenerate.chooseTemplate")} />
           </SelectTrigger>
           <SelectContent position="popper" className="z-[9999] max-h-[300px]" sideOffset={5}>
             {templates.length === 0 ? (
@@ -43,9 +71,9 @@ export function QuickStep1Setup({ state }: QuickStep1SetupProps) {
                 Belum ada template yang dibuat untuk tenant ini
               </div>
             ) : (
-              templates.map(template => (
-                <SelectItem 
-                  key={template.id} 
+              templates.map((template) => (
+                <SelectItem
+                  key={template.id}
                   value={template.id}
                   disabled={!template.is_layout_configured}
                 >
@@ -55,7 +83,7 @@ export function QuickStep1Setup({ state }: QuickStep1SetupProps) {
                     </span>
                     {!template.is_layout_configured && (
                       <Badge variant="secondary" className="bg-yellow-500 text-white text-xs">
-                        {t('quickGenerate.notConfigured')}
+                        {t("quickGenerate.notConfigured")}
                       </Badge>
                     )}
                   </div>
@@ -69,14 +97,19 @@ export function QuickStep1Setup({ state }: QuickStep1SetupProps) {
       {/* Step 2: Data Source */}
       <div className="space-y-3">
         <Label className="text-base font-semibold flex items-center gap-2">
-          <span className="bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm">2</span>
-          {t('quickGenerate.dataSource')}
+          <span className="bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm">
+            2
+          </span>
+          {t("quickGenerate.dataSource")}
         </Label>
-        
-        <Tabs value={dataSource} onValueChange={(value) => setDataSource(value as 'excel' | 'member')}>
+
+        <Tabs
+          value={dataSource}
+          onValueChange={(value) => setDataSource(value as "excel" | "member")}
+        >
           <TabsList className="grid w-full grid-cols-2 dark:bg-gray-800 p-1 rounded-lg">
-            <TabsTrigger 
-              value="member" 
+            <TabsTrigger
+              value="member"
               className="flex items-center gap-2 rounded-md
                 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-sm
                 dark:data-[state=active]:bg-blue-500 dark:data-[state=active]:text-white
@@ -86,10 +119,10 @@ export function QuickStep1Setup({ state }: QuickStep1SetupProps) {
                 transition-all"
             >
               <Users className="w-4 h-4" />
-              {t('quickGenerate.selectMember')}
+              {t("quickGenerate.selectMember")}
             </TabsTrigger>
-            <TabsTrigger 
-              value="excel" 
+            <TabsTrigger
+              value="excel"
               className="flex items-center gap-2 rounded-md
                 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-sm
                 dark:data-[state=active]:bg-blue-500 dark:data-[state=active]:text-white
@@ -99,22 +132,22 @@ export function QuickStep1Setup({ state }: QuickStep1SetupProps) {
                 transition-all"
             >
               <FileSpreadsheet className="w-4 h-4" />
-              {t('quickGenerate.uploadExcel')}
+              {t("quickGenerate.uploadExcel")}
             </TabsTrigger>
           </TabsList>
 
           {/* Member Tab */}
           <TabsContent value="member" className="space-y-4">
             <div className="space-y-3">
-              <Label>{t('quickGenerate.selectMembers')}</Label>
+              <Label>{t("quickGenerate.selectMembers")}</Label>
               <div className="border border-gray-300 rounded-lg max-h-[200px] overflow-y-auto p-2 space-y-2">
                 {members.length === 0 ? (
                   <div className="p-2 text-sm text-gray-500 text-center">
                     Belum ada data anggota untuk tenant ini
                   </div>
                 ) : (
-                  members.map(member => (
-                    <label 
+                  members.map((member) => (
+                    <label
                       key={member.id}
                       className="flex items-center gap-3 p-2 rounded hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
                     >
@@ -125,13 +158,13 @@ export function QuickStep1Setup({ state }: QuickStep1SetupProps) {
                           if (e.target.checked) {
                             setSelectedMembers([...selectedMembers, member.id]);
                           } else {
-                            setSelectedMembers(selectedMembers.filter(id => id !== member.id));
+                            setSelectedMembers(selectedMembers.filter((id) => id !== member.id));
                           }
                         }}
                         className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                       />
                       <span className="flex-1 text-sm">
-                        {member.name} - {member.organization || t('quickGenerate.noOrganization')}
+                        {member.name} - {member.organization || t("quickGenerate.noOrganization")}
                       </span>
                     </label>
                   ))
@@ -139,7 +172,7 @@ export function QuickStep1Setup({ state }: QuickStep1SetupProps) {
               </div>
               {selectedMembers.length > 0 && (
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {selectedMembers.length} {t('quickGenerate.membersSelected')}.
+                  {selectedMembers.length} {t("quickGenerate.membersSelected")}.
                 </p>
               )}
             </div>
@@ -147,9 +180,12 @@ export function QuickStep1Setup({ state }: QuickStep1SetupProps) {
             <div className="space-y-3">
               <Label className="flex items-center gap-2">
                 <CalendarIcon className="w-4 h-4" />
-                {t('quickGenerate.dateFormat')}
+                {t("quickGenerate.dateFormat")}
               </Label>
-              <Select value={dateFormat} onValueChange={(value) => setDateFormat(value as DateFormat)}>
+              <Select
+                value={dateFormat}
+                onValueChange={(value) => setDateFormat(value as DateFormat)}
+              >
                 <SelectTrigger>
                   <div className="flex items-center gap-2">
                     <CalendarIcon className="w-4 h-4 text-gray-500" />
@@ -157,9 +193,9 @@ export function QuickStep1Setup({ state }: QuickStep1SetupProps) {
                   </div>
                 </SelectTrigger>
                 <SelectContent position="popper" className="z-[9999] max-h-[300px]" sideOffset={5}>
-                  {DATE_FORMATS.map(format => (
+                  {DATE_FORMATS.map((format) => (
                     <SelectItem key={format} value={format}>
-                      {format} {format === 'dd-indonesian-yyyy' && '(e.g., 29 Oktober 2025)'}
+                      {format} {format === "dd-indonesian-yyyy" && "(e.g., 29 Oktober 2025)"}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -168,16 +204,16 @@ export function QuickStep1Setup({ state }: QuickStep1SetupProps) {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>{t('quickGenerate.issueDate')} *</Label>
-                <Input 
+                <Label>{t("quickGenerate.issueDate")} *</Label>
+                <Input
                   type="date"
                   value={issueDate}
                   onChange={(e) => setIssueDate(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
-                <Label>{t('quickGenerate.expiredDate')}</Label>
-                <Input 
+                <Label>{t("quickGenerate.expiredDate")}</Label>
+                <Input
                   type="date"
                   value={expiredDate}
                   onChange={(e) => setExpiredDate(e.target.value)}
@@ -193,7 +229,10 @@ export function QuickStep1Setup({ state }: QuickStep1SetupProps) {
                 <CalendarIcon className="w-4 h-4" />
                 Date Format
               </Label>
-              <Select value={dateFormat} onValueChange={(value) => setDateFormat(value as DateFormat)}>
+              <Select
+                value={dateFormat}
+                onValueChange={(value) => setDateFormat(value as DateFormat)}
+              >
                 <SelectTrigger>
                   <div className="flex items-center gap-2">
                     <CalendarIcon className="w-4 h-4 text-gray-500" />
@@ -201,7 +240,7 @@ export function QuickStep1Setup({ state }: QuickStep1SetupProps) {
                   </div>
                 </SelectTrigger>
                 <SelectContent position="popper" className="z-[9999] max-h-[300px]" sideOffset={5}>
-                  {DATE_FORMATS.map(format => (
+                  {DATE_FORMATS.map((format) => (
                     <SelectItem key={format} value={format}>
                       {format}
                     </SelectItem>

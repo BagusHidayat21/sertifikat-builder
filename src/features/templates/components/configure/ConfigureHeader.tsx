@@ -12,7 +12,14 @@ interface ConfigureHeaderProps {
   t: (key: string) => string;
 }
 
-export function ConfigureHeader({ templateName, saving, onBack, onPreview, onSave, t }: ConfigureHeaderProps) {
+export function ConfigureHeader({
+  templateName,
+  saving,
+  onBack,
+  onPreview,
+  onSave,
+  t,
+}: ConfigureHeaderProps) {
   return (
     <div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-900 dark:to-gray-950 border-b border-gray-200 dark:border-gray-800 fixed top-0 left-0 right-0 z-50 shadow-sm h-14 sm:h-16">
       <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-2 sm:py-3 md:py-4 h-full">
@@ -31,7 +38,7 @@ export function ConfigureHeader({ templateName, saving, onBack, onPreview, onSav
                 {templateName}
               </h1>
               <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 hidden sm:block">
-                {t('configure.subtitle')}
+                {t("configure.subtitle")}
               </p>
             </div>
           </div>
@@ -43,17 +50,17 @@ export function ConfigureHeader({ templateName, saving, onBack, onPreview, onSav
               className="h-8 sm:h-9 px-2 sm:px-3 text-xs sm:text-sm"
             >
               <Eye className="w-3.5 h-3.5 sm:mr-1.5" />
-              <span className="hidden sm:inline">{t('configure.preview')}</span>
+              <span className="hidden sm:inline">{t("configure.preview")}</span>
             </Button>
             <LoadingButton
               size="sm"
               onClick={onSave}
               isLoading={saving}
-              loadingText={t('configure.saving')}
+              loadingText={t("configure.saving")}
               className="h-8 sm:h-9 px-2 sm:px-3 text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 text-white"
             >
               <Save className="w-3.5 h-3.5 sm:mr-1.5" />
-              <span className="hidden sm:inline">{t('configure.save')}</span>
+              <span className="hidden sm:inline">{t("configure.save")}</span>
             </LoadingButton>
           </div>
         </div>

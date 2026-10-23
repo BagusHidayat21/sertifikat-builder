@@ -24,11 +24,13 @@ export default function HeroSection() {
       const value = t(key);
       return !value || value === key ? fallback : value;
     },
-    [t]
+    [t],
   );
 
   const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Local-only view state
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -63,10 +65,14 @@ export default function HeroSection() {
     filters,
     filterModalOpen,
     setFilterModalOpen,
-    tempCategory, setTempCategory,
-    tempStartDate, setTempStartDate,
-    tempEndDate, setTempEndDate,
-    tempTenant, setTempTenant,
+    tempCategory,
+    setTempCategory,
+    tempStartDate,
+    setTempStartDate,
+    tempEndDate,
+    setTempEndDate,
+    tempTenant,
+    setTempTenant,
     openFilterModal,
     applyFilters,
     clearFilters,
@@ -84,7 +90,7 @@ export default function HeroSection() {
   }, [previewOpen]);
 
   // If search successfully navigated away or is active, we might show results elsewhere,
-  // but since useCertificateSearch handles routing to /search for us, 
+  // but since useCertificateSearch handles routing to /search for us,
   // we just manage the search initiation here.
   // We can intercept successful search from showResults if needed, but it navigates.
 
@@ -182,7 +188,9 @@ export default function HeroSection() {
           <div className="space-y-4 py-4">
             {/* Organization */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Organization</label>
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Organization
+              </label>
               <select
                 value={tempTenant}
                 onChange={(e) => setTempTenant(e.target.value)}
@@ -208,7 +216,9 @@ export default function HeroSection() {
 
             {/* Category */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Category</label>
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Category
+              </label>
               <select
                 value={tempCategory}
                 onChange={(e) => setTempCategory(e.target.value)}
@@ -216,14 +226,18 @@ export default function HeroSection() {
               >
                 <option value="">All</option>
                 {categories.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
                 ))}
               </select>
             </div>
 
             {/* Start Date */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Start Date</label>
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Start Date
+              </label>
               <input
                 type="date"
                 value={tempStartDate}
@@ -234,7 +248,9 @@ export default function HeroSection() {
 
             {/* End Date */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">End Date</label>
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                End Date
+              </label>
               <input
                 type="date"
                 value={tempEndDate}

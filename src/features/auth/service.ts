@@ -29,8 +29,10 @@ export async function signInWithEmailPassword(email: string, password: string) {
 
     if (error) {
       console.error("Supabase auth error:", error);
-      if (error.message.toLowerCase().includes("invalid login") ||
-          error.message.toLowerCase().includes("invalid credentials")) {
+      if (
+        error.message.toLowerCase().includes("invalid login") ||
+        error.message.toLowerCase().includes("invalid credentials")
+      ) {
         throw new Error("Invalid email or password.");
       } else if (error.message.toLowerCase().includes("email not confirmed")) {
         throw new Error("Please check your email and confirm your account before signing in.");
@@ -63,16 +65,21 @@ export async function signInWithGoogle() {
         ? `${window.location.origin}/auth/callback`
         : process.env.NEXT_PUBLIC_AUTH_REDIRECT_URL || `${window.location.origin}/auth/callback`;
       redirectUrl = `${callbackBase}?next=${encodeURIComponent(currentUrl)}`;
-      console.log(isLocalhost
-        ? "🔧 Development mode: OAuth will redirect to localhost with next param"
-        : "🚀 Production mode: OAuth will redirect to production URL with next param");
+      console.log(
+        isLocalhost
+          ? "🔧 Development mode: OAuth will redirect to localhost with next param"
+          : "🚀 Production mode: OAuth will redirect to production URL with next param",
+      );
     }
     console.log("Google OAuth redirect URL:", redirectUrl);
     const { data, error } = await supabaseClient.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: redirectUrl, queryParams: { prompt: "select_account" } },
     });
-    if (error) { console.error("Google OAuth error:", error); throw new Error(error.message); }
+    if (error) {
+      console.error("Google OAuth error:", error);
+      throw new Error(error.message);
+    }
     return data;
   } catch (err) {
     if (err instanceof Error) throw err;
@@ -91,16 +98,21 @@ export async function signInWithGitHub() {
       redirectUrl = isLocalhost
         ? `${window.location.origin}/auth/callback`
         : process.env.NEXT_PUBLIC_AUTH_REDIRECT_URL || `${window.location.origin}/auth/callback`;
-      console.log(isLocalhost
-        ? "🔧 Development mode: OAuth will redirect to localhost"
-        : "🚀 Production mode: OAuth will redirect to production URL");
+      console.log(
+        isLocalhost
+          ? "🔧 Development mode: OAuth will redirect to localhost"
+          : "🚀 Production mode: OAuth will redirect to production URL",
+      );
     }
     console.log("GitHub OAuth redirect URL:", redirectUrl);
     const { data, error } = await supabaseClient.auth.signInWithOAuth({
       provider: "github",
       options: { redirectTo: redirectUrl, queryParams: { prompt: "select_account" } },
     });
-    if (error) { console.error("GitHub OAuth error:", error); throw new Error(error.message); }
+    if (error) {
+      console.error("GitHub OAuth error:", error);
+      throw new Error(error.message);
+    }
     return data;
   } catch (err) {
     if (err instanceof Error) throw err;
@@ -116,7 +128,10 @@ export async function checkEmailWhitelist(email: string): Promise<Role> {
       .select("role")
       .eq("email", normalizedEmail)
       .maybeSingle();
-    if (error) { console.error("Whitelist check error:", error); return null; }
+    if (error) {
+      console.error("Whitelist check error:", error);
+      return null;
+    }
     return normalizeRole(data?.role);
   } catch (err) {
     console.error("Error checking whitelist:", err);
@@ -191,7 +206,10 @@ export async function getUserSubscriptionStatus(email: string): Promise<boolean>
       .select("subscription")
       .eq("email", normalizedEmail)
       .maybeSingle();
-    if (error) { console.error("Subscription status check error:", error); return false; }
+    if (error) {
+      console.error("Subscription status check error:", error);
+      return false;
+    }
     return data?.subscription === true;
   } catch (err) {
     console.error("Error checking subscription status:", err);
@@ -199,7 +217,9 @@ export async function getUserSubscriptionStatus(email: string): Promise<boolean>
   }
 }
 
-export async function getUserRoleAndSubscription(email: string): Promise<{ role: Role; hasSubscription: boolean }> {
+export async function getUserRoleAndSubscription(
+  email: string,
+): Promise<{ role: Role; hasSubscription: boolean }> {
   const normalizedEmail = email.toLowerCase().trim();
   console.log("🔍 [AUTH] Getting role and subscription for:", normalizedEmail);
   try {

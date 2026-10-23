@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { checkTenantAccess, getSupabaseAdmin, requireUser } from '@/lib/auth/server-auth';
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { checkTenantAccess, getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
 
 const bodySchema = z.object({
   name: z.string().trim().min(1).max(200),
@@ -23,8 +23,11 @@ export async function POST(request: NextRequest) {
     const parsed = bodySchema.safeParse(json);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Missing or invalid fields: name, category, orientation and tenant_id are required' },
-        { status: 400 }
+        {
+          error:
+            "Missing or invalid fields: name, category, orientation and tenant_id are required",
+        },
+        { status: 400 },
       );
     }
     const body = parsed.data;
@@ -42,45 +45,39 @@ export async function POST(request: NextRequest) {
     if (body.preview_image_path) insertData.preview_image_path = body.preview_image_path;
     if (body.certificate_image_url) insertData.certificate_image_url = body.certificate_image_url;
     if (body.score_image_url) insertData.score_image_url = body.score_image_url;
-    if (typeof body.is_dual_template === 'boolean') insertData.is_dual_template = body.is_dual_template;
+    if (typeof body.is_dual_template === "boolean")
+      insertData.is_dual_template = body.is_dual_template;
 
     const supabase = getSupabaseAdmin();
-    let { data, error } = await supabase
-      .from('templates')
-      .insert([insertData])
-      .select()
-      .single();
+    let { data, error } = await supabase.from("templates").insert([insertData]).select().single();
 
     if (error) {
       // Backward compatibility: retry without preview_image_path if column doesn't exist
-      const columnMissing = typeof error.message === 'string' && error.message.includes('preview_image_path');
+      const columnMissing =
+        typeof error.message === "string" && error.message.includes("preview_image_path");
       if (columnMissing && body.preview_image_path) {
         delete insertData.preview_image_path;
-        ({ data, error } = await supabase
-          .from('templates')
-          .insert([insertData])
-          .select()
-          .single());
+        ({ data, error } = await supabase.from("templates").insert([insertData]).select().single());
       }
 
       if (error) {
-        console.error('API: template insert error:', error);
-        return NextResponse.json({ error: 'Failed to create template' }, { status: 500 });
+        console.error("API: template insert error:", error);
+        return NextResponse.json({ error: "Failed to create template" }, { status: 500 });
       }
     }
 
     if (!data || !data.id) {
-      console.error('API: template was not created - no data returned from database');
-      return NextResponse.json({ error: 'Template was not created' }, { status: 500 });
+      console.error("API: template was not created - no data returned from database");
+      return NextResponse.json({ error: "Template was not created" }, { status: 500 });
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Template created successfully',
+      message: "Template created successfully",
       data,
     });
   } catch (error) {
-    console.error('API: template creation failed:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    console.error("API: template creation failed:", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

@@ -13,8 +13,8 @@ export interface TextLayerDefault {
   color: string;
   fontWeight: string;
   fontFamily: string;
-  fontStyle?: 'normal' | 'italic' | 'oblique' | 'underline' | 'line-through' | 'overline';
-  textAlign?: 'left' | 'center' | 'right' | 'justify';
+  fontStyle?: "normal" | "italic" | "oblique" | "underline" | "line-through" | "overline";
+  textAlign?: "left" | "center" | "right" | "justify";
   defaultText?: string;
   useDefaultText?: boolean;
   visible?: boolean; // Whether this layer is visible in preview and generation (default: true)
@@ -64,47 +64,47 @@ export interface ScoreFontSettings {
 export const DEFAULT_SCORE_FONT_SETTINGS: ScoreFontSettings = {
   // Default sizes per request: values 75, other text 50
   fontSize: 50,
-  fontFamily: 'Arial',
-  color: '#000000',
-  fontWeight: 'normal',
+  fontFamily: "Arial",
+  color: "#000000",
+  fontWeight: "normal",
   // Numeric grades (nilai) default to 70
   nilai: {
     fontSize: 70,
-    fontFamily: 'Arial',
-    color: '#000000',
-    fontWeight: 'normal',
+    fontFamily: "Arial",
+    color: "#000000",
+    fontWeight: "normal",
   },
   // Other table/text elements (titles, labels, headings, kompetensi, etc.) default to 50
   aspekTeknis: {
     fontSize: 50,
-    fontFamily: 'Arial',
-    color: '#000000',
-    fontWeight: 'normal',
+    fontFamily: "Arial",
+    color: "#000000",
+    fontWeight: "normal",
   },
   // Nilai/Prestasi text should also default to 50
   additionalInfo: {
     fontSize: 50,
-    fontFamily: 'Arial',
-    color: '#000000',
-    fontWeight: 'normal',
+    fontFamily: "Arial",
+    color: "#000000",
+    fontWeight: "normal",
   },
   issueDate: {
     fontSize: 50,
-    fontFamily: 'Arial',
-    color: '#000000',
-    fontWeight: 'normal',
+    fontFamily: "Arial",
+    color: "#000000",
+    fontWeight: "normal",
   },
   date: {
     fontSize: 50,
-    fontFamily: 'Arial',
-    color: '#000000',
-    fontWeight: 'normal',
+    fontFamily: "Arial",
+    color: "#000000",
+    fontWeight: "normal",
   },
 };
 
 export interface PhotoLayerDefault {
   id: string;
-  type: 'photo' | 'logo' | 'signature' | 'decoration';
+  type: "photo" | "logo" | "signature" | "decoration";
   src: string;
   x: number;
   y: number;
@@ -115,7 +115,7 @@ export interface PhotoLayerDefault {
   widthPercent: number;
   heightPercent: number;
   zIndex: number;
-  fitMode: 'contain' | 'cover' | 'fill' | 'none';
+  fitMode: "contain" | "cover" | "fill" | "none";
   crop?: {
     x: number;
     y: number;
@@ -123,7 +123,7 @@ export interface PhotoLayerDefault {
     height: number;
   };
   mask?: {
-    type: 'none' | 'circle' | 'ellipse' | 'roundedRect' | 'polygon';
+    type: "none" | "circle" | "ellipse" | "roundedRect" | "polygon";
     borderRadius?: number;
     points?: { x: number; y: number }[];
   };
@@ -152,7 +152,7 @@ const STORAGE_KEY = "template_defaults";
  */
 export function getAllTemplateDefaults(): TemplateDefaults[] {
   if (typeof window === "undefined") return [];
-  
+
   try {
     const data = localStorage.getItem(STORAGE_KEY);
     return data ? JSON.parse(data) : [];
@@ -167,7 +167,7 @@ export function getAllTemplateDefaults(): TemplateDefaults[] {
  */
 export function getTemplateDefaults(templateId: string): TemplateDefaults | null {
   const allDefaults = getAllTemplateDefaults();
-  return allDefaults.find(d => d.templateId === templateId) || null;
+  return allDefaults.find((d) => d.templateId === templateId) || null;
 }
 
 /**
@@ -175,19 +175,19 @@ export function getTemplateDefaults(templateId: string): TemplateDefaults | null
  */
 export function saveTemplateDefaults(defaults: TemplateDefaults): void {
   if (typeof window === "undefined") return;
-  
+
   try {
     const allDefaults = getAllTemplateDefaults();
-    
+
     // Remove existing defaults for this template
-    const filtered = allDefaults.filter(d => d.templateId !== defaults.templateId);
-    
+    const filtered = allDefaults.filter((d) => d.templateId !== defaults.templateId);
+
     // Add new defaults
     filtered.push({
       ...defaults,
       savedAt: new Date().toISOString(),
     });
-    
+
     localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
   } catch (error) {
     console.error("Error saving template defaults:", error);
@@ -200,10 +200,10 @@ export function saveTemplateDefaults(defaults: TemplateDefaults): void {
  */
 export function deleteTemplateDefaults(templateId: string): void {
   if (typeof window === "undefined") return;
-  
+
   try {
     const allDefaults = getAllTemplateDefaults();
-    const filtered = allDefaults.filter(d => d.templateId !== templateId);
+    const filtered = allDefaults.filter((d) => d.templateId !== templateId);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
   } catch (error) {
     console.error("Error deleting template defaults:", error);
@@ -223,7 +223,7 @@ export function hasTemplateDefaults(templateId: string): boolean {
  */
 export function clearAllTemplateDefaults(): void {
   if (typeof window === "undefined") return;
-  
+
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch (error) {

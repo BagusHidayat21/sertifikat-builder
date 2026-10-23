@@ -8,7 +8,7 @@ export default function RedirectPage() {
   const params = useParams();
   const router = useRouter();
   const id = params?.id as string;
-  
+
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -20,12 +20,12 @@ export default function RedirectPage() {
 
       try {
         // Auto-detect format: UUID (36 chars with dashes) or XID (16-20 chars)
-        const isUUID = id.includes('-') && id.length === 36;
-        
-        const cert = isUUID 
-          ? await getCertificateByPublicId(id)   // Old format: UUID
-          : await getCertificateByXID(id);       // Compact format: XID
-        
+        const isUUID = id.includes("-") && id.length === 36;
+
+        const cert = isUUID
+          ? await getCertificateByPublicId(id) // Old format: UUID
+          : await getCertificateByXID(id); // Compact format: XID
+
         if (cert && cert.certificate_no) {
           // Redirect to new /cek/ URL with certificate number
           router.replace(`/cek/${cert.certificate_no}`);
@@ -46,9 +46,11 @@ export default function RedirectPage() {
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center p-8">
           <h1 className="text-2xl font-bold text-gray-800 mb-2">Certificate Not Found</h1>
-          <p className="text-gray-600 mb-4">The certificate you are looking for could not be found.</p>
-          <button 
-            onClick={() => router.push('/search')}
+          <p className="text-gray-600 mb-4">
+            The certificate you are looking for could not be found.
+          </p>
+          <button
+            onClick={() => router.push("/search")}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
           >
             Search Certificates

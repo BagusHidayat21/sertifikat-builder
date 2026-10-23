@@ -1,5 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Template, CreateTemplateData, UpdateTemplateData, getTemplates, createTemplate, updateTemplate, deleteTemplate } from '@/features/templates';
+import { useState, useEffect, useCallback } from "react";
+import {
+  Template,
+  CreateTemplateData,
+  UpdateTemplateData,
+  getTemplates,
+  createTemplate,
+  updateTemplate,
+  deleteTemplate,
+} from "@/features/templates";
 
 export function useTemplates() {
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -10,11 +18,11 @@ export function useTemplates() {
     try {
       setLoading(true);
       setError(null);
-      
+
       const data = await getTemplates();
       setTemplates(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load templates');
+      setError(err instanceof Error ? err.message : "Failed to load templates");
     } finally {
       setLoading(false);
     }
@@ -25,10 +33,10 @@ export function useTemplates() {
     try {
       setError(null);
       const newTemplate = await createTemplate(templateData);
-      setTemplates(prev => [newTemplate, ...prev]);
+      setTemplates((prev) => [newTemplate, ...prev]);
       return newTemplate;
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to create template';
+      const errorMessage = err instanceof Error ? err.message : "Failed to create template";
       setError(errorMessage);
       throw new Error(errorMessage);
     }
@@ -39,10 +47,10 @@ export function useTemplates() {
     try {
       setError(null);
       const updatedTemplate = await updateTemplate(id, templateData);
-      setTemplates(prev => prev.map(t => t.id === id ? updatedTemplate : t));
+      setTemplates((prev) => prev.map((t) => (t.id === id ? updatedTemplate : t)));
       return updatedTemplate;
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to update template';
+      const errorMessage = err instanceof Error ? err.message : "Failed to update template";
       setError(errorMessage);
       throw new Error(errorMessage);
     }
@@ -53,9 +61,9 @@ export function useTemplates() {
     try {
       setError(null);
       await deleteTemplate(id);
-      setTemplates(prev => prev.filter(t => t.id !== id));
+      setTemplates((prev) => prev.filter((t) => t.id !== id));
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to delete template';
+      const errorMessage = err instanceof Error ? err.message : "Failed to delete template";
       setError(errorMessage);
       throw new Error(errorMessage);
     }
@@ -73,7 +81,6 @@ export function useTemplates() {
     create,
     update,
     delete: remove,
-    refresh: loadTemplates
+    refresh: loadTemplates,
   };
 }
-

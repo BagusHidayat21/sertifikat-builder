@@ -14,7 +14,10 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { advancedSearchCertificates, getCertificateCategories } from "@/features/certificates/queries";
+import {
+  advancedSearchCertificates,
+  getCertificateCategories,
+} from "@/features/certificates/queries";
 import { getTenantsForCurrentUser, type Tenant } from "@/features/tenants";
 import type { SearchFilters } from "@/features/certificates/types";
 
@@ -36,7 +39,9 @@ export function useCertificateSearch({ t, safeT }: UseCertificateSearchOptions) 
   const [certificateId, setCertificateId] = useState("");
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
-  const [searchResults, setSearchResults] = useState<import("@/features/certificates/types").Certificate[]>([]);
+  const [searchResults, setSearchResults] = useState<
+    import("@/features/certificates/types").Certificate[]
+  >([]);
   const [showResults, setShowResults] = useState(false);
 
   // ── Filter state ────────────────────────────────────────────────────────────
@@ -71,7 +76,9 @@ export function useCertificateSearch({ t, safeT }: UseCertificateSearchOptions) 
         try {
           const stored = window.localStorage.getItem("ecert-selected-tenant-id") || "";
           if (stored && data.some((t) => t.id === stored)) initialId = stored;
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
 
         if (!initialId && data.length === 1) initialId = data[0].id;
         setSelectedTenantId(initialId);
@@ -112,7 +119,10 @@ export function useCertificateSearch({ t, safeT }: UseCertificateSearchOptions) 
 
         if (
           results.length === 0 &&
-          (searchFilters.keyword || searchFilters.category || searchFilters.startDate || searchFilters.endDate)
+          (searchFilters.keyword ||
+            searchFilters.category ||
+            searchFilters.startDate ||
+            searchFilters.endDate)
         ) {
           const errorMsg = searchFilters.keyword
             ? `${t("search.noResults")} "${searchFilters.keyword}"${searchFilters.category ? ` ${t("search.inCategory")} "${searchFilters.category}"` : ""}`
@@ -158,7 +168,14 @@ export function useCertificateSearch({ t, safeT }: UseCertificateSearchOptions) 
     }, 300);
 
     return () => clearTimeout(timeoutId);
-  }, [filters.category, filters.startDate, filters.endDate, certificateId, performSearch, filters.tenant_id]);
+  }, [
+    filters.category,
+    filters.startDate,
+    filters.endDate,
+    certificateId,
+    performSearch,
+    filters.tenant_id,
+  ]);
 
   // ── Main search handler (button click / Enter) ──────────────────────────────
   const handleSearch = useCallback(async () => {
@@ -182,7 +199,9 @@ export function useCertificateSearch({ t, safeT }: UseCertificateSearchOptions) 
         return;
       }
       if ((q.match(/[a-zA-Z]/g) || []).length < 3) {
-        setSearchError(safeT("error.search.tooFewLetters", "Search must contain at least 3 letters"));
+        setSearchError(
+          safeT("error.search.tooFewLetters", "Search must contain at least 3 letters"),
+        );
         setSearchResults([]);
         setShowResults(false);
         return;
@@ -219,7 +238,11 @@ export function useCertificateSearch({ t, safeT }: UseCertificateSearchOptions) 
   const applyFilters = useCallback(() => {
     if (tempTenant !== selectedTenantId) {
       setSelectedTenantId(tempTenant);
-      try { window.localStorage.setItem("ecert-selected-tenant-id", tempTenant); } catch { /* ignore */ }
+      try {
+        window.localStorage.setItem("ecert-selected-tenant-id", tempTenant);
+      } catch {
+        /* ignore */
+      }
     }
     const newFilters: SearchFilters = {
       keyword: certificateId.trim(),
@@ -231,7 +254,15 @@ export function useCertificateSearch({ t, safeT }: UseCertificateSearchOptions) 
     setFilters(newFilters);
     if (certificateId.trim()) performSearch(newFilters, false);
     setFilterModalOpen(false);
-  }, [certificateId, tempCategory, tempStartDate, tempEndDate, tempTenant, selectedTenantId, performSearch]);
+  }, [
+    certificateId,
+    tempCategory,
+    tempStartDate,
+    tempEndDate,
+    tempTenant,
+    selectedTenantId,
+    performSearch,
+  ]);
 
   const cancelFilters = useCallback(() => {
     setTempCategory(filters.category || "");
@@ -280,10 +311,14 @@ export function useCertificateSearch({ t, safeT }: UseCertificateSearchOptions) 
     filters,
     filterModalOpen,
     setFilterModalOpen,
-    tempCategory, setTempCategory,
-    tempStartDate, setTempStartDate,
-    tempEndDate, setTempEndDate,
-    tempTenant, setTempTenant,
+    tempCategory,
+    setTempCategory,
+    tempStartDate,
+    setTempStartDate,
+    tempEndDate,
+    setTempEndDate,
+    tempTenant,
+    setTempTenant,
     openFilterModal,
     applyFilters,
     cancelFilters,

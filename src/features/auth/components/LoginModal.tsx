@@ -41,19 +41,19 @@ export function LoginModal() {
 
   return (
     <Dialog open={openLogin} onOpenChange={handleOpenChange}>
-      <DialogContent 
+      <DialogContent
         className={`p-0 overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 ${
-          isMobile ? '!w-[calc(100%-3rem)] !max-w-[calc(100vw-3rem)]' : '!w-[440px] !max-w-[440px]'
+          isMobile ? "!w-[calc(100%-3rem)] !max-w-[calc(100vw-3rem)]" : "!w-[440px] !max-w-[440px]"
         }`}
       >
-        <motion.div 
+        <motion.div
           className="grid grid-cols-1"
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] as const }}
         >
           {/* Enhanced header with gradient */}
-          <motion.div 
+          <motion.div
             className="gradient-primary text-white px-4 py-5 sm:px-6 sm:py-6 relative overflow-hidden z-0"
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -66,19 +66,19 @@ export function LoginModal() {
                   <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </div>
                 {mode === "login"
-                  ? t('login.welcomeBack')
-                  : safeT('login.createAccount', 'Create account')}
+                  ? t("login.welcomeBack")
+                  : safeT("login.createAccount", "Create account")}
               </DialogTitle>
               <p className="text-white text-xs sm:text-sm mt-1">
                 {mode === "login"
-                  ? t('login.signInMessage')
-                  : safeT('login.registerMessage', 'Register with your email and password')}
+                  ? t("login.signInMessage")
+                  : safeT("login.registerMessage", "Register with your email and password")}
               </p>
             </DialogHeader>
           </motion.div>
 
           {/* Enhanced form */}
-          <motion.div 
+          <motion.div
             className="p-4 sm:p-6 bg-gradient-to-b from-white to-gray-50 dark:from-gray-900 dark:to-gray-950"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -97,9 +97,9 @@ export function LoginModal() {
                 disabled={loading}
                 onClick={async () => {
                   try {
-                    await signInWithOAuth('google');
+                    await signInWithOAuth("google");
                   } catch (err) {
-                    console.error('Google OAuth error:', err);
+                    console.error("Google OAuth error:", err);
                   }
                 }}
                 className="w-full h-11 sm:h-12 border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-medium rounded-lg transition-all duration-200 text-sm sm:text-base"
@@ -122,7 +122,7 @@ export function LoginModal() {
                     fill="#EA4335"
                   />
                 </svg>
-                {safeT('login.continueWithGoogle', 'Continue with Google')}
+                {safeT("login.continueWithGoogle", "Continue with Google")}
               </Button>
             </motion.div>
 
@@ -138,7 +138,7 @@ export function LoginModal() {
               </div>
               <div className="relative flex justify-center text-sm">
                 <span className="px-4 bg-gradient-to-b from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 text-gray-500 dark:text-gray-400">
-                  {t('login.orContinueWith') || 'Or continue with email'}
+                  {t("login.orContinueWith") || "Or continue with email"}
                 </span>
               </div>
             </motion.div>
@@ -152,7 +152,7 @@ export function LoginModal() {
                   transition={{ duration: 0.3, delay: 0.25 }}
                 >
                   <label className="text-sm font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-2">
-                    {safeT('profile.fullName', 'Full name')}
+                    {safeT("profile.fullName", "Full name")}
                   </label>
                   <Input
                     type="text"
@@ -168,7 +168,7 @@ export function LoginModal() {
                         ? "border-red-300 dark:border-red-500 focus:border-red-500 dark:focus:border-red-500 focus:ring-red-500/20 dark:focus:ring-red-500/20"
                         : "border-gray-200 dark:border-gray-700 focus:border-blue-500 dark:focus:border-blue-500 focus:ring-blue-500/20 dark:focus:ring-blue-500/20"
                     }`}
-                    placeholder={safeT('profile.fullNamePlaceholder', 'Enter your full name')}
+                    placeholder={safeT("profile.fullNamePlaceholder", "Enter your full name")}
                   />
                   {fullNameError && (
                     <motion.p
@@ -182,7 +182,7 @@ export function LoginModal() {
                 </motion.div>
               )}
 
-              <motion.div 
+              <motion.div
                 className="space-y-2"
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -190,7 +190,7 @@ export function LoginModal() {
               >
                 <label className="text-sm font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-2">
                   <Mail className="w-4 h-4" />
-                  {t('login.emailAddress')}
+                  {t("login.emailAddress")}
                 </label>
                 <Input
                   type="email"
@@ -202,11 +202,11 @@ export function LoginModal() {
                   }}
                   required
                   className={`h-11 sm:h-12 rounded-lg transition-all duration-200 dark:bg-gray-900 dark:text-gray-100 ${
-                    emailError 
-                      ? "border-red-300 dark:border-red-500 focus:border-red-500 dark:focus:border-red-500 focus:ring-red-500/20 dark:focus:ring-red-500/20" 
+                    emailError
+                      ? "border-red-300 dark:border-red-500 focus:border-red-500 dark:focus:border-red-500 focus:ring-red-500/20 dark:focus:ring-red-500/20"
                       : "border-gray-200 dark:border-gray-700 focus:border-blue-500 dark:focus:border-blue-500 focus:ring-blue-500/20 dark:focus:ring-blue-500/20"
                   }`}
-                  placeholder={t('login.enterEmail')}
+                  placeholder={t("login.enterEmail")}
                 />
                 {emailError && (
                   <motion.p
@@ -218,8 +218,8 @@ export function LoginModal() {
                   </motion.p>
                 )}
               </motion.div>
-              
-              <motion.div 
+
+              <motion.div
                 className="space-y-2"
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -227,7 +227,7 @@ export function LoginModal() {
               >
                 <label className="text-sm font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-2">
                   <Lock className="w-4 h-4" />
-                  {t('login.password')}
+                  {t("login.password")}
                 </label>
                 <div className="relative">
                   <Input
@@ -240,11 +240,11 @@ export function LoginModal() {
                     }}
                     required
                     className={`h-11 sm:h-12 rounded-lg transition-all duration-200 pr-12 dark:bg-gray-900 dark:text-gray-100 ${
-                      passwordError 
-                        ? "border-red-300 dark:border-red-500 focus:border-red-500 dark:focus:border-red-500 focus:ring-red-500/20 dark:focus:ring-red-500/20" 
+                      passwordError
+                        ? "border-red-300 dark:border-red-500 focus:border-red-500 dark:focus:border-red-500 focus:ring-red-500/20 dark:focus:ring-red-500/20"
                         : "border-gray-200 dark:border-gray-700 focus:border-blue-500 dark:focus:border-blue-500 focus:ring-blue-500/20 dark:focus:ring-blue-500/20"
                     }`}
-                    placeholder={t('login.enterPassword')}
+                    placeholder={t("login.enterPassword")}
                   />
                   <button
                     type="button"
@@ -273,7 +273,7 @@ export function LoginModal() {
                   transition={{ duration: 0.3, delay: 0.45 }}
                 >
                   <label className="text-sm font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-2">
-                    {safeT('login.confirmPassword', 'Confirm password')}
+                    {safeT("login.confirmPassword", "Confirm password")}
                   </label>
                   <Input
                     type="password"
@@ -288,8 +288,8 @@ export function LoginModal() {
                       confirmPasswordError
                         ? "border-red-300 dark:border-red-500 focus:border-red-500 dark:focus:border-red-500 focus:ring-red-500/20 dark:focus:ring-red-500/20"
                         : "border-gray-200 dark:border-gray-700 focus:border-blue-500 dark:focus:border-blue-500 focus:ring-blue-500/20 dark:focus:ring-blue-500/20"
-                  }`}
-                    placeholder={safeT('login.confirmPasswordPlaceholder', 'Confirm your password')}
+                    }`}
+                    placeholder={safeT("login.confirmPasswordPlaceholder", "Confirm your password")}
                   />
                   {confirmPasswordError && (
                     <motion.p
@@ -303,7 +303,7 @@ export function LoginModal() {
                 </motion.div>
               )}
 
-              <motion.div 
+              <motion.div
                 className="pt-2 space-y-2"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -315,43 +315,43 @@ export function LoginModal() {
                   className="w-full h-11 sm:h-12 rounded-lg gradient-primary text-white font-semibold shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 text-sm sm:text-base"
                 >
                   {loading
-                    ? (mode === "login"
-                        ? safeT('login.signingIn', 'Loging in...')
-                        : safeT('login.registering', 'Registering...'))
-                    : (mode === "login"
-                        ? safeT('login.signInButton', 'Login')
-                        : safeT('login.registerButton', 'Register'))}
+                    ? mode === "login"
+                      ? safeT("login.signingIn", "Loging in...")
+                      : safeT("login.registering", "Registering...")
+                    : mode === "login"
+                      ? safeT("login.signInButton", "Login")
+                      : safeT("login.registerButton", "Register")}
                 </Button>
 
                 <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 text-center">
                   {mode === "login" ? (
                     <>
-                      {safeT('login.noAccount', "Don't have an account?")} {" "}
+                      {safeT("login.noAccount", "Don't have an account?")}{" "}
                       <button
                         type="button"
                         onClick={() => {
-                          setMode('register');
+                          setMode("register");
                           setEmailError("");
                           setPasswordError("");
                         }}
                         className="font-semibold text-blue-600 hover:underline"
                       >
-                        {safeT('login.registerNow', 'Register now')}
+                        {safeT("login.registerNow", "Register now")}
                       </button>
                     </>
                   ) : (
                     <>
-                      {safeT('login.haveAccount', 'Already have an account?')} {" "}
+                      {safeT("login.haveAccount", "Already have an account?")}{" "}
                       <button
                         type="button"
                         onClick={() => {
-                          setMode('login');
+                          setMode("login");
                           setFullNameError("");
                           setConfirmPasswordError("");
                         }}
                         className="font-semibold text-blue-600 hover:underline"
                       >
-                        {safeT('login.signInNow', 'Login')}
+                        {safeT("login.signInNow", "Login")}
                       </button>
                     </>
                   )}
@@ -364,5 +364,3 @@ export function LoginModal() {
     </Dialog>
   );
 }
-
-

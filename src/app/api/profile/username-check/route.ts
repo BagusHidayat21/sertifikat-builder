@@ -18,10 +18,7 @@ export async function GET(request: NextRequest) {
     console.log("📝 API: Username parameter:", username);
 
     if (!username) {
-      return NextResponse.json(
-        { error: "Username parameter is required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Username parameter is required" }, { status: 400 });
     }
 
     // Basic validation
@@ -43,8 +40,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(
         {
           available: false,
-          error:
-            "Username can only contain lowercase letters, numbers, and underscores",
+          error: "Username can only contain lowercase letters, numbers, and underscores",
         },
         { status: 400 },
       );
@@ -108,9 +104,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    console.log(
-      `🎯 API: Checking username "${normalizedUsername}" for user ${currentUserId}`,
-    );
+    console.log(`🎯 API: Checking username "${normalizedUsername}" for user ${currentUserId}`);
 
     // Check username availability directly with server-side client
     let query = supabase
@@ -139,9 +133,7 @@ export async function GET(request: NextRequest) {
 
     console.log("📊 API: Query result:", data);
     const isAvailable = !data || data.length === 0;
-    console.log(
-      `✅ API: Username "${normalizedUsername}" available: ${isAvailable}`,
-    );
+    console.log(`✅ API: Username "${normalizedUsername}" available: ${isAvailable}`);
 
     return NextResponse.json({
       available: isAvailable,
@@ -151,10 +143,7 @@ export async function GET(request: NextRequest) {
     console.error("💥 Error checking username availability:", err);
     return NextResponse.json(
       {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Failed to check username availability",
+        error: err instanceof Error ? err.message : "Failed to check username availability",
         available: true, // Return available on error to not block user
       },
       { status: 500 },

@@ -5,16 +5,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
-import {
-  X,
-  Home,
-  FileText,
-  Layout,
-  Users,
-  Info,
-  HelpCircle,
-  ChevronRight,
-} from "lucide-react";
+import { X, Home, FileText, Layout, Users, Info, HelpCircle, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/contexts/language";
 import { useAuth } from "@/contexts/AuthContext";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -125,10 +116,10 @@ export default function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
               {/* Header */}
               <div className="flex items-center justify-between p-5 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
                 <div className="flex items-center">
-                  <Image 
-                    src="/headerdark.png" 
-                    alt="Certify Logo" 
-                    width={200} 
+                  <Image
+                    src="/headerdark.png"
+                    alt="Certify Logo"
+                    width={200}
                     height={60}
                     className="h-10 w-auto object-contain"
                   />

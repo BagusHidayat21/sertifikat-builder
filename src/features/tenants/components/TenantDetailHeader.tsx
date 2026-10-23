@@ -30,7 +30,7 @@ export function TenantDetailHeader({ tenant, onBack }: TenantDetailHeaderProps) 
               </div>
             </div>
           </div>
-          
+
           <Button
             type="button"
             variant="outline"

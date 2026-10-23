@@ -3,7 +3,7 @@
  * Handles progressive upload for single or dual template Excel files
  */
 
-import React, { useRef } from 'react';
+import React, { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { FileSpreadsheet, FileText, CheckCircle } from "lucide-react";
 import * as XLSX from "xlsx";
@@ -29,7 +29,7 @@ export function ExcelUploadStep({
   onMainUpload,
   onScoreUpload,
   mainFields = [],
-  scoreFields = []
+  scoreFields = [],
 }: ExcelUploadStepProps) {
   const { t } = useLanguage();
   const mainInputRef = useRef<HTMLInputElement>(null);
@@ -37,7 +37,7 @@ export function ExcelUploadStep({
 
   const parseExcelFile = async (file: File): Promise<Array<Record<string, unknown>>> => {
     const buffer = await file.arrayBuffer();
-    const workbook = XLSX.read(buffer, { type: 'array' });
+    const workbook = XLSX.read(buffer, { type: "array" });
     const worksheet = workbook.Sheets[workbook.SheetNames[0]];
     return XLSX.utils.sheet_to_json(worksheet, { defval: "" }) as Array<Record<string, unknown>>;
   };
@@ -49,10 +49,10 @@ export function ExcelUploadStep({
     try {
       const data = await parseExcelFile(file);
       onMainUpload(data);
-      toast.success(`✓ ${data.length} ${t('quickGenerate.dataLoadedSuccess')}`);
+      toast.success(`✓ ${data.length} ${t("quickGenerate.dataLoadedSuccess")}`);
     } catch (error) {
-      console.error('Excel parse error:', error);
-      toast.error(t('quickGenerate.failedReadExcel'));
+      console.error("Excel parse error:", error);
+      toast.error(t("quickGenerate.failedReadExcel"));
     }
   };
 
@@ -63,10 +63,10 @@ export function ExcelUploadStep({
     try {
       const data = await parseExcelFile(file);
       onScoreUpload(data);
-      toast.success(`✓ ${data.length} ${t('quickGenerate.backSideDataLoaded')}`);
+      toast.success(`✓ ${data.length} ${t("quickGenerate.backSideDataLoaded")}`);
     } catch (error) {
-      console.error('Excel parse error:', error);
-      toast.error(t('quickGenerate.failedReadBackSide'));
+      console.error("Excel parse error:", error);
+      toast.error(t("quickGenerate.failedReadBackSide"));
     }
   };
 
@@ -78,73 +78,82 @@ export function ExcelUploadStep({
         {(mainFields.length > 0 || scoreFields.length > 0) && (
           <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
             <p className="text-sm text-blue-900 dark:text-blue-100 font-medium mb-2">
-              {t('quickGenerate.requiredColumns')}
+              {t("quickGenerate.requiredColumns")}
             </p>
             <p className="text-xs text-blue-700 dark:text-blue-300 mb-3">
-              {t('quickGenerate.ensureColumns')}
+              {t("quickGenerate.ensureColumns")}
             </p>
             {mainFields.length > 0 && (
-            <div className="space-y-2">
-              {!isDualTemplate && (
-                <div className="text-xs text-blue-800 dark:text-blue-200">
-                  <div 
-                    className="grid gap-1.5" 
-                    style={{ 
-                      gridTemplateColumns: 'repeat(4, 1fr)',
-                      gridAutoFlow: 'column',
-                      gridTemplateRows: `repeat(${Math.ceil(mainFields.length / 4)}, minmax(0, auto))`
-                    }}
-                  >
-                    {mainFields.map((field) => (
-                      <span key={field.id} className="px-2 py-1 bg-blue-100 dark:bg-blue-900/50 rounded text-blue-900 dark:text-blue-100 font-mono text-center">
-                        {formatFieldLabel(field.id, field)}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {isDualTemplate && (
-                <>
+              <div className="space-y-2">
+                {!isDualTemplate && (
                   <div className="text-xs text-blue-800 dark:text-blue-200">
-                    <span className="font-semibold">{t('quickGenerate.frontSide')}:</span>
-                    <div 
-                      className="grid gap-1.5 mt-1" 
-                      style={{ 
-                        gridTemplateColumns: 'repeat(4, 1fr)',
-                        gridAutoFlow: 'column',
-                        gridTemplateRows: `repeat(${Math.ceil(mainFields.length / 4)}, minmax(0, auto))`
+                    <div
+                      className="grid gap-1.5"
+                      style={{
+                        gridTemplateColumns: "repeat(4, 1fr)",
+                        gridAutoFlow: "column",
+                        gridTemplateRows: `repeat(${Math.ceil(mainFields.length / 4)}, minmax(0, auto))`,
                       }}
                     >
                       {mainFields.map((field) => (
-                        <span key={field.id} className="px-2 py-1 bg-blue-100 dark:bg-blue-900/50 rounded text-blue-900 dark:text-blue-100 font-mono text-center">
+                        <span
+                          key={field.id}
+                          className="px-2 py-1 bg-blue-100 dark:bg-blue-900/50 rounded text-blue-900 dark:text-blue-100 font-mono text-center"
+                        >
                           {formatFieldLabel(field.id, field)}
                         </span>
                       ))}
                     </div>
                   </div>
-                  {scoreFields.length > 0 && (
+                )}
+                {isDualTemplate && (
+                  <>
                     <div className="text-xs text-blue-800 dark:text-blue-200">
-                      <span className="font-semibold">{t('quickGenerate.backSide')}:</span>
-                      <div 
-                        className="grid gap-1.5 mt-1" 
-                        style={{ 
-                          gridTemplateColumns: 'repeat(4, 1fr)',
-                          gridAutoFlow: 'column',
-                          gridTemplateRows: `repeat(${Math.ceil(scoreFields.length / 4)}, minmax(0, auto))`
+                      <span className="font-semibold">{t("quickGenerate.frontSide")}:</span>
+                      <div
+                        className="grid gap-1.5 mt-1"
+                        style={{
+                          gridTemplateColumns: "repeat(4, 1fr)",
+                          gridAutoFlow: "column",
+                          gridTemplateRows: `repeat(${Math.ceil(mainFields.length / 4)}, minmax(0, auto))`,
                         }}
                       >
-                        {scoreFields.map((field) => (
-                          <span key={field.id} className="px-2 py-1 bg-purple-100 dark:bg-purple-900/50 rounded text-purple-900 dark:text-purple-100 font-mono text-center">
+                        {mainFields.map((field) => (
+                          <span
+                            key={field.id}
+                            className="px-2 py-1 bg-blue-100 dark:bg-blue-900/50 rounded text-blue-900 dark:text-blue-100 font-mono text-center"
+                          >
                             {formatFieldLabel(field.id, field)}
                           </span>
                         ))}
                       </div>
                     </div>
-                  )}
-                </>
-              )}
-            </div>
-          )}
+                    {scoreFields.length > 0 && (
+                      <div className="text-xs text-blue-800 dark:text-blue-200">
+                        <span className="font-semibold">{t("quickGenerate.backSide")}:</span>
+                        <div
+                          className="grid gap-1.5 mt-1"
+                          style={{
+                            gridTemplateColumns: "repeat(4, 1fr)",
+                            gridAutoFlow: "column",
+                            gridTemplateRows: `repeat(${Math.ceil(scoreFields.length / 4)}, minmax(0, auto))`,
+                          }}
+                        >
+                          {scoreFields.map((field) => (
+                            <span
+                              key={field.id}
+                              className="px-2 py-1 bg-purple-100 dark:bg-purple-900/50 rounded text-purple-900 dark:text-purple-100 font-mono text-center"
+                            >
+                              {formatFieldLabel(field.id, field)}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -158,15 +167,11 @@ export function ExcelUploadStep({
             onChange={handleMainExcelUpload}
             className="hidden"
           />
-          <Button
-            variant="outline"
-            onClick={() => mainInputRef.current?.click()}
-            className="mb-2"
-          >
-            {t('quickGenerate.chooseExcelFile')}
+          <Button variant="outline" onClick={() => mainInputRef.current?.click()} className="mb-2">
+            {t("quickGenerate.chooseExcelFile")}
           </Button>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            {t('quickGenerate.uploadExcelHint')}
+            {t("quickGenerate.uploadExcelHint")}
           </p>
         </div>
       </div>
@@ -184,10 +189,10 @@ export function ExcelUploadStep({
           </div>
           <div>
             <p className="font-medium text-blue-900 dark:text-blue-100">
-              {isDualTemplate ? t('quickGenerate.frontSide') : t('quickGenerate.excelDataLoaded')}
+              {isDualTemplate ? t("quickGenerate.frontSide") : t("quickGenerate.excelDataLoaded")}
             </p>
             <p className="text-sm text-blue-700 dark:text-blue-300">
-              {mainData.length} {t('quickGenerate.rowsData')}
+              {mainData.length} {t("quickGenerate.rowsData")}
             </p>
           </div>
         </div>
@@ -209,11 +214,9 @@ export function ExcelUploadStep({
             onClick={() => scoreInputRef.current?.click()}
             className="mb-2 border-yellow-500 text-yellow-700 hover:bg-yellow-50"
           >
-            {t('quickGenerate.chooseExcelFile')} Back Side
+            {t("quickGenerate.chooseExcelFile")} Back Side
           </Button>
-          <p className="text-sm text-gray-500">
-            {t('quickGenerate.uploadExcelHint')}
-          </p>
+          <p className="text-sm text-gray-500">{t("quickGenerate.uploadExcelHint")}</p>
         </div>
       )}
 
@@ -226,10 +229,10 @@ export function ExcelUploadStep({
             </div>
             <div>
               <p className="font-medium text-blue-900 dark:text-blue-100">
-                {t('quickGenerate.backSide')}
+                {t("quickGenerate.backSide")}
               </p>
               <p className="text-sm text-blue-700 dark:text-blue-300">
-                {scoreData.length} {t('quickGenerate.rowsData')}
+                {scoreData.length} {t("quickGenerate.rowsData")}
               </p>
             </div>
           </div>
@@ -237,20 +240,20 @@ export function ExcelUploadStep({
       )}
 
       {/* Row Count Mismatch Warning */}
-      {isDualTemplate && 
-       mainData.length > 0 && 
-       scoreData.length > 0 && 
-       mainData.length !== scoreData.length && (
-        <div className="bg-yellow-50 dark:bg-yellow-950/30 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3">
-          <p className="text-sm text-yellow-800 dark:text-yellow-200">
-            ⚠️ Jumlah baris tidak sama! 
-            <br />
-            Front Side: {mainData.length} baris, Back Side: {scoreData.length} baris
-            <br />
-            Pastikan urutan data sesuai.
-          </p>
-        </div>
-      )}
+      {isDualTemplate &&
+        mainData.length > 0 &&
+        scoreData.length > 0 &&
+        mainData.length !== scoreData.length && (
+          <div className="bg-yellow-50 dark:bg-yellow-950/30 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3">
+            <p className="text-sm text-yellow-800 dark:text-yellow-200">
+              ⚠️ Jumlah baris tidak sama!
+              <br />
+              Front Side: {mainData.length} baris, Back Side: {scoreData.length} baris
+              <br />
+              Pastikan urutan data sesuai.
+            </p>
+          </div>
+        )}
     </div>
   );
 }

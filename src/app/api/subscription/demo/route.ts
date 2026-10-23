@@ -14,10 +14,7 @@ export async function POST(request: NextRequest) {
   // TODO: verify payment here before granting owner when real billing exists.
   const { error } = await getSupabaseAdmin()
     .from("email_whitelist")
-    .upsert(
-      { email: auth.ctx.email, role: "owner", subscription: true },
-      { onConflict: "email" },
-    );
+    .upsert({ email: auth.ctx.email, role: "owner", subscription: true }, { onConflict: "email" });
 
   if (error) {
     console.error("Demo subscription failed:", error);

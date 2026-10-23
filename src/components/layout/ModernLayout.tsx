@@ -9,9 +9,12 @@ interface ModernLayoutProps {
   hideSidebar?: boolean;
 }
 
-const ModernLayout = memo(function ModernLayout({ children, hideSidebar = false }: ModernLayoutProps) {
+const ModernLayout = memo(function ModernLayout({
+  children,
+  hideSidebar = false,
+}: ModernLayoutProps) {
   return (
-    <div className="w-full" style={{ backgroundColor: 'var(--background)' }}>
+    <div className="w-full" style={{ backgroundColor: "var(--background)" }}>
       {/* Header - Full Width */}
       <ModernHeader />
 
@@ -19,9 +22,9 @@ const ModernLayout = memo(function ModernLayout({ children, hideSidebar = false 
       {!hideSidebar && <ModernSidebar />}
 
       {/* Main Content */}
-      <main 
-        className={`w-full ${!hideSidebar ? 'lg:ml-20' : ''}`} 
-        style={{ backgroundColor: 'var(--background)', paddingTop: 'var(--header-height-mobile)' }}
+      <main
+        className={`w-full ${!hideSidebar ? "lg:ml-20" : ""}`}
+        style={{ backgroundColor: "var(--background)", paddingTop: "var(--header-height-mobile)" }}
       >
         {children}
       </main>

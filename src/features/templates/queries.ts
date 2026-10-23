@@ -25,11 +25,7 @@ export async function getTemplatesForTenant(tenantId: string): Promise<Template[
 }
 
 export async function getTemplate(id: string): Promise<Template | null> {
-  const { data, error } = await supabaseClient
-    .from("templates")
-    .select("*")
-    .eq("id", id)
-    .single();
+  const { data, error } = await supabaseClient.from("templates").select("*").eq("id", id).single();
   if (error) {
     if (error.code === "PGRST116") return null;
     throw new Error(`Failed to fetch template: ${error.message}`);
@@ -37,9 +33,7 @@ export async function getTemplate(id: string): Promise<Template | null> {
   return data as Template;
 }
 
-export async function getTemplateLayout(
-  templateId: string,
-): Promise<TemplateLayoutConfig | null> {
+export async function getTemplateLayout(templateId: string): Promise<TemplateLayoutConfig | null> {
   const { data, error } = await supabaseClient
     .from("templates")
     .select("layout_config")
@@ -54,7 +48,9 @@ export async function isTemplateReadyForQuickGenerate(
 ): Promise<{ ready: boolean; message?: string }> {
   const template = await getTemplate(templateId);
   if (!template) return { ready: false, message: "Template not found" };
-  if (!template.layout_config) return { ready: false, message: "Template has no layout configured" };
-  if (!template.is_layout_configured) return { ready: false, message: "Layout is not fully configured" };
+  if (!template.layout_config)
+    return { ready: false, message: "Template has no layout configured" };
+  if (!template.is_layout_configured)
+    return { ready: false, message: "Layout is not fully configured" };
   return { ready: true };
 }

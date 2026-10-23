@@ -10,33 +10,59 @@ import { ConfigureSidebar } from "@/features/templates/components/configure/Conf
 
 function ConfigureLayoutContent() {
   const {
-    template, loading, saving, templateImageUrl, templateImageDimensions,
-    configMode, setConfigMode,
+    template,
+    loading,
+    saving,
+    templateImageUrl,
+    templateImageDimensions,
+    configMode,
+    setConfigMode,
     textLayers,
-    selectedLayerId, setSelectedLayerId,
-    renamingLayerId, setRenamingLayerId,
-    renameValue, setRenameValue,
+    selectedLayerId,
+    setSelectedLayerId,
+    renamingLayerId,
+    setRenamingLayerId,
+    renameValue,
+    setRenameValue,
     selectedLayer,
     photoLayers,
-    selectedPhotoLayerId, setSelectedPhotoLayerId,
+    selectedPhotoLayerId,
+    setSelectedPhotoLayerId,
     uploadingPhoto,
     qrLayers,
-    selectedQRLayerId, setSelectedQRLayerId,
-    previewTexts, setPreviewTexts,
-    richTextSelection, setRichTextSelection,
-    canvasRef, canvasScale,
-    isDesktop, isTablet,
-    previewModalOpen, setPreviewModalOpen,
+    selectedQRLayerId,
+    setSelectedQRLayerId,
+    previewTexts,
+    setPreviewTexts,
+    richTextSelection,
+    setRichTextSelection,
+    canvasRef,
+    canvasScale,
+    isDesktop,
+    isTablet,
+    previewModalOpen,
+    setPreviewModalOpen,
     imagesLoaded,
-    handleLayerPointerDown, handleResizePointerDown, handleQRResizePointerDown,
-    handlePhotoLayerMouseDown, handleQRLayerMouseDown,
+    handleLayerPointerDown,
+    handleResizePointerDown,
+    handleQRResizePointerDown,
+    handlePhotoLayerMouseDown,
+    handleQRLayerMouseDown,
     updateLayer,
-    addTextLayer, deleteLayer, toggleLayerVisibility,
-    handlePhotoUpload, updatePhotoLayer, deletePhotoLayer,
-    addQRCodeLayer, updateQRLayer, deleteQRLayer,
+    addTextLayer,
+    deleteLayer,
+    toggleLayerVisibility,
+    handlePhotoUpload,
+    updatePhotoLayer,
+    deletePhotoLayer,
+    addQRCodeLayer,
+    updateQRLayer,
+    deleteQRLayer,
     handleSave,
-    handleLayerDoubleClick, handleRenameSubmit,
-    t, router,
+    handleLayerDoubleClick,
+    handleRenameSubmit,
+    t,
+    router,
   } = useConfigurePage();
 
   if (loading) return <ConfigureLoading t={t} />;
@@ -57,11 +83,8 @@ function ConfigureLayoutContent() {
       <div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-900 dark:to-gray-950 pt-14 sm:pt-16">
         <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8">
           <div className="flex flex-col lg:flex-row lg:items-start gap-3 sm:gap-4">
-
             {/* Canvas Editor */}
-            <div
-              className="lg:flex-1 lg:w-2/3 lg:self-start order-1 lg:order-1 fixed lg:static top-20 sm:top-24 left-0 right-0 lg:left-auto lg:right-auto z-20 lg:z-auto bg-gradient-to-br from-gray-50 to-white dark:from-gray-900 dark:to-gray-950 lg:bg-transparent pb-3 lg:pb-0 shadow-md lg:shadow-none overflow-hidden lg:overflow-visible px-3 sm:px-4 md:px-6 lg:px-0 pt-2 lg:pt-0 rounded-b-2xl lg:rounded-none"
-            >
+            <div className="lg:flex-1 lg:w-2/3 lg:self-start order-1 lg:order-1 fixed lg:static top-20 sm:top-24 left-0 right-0 lg:left-auto lg:right-auto z-20 lg:z-auto bg-gradient-to-br from-gray-50 to-white dark:from-gray-900 dark:to-gray-950 lg:bg-transparent pb-3 lg:pb-0 shadow-md lg:shadow-none overflow-hidden lg:overflow-visible px-3 sm:px-4 md:px-6 lg:px-0 pt-2 lg:pt-0 rounded-b-2xl lg:rounded-none">
               <CanvasEditor
                 template={template}
                 templateImageUrl={templateImageUrl}
@@ -129,7 +152,6 @@ function ConfigureLayoutContent() {
               deleteQRLayer={deleteQRLayer}
               t={t}
             />
-
           </div>
         </div>
       </div>
@@ -152,11 +174,13 @@ function ConfigureLayoutContent() {
 
 export default function ConfigurePage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-white dark:from-gray-900 dark:to-gray-950 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-gradient-to-br from-gray-50 to-white dark:from-gray-900 dark:to-gray-950 flex items-center justify-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+      }
+    >
       <ConfigureLayoutContent />
     </Suspense>
   );

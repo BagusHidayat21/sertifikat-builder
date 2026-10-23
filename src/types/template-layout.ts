@@ -21,17 +21,11 @@ export interface TextLayerConfig {
   hasInlineFormatting?: boolean;
 
   // Extended styling properties
-  fontStyle?:
-    | "normal"
-    | "italic"
-    | "oblique"
-    | "underline"
-    | "line-through"
-    | "overline";
+  fontStyle?: "normal" | "italic" | "oblique" | "underline" | "line-through" | "overline";
   textDecoration?: "none" | "underline" | "line-through" | "overline";
   textShadow?: string;
   letterSpacing?: number; // Letter spacing in pixels (positive = lebih renggang, negative = lebih rapat)
-  
+
   // UI state (not persisted to database)
   isDragging?: boolean; // Temporary state during drag operations
 }
@@ -195,16 +189,8 @@ export interface LayoutValidationResult {
   errors: string[];
 }
 
-export const REQUIRED_CERTIFICATE_FIELDS = [
-  "name",
-  "certificate_no",
-  "issue_date",
-] as const;
+export const REQUIRED_CERTIFICATE_FIELDS = ["name", "certificate_no", "issue_date"] as const;
 
 export const REQUIRED_SCORE_FIELDS = REQUIRED_CERTIFICATE_FIELDS;
 
-export const OPTIONAL_CERTIFICATE_FIELDS = [
-  "description",
-  "expired_date",
-  "category",
-] as const;
+export const OPTIONAL_CERTIFICATE_FIELDS = ["description", "expired_date", "category"] as const;

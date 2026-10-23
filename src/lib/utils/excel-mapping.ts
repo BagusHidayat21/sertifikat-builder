@@ -92,10 +92,7 @@ export function autoMapColumns(
 
   for (const layer of textLayers) {
     // Skip default layers that shouldn't be mapped
-    if (
-      layer.useDefaultText ||
-      ["issue_date", "expired_date"].includes(layer.id)
-    ) {
+    if (layer.useDefaultText || ["issue_date", "expired_date"].includes(layer.id)) {
       continue;
     }
 
@@ -138,10 +135,7 @@ export function validateMapping(
 
   for (const layer of requiredLayers) {
     // Skip optional or auto-generated fields
-    if (
-      layer.useDefaultText ||
-      ["issue_date", "expired_date"].includes(layer.id)
-    ) {
+    if (layer.useDefaultText || ["issue_date", "expired_date"].includes(layer.id)) {
       continue;
     }
 
@@ -211,10 +205,7 @@ export function mergeExcelData(
  * For pure dynamic variables (extracted variables), show with brackets
  * For regular text layers (even if they contain variables), show as title case
  */
-export function formatFieldLabel(
-  layerId: string,
-  field?: { defaultText?: string },
-): string {
+export function formatFieldLabel(layerId: string, field?: { defaultText?: string }): string {
   // Already has brackets, keep as-is
   if (layerId.includes("{") || layerId.includes("}")) {
     return layerId;

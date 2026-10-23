@@ -11,16 +11,28 @@ interface SendEmailDialogProps {
   isSendingEmail: boolean;
   sendFormErrors: { email?: string; subject?: string; message?: string };
   sendForm: { email: string; subject: string; message: string };
-  setSendForm: (fn: (prev: { email: string; subject: string; message: string }) => { email: string; subject: string; message: string }) => void;
+  setSendForm: (
+    fn: (prev: { email: string; subject: string; message: string }) => {
+      email: string;
+      subject: string;
+      message: string;
+    },
+  ) => void;
   sendPreviewSrcs: { cert: string | null; score: string | null };
   confirmSendEmail: () => Promise<void>;
   t: (key: string) => string;
 }
 
 export function SendEmailDialog({
-  sendModalOpen, closeSendModal, isSendingEmail,
-  sendFormErrors, sendForm, setSendForm,
-  sendPreviewSrcs, confirmSendEmail, t,
+  sendModalOpen,
+  closeSendModal,
+  isSendingEmail,
+  sendFormErrors,
+  sendForm,
+  setSendForm,
+  sendPreviewSrcs,
+  confirmSendEmail,
+  t,
 }: SendEmailDialogProps) {
   return (
     <Dialog open={sendModalOpen} onOpenChange={closeSendModal}>
@@ -39,60 +51,109 @@ export function SendEmailDialog({
         }}
       >
         <DialogHeader className="flex-shrink-0 pb-2 sm:pb-4">
-          <DialogTitle className="text-xl sm:text-2xl font-bold">{t("hero.sendEmailTitle")}</DialogTitle>
+          <DialogTitle className="text-xl sm:text-2xl font-bold">
+            {t("hero.sendEmailTitle")}
+          </DialogTitle>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto space-y-3 sm:space-y-4 pr-1 -mr-1">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-white">{t("hero.recipientEmail")}</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-white">
+              {t("hero.recipientEmail")}
+            </label>
             <Input
               value={sendForm.email}
-              onChange={(e) => { setSendForm((f) => ({ ...f, email: e.target.value })); }}
+              onChange={(e) => {
+                setSendForm((f) => ({ ...f, email: e.target.value }));
+              }}
               onFocus={(e) => e.target.select()}
               disabled={isSendingEmail}
               className={sendFormErrors.email ? "border-red-500" : ""}
-              onKeyDown={(e) => { if (e.key === "Enter" && !isSendingEmail) { e.preventDefault(); void confirmSendEmail(); } }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !isSendingEmail) {
+                  e.preventDefault();
+                  void confirmSendEmail();
+                }
+              }}
             />
-            {sendFormErrors.email && <p className="text-xs text-red-500 mt-1">{sendFormErrors.email}</p>}
+            {sendFormErrors.email && (
+              <p className="text-xs text-red-500 mt-1">{sendFormErrors.email}</p>
+            )}
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-white">{t("hero.subject")}</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-white">
+              {t("hero.subject")}
+            </label>
             <Input
               value={sendForm.subject}
-              onChange={(e) => { setSendForm((f) => ({ ...f, subject: e.target.value })); }}
+              onChange={(e) => {
+                setSendForm((f) => ({ ...f, subject: e.target.value }));
+              }}
               onFocus={(e) => e.target.select()}
               placeholder={t("hero.emailSubjectPlaceholder")}
               disabled={isSendingEmail}
               className={sendFormErrors.subject ? "border-red-500" : ""}
-              onKeyDown={(e) => { if (e.key === "Enter" && !isSendingEmail) { e.preventDefault(); void confirmSendEmail(); } }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !isSendingEmail) {
+                  e.preventDefault();
+                  void confirmSendEmail();
+                }
+              }}
             />
-            {sendFormErrors.subject && <p className="text-xs text-red-500 mt-1">{sendFormErrors.subject}</p>}
+            {sendFormErrors.subject && (
+              <p className="text-xs text-red-500 mt-1">{sendFormErrors.subject}</p>
+            )}
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-white">{t("hero.message")}</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-white">
+              {t("hero.message")}
+            </label>
             <textarea
               value={sendForm.message}
-              onChange={(e) => { setSendForm((f) => ({ ...f, message: e.target.value })); }}
+              onChange={(e) => {
+                setSendForm((f) => ({ ...f, message: e.target.value }));
+              }}
               onFocus={(e) => e.target.select()}
               rows={4}
               className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 dark:disabled:bg-gray-700 disabled:cursor-not-allowed bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 ${sendFormErrors.message ? "border-red-500" : "border-gray-300 dark:border-gray-600"}`}
               placeholder={t("hero.emailMessagePlaceholder")}
               disabled={isSendingEmail}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !isSendingEmail) { e.preventDefault(); void confirmSendEmail(); } }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !isSendingEmail) {
+                  e.preventDefault();
+                  void confirmSendEmail();
+                }
+              }}
             />
-            {sendFormErrors.message && <p className="text-xs text-red-500 mt-1">{sendFormErrors.message}</p>}
+            {sendFormErrors.message && (
+              <p className="text-xs text-red-500 mt-1">{sendFormErrors.message}</p>
+            )}
           </div>
           {(sendPreviewSrcs.cert || sendPreviewSrcs.score) && (
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700 dark:text-white">{t("hero.attachmentPreview")}</label>
+              <label className="text-sm font-medium text-gray-700 dark:text-white">
+                {t("hero.attachmentPreview")}
+              </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="relative w-full h-48 sm:h-64">
                   {sendPreviewSrcs.cert && (
-                    <Image src={sendPreviewSrcs.cert} alt="Certificate preview" fill className="object-contain rounded-md border border-gray-200" unoptimized />
+                    <Image
+                      src={sendPreviewSrcs.cert}
+                      alt="Certificate preview"
+                      fill
+                      className="object-contain rounded-md border border-gray-200"
+                      unoptimized
+                    />
                   )}
                 </div>
                 <div className="relative w-full h-48 sm:h-64">
                   {sendPreviewSrcs.score && (
-                    <Image src={sendPreviewSrcs.score} alt="Score preview" fill className="object-contain rounded-md border border-gray-200" unoptimized />
+                    <Image
+                      src={sendPreviewSrcs.score}
+                      alt="Score preview"
+                      fill
+                      className="object-contain rounded-md border border-gray-200"
+                      unoptimized
+                    />
                   )}
                 </div>
               </div>
@@ -100,7 +161,12 @@ export function SendEmailDialog({
           )}
         </div>
         <div className="flex flex-col sm:flex-row justify-end gap-2 pt-4 border-t flex-shrink-0">
-          <Button variant="outline" className="border-gray-300 w-full sm:w-auto" onClick={closeSendModal} disabled={isSendingEmail}>
+          <Button
+            variant="outline"
+            className="border-gray-300 w-full sm:w-auto"
+            onClick={closeSendModal}
+            disabled={isSendingEmail}
+          >
             {t("hero.cancel")}
           </Button>
           <LoadingButton

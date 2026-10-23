@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
-import type { createClient } from '@supabase/supabase-js';
-import { getSupabaseAdmin, internalOnly } from '@/lib/auth/server-auth';
-import { generatePairedXIDFilenames } from '@/lib/utils/generate-xid';
+import { NextRequest, NextResponse } from "next/server";
+import type { createClient } from "@supabase/supabase-js";
+import { getSupabaseAdmin, internalOnly } from "@/lib/auth/server-auth";
+import { generatePairedXIDFilenames } from "@/lib/utils/generate-xid";
 
 interface CertificateRecord {
   id: string;
@@ -15,42 +15,46 @@ export async function POST(request: NextRequest) {
   if (denied) return denied;
 
   try {
-    const { dryRun = false, limit = 10 } = await request.json().catch(() => ({ dryRun: false, limit: 10 }));
+    const { dryRun = false, limit = 10 } = await request
+      .json()
+      .catch(() => ({ dryRun: false, limit: 10 }));
 
     const supabase = getSupabaseAdmin();
 
-    console.log('🔄 Starting migration to Supabase Storage...', { dryRun, limit });
+    console.log("🔄 Starting migration to Supabase Storage...", { dryRun, limit });
 
     // Fetch certificates with Data URLs
     // Note: Supabase doesn't support LIKE with or() easily, so we fetch all and filter in memory
     // For better performance with large datasets, consider using a database function
     const { data: allCertificates, error: fetchError } = await supabase
-      .from('certificates')
-      .select('id, certificate_no, certificate_image_url, score_image_url')
+      .from("certificates")
+      .select("id, certificate_no, certificate_image_url, score_image_url")
       .limit(limit * 5); // Fetch more to account for filtering
 
     if (fetchError) {
-      console.error('❌ Error fetching certificates:', fetchError);
+      console.error("❌ Error fetching certificates:", fetchError);
       return NextResponse.json(
         { success: false, error: `Failed to fetch certificates: ${fetchError.message}` },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
     // Filter certificates with Data URLs
-    const certificates = (allCertificates as CertificateRecord[]).filter(
-      cert => 
-        (cert.certificate_image_url?.startsWith('data:image')) ||
-        (cert.score_image_url?.startsWith('data:image'))
-    ).slice(0, limit);
+    const certificates = (allCertificates as CertificateRecord[])
+      .filter(
+        (cert) =>
+          cert.certificate_image_url?.startsWith("data:image") ||
+          cert.score_image_url?.startsWith("data:image"),
+      )
+      .slice(0, limit);
 
     if (!certificates || certificates.length === 0) {
       return NextResponse.json({
         success: true,
-        message: 'No certificates with Data URLs found to migrate.',
+        message: "No certificates with Data URLs found to migrate.",
         migrated: 0,
         failed: 0,
-        results: []
+        results: [],
       });
     }
 
@@ -82,96 +86,94 @@ export async function POST(request: NextRequest) {
       const { cert: certFileName, score: scoreFileName } = generatePairedXIDFilenames();
 
       // Migrate certificate_image_url
-      if (cert.certificate_image_url?.startsWith('data:image')) {
+      if (cert.certificate_image_url?.startsWith("data:image")) {
         try {
           const fileName = certFileName;
-          
+
           if (!dryRun) {
             const storageUrl = await uploadDataUrlToStorage(
               cert.certificate_image_url,
               fileName,
-              'certificates',
-              supabase as ReturnType<typeof createClient>
+              "certificates",
+              supabase as ReturnType<typeof createClient>,
             );
 
             // Update database
-            const { error: updateError } = await (
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              supabase.from('certificates') as any
-            )
-              .update({ certificate_image_url: storageUrl })
-              .eq('id', cert.id);
+            const { error: updateError } =
+              await // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (supabase.from("certificates") as any)
+                .update({ certificate_image_url: storageUrl })
+                .eq("id", cert.id);
 
             if (updateError) {
               throw new Error(`Database update failed: ${updateError.message}`);
             }
 
             result.certificate_image_url = {
-              before: cert.certificate_image_url.substring(0, 50) + '...',
+              before: cert.certificate_image_url.substring(0, 50) + "...",
               after: storageUrl,
-              status: 'success'
+              status: "success",
             };
             migratedCount++;
           } else {
             result.certificate_image_url = {
-              before: cert.certificate_image_url.substring(0, 50) + '...',
+              before: cert.certificate_image_url.substring(0, 50) + "...",
               after: `[DRY RUN] certificates/${fileName}`,
-              status: 'dry-run'
+              status: "dry-run",
             };
           }
         } catch (error) {
           result.certificate_image_url = {
-            before: cert.certificate_image_url.substring(0, 50) + '...',
-            after: '',
-            status: `error: ${error instanceof Error ? error.message : 'Unknown error'}`
+            before: cert.certificate_image_url.substring(0, 50) + "...",
+            after: "",
+            status: `error: ${error instanceof Error ? error.message : "Unknown error"}`,
           };
           failedCount++;
         }
       }
 
       // Migrate score_image_url
-      if (cert.score_image_url?.startsWith('data:image')) {
+      if (cert.score_image_url?.startsWith("data:image")) {
         try {
           const fileName = scoreFileName;
-          
+
           if (!dryRun) {
             const storageUrl = await uploadDataUrlToStorage(
               cert.score_image_url,
               fileName,
-              'certificates',
-              supabase as ReturnType<typeof createClient>
+              "certificates",
+              supabase as ReturnType<typeof createClient>,
             );
 
             // Update database
-            const { error: updateError } = await (
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              supabase.from('certificates') as any
-            )
-              .update({ score_image_url: storageUrl })
-              .eq('id', cert.id);
+            const { error: updateError } =
+              await // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (supabase.from("certificates") as any)
+                .update({ score_image_url: storageUrl })
+                .eq("id", cert.id);
 
             if (updateError) {
               throw new Error(`Database update failed: ${updateError.message}`);
             }
 
             result.score_image_url = {
-              before: cert.score_image_url.substring(0, 50) + '...',
+              before: cert.score_image_url.substring(0, 50) + "...",
               after: storageUrl,
-              status: 'success'
+              status: "success",
             };
             migratedCount++;
           } else {
             result.score_image_url = {
-              before: cert.score_image_url.substring(0, 50) + '...',
+              before: cert.score_image_url.substring(0, 50) + "...",
               after: `[DRY RUN] certificates/${fileName}`,
-              status: 'dry-run'
+              status: "dry-run",
             };
           }
         } catch (error) {
           result.score_image_url = {
-            before: cert.score_image_url.substring(0, 50) + '...',
-            after: '',
-            status: `error: ${error instanceof Error ? error.message : 'Unknown error'}`
+            before: cert.score_image_url.substring(0, 50) + "...",
+            after: "",
+            status: `error: ${error instanceof Error ? error.message : "Unknown error"}`,
           };
           failedCount++;
         }
@@ -191,17 +193,16 @@ export async function POST(request: NextRequest) {
       total: certificates.length,
       migrated: migratedCount,
       failed: failedCount,
-      results
+      results,
     });
-
   } catch (error: unknown) {
-    console.error('💥 Migration error:', error);
+    console.error("💥 Migration error:", error);
     return NextResponse.json(
       {
         success: false,
-        error: 'Migration failed'
+        error: "Migration failed",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -213,41 +214,38 @@ async function uploadDataUrlToStorage(
   dataUrl: string,
   fileName: string,
   bucketName: string,
-  supabase: ReturnType<typeof createClient>
+  supabase: ReturnType<typeof createClient>,
 ): Promise<string> {
   // Extract base64 data
-  const base64Data = dataUrl.replace(/^data:image\/png;base64,/, '');
-  const buffer = Buffer.from(base64Data, 'base64');
+  const base64Data = dataUrl.replace(/^data:image\/png;base64,/, "");
+  const buffer = Buffer.from(base64Data, "base64");
 
   console.log(`📤 Uploading ${fileName} to storage...`, { size: buffer.length });
 
   // Upload to Supabase Storage
-  const { error } = await supabase.storage
-    .from(bucketName)
-    .upload(fileName, buffer, {
-      cacheControl: '3600',
-      upsert: true,
-      contentType: 'image/png',
-    });
+  const { error } = await supabase.storage.from(bucketName).upload(fileName, buffer, {
+    cacheControl: "3600",
+    upsert: true,
+    contentType: "image/png",
+  });
 
   if (error) {
     // Check if bucket doesn't exist
-    if (error.message.includes('Bucket not found') || error.message.includes('not found')) {
-      throw new Error(`Storage bucket '${bucketName}' not found. Please create it in Supabase Dashboard.`);
+    if (error.message.includes("Bucket not found") || error.message.includes("not found")) {
+      throw new Error(
+        `Storage bucket '${bucketName}' not found. Please create it in Supabase Dashboard.`,
+      );
     }
     throw new Error(`Storage upload failed: ${error.message}`);
   }
 
   // Get public URL
-  const { data: urlData } = supabase.storage
-    .from(bucketName)
-    .getPublicUrl(fileName);
+  const { data: urlData } = supabase.storage.from(bucketName).getPublicUrl(fileName);
 
   if (!urlData?.publicUrl) {
-    throw new Error('Failed to get public URL');
+    throw new Error("Failed to get public URL");
   }
 
   console.log(`✅ Uploaded ${fileName}: ${urlData.publicUrl}`);
   return urlData.publicUrl;
 }
-

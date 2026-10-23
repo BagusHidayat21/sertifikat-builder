@@ -119,12 +119,7 @@ export function applyMask(
       ctx.lineTo(x + width - radius, y);
       ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
       ctx.lineTo(x + width, y + height - radius);
-      ctx.quadraticCurveTo(
-        x + width,
-        y + height,
-        x + width - radius,
-        y + height,
-      );
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
       ctx.lineTo(x + radius, y + height);
       ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
       ctx.lineTo(x, y + radius);
@@ -211,13 +206,7 @@ export async function renderPhotoLayer(
   const sourceHeight = crop.height * img.naturalHeight;
 
   // Calculate fit dimensions
-  const fit = calculateFitDimensions(
-    sourceWidth,
-    sourceHeight,
-    width,
-    height,
-    layer.fitMode,
-  );
+  const fit = calculateFitDimensions(sourceWidth, sourceHeight, width, height, layer.fitMode);
 
   // Draw image with crop and fit
   ctx.drawImage(

@@ -10,7 +10,7 @@ export function useSearchPage() {
   const exportOps = useCertificateExport({ t: core.t });
   const emailOps = useCertificateEmail({ t: core.t });
 
-  // In the original useSearchPage, closing the send email dialog also automatically 
+  // In the original useSearchPage, closing the send email dialog also automatically
   // closed the underlying preview dialog to return directly to the search list.
   const handleCloseSendModal = useCallback(() => {
     emailOps.closeSendModal();
@@ -45,9 +45,8 @@ export function useSearchPage() {
     ...emailOps,
     closeSendModal: handleCloseSendModal,
     confirmSendEmail: handleConfirmSendEmail,
-    // Provide explicit setter for form errors in case old components need it, 
+    // Provide explicit setter for form errors in case old components need it,
     // although we refactored SendEmailDialog to not need it.
-    setSendFormErrors: () => {}, 
+    setSendFormErrors: () => {},
   };
 }
-

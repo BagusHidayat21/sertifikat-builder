@@ -22,15 +22,15 @@ export function useTenantDetail(tenantId: string | undefined) {
   const [members, setMembers] = useState<TenantMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+
   const [creatingInvite, setCreatingInvite] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editing, setEditing] = useState(false);
-  
+
   const [editTenantName, setEditTenantName] = useState("");
   const [editTenantType, setEditTenantType] = useState("company");
   const [editTenantDescription, setEditTenantDescription] = useState("");
-  
+
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [updatingMemberId, setUpdatingMemberId] = useState<string | null>(null);
   const [removingMemberId, setRemovingMemberId] = useState<string | null>(null);
@@ -49,10 +49,10 @@ export function useTenantDetail(tenantId: string | undefined) {
         ]);
         setTenant(tenantData);
         if (membersRes.ok) {
-          const json = await membersRes.json() as { members: TenantMember[] };
+          const json = (await membersRes.json()) as { members: TenantMember[] };
           setMembers(json.members ?? []);
         } else {
-          const json = await membersRes.json() as { error?: string };
+          const json = (await membersRes.json()) as { error?: string };
           throw new Error(json.error ?? "Failed to load members");
         }
       } catch (e) {
@@ -77,7 +77,9 @@ export function useTenantDetail(tenantId: string | undefined) {
 
   useEffect(() => {
     const loadUser = async () => {
-      const { data: { session } } = await supabaseClient.auth.getSession();
+      const {
+        data: { session },
+      } = await supabaseClient.auth.getSession();
       setCurrentUserId(session?.user?.id ?? null);
     };
     void loadUser();
@@ -101,7 +103,9 @@ export function useTenantDetail(tenantId: string | undefined) {
     try {
       setUpdatingMemberId(member.id);
       const updated = await updateTenantMemberRole(tenant.id, member.id, newRole);
-      setMembers((prev) => prev.map((m) => (m.id === member.id ? { ...m, role: updated.role } : m)));
+      setMembers((prev) =>
+        prev.map((m) => (m.id === member.id ? { ...m, role: updated.role } : m)),
+      );
       toast.success("Role member berhasil diperbarui.");
     } catch (e) {
       const message = e instanceof Error ? e.message : "Failed to update member role";
@@ -221,11 +225,15 @@ export function useTenantDetail(tenantId: string | undefined) {
     error,
     currentUserId,
     creatingInvite,
-    editOpen, setEditOpen,
+    editOpen,
+    setEditOpen,
     editing,
-    editTenantName, setEditTenantName,
-    editTenantType, setEditTenantType,
-    editTenantDescription, setEditTenantDescription,
+    editTenantName,
+    setEditTenantName,
+    editTenantType,
+    setEditTenantType,
+    editTenantDescription,
+    setEditTenantDescription,
     updatingMemberId,
     removingMemberId,
     handleEditTenant,

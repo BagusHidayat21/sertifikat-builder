@@ -18,12 +18,28 @@ export function CekImages({ certificate, isExpired, expiredOverlayUrl }: CekImag
         <div className="flex justify-center">
           <div
             className="relative w-full max-w-4xl rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden bg-gray-100 dark:bg-gray-900"
-            style={{ backgroundImage: `url(${certificate.certificate_image_url})`, backgroundSize: "contain", backgroundRepeat: "no-repeat", backgroundPosition: "center", aspectRatio: "4 / 3" }}
+            style={{
+              backgroundImage: `url(${certificate.certificate_image_url})`,
+              backgroundSize: "contain",
+              backgroundRepeat: "no-repeat",
+              backgroundPosition: "center",
+              aspectRatio: "4 / 3",
+            }}
             onContextMenu={(e) => e.preventDefault()}
           >
             {isExpired && expiredOverlayUrl && (
               <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden flex items-center justify-center">
-                <Image src={expiredOverlayUrl} alt="Expired" className="max-w-full max-h-full" style={{ objectFit: "contain", width: "100%", height: "auto" }} width={800} height={600} onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                <Image
+                  src={expiredOverlayUrl}
+                  alt="Expired"
+                  className="max-w-full max-h-full"
+                  style={{ objectFit: "contain", width: "100%", height: "auto" }}
+                  width={800}
+                  height={600}
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
               </div>
             )}
             {isExpired && !expiredOverlayUrl && (
@@ -40,12 +56,28 @@ export function CekImages({ certificate, isExpired, expiredOverlayUrl }: CekImag
           {certificate.certificate_image_url ? (
             <div
               className="relative w-full rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden bg-gray-100 dark:bg-gray-900"
-              style={{ backgroundImage: `url(${certificate.certificate_image_url})`, backgroundSize: "contain", backgroundRepeat: "no-repeat", backgroundPosition: "center", aspectRatio: "4 / 3" }}
+              style={{
+                backgroundImage: `url(${certificate.certificate_image_url})`,
+                backgroundSize: "contain",
+                backgroundRepeat: "no-repeat",
+                backgroundPosition: "center",
+                aspectRatio: "4 / 3",
+              }}
               onContextMenu={(e) => e.preventDefault()}
             >
               {isExpired && expiredOverlayUrl && (
                 <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden flex items-center justify-center">
-                  <Image src={expiredOverlayUrl} alt="Expired" className="max-w-full max-h-full" style={{ objectFit: "contain", width: "100%", height: "auto" }} width={800} height={600} onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                  <Image
+                    src={expiredOverlayUrl}
+                    alt="Expired"
+                    className="max-w-full max-h-full"
+                    style={{ objectFit: "contain", width: "100%", height: "auto" }}
+                    width={800}
+                    height={600}
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
                 </div>
               )}
               {isExpired && !expiredOverlayUrl && (
@@ -56,7 +88,10 @@ export function CekImages({ certificate, isExpired, expiredOverlayUrl }: CekImag
             </div>
           ) : (
             <div className="w-full h-48 flex items-center justify-center text-gray-400 border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg">
-              <div className="text-center"><FileText className="w-12 h-12 mx-auto mb-2" /><p className="text-sm">No preview available</p></div>
+              <div className="text-center">
+                <FileText className="w-12 h-12 mx-auto mb-2" />
+                <p className="text-sm">No preview available</p>
+              </div>
             </div>
           )}
 
@@ -64,12 +99,28 @@ export function CekImages({ certificate, isExpired, expiredOverlayUrl }: CekImag
           {certificate.score_image_url && (
             <div
               className="relative w-full rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden bg-gray-100 dark:bg-gray-900"
-              style={{ backgroundImage: `url(${certificate.score_image_url})`, backgroundSize: "contain", backgroundRepeat: "no-repeat", backgroundPosition: "center", aspectRatio: "4 / 3" }}
+              style={{
+                backgroundImage: `url(${certificate.score_image_url})`,
+                backgroundSize: "contain",
+                backgroundRepeat: "no-repeat",
+                backgroundPosition: "center",
+                aspectRatio: "4 / 3",
+              }}
               onContextMenu={(e) => e.preventDefault()}
             >
               {isExpired && expiredOverlayUrl && (
                 <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden flex items-center justify-center">
-                  <Image src={expiredOverlayUrl} alt="Expired" className="max-w-full max-h-full" style={{ objectFit: "contain", width: "100%", height: "auto" }} width={800} height={600} onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                  <Image
+                    src={expiredOverlayUrl}
+                    alt="Expired"
+                    className="max-w-full max-h-full"
+                    style={{ objectFit: "contain", width: "100%", height: "auto" }}
+                    width={800}
+                    height={600}
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
                 </div>
               )}
               {isExpired && !expiredOverlayUrl && (

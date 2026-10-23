@@ -49,7 +49,12 @@ export function useCertificateEmail({ t }: UseCertificateEmailOptions) {
 
         // Normalise URL
         let srcRaw = certificate.certificate_image_url;
-        if (srcRaw && !/^https?:\/\//i.test(srcRaw) && !srcRaw.startsWith("/") && !srcRaw.startsWith("data:")) {
+        if (
+          srcRaw &&
+          !/^https?:\/\//i.test(srcRaw) &&
+          !srcRaw.startsWith("/") &&
+          !srcRaw.startsWith("data:")
+        ) {
           srcRaw = `/${srcRaw}`;
         }
         const src =
@@ -70,7 +75,9 @@ export function useCertificateEmail({ t }: UseCertificateEmailOptions) {
           `• Certificate Number: ${certificate.certificate_no ?? "N/A"}`,
           `• Recipient Name: ${certificate.name ?? "N/A"}`,
           `• Issue Date: ${new Date(certificate.issue_date || certificate.created_at || new Date()).toLocaleDateString()}`,
-          certificate.expired_date ? `• Expiry Date: ${new Date(certificate.expired_date).toLocaleDateString()}` : null,
+          certificate.expired_date
+            ? `• Expiry Date: ${new Date(certificate.expired_date).toLocaleDateString()}`
+            : null,
           certificate.category ? `• Category: ${certificate.category}` : null,
         ]
           .filter(Boolean)
@@ -136,7 +143,9 @@ export function useCertificateEmail({ t }: UseCertificateEmailOptions) {
 
       if (json.previewUrl) {
         toast.success(t("hero.emailQueued"));
-        try { window.open(json.previewUrl, "_blank"); } catch {}
+        try {
+          window.open(json.previewUrl, "_blank");
+        } catch {}
       } else {
         toast.success(`${t("hero.emailSentSuccess")} ${recipientEmail}`);
       }

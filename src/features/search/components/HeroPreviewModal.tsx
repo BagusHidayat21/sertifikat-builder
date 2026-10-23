@@ -88,11 +88,13 @@ export function HeroPreviewModal({
                     alt="Certificate"
                     className="absolute inset-0 w-full h-full object-contain rounded-lg border transition-transform duration-200 group-hover:scale-[1.01]"
                     onLoad={(e) => {
-                      const skeleton = e.currentTarget.parentElement?.querySelector(".animate-pulse");
+                      const skeleton =
+                        e.currentTarget.parentElement?.querySelector(".animate-pulse");
                       if (skeleton) (skeleton as HTMLElement).style.display = "none";
                     }}
                     onError={(e) => {
-                      const skeleton = e.currentTarget.parentElement?.querySelector(".animate-pulse");
+                      const skeleton =
+                        e.currentTarget.parentElement?.querySelector(".animate-pulse");
                       if (skeleton) (skeleton as HTMLElement).style.display = "none";
                     }}
                   />
@@ -108,7 +110,9 @@ export function HeroPreviewModal({
             </div>
             <div className="p-4 sm:p-6">
               <div className="space-y-2">
-                <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{t("hero.recipient")}</div>
+                <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                  {t("hero.recipient")}
+                </div>
                 <div className="text-lg sm:text-xl md:text-2xl font-semibold dark:text-gray-100">
                   {previewCert.members?.name || previewCert.name}
                 </div>
@@ -125,7 +129,8 @@ export function HeroPreviewModal({
                 </div>
                 <div>
                   <span className="text-gray-500 dark:text-gray-400">{t("hero.template")}:</span>{" "}
-                  {(previewCert as unknown as { templates?: { name?: string } }).templates?.name || "—"}
+                  {(previewCert as unknown as { templates?: { name?: string } }).templates?.name ||
+                    "—"}
                 </div>
                 <div>
                   <span className="text-gray-500 dark:text-gray-400">{t("hero.issued")}:</span>{" "}
@@ -184,7 +189,9 @@ export function HeroPreviewModal({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 py-3 border-b dark:border-gray-700 flex-shrink-0">
-              <div className="text-sm text-gray-600 dark:text-gray-400">{t("hero.certificateImage")}</div>
+              <div className="text-sm text-gray-600 dark:text-gray-400">
+                {t("hero.certificateImage")}
+              </div>
               <Button
                 variant="outline"
                 onClick={() => setImagePreviewOpen(false)}
@@ -197,7 +204,11 @@ export function HeroPreviewModal({
             <div className="p-4 bg-gray-50 dark:bg-gray-900 overflow-auto flex-1">
               {imagePreviewUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={imagePreviewUrl} alt="Certificate" className="w-full h-auto rounded-lg border" />
+                <img
+                  src={imagePreviewUrl}
+                  alt="Certificate"
+                  className="w-full h-auto rounded-lg border"
+                />
               ) : (
                 <div className="h-64 flex items-center justify-center text-gray-500 dark:text-gray-400 border dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800">
                   {t("hero.noPreviewImage")}

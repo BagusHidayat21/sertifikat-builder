@@ -5,7 +5,13 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, Eye } from "lucide-react";
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 
-export function CertificateDetailNotFound({ router, certificateNo }: { router: AppRouterInstance; certificateNo: string }) {
+export function CertificateDetailNotFound({
+  router,
+  certificateNo,
+}: {
+  router: AppRouterInstance;
+  certificateNo: string;
+}) {
   return (
     <ModernLayout>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
@@ -28,10 +34,7 @@ export function CertificateDetailNotFound({ router, certificateNo }: { router: A
               <ArrowLeft className="w-4 h-4 mr-2" />
               Go Back
             </Button>
-            <Button
-              onClick={() => router.push("/")}
-              className="gradient-primary text-white"
-            >
+            <Button onClick={() => router.push("/")} className="gradient-primary text-white">
               Search Again
             </Button>
           </div>

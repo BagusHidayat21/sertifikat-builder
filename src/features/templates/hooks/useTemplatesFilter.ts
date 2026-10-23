@@ -38,27 +38,58 @@ export function useTemplatesFilter(templates: Template[], selectedTenantId: stri
     if (!templates.length || !selectedTenantId) return [];
     let list = templates.filter((t) => t.tenant_id === selectedTenantId);
     if (!list.length) return [];
-    if (categoryFilter) { list = list.filter((t) => t.category === categoryFilter); if (!list.length) return []; }
-    if (orientationFilter) { list = list.filter((t) => t.orientation === orientationFilter); if (!list.length) return []; }
-    if (statusFilter === "ready") { list = list.filter((t) => t.is_layout_configured); if (!list.length) return []; }
-    else if (statusFilter === "draft") { list = list.filter((t) => !t.is_layout_configured); if (!list.length) return []; }
+    if (categoryFilter) {
+      list = list.filter((t) => t.category === categoryFilter);
+      if (!list.length) return [];
+    }
+    if (orientationFilter) {
+      list = list.filter((t) => t.orientation === orientationFilter);
+      if (!list.length) return [];
+    }
+    if (statusFilter === "ready") {
+      list = list.filter((t) => t.is_layout_configured);
+      if (!list.length) return [];
+    } else if (statusFilter === "draft") {
+      list = list.filter((t) => !t.is_layout_configured);
+      if (!list.length) return [];
+    }
     if (debouncedQuery) {
       const q = debouncedQuery.toLowerCase().trim();
-      if (q) list = list.filter((t) => t.name.toLowerCase().includes(q) || t.category.toLowerCase().includes(q));
+      if (q)
+        list = list.filter(
+          (t) => t.name.toLowerCase().includes(q) || t.category.toLowerCase().includes(q),
+        );
     }
     return list;
-  }, [templates, debouncedQuery, categoryFilter, orientationFilter, statusFilter, selectedTenantId]);
+  }, [
+    templates,
+    debouncedQuery,
+    categoryFilter,
+    orientationFilter,
+    statusFilter,
+    selectedTenantId,
+  ]);
 
   return {
-    query, setQuery,
-    categoryFilter, setCategoryFilter,
-    orientationFilter, setOrientationFilter,
-    statusFilter, setStatusFilter,
-    tempCategoryFilter, setTempCategoryFilter,
-    tempOrientationFilter, setTempOrientationFilter,
-    tempStatusFilter, setTempStatusFilter,
-    filterModalOpen, setFilterModalOpen,
-    openFilterModal, applyFilters, cancelFilters,
-    filtered
+    query,
+    setQuery,
+    categoryFilter,
+    setCategoryFilter,
+    orientationFilter,
+    setOrientationFilter,
+    statusFilter,
+    setStatusFilter,
+    tempCategoryFilter,
+    setTempCategoryFilter,
+    tempOrientationFilter,
+    setTempOrientationFilter,
+    tempStatusFilter,
+    setTempStatusFilter,
+    filterModalOpen,
+    setFilterModalOpen,
+    openFilterModal,
+    applyFilters,
+    cancelFilters,
+    filtered,
   };
 }

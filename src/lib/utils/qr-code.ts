@@ -32,13 +32,13 @@ export async function generateQRCodeDataURL(
 ): Promise<string> {
   try {
     const targetWidth =
-      typeof options.width === 'number' && !Number.isNaN(options.width) && options.width > 0
+      typeof options.width === "number" && !Number.isNaN(options.width) && options.width > 0
         ? options.width
         : 300;
 
     const qrOptions: QRCode.QRCodeToDataURLOptions = {
-      errorCorrectionLevel: options.errorCorrectionLevel || 'M',
-      type: 'image/png',
+      errorCorrectionLevel: options.errorCorrectionLevel || "M",
+      type: "image/png",
       // Use explicit width from caller when provided; only fallback to 300 when missing.
       width: targetWidth,
       margin: options.margin ?? 4,
@@ -68,13 +68,13 @@ export async function generateQRCodeBuffer(
 ): Promise<Buffer> {
   try {
     const targetWidth =
-      typeof options.width === 'number' && !Number.isNaN(options.width) && options.width > 0
+      typeof options.width === "number" && !Number.isNaN(options.width) && options.width > 0
         ? options.width
         : 300;
 
     const qrOptions: QRCode.QRCodeToBufferOptions = {
-      errorCorrectionLevel: options.errorCorrectionLevel || 'M',
-      type: 'png',
+      errorCorrectionLevel: options.errorCorrectionLevel || "M",
+      type: "png",
       // Use explicit width from caller when provided; only fallback to 300 when missing.
       width: targetWidth,
       margin: options.margin ?? 4,
@@ -138,10 +138,7 @@ export async function generateCertificateQRCode(
  * @param certificatePublicId - Certificate public ID
  * @returns Processed QR data
  */
-export function processQRDataPlaceholder(
-  qrData: string,
-  certificatePublicId: string,
-): string {
+export function processQRDataPlaceholder(qrData: string, certificatePublicId: string): string {
   const baseUrl =
     typeof window !== "undefined"
       ? window.location.origin

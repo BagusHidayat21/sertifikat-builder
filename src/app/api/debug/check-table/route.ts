@@ -15,10 +15,7 @@ export async function GET(request: Request) {
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     if (!supabaseUrl || !serviceRoleKey) {
-      return NextResponse.json(
-        { error: "Supabase credentials not configured" },
-        { status: 500 },
-      );
+      return NextResponse.json({ error: "Supabase credentials not configured" }, { status: 500 });
     }
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey, {

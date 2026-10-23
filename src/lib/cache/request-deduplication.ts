@@ -17,10 +17,7 @@ class RequestDeduplicator {
    * Deduplicate requests - if a request with the same key is already pending,
    * return the existing promise instead of making a new request
    */
-  async deduplicate<T>(
-    key: string,
-    requestFn: () => Promise<T>
-  ): Promise<T> {
+  async deduplicate<T>(key: string, requestFn: () => Promise<T>): Promise<T> {
     // Clean up old pending requests
     this.cleanup();
 
@@ -70,10 +67,6 @@ export const requestDeduplicator = new RequestDeduplicator();
 /**
  * Hook to deduplicate requests
  */
-export function useRequestDeduplication<T>(
-  key: string,
-  requestFn: () => Promise<T>
-): Promise<T> {
+export function useRequestDeduplication<T>(key: string, requestFn: () => Promise<T>): Promise<T> {
   return requestDeduplicator.deduplicate(key, requestFn);
 }
-

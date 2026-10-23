@@ -61,16 +61,24 @@ export function TenantMembersCard({
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src={member.user?.avatar_url || undefined} alt={member.user?.full_name || "User"} />
+                    <AvatarImage
+                      src={member.user?.avatar_url || undefined}
+                      alt={member.user?.full_name || "User"}
+                    />
                     <AvatarFallback className="text-xs font-semibold">
-                      {member.user?.full_name?.[0]?.toUpperCase() || member.user?.email?.[0]?.toUpperCase() || "U"}
+                      {member.user?.full_name?.[0]?.toUpperCase() ||
+                        member.user?.email?.[0]?.toUpperCase() ||
+                        "U"}
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
                       {member.user?.full_name || member.user?.email || "User"}
                       {member.user?.username && (
-                        <span className="text-gray-500 dark:text-gray-400 font-normal"> ({member.user.username})</span>
+                        <span className="text-gray-500 dark:text-gray-400 font-normal">
+                          {" "}
+                          ({member.user.username})
+                        </span>
                       )}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
@@ -80,41 +88,41 @@ export function TenantMembersCard({
                 </div>
                 <div className="flex flex-col items-end gap-1 min-w-[150px]">
                   {tenant &&
-                    currentUserId &&
-                    tenant.owner_user_id === currentUserId &&
-                    member.role.toLowerCase() !== "owner" ? (
-                      <div className="flex items-center gap-2">
-                        <div className="relative inline-flex">
-                          <select
-                            className="appearance-none text-[11px] uppercase tracking-wide px-2 py-0.5 pr-6 rounded-full border border-input bg-background text-foreground cursor-pointer hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                            value={member.role}
-                            disabled={updatingMemberId === member.id}
-                            onChange={(e) => handleChangeMemberRole(member, e.target.value)}
-                          >
-                            <option value="manager">MANAGER</option>
-                            <option value="staff">STAFF</option>
-                          </select>
-                          <ChevronDown className="absolute right-1.5 top-1/2 transform -translate-y-1/2 w-3 h-3 text-muted-foreground pointer-events-none" />
-                        </div>
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          className="h-7 px-2 text-[11px] bg-red-500 hover:bg-red-600 text-white border-none"
-                          disabled={removingMemberId === member.id}
-                          onClick={() => handleRemoveMember(member)}
+                  currentUserId &&
+                  tenant.owner_user_id === currentUserId &&
+                  member.role.toLowerCase() !== "owner" ? (
+                    <div className="flex items-center gap-2">
+                      <div className="relative inline-flex">
+                        <select
+                          className="appearance-none text-[11px] uppercase tracking-wide px-2 py-0.5 pr-6 rounded-full border border-input bg-background text-foreground cursor-pointer hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                          value={member.role}
+                          disabled={updatingMemberId === member.id}
+                          onChange={(e) => handleChangeMemberRole(member, e.target.value)}
                         >
-                          {removingMemberId === member.id ? "Removing..." : "Kick"}
-                        </Button>
+                          <option value="manager">MANAGER</option>
+                          <option value="staff">STAFF</option>
+                        </select>
+                        <ChevronDown className="absolute right-1.5 top-1/2 transform -translate-y-1/2 w-3 h-3 text-muted-foreground pointer-events-none" />
                       </div>
-                    ) : (
-                      <Badge
-                        variant="outline"
-                        className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-full"
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        className="h-7 px-2 text-[11px] bg-red-500 hover:bg-red-600 text-white border-none"
+                        disabled={removingMemberId === member.id}
+                        onClick={() => handleRemoveMember(member)}
                       >
-                        {member.role}
-                      </Badge>
-                    )}
+                        {removingMemberId === member.id ? "Removing..." : "Kick"}
+                      </Button>
+                    </div>
+                  ) : (
+                    <Badge
+                      variant="outline"
+                      className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-full"
+                    >
+                      {member.role}
+                    </Badge>
+                  )}
                 </div>
               </div>
             ))}

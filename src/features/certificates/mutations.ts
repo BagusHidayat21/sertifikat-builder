@@ -1,9 +1,6 @@
 import { supabaseClient } from "@/lib/supabase/client";
 import type { Certificate, CreateCertificateData, UpdateCertificateData } from "./types";
-import {
-  getCertificate,
-  getCertificateByNumber,
-} from "./queries";
+import { getCertificate, getCertificateByNumber } from "./queries";
 import {
   generateCertificateNumber,
   generatePublicId,
@@ -141,7 +138,10 @@ export async function deleteCertificate(id: string): Promise<void> {
   const certificate = await getCertificate(id);
   if (!certificate) throw new Error("Certificate not found");
 
-  const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+  const {
+    data: { session },
+    error: sessionError,
+  } = await supabaseClient.auth.getSession();
   if (sessionError) throw new Error(`Authentication error: ${sessionError.message}`);
   if (!session) throw new Error("No active session. Please Login again.");
 
@@ -150,26 +150,19 @@ export async function deleteCertificate(id: string): Promise<void> {
     certificate.score_image_url,
   );
 
-  const { error } = await supabaseClient
-    .from("certificates")
-    .delete()
-    .eq("id", id);
+  const { error } = await supabaseClient.from("certificates").delete().eq("id", id);
   if (error) throw new Error(`Failed to delete certificate: ${error.message}`);
   await invalidateCertificatesCache();
 }
 
 // ─── Availability checks ──────────────────────────────────────────────────────
 
-export async function isCertificateNumberAvailable(
-  certificateNo: string,
-): Promise<boolean> {
+export async function isCertificateNumberAvailable(certificateNo: string): Promise<boolean> {
   const existing = await getCertificateByNumber(certificateNo);
   return existing === null;
 }
 
-export async function isCheckNumberAvailable(
-  checkNumber: string,
-): Promise<boolean> {
+export async function isCheckNumberAvailable(checkNumber: string): Promise<boolean> {
   const existing = await getCertificateByNumber(checkNumber);
   return existing === null;
 }

@@ -52,10 +52,7 @@ const UserAvatar = memo(function UserAvatar() {
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
@@ -70,7 +67,7 @@ const UserAvatar = memo(function UserAvatar() {
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      setIsOpen(prev => !prev);
+      setIsOpen((prev) => !prev);
     } else if (e.key === "Escape") {
       setIsOpen(false);
     }
@@ -95,7 +92,7 @@ const UserAvatar = memo(function UserAvatar() {
           {profile?.avatar_url ? (
             <Image
               src={profile.avatar_url}
-              alt={profile.full_name || 'Avatar'}
+              alt={profile.full_name || "Avatar"}
               width={28}
               height={28}
               className="w-full h-full object-cover"
@@ -115,7 +112,7 @@ const UserAvatar = memo(function UserAvatar() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
             transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
-            style={{ willChange: 'transform, opacity' }}
+            style={{ willChange: "transform, opacity" }}
             className="absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 py-2 z-50"
           >
             {/* User Info */}
@@ -125,7 +122,7 @@ const UserAvatar = memo(function UserAvatar() {
                   {profile?.avatar_url ? (
                     <Image
                       src={profile.avatar_url}
-                      alt={profile.full_name || 'Avatar'}
+                      alt={profile.full_name || "Avatar"}
                       width={40}
                       height={40}
                       className="w-full h-full object-cover"
@@ -142,19 +139,24 @@ const UserAvatar = memo(function UserAvatar() {
                     </p>
                     {/* Role Badge - Inline with name */}
                     {role && (
-                      <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium flex-shrink-0 ${
-                        role === 'owner'
-                          ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300' 
-                          : role === 'manager'
-                          ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
-                          : role === 'staff'
-                          ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'
-                          : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
-                      }`}>
-                        {role === 'owner' ? t('userAvatar.owner') 
-                         : role === 'manager' ? t('userAvatar.manager') 
-                         : role === 'staff' ? t('userAvatar.staff')
-                         : t('userAvatar.user')}
+                      <span
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium flex-shrink-0 ${
+                          role === "owner"
+                            ? "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300"
+                            : role === "manager"
+                              ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
+                              : role === "staff"
+                                ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300"
+                                : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+                        }`}
+                      >
+                        {role === "owner"
+                          ? t("userAvatar.owner")
+                          : role === "manager"
+                            ? t("userAvatar.manager")
+                            : role === "staff"
+                              ? t("userAvatar.staff")
+                              : t("userAvatar.user")}
                       </span>
                     )}
                   </div>
@@ -167,8 +169,8 @@ const UserAvatar = memo(function UserAvatar() {
 
             {/* Menu Items */}
             <div className="py-1">
-              <Link 
-                href="/profile" 
+              <Link
+                href="/profile"
                 onClick={() => setIsOpen(false)}
                 className="flex items-center gap-3 w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
               >

@@ -43,8 +43,14 @@ export function useAvatarCrop(
   // ── handleFileSelect ──────────────────────────────────────────────────────
   const handleFileSelect = useCallback(
     (file: File) => {
-      if (!file.type.startsWith("image/")) { toast.error(t("profile.messages.invalidFileType")); return; }
-      if (file.size > 5 * 1024 * 1024) { toast.error("Image must be smaller than 5MB"); return; }
+      if (!file.type.startsWith("image/")) {
+        toast.error(t("profile.messages.invalidFileType"));
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("Image must be smaller than 5MB");
+        return;
+      }
       const url = URL.createObjectURL(file);
       setTempImageUrl(url);
       setTempImageFile(file);
@@ -108,7 +114,11 @@ export function useAvatarCrop(
       ctx.restore();
 
       const blob = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Failed to create blob"))), "image/jpeg", 0.9);
+        canvas.toBlob(
+          (b) => (b ? resolve(b) : reject(new Error("Failed to create blob"))),
+          "image/jpeg",
+          0.9,
+        );
       });
 
       const fileName = `avatar-${profileId}-${Date.now()}.jpg`;
@@ -117,7 +127,9 @@ export function useAvatarCrop(
         .upload(fileName, blob, { cacheControl: "3600", upsert: true, contentType: "image/jpeg" });
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabaseClient.storage.from("profile").getPublicUrl(uploadData.path);
+      const {
+        data: { publicUrl },
+      } = supabaseClient.storage.from("profile").getPublicUrl(uploadData.path);
       onUploaded(publicUrl);
       setPendingAvatarFile(uploadData.path);
       toast.success(t("profile.messages.photoUploaded"));
@@ -130,7 +142,16 @@ export function useAvatarCrop(
       setTempImageUrl("");
       setTempImageFile(null);
     }
-  }, [profileId, tempImageFile, tempImageUrl, imagePosition, imageRotation, imageScale, onUploaded, t]);
+  }, [
+    profileId,
+    tempImageFile,
+    tempImageUrl,
+    imagePosition,
+    imageRotation,
+    imageScale,
+    onUploaded,
+    t,
+  ]);
 
   // ── drag handlers ─────────────────────────────────────────────────────────
   const handleMouseDown = useCallback(
@@ -163,15 +184,25 @@ export function useAvatarCrop(
   const clearPendingAvatar = useCallback(() => setPendingAvatarFile(null), []);
 
   return {
-    canvasRef, fileInputRef,
-    showAvatarModal, setShowAvatarModal,
-    tempImageUrl, uploadingAvatar,
-    imageScale, setImageScale,
-    imageRotation, setImageRotation,
-    imagePosition, setImagePosition,
+    canvasRef,
+    fileInputRef,
+    showAvatarModal,
+    setShowAvatarModal,
+    tempImageUrl,
+    uploadingAvatar,
+    imageScale,
+    setImageScale,
+    imageRotation,
+    setImageRotation,
+    imagePosition,
+    setImagePosition,
     isDragging,
-    handleFileSelect, handleAvatarConfirm, handleAvatarCancel,
-    handleMouseDown, handleMouseMove, handleMouseUp,
+    handleFileSelect,
+    handleAvatarConfirm,
+    handleAvatarCancel,
+    handleMouseDown,
+    handleMouseMove,
+    handleMouseUp,
     clearPendingAvatar,
   };
 }

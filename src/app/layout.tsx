@@ -14,9 +14,9 @@ const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
   display: "optional", // 🚀 PERFORMANCE: Faster initial render, fallback if font not ready
-  preload: true, // Preload critical fonts 
+  preload: true, // Preload critical fonts
   adjustFontFallback: true, // Better font fallback
-  fallback: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'], // Better fallback chain
+  fallback: ["system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"], // Better fallback chain
 });
 
 const poppins = Poppins({
@@ -26,13 +26,13 @@ const poppins = Poppins({
   display: "swap", // ✅ FIXED: Use swap to ensure Poppins loads and displays
   preload: true, // ✅ FIXED: Preload Poppins as it's the primary font
   adjustFontFallback: true, // Better font fallback
-  fallback: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'], // Better fallback chain
+  fallback: ["system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"], // Better fallback chain
 });
 
 export const metadata: Metadata = {
   title: {
     template: "%s | Certify - Certificate Platform",
-    default: "Certify - Certificate Platform"
+    default: "Certify - Certificate Platform",
   },
   description: "Digital certificate platform for seamless certificate management and verification",
   icons: {
@@ -79,19 +79,19 @@ export default function RootLayout({
       <body className={`${inter.variable} ${poppins.variable} font-sans antialiased`}>
         <ThemeScript />
         <ErrorBoundaryWrapper>
-            <ThemeProvider>
-              <LanguageProvider>
-                <AuthProvider>
-                  <ModalProvider>
-                    {/* <LayoutStability /> */}
-                    {/* <ScrollbarVisibility /> */}
-                    {children}
-                    <LoginModal />
-                    <Toaster position="top-right" richColors duration={2000} />
-                  </ModalProvider>
-                </AuthProvider>
-              </LanguageProvider>
-            </ThemeProvider>
+          <ThemeProvider>
+            <LanguageProvider>
+              <AuthProvider>
+                <ModalProvider>
+                  {/* <LayoutStability /> */}
+                  {/* <ScrollbarVisibility /> */}
+                  {children}
+                  <LoginModal />
+                  <Toaster position="top-right" richColors duration={2000} />
+                </ModalProvider>
+              </AuthProvider>
+            </LanguageProvider>
+          </ThemeProvider>
         </ErrorBoundaryWrapper>
       </body>
     </html>

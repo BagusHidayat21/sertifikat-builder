@@ -57,7 +57,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               break;
             }
           }
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
 
         if (!hasSupabaseAuth) {
           console.log("No auth tokens found in storage, skipping session restoration");
@@ -65,7 +67,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+        const {
+          data: { session },
+          error: sessionError,
+        } = await supabaseClient.auth.getSession();
         console.log("Initializing auth state:", { session: !!session, error: sessionError });
 
         if (sessionError) {
@@ -78,11 +83,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const normalized = session.user.email.toLowerCase().trim();
           setEmail(normalized);
           try {
-            const { role: fetchedRole, hasSubscription: fetchedSub } = await getUserRoleAndSubscription(normalized);
+            const { role: fetchedRole, hasSubscription: fetchedSub } =
+              await getUserRoleAndSubscription(normalized);
             setRole(fetchedRole);
             setHasSubscription(fetchedSub);
             setError(null);
-            console.log("🔍 [AUTH INIT] Restored from session:", { email: normalized, role: fetchedRole, hasSubscription: fetchedSub });
+            console.log("🔍 [AUTH INIT] Restored from session:", {
+              email: normalized,
+              role: fetchedRole,
+              hasSubscription: fetchedSub,
+            });
           } catch (err) {
             console.error("Error fetching user role on init:", err);
             setRole(null);
@@ -130,7 +140,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             // Ensure user record exists for email/password logins
             try {
               const { data: existingUser } = await supabaseClient
-                .from("users").select("id").eq("id", session.user.id).maybeSingle();
+                .from("users")
+                .select("id")
+                .eq("id", session.user.id)
+                .maybeSingle();
               if (!existingUser) {
                 const meta = (session.user.user_metadata || {}) as { full_name?: string };
                 // Identity and role are derived server-side from the bearer token.
@@ -144,38 +157,57 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                   }),
                 }).catch(() => {});
               }
-            } catch (err) { console.error("Error ensuring user record:", err); }
+            } catch (err) {
+              console.error("Error ensuring user record:", err);
+            }
 
             // Ensure whitelist row exists
             try {
               const { data: existingWl } = await supabaseClient
-                .from("email_whitelist").select("role").eq("email", normalized).maybeSingle();
+                .from("email_whitelist")
+                .select("role")
+                .eq("email", normalized)
+                .maybeSingle();
               if (!existingWl) {
-                await supabaseClient.from("email_whitelist").insert({ email: normalized, role: "user" });
+                await supabaseClient
+                  .from("email_whitelist")
+                  .insert({ email: normalized, role: "user" });
               }
-            } catch (err) { console.error("Error ensuring whitelist record:", err); }
+            } catch (err) {
+              console.error("Error ensuring whitelist record:", err);
+            }
 
             // Fetch role with retry
             let fetchedRole: Role = null;
             let retries = 3;
             while (retries > 0 && fetchedRole === null) {
               try {
-                const { role: r, hasSubscription: sub } = await getUserRoleAndSubscription(normalized);
+                const { role: r, hasSubscription: sub } =
+                  await getUserRoleAndSubscription(normalized);
                 fetchedRole = r;
                 setHasSubscription(sub);
-                if (fetchedRole === null && retries > 1) await new Promise((res) => setTimeout(res, 500));
-              } catch (err) { console.error(`Role fetch attempt ${4 - retries}:`, err); }
+                if (fetchedRole === null && retries > 1)
+                  await new Promise((res) => setTimeout(res, 500));
+              } catch (err) {
+                console.error(`Role fetch attempt ${4 - retries}:`, err);
+              }
               retries--;
             }
 
             setRole(fetchedRole);
-            try { window.localStorage.setItem("ecert-role", fetchedRole || "public"); } catch { /* ignore */ }
+            try {
+              window.localStorage.setItem("ecert-role", fetchedRole || "public");
+            } catch {
+              /* ignore */
+            }
 
             // Clear data cache on auth change
             try {
               const { dataCache } = await import("@/lib/cache/data-cache");
               dataCache.clear();
-            } catch { /* ignore */ }
+            } catch {
+              /* ignore */
+            }
 
             setError(null);
             setLoading(false);
@@ -190,7 +222,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // TOKEN_REFRESHED — no state change needed
     });
 
-    return () => { authListener.subscription.unsubscribe(); };
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
   }, []);
 
   // ── signIn ──────────────────────────────────────────────────────────────────
@@ -214,7 +248,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               full_name: (user.user_metadata as { full_name?: string } | null)?.full_name,
             }),
           });
-        } catch (err) { console.error("Failed to sync whitelist after login:", err); }
+        } catch (err) {
+          console.error("Failed to sync whitelist after login:", err);
+        }
       }
 
       await new Promise((res) => setTimeout(res, 100));
@@ -226,9 +262,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (typeof err === "object" && err && "message" in err) {
         const msg = String((err as { message?: string }).message);
         if (msg.includes("Invalid login credentials")) message = "Invalid email or password";
-        else if (msg.includes("Email not confirmed")) message = "Please check your email and confirm your account";
-        else if (msg.includes("Too many requests")) message = "Too many login attempts. Please try again later";
-        else if (msg.includes("Supabase is not configured")) message = "Authentication service is not configured. Please contact support";
+        else if (msg.includes("Email not confirmed"))
+          message = "Please check your email and confirm your account";
+        else if (msg.includes("Too many requests"))
+          message = "Too many login attempts. Please try again later";
+        else if (msg.includes("Supabase is not configured"))
+          message = "Authentication service is not configured. Please contact support";
         else message = msg;
       }
       setError(message);
@@ -272,10 +311,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const signOut = useCallback(async () => {
-    try { await performSignOut(); }
-    catch (err) {
+    try {
+      await performSignOut();
+    } catch (err) {
       console.error("Error during sign out:", err);
-      setRole(null); setEmail(null); setError(null);
+      setRole(null);
+      setEmail(null);
+      setError(null);
       router.push("/");
     }
   }, [performSignOut, router]);
@@ -289,24 +331,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!email) return;
     try {
       const normalized = email.toLowerCase().trim();
-      const { role: fetchedRole, hasSubscription: fetchedSub } = await getUserRoleAndSubscription(normalized);
+      const { role: fetchedRole, hasSubscription: fetchedSub } =
+        await getUserRoleAndSubscription(normalized);
       setRole(fetchedRole);
       setHasSubscription(fetchedSub);
-      try { window.localStorage.setItem("ecert-role", fetchedRole || "public"); } catch { /* ignore */ }
-      console.log("🔄 [REFRESH] Role refreshed:", { email: normalized, role: fetchedRole, hasSubscription: fetchedSub });
+      try {
+        window.localStorage.setItem("ecert-role", fetchedRole || "public");
+      } catch {
+        /* ignore */
+      }
+      console.log("🔄 [REFRESH] Role refreshed:", {
+        email: normalized,
+        role: fetchedRole,
+        hasSubscription: fetchedSub,
+      });
     } catch (err) {
       console.error("Error refreshing user role:", err);
     }
   }, [email]);
 
   // ── Context value ───────────────────────────────────────────────────────────
-  const value = useMemo<AuthState>(() => ({
-    role, email,
-    isAuthenticated: !!email,
-    hasSubscription, loading, error, openLogin,
-    initialized: isInitialized,
-    setOpenLogin, signIn, signInWithOAuth, signOut, localSignOut, refreshRole,
-  }), [role, email, hasSubscription, loading, error, openLogin, isInitialized, signIn, signInWithOAuth, signOut, localSignOut, refreshRole]);
+  const value = useMemo<AuthState>(
+    () => ({
+      role,
+      email,
+      isAuthenticated: !!email,
+      hasSubscription,
+      loading,
+      error,
+      openLogin,
+      initialized: isInitialized,
+      setOpenLogin,
+      signIn,
+      signInWithOAuth,
+      signOut,
+      localSignOut,
+      refreshRole,
+    }),
+    [
+      role,
+      email,
+      hasSubscription,
+      loading,
+      error,
+      openLogin,
+      isInitialized,
+      signIn,
+      signInWithOAuth,
+      signOut,
+      localSignOut,
+      refreshRole,
+    ],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

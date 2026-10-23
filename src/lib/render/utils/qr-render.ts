@@ -29,14 +29,14 @@ export async function renderQRLayer(
   // 1) If width/height are defined, trust them as the single source of truth.
   // 2) Only fall back to percentage when pixel values are missing (old layouts).
   const widthRaw =
-    (typeof layer.width === "number" && !Number.isNaN(layer.width))
+    typeof layer.width === "number" && !Number.isNaN(layer.width)
       ? layer.width
       : layer.widthPercent !== undefined && layer.widthPercent !== null
         ? Math.round(layer.widthPercent * canvasWidth)
         : 100;
 
   const heightRaw =
-    (typeof layer.height === "number" && !Number.isNaN(layer.height))
+    typeof layer.height === "number" && !Number.isNaN(layer.height)
       ? layer.height
       : layer.heightPercent !== undefined && layer.heightPercent !== null
         ? Math.round(layer.heightPercent * canvasHeight)
@@ -49,10 +49,7 @@ export async function renderQRLayer(
   const height = Math.max(minQRSize, Math.round(heightRaw));
 
   const maxQRSize = 800;
-  const optimalSize = Math.max(
-    minQRSize,
-    Math.min(maxQRSize, Math.max(width, height)),
-  );
+  const optimalSize = Math.max(minQRSize, Math.min(maxQRSize, Math.max(width, height)));
 
   // Generate QR code as data URL at optimal size
   const qrDataURL = await generateQRCodeDataURL(layer.qrData, {

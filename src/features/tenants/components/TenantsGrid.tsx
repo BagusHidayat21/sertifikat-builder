@@ -19,8 +19,16 @@ interface TenantsGridProps {
 }
 
 export function TenantsGrid({
-  tenants, loading, error, currentUserId, isOwner, tenantsWithData,
-  setCreateOpen, handleOpenTenant, handleEditTenant, handleDeleteTenant
+  tenants,
+  loading,
+  error,
+  currentUserId,
+  isOwner,
+  tenantsWithData,
+  setCreateOpen,
+  handleOpenTenant,
+  handleEditTenant,
+  handleDeleteTenant,
 }: TenantsGridProps) {
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-md dark:shadow-lg p-4 sm:p-6 min-h-[200px]">
@@ -40,11 +48,16 @@ export function TenantsGrid({
       {!loading && !error && tenants.length === 0 && (
         <div className="flex flex-col items-center justify-center min-h-[160px] text-center gap-3">
           <p className="text-sm text-gray-600 dark:text-gray-300">
-            Kamu belum memiliki tenant. Buat tenant pertama untuk mulai mengelola data dan sertifikat.
+            Kamu belum memiliki tenant. Buat tenant pertama untuk mulai mengelola data dan
+            sertifikat.
           </p>
           {currentUserId && isOwner && (
-            <Button onClick={() => setCreateOpen(true)} className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white flex items-center gap-2">
-              <Plus className="w-4 h-4" /><span>Create tenant</span>
+            <Button
+              onClick={() => setCreateOpen(true)}
+              className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white flex items-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create tenant</span>
             </Button>
           )}
         </div>
@@ -52,12 +65,27 @@ export function TenantsGrid({
       {!loading && !error && tenants.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {tenants.map((tenant) => (
-            <div key={tenant.id} className="group rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900/80 hover:shadow-lg transition-shadow transform hover:-translate-y-0.5 duration-150 overflow-hidden flex flex-col">
-              <button type="button" onClick={() => handleOpenTenant(tenant.id)} className="text-left flex-1 flex flex-col">
+            <div
+              key={tenant.id}
+              className="group rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900/80 hover:shadow-lg transition-shadow transform hover:-translate-y-0.5 duration-150 overflow-hidden flex flex-col"
+            >
+              <button
+                type="button"
+                onClick={() => handleOpenTenant(tenant.id)}
+                className="text-left flex-1 flex flex-col"
+              >
                 {/* Cover */}
-                <div className="relative h-28 sm:h-32 w-full overflow-hidden"
-                  style={{ backgroundImage: tenant.cover_url ? `url(${tenant.cover_url})` : undefined, backgroundSize: "cover", backgroundPosition: "center" }}>
-                  {!tenant.cover_url && <div className="absolute inset-0 bg-gradient-to-r from-slate-800 via-slate-900 to-slate-800" />}
+                <div
+                  className="relative h-28 sm:h-32 w-full overflow-hidden"
+                  style={{
+                    backgroundImage: tenant.cover_url ? `url(${tenant.cover_url})` : undefined,
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                  }}
+                >
+                  {!tenant.cover_url && (
+                    <div className="absolute inset-0 bg-gradient-to-r from-slate-800 via-slate-900 to-slate-800" />
+                  )}
                   <div className="absolute inset-0 bg-black/20" />
                   <div className="absolute top-2 right-3">
                     {tenant.tenant_type && (
@@ -68,12 +96,20 @@ export function TenantsGrid({
                   </div>
                   <div className="absolute inset-y-0 left-4 flex items-center gap-3">
                     <div className="h-11 w-11 sm:h-12 sm:w-12 rounded-full border-2 border-white bg-gray-200 dark:bg-gray-800 overflow-hidden flex items-center justify-center text-sm font-semibold text-gray-800 dark:text-gray-100 shadow-md">
-                      {tenant.logo_url
+                      {tenant.logo_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        ? <img src={tenant.logo_url} alt={tenant.name || "?"} className="h-full w-full object-cover" />
-                        : (tenant.name || "?").charAt(0).toUpperCase()}
+                        <img
+                          src={tenant.logo_url}
+                          alt={tenant.name || "?"}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        (tenant.name || "?").charAt(0).toUpperCase()
+                      )}
                     </div>
-                    <h2 className="text-sm sm:text-base font-semibold text-white mb-0.5 truncate max-w-[140px] sm:max-w-[160px]">{tenant.name}</h2>
+                    <h2 className="text-sm sm:text-base font-semibold text-white mb-0.5 truncate max-w-[140px] sm:max-w-[160px]">
+                      {tenant.name}
+                    </h2>
                   </div>
                 </div>
                 {/* Body */}
@@ -91,12 +127,27 @@ export function TenantsGrid({
                 <div className="flex items-center gap-2">
                   {currentUserId && tenant.owner_user_id === currentUserId && (
                     <>
-                      <Button type="button" variant="outline" size="sm" onClick={() => handleEditTenant(tenant)}>Edit</Button>
-                      <Button type="button" variant="destructive" size="sm"
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleEditTenant(tenant)}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
                         className="bg-red-500 hover:bg-red-600 text-white border-none shadow-sm disabled:bg-red-300 disabled:text-red-100 disabled:cursor-not-allowed disabled:opacity-60"
                         onClick={() => handleDeleteTenant(tenant)}
                         disabled={tenantsWithData.has(tenant.id)}
-                        title={tenantsWithData.has(tenant.id) ? "Tidak dapat menghapus tenant yang masih memiliki data" : "Hapus tenant"}>
+                        title={
+                          tenantsWithData.has(tenant.id)
+                            ? "Tidak dapat menghapus tenant yang masih memiliki data"
+                            : "Hapus tenant"
+                        }
+                      >
                         Delete
                       </Button>
                     </>

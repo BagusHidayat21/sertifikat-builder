@@ -24,9 +24,18 @@ interface CertificatesHeaderProps {
 }
 
 export function CertificatesHeader({
-  tenants, selectedTenantId, setSelectedTenantId, loadingTenants, tenantRole,
-  searchInput, setSearchInput, categoryFilter, dateFilter,
-  openFilterModal, handleOpenWizardGenerate, t,
+  tenants,
+  selectedTenantId,
+  setSelectedTenantId,
+  loadingTenants,
+  tenantRole,
+  searchInput,
+  setSearchInput,
+  categoryFilter,
+  dateFilter,
+  openFilterModal,
+  handleOpenWizardGenerate,
+  t,
 }: CertificatesHeaderProps) {
   return (
     <div className="mb-1">
@@ -52,7 +61,11 @@ export function CertificatesHeader({
                   onChange={(e) => {
                     const value = e.target.value;
                     setSelectedTenantId(value);
-                    try { window.localStorage.setItem("ecert-selected-tenant-id", value); } catch { /* ignore */ }
+                    try {
+                      window.localStorage.setItem("ecert-selected-tenant-id", value);
+                    } catch {
+                      /* ignore */
+                    }
                   }}
                   disabled={loadingTenants || tenants.length === 0}
                 >
@@ -60,9 +73,12 @@ export function CertificatesHeader({
                   {!loadingTenants && tenants.length > 0 && !selectedTenantId && (
                     <option value="">Pilih tenant...</option>
                   )}
-                  {!loadingTenants && tenants.map((tenant) => (
-                    <option key={tenant.id} value={tenant.id}>{tenant.name}</option>
-                  ))}
+                  {!loadingTenants &&
+                    tenants.map((tenant) => (
+                      <option key={tenant.id} value={tenant.id}>
+                        {tenant.name}
+                      </option>
+                    ))}
                 </select>
               </div>
             )}

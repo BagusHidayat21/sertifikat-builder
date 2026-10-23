@@ -6,7 +6,7 @@
  * Step 4: Preview & Generate
  */
 
-import React from 'react';
+import React from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { LoadingButton } from "@/components/ui/loading-button";
@@ -31,12 +31,12 @@ interface WizardGenerateModalProps {
   onGenerate: (params: QuickGenerateParams) => Promise<void>;
 }
 
-export function WizardGenerateModal({ 
-  open, 
-  onClose, 
-  templates, 
+export function WizardGenerateModal({
+  open,
+  onClose,
+  templates,
   members,
-  onGenerate 
+  onGenerate,
 }: WizardGenerateModalProps) {
   const { t } = useLanguage();
   const safeT = (key: string, fallback: string) => {
@@ -45,13 +45,15 @@ export function WizardGenerateModal({
     return value;
   };
 
-  const {
-    state,
-    handleNext,
-    handleBack,
-    canProceedFromStep,
-    handleGenerate
-  } = useWizardGenerate({ open, onClose, templates, members, onGenerate, t, safeT });
+  const { state, handleNext, handleBack, canProceedFromStep, handleGenerate } = useWizardGenerate({
+    open,
+    onClose,
+    templates,
+    members,
+    onGenerate,
+    t,
+    safeT,
+  });
 
   const { currentStep, generating, dataSource, excelData, selectedMembers } = state;
 
@@ -59,11 +61,13 @@ export function WizardGenerateModal({
     <div className="hidden sm:flex items-center justify-center mb-8">
       {[1, 2, 3, 4].map((step) => (
         <React.Fragment key={step}>
-          <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all ${
-            step <= currentStep
-              ? 'bg-blue-500 border-blue-500 text-white'
-              : 'bg-gray-100 border-gray-300 text-gray-500'
-          }`}>
+          <div
+            className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all ${
+              step <= currentStep
+                ? "bg-blue-500 border-blue-500 text-white"
+                : "bg-gray-100 border-gray-300 text-gray-500"
+            }`}
+          >
             {step < currentStep ? (
               <CheckCircle className="w-5 h-5" />
             ) : (
@@ -71,9 +75,11 @@ export function WizardGenerateModal({
             )}
           </div>
           {step < 4 && (
-            <div className={`w-16 h-0.5 mx-2 transition-all ${
-              step < currentStep ? 'bg-blue-500' : 'bg-gray-300'
-            }`} />
+            <div
+              className={`w-16 h-0.5 mx-2 transition-all ${
+                step < currentStep ? "bg-blue-500" : "bg-gray-300"
+              }`}
+            />
           )}
         </React.Fragment>
       ))}
@@ -85,13 +91,13 @@ export function WizardGenerateModal({
       <DialogContent className="w-full max-w-[calc(100vw-1.5rem)] sm:max-w-5xl sm:w-[90vw] max-h-[90vh] overflow-y-auto overflow-x-hidden">
         <DialogHeader>
           <DialogTitle className="text-lg sm:text-2xl text-center">
-            {t('quickGenerate.title')}
+            {t("quickGenerate.title")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="py-6">
           {renderStepIndicator()}
-          
+
           <div className="min-h-[300px]">
             {currentStep === 1 && <WizardStep1Template state={state} />}
             {currentStep === 2 && <WizardStep2DataSource state={state} />}
@@ -102,29 +108,25 @@ export function WizardGenerateModal({
 
         {/* Footer Actions */}
         <div className="flex items-center justify-between pt-6 border-t">
-          <Button 
-            variant="outline" 
-            onClick={handleBack}
-            disabled={currentStep === 1 || generating}
-          >
+          <Button variant="outline" onClick={handleBack} disabled={currentStep === 1 || generating}>
             <ArrowLeft className="w-4 h-4 mr-2" />
-            {safeT('wizardGenerate.backButton', 'Previous')}
+            {safeT("wizardGenerate.backButton", "Previous")}
           </Button>
-          
+
           {currentStep < 4 ? (
-            <Button 
+            <Button
               onClick={handleNext}
               disabled={!canProceedFromStep(currentStep)}
               className="gradient-primary text-white"
             >
-              {safeT('wizardGenerate.nextButton', 'Next')}
+              {safeT("wizardGenerate.nextButton", "Next")}
               <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           ) : (
             <LoadingButton
               onClick={handleGenerate}
               isLoading={generating}
-              loadingText={safeT('wizardGenerate.generatingLoading', 'Generating...')}
+              loadingText={safeT("wizardGenerate.generatingLoading", "Generating...")}
               className="
                 inline-flex items-center justify-center
                 rounded-full px-6 py-2 text-sm font-semibold
@@ -137,9 +139,11 @@ export function WizardGenerateModal({
                 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-sm
               "
             >
-              {safeT('wizardGenerate.generateButton', 'Generate')}
-              {dataSource === 'excel' && excelData.length > 0 && ` (${excelData.length})`}
-              {dataSource === 'member' && selectedMembers.length > 0 && ` (${selectedMembers.length})`}
+              {safeT("wizardGenerate.generateButton", "Generate")}
+              {dataSource === "excel" && excelData.length > 0 && ` (${excelData.length})`}
+              {dataSource === "member" &&
+                selectedMembers.length > 0 &&
+                ` (${selectedMembers.length})`}
             </LoadingButton>
           )}
         </div>

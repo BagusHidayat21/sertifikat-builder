@@ -4,10 +4,7 @@
  * Reusable across Generate page and Quick Generate modal
  */
 
-import {
-  STANDARD_CANVAS_WIDTH,
-  STANDARD_CANVAS_HEIGHT,
-} from "@/lib/constants/canvas";
+import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { RichText } from "@/types/rich-text";
 import { loadFontsForTextLayers } from "./utils/font-loader";
 import { loadImage } from "./utils/image-loader";
@@ -26,13 +23,7 @@ export interface RenderTextLayer {
   color: string;
   fontWeight?: string;
   fontFamily?: string;
-  fontStyle?:
-    | "normal"
-    | "italic"
-    | "oblique"
-    | "underline"
-    | "line-through"
-    | "overline";
+  fontStyle?: "normal" | "italic" | "oblique" | "underline" | "line-through" | "overline";
   textAlign?: "left" | "center" | "right" | "justify";
   maxWidth?: number;
   lineHeight?: number;
@@ -133,16 +124,12 @@ export interface RenderCertificateParams {
   templateName?: string; // Optional: Template name (for per-template tweaks)
 }
 
-
-
 /**
  * Render certificate to PNG DataURL
  * @param params - Render parameters
  * @returns PNG DataURL
  */
-export async function renderCertificateToDataURL(
-  params: RenderCertificateParams,
-): Promise<string> {
+export async function renderCertificateToDataURL(params: RenderCertificateParams): Promise<string> {
   const {
     templateImageUrl,
     textLayers,
@@ -252,13 +239,7 @@ export async function renderCertificateToDataURL(
       // ===== RENDER PHOTO LAYER =====
       const photoLayer = layerWrapper.data as RenderPhotoLayer;
       try {
-        await renderPhotoLayer(
-          ctx,
-          photoLayer,
-          finalWidth,
-          finalHeight,
-          scaleFactor,
-        );
+        await renderPhotoLayer(ctx, photoLayer, finalWidth, finalHeight, scaleFactor);
       } catch {
         // Failed to load photo
       }
@@ -322,8 +303,7 @@ export async function renderCertificateToDataURL(
       const scaledMaxWidth = Math.round(baseMaxWidth * scaleFactor);
 
       // Determine alignment
-      const isCertificateLayer =
-        layer.id === "certificate_no" || layer.id === "issue_date";
+      const isCertificateLayer = layer.id === "certificate_no" || layer.id === "issue_date";
       const align = isCertificateLayer
         ? "left" // certificate_no/issue_date always left
         : layer.textAlign || "center"; // Other layers: use setting or default center
@@ -347,19 +327,13 @@ export async function renderCertificateToDataURL(
       // Handle fontStyle: italic/oblique for CSS fontStyle, underline/line-through for textDecoration
       const style = layer.fontStyle || "normal";
       const isDecoration =
-        style === "underline" ||
-        style === "line-through" ||
-        style === "overline";
+        style === "underline" || style === "line-through" || style === "overline";
       const fontStyle = isDecoration ? "normal" : style; // italic/oblique/normal
 
       ctx.font = `${fontStyle} ${fontWeight} ${scaledFontSize}px ${fontFamily}`;
 
       // Process critical layers
-      if (
-        layer.id === "name" ||
-        layer.id === "certificate_no" ||
-        layer.id === "issue_date"
-      ) {
+      if (layer.id === "name" || layer.id === "certificate_no" || layer.id === "issue_date") {
         const renderData = {
           layerId: layer.id,
           xPercent: layer.xPercent,
@@ -416,7 +390,7 @@ export async function renderCertificateToDataURL(
           isDecoration ? style : undefined, // Pass decoration style
           isUbigTemplate,
           scaledLetterSpacing,
-          scaleFactor
+          scaleFactor,
         );
       }
     }

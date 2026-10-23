@@ -14,8 +14,16 @@ import { CekDetails } from "@/features/verification/components/CekDetails";
 export default function PublicCertificatePage() {
   const { language } = useLanguage();
   const {
-    certificate, loading, notFound, isExpired, expiredOverlayUrl,
-    copyPublicLink, shareCertificate, exportToPDF, exportToPNG, router
+    certificate,
+    loading,
+    notFound,
+    isExpired,
+    expiredOverlayUrl,
+    copyPublicLink,
+    shareCertificate,
+    exportToPDF,
+    exportToPNG,
+    router,
   } = useCekPage();
 
   if (loading) return <CekLoading />;
@@ -29,10 +37,14 @@ export default function PublicCertificatePage() {
       {/* Main Content - Add padding-top for fixed header plus extra gap for status badge */}
       <main
         className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-8 md:py-12"
-        style={{ paddingTop: 'calc(var(--header-height-mobile, 72px) + 24px)' }}
+        style={{ paddingTop: "calc(var(--header-height-mobile, 72px) + 24px)" }}
       >
         <div className="w-full max-w-6xl">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
             {/* Certificate Status Badge */}
             <div className="flex items-center justify-center mb-6">
               <div className="inline-flex items-center space-x-2 bg-green-100 text-green-800 px-4 py-2 rounded-full">
@@ -43,10 +55,14 @@ export default function PublicCertificatePage() {
 
             {/* Certificate Card */}
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-200 dark:border-gray-700">
-              <CekImages certificate={certificate} isExpired={isExpired} expiredOverlayUrl={expiredOverlayUrl} />
-              
-              <CekDetails 
-                certificate={certificate} 
+              <CekImages
+                certificate={certificate}
+                isExpired={isExpired}
+                expiredOverlayUrl={expiredOverlayUrl}
+              />
+
+              <CekDetails
+                certificate={certificate}
                 language={language}
                 exportToPDF={exportToPDF}
                 exportToPNG={exportToPNG}

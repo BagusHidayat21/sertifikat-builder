@@ -4,7 +4,9 @@ import type { Tenant, TenantMember, TenantInvite, TenantRole } from "./types";
 // ─── Tenant queries ───────────────────────────────────────────────────────────
 
 export async function getTenantsForCurrentUser(): Promise<Tenant[]> {
-  const { data: { session } } = await supabaseClient.auth.getSession();
+  const {
+    data: { session },
+  } = await supabaseClient.auth.getSession();
   if (!session?.user) return [];
 
   const userId = session.user.id;
@@ -73,11 +75,7 @@ export async function getTenantsForCurrentUser(): Promise<Tenant[]> {
 }
 
 export async function getTenantById(id: string): Promise<Tenant | null> {
-  const { data, error } = await supabaseClient
-    .from("tenants")
-    .select("*")
-    .eq("id", id)
-    .single();
+  const { data, error } = await supabaseClient.from("tenants").select("*").eq("id", id).single();
   if (error) {
     if (error.code === "PGRST116") return null;
     throw new Error(`Failed to fetch tenant: ${error.message}`);
@@ -104,9 +102,7 @@ export async function getTenantMembers(tenantId: string): Promise<TenantMember[]
     .select("id, email, full_name, username, avatar_url")
     .in("id", userIds);
 
-  const profilesMap = new Map(
-    (profilesData || []).map((p) => [p.id as string, p])
-  );
+  const profilesMap = new Map((profilesData || []).map((p) => [p.id as string, p]));
 
   return data.map((m) => {
     const profile = profilesMap.get(m.user_id as string) ?? null;
@@ -125,10 +121,10 @@ export async function getTenantMembers(tenantId: string): Promise<TenantMember[]
   });
 }
 
-export async function getCurrentUserTenantRole(
-  tenantId: string,
-): Promise<TenantRole | null> {
-  const { data: { session } } = await supabaseClient.auth.getSession();
+export async function getCurrentUserTenantRole(tenantId: string): Promise<TenantRole | null> {
+  const {
+    data: { session },
+  } = await supabaseClient.auth.getSession();
   if (!session?.user) return null;
 
   const { data, error } = await supabaseClient

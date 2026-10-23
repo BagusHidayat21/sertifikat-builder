@@ -3,7 +3,7 @@
  * Handles Excel file parsing and validation
  */
 
-import React, { useRef } from 'react';
+import React, { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { FileSpreadsheet, Upload, CheckCircle, AlertCircle } from "lucide-react";
 import * as XLSX from "xlsx";
@@ -13,16 +13,20 @@ import { useLanguage } from "@/contexts/language";
 interface ExcelUploadWizardProps {
   onDataLoaded: (data: Array<Record<string, unknown>>) => void;
   dataCount: number;
-  templateFields?: Array<{ id: string; text?: string; useDefaultText?: boolean; }>;
+  templateFields?: Array<{ id: string; text?: string; useDefaultText?: boolean }>;
 }
 
-export function ExcelUploadWizard({ onDataLoaded, dataCount, templateFields = [] }: ExcelUploadWizardProps) {
+export function ExcelUploadWizard({
+  onDataLoaded,
+  dataCount,
+  templateFields = [],
+}: ExcelUploadWizardProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { t } = useLanguage();
 
   const parseExcelFile = async (file: File): Promise<Array<Record<string, unknown>>> => {
     const buffer = await file.arrayBuffer();
-    const workbook = XLSX.read(buffer, { type: 'array' });
+    const workbook = XLSX.read(buffer, { type: "array" });
     const worksheet = workbook.Sheets[workbook.SheetNames[0]];
     return XLSX.utils.sheet_to_json(worksheet, { defval: "" }) as Array<Record<string, unknown>>;
   };
@@ -33,26 +37,26 @@ export function ExcelUploadWizard({ onDataLoaded, dataCount, templateFields = []
 
     try {
       const data = await parseExcelFile(file);
-      
+
       if (data.length === 0) {
-        toast.error(t('excelWizard.emptyOrInvalid'));
+        toast.error(t("excelWizard.emptyOrInvalid"));
         return;
       }
 
       // Validate required columns
       const firstRow = data[0];
-      const hasName = 'name' in firstRow || 'nama' in firstRow;
-      
+      const hasName = "name" in firstRow || "nama" in firstRow;
+
       if (!hasName) {
-        toast.error(t('excelWizard.nameColumnRequired'));
+        toast.error(t("excelWizard.nameColumnRequired"));
         return;
       }
 
       onDataLoaded(data);
-      toast.success(t('excelWizard.loadedCount').replace('{count}', String(data.length)));
+      toast.success(t("excelWizard.loadedCount").replace("{count}", String(data.length)));
     } catch (error) {
-      console.error('Excel parse error:', error);
-      toast.error(t('excelWizard.readFailed'));
+      console.error("Excel parse error:", error);
+      toast.error(t("excelWizard.readFailed"));
     }
   };
 
@@ -60,14 +64,14 @@ export function ExcelUploadWizard({ onDataLoaded, dataCount, templateFields = []
     <div className="space-y-4">
       <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-4 sm:p-6 text-center transition-colors hover:border-gray-400 dark:hover:border-gray-600">
         <FileSpreadsheet className="w-10 h-10 sm:w-14 sm:h-14 text-gray-400 mx-auto mb-3" />
-        
+
         <div className="space-y-3 sm:space-y-4">
           <div>
             <h4 className="text-base sm:text-lg font-medium text-gray-900 dark:text-gray-100 mb-1 sm:mb-2">
-              {t('excelWizard.uploadTitle')}
+              {t("excelWizard.uploadTitle")}
             </h4>
             <p className="text-gray-600 dark:text-gray-400 text-xs sm:text-sm">
-              {t('excelWizard.uploadSubtitle')}
+              {t("excelWizard.uploadSubtitle")}
             </p>
           </div>
 
@@ -78,14 +82,14 @@ export function ExcelUploadWizard({ onDataLoaded, dataCount, templateFields = []
             onChange={handleFileUpload}
             className="hidden"
           />
-          
+
           <Button
             variant="outline"
             onClick={() => fileInputRef.current?.click()}
             className="mx-auto"
           >
             <Upload className="w-4 h-4 mr-2" />
-            {t('excelWizard.chooseFile')}
+            {t("excelWizard.chooseFile")}
           </Button>
         </div>
       </div>
@@ -97,10 +101,10 @@ export function ExcelUploadWizard({ onDataLoaded, dataCount, templateFields = []
             <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-600 dark:text-green-400 flex-shrink-0" />
             <div>
               <p className="text-green-800 dark:text-green-200 font-medium">
-                {t('excelWizard.uploadSuccessTitle')}
+                {t("excelWizard.uploadSuccessTitle")}
               </p>
               <p className="text-green-700 dark:text-green-300 text-xs sm:text-sm">
-                {t('excelWizard.uploadSuccessDescription').replace('{count}', String(dataCount))}
+                {t("excelWizard.uploadSuccessDescription").replace("{count}", String(dataCount))}
               </p>
             </div>
           </div>
@@ -113,16 +117,14 @@ export function ExcelUploadWizard({ onDataLoaded, dataCount, templateFields = []
           <AlertCircle className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
           <div className="space-y-1 sm:space-y-1.5">
             <p className="text-blue-800 dark:text-blue-200 font-medium text-sm sm:text-base">
-              {t('excelWizard.formatTitle')}
+              {t("excelWizard.formatTitle")}
             </p>
             <p className="text-blue-700 dark:text-blue-300 text-xs sm:text-sm">
-              • {t('excelWizard.certificateNoNote')}
+              • {t("excelWizard.certificateNoNote")}
             </p>
             {templateFields.length > 0 && (
               <div className="text-blue-700 dark:text-blue-300 text-xs sm:text-sm space-y-0.5">
-                <p className="font-medium">
-                  • {t('excelWizard.templateColumnsTitle')}
-                </p>
+                <p className="font-medium">• {t("excelWizard.templateColumnsTitle")}</p>
                 <div className="flex flex-wrap gap-1.5 mt-0.5">
                   {templateFields.map((field) => (
                     <span

@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from "react";
 
-export type Theme = 'light' | 'dark';
+export type Theme = "light" | "dark";
 
 interface ThemeContextType {
   theme: Theme;
@@ -14,56 +14,56 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       try {
-        const saved = window.localStorage.getItem('ecert-theme');
-        if (saved === 'light' || saved === 'dark') return saved;
+        const saved = window.localStorage.getItem("ecert-theme");
+        if (saved === "light" || saved === "dark") return saved;
         // Default to light theme (ignore system preference)
       } catch {}
     }
-    return 'light';
+    return "light";
   });
 
   // Use useLayoutEffect for immediate DOM updates before paint
   useLayoutEffect(() => {
     try {
-      if (typeof window !== 'undefined') {
+      if (typeof window !== "undefined") {
         const root = window.document.documentElement;
-        
+
         // CRITICAL FIX: Prevent body from getting extra height during theme change
         // Force body to maintain its current height without adding space
         if (document.body) {
           // Remove any height/min-height that might be added
-          document.body.style.removeProperty('height');
-          document.body.style.removeProperty('min-height');
-          document.body.style.removeProperty('max-height');
+          document.body.style.removeProperty("height");
+          document.body.style.removeProperty("min-height");
+          document.body.style.removeProperty("max-height");
         }
-        
+
         // Remove inline styles to allow CSS transition
-        root.style.removeProperty('background-color');
-        root.style.removeProperty('height');
-        root.style.removeProperty('min-height');
-        root.style.removeProperty('max-height');
-        
+        root.style.removeProperty("background-color");
+        root.style.removeProperty("height");
+        root.style.removeProperty("min-height");
+        root.style.removeProperty("max-height");
+
         if (document.body) {
-          document.body.style.removeProperty('background-color');
+          document.body.style.removeProperty("background-color");
         }
-        
+
         // Remove inline style tag if exists
-        const existingStyle = document.getElementById('theme-bg-inline-client');
+        const existingStyle = document.getElementById("theme-bg-inline-client");
         if (existingStyle) {
           existingStyle.remove();
         }
-        
+
         // Apply theme class immediately for synchronized change - NO DELAY
         // Apply synchronously without requestAnimationFrame for instant change
         if (!root.classList.contains(theme)) {
           // Batch DOM updates for better performance - change happens immediately
-          root.classList.remove('light', 'dark');
+          root.classList.remove("light", "dark");
           root.classList.add(theme);
         }
         // Save to localStorage
-        window.localStorage.setItem('ecert-theme', theme);
+        window.localStorage.setItem("ecert-theme", theme);
       }
     } catch {}
   }, [theme]);
@@ -73,7 +73,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   };
 
   const toggleTheme = () => {
-    setThemeState((prev) => (prev === 'light' ? 'dark' : 'light'));
+    setThemeState((prev) => (prev === "light" ? "dark" : "light"));
   };
 
   return (
@@ -86,8 +86,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 export function useTheme() {
   const context = useContext(ThemeContext);
   if (context === undefined) {
-    throw new Error('useTheme must be used within a ThemeProvider');
+    throw new Error("useTheme must be used within a ThemeProvider");
   }
   return context;
 }
-

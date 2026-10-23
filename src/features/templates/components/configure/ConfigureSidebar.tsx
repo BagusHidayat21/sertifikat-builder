@@ -13,7 +13,7 @@ interface ConfigureSidebarProps {
   configMode: "certificate" | "score";
   setConfigMode: (mode: "certificate" | "score") => void;
   isDesktop: boolean;
-  
+
   textLayers: TextLayer[];
   selectedLayerId: string | null;
   renamingLayerId: string | null;
@@ -56,7 +56,7 @@ export function ConfigureSidebar({
   configMode,
   setConfigMode,
   isDesktop,
-  
+
   textLayers,
   selectedLayerId,
   renamingLayerId,
@@ -96,37 +96,43 @@ export function ConfigureSidebar({
     <div
       className="lg:w-1/3 lg:flex-shrink-0 order-2 lg:order-2 fixed lg:static lg:top-auto left-0 right-0 lg:left-auto lg:right-auto bottom-0 lg:bottom-auto z-10 lg:z-auto px-3 sm:px-4 md:px-6 lg:px-0"
       style={{
-        top: isDesktop ? 'auto' : (templateImageDimensions && templateImageDimensions.height > templateImageDimensions.width
-          ? 'calc(55vh + 6.5rem)'
-          : 'calc(38vh + 5.5rem)')
+        top: isDesktop
+          ? "auto"
+          : templateImageDimensions &&
+              templateImageDimensions.height > templateImageDimensions.width
+            ? "calc(55vh + 6.5rem)"
+            : "calc(38vh + 5.5rem)",
       }}
     >
       <div
         className="bg-white dark:bg-gray-900 rounded-lg shadow-lg border border-gray-200 dark:border-gray-800 pt-3 sm:pt-4 md:pt-6 px-3 sm:px-4 md:px-6 pb-3 space-y-4 sm:space-y-6 lg:sticky lg:top-24 lg:h-auto lg:p-6 lg:space-y-6 h-auto lg:max-h-[calc(100vh-8rem)] overflow-y-auto"
         style={{
-          maxHeight: isDesktop ? 'calc(100vh - 8rem)' : (templateImageDimensions && templateImageDimensions.height > templateImageDimensions.width
-            ? 'calc(100vh - 55vh - 6.5rem)'
-            : 'calc(100vh - 38vh - 5.5rem)')
+          maxHeight: isDesktop
+            ? "calc(100vh - 8rem)"
+            : templateImageDimensions &&
+                templateImageDimensions.height > templateImageDimensions.width
+              ? "calc(100vh - 55vh - 6.5rem)"
+              : "calc(100vh - 38vh - 5.5rem)",
         }}
       >
         {/* Mode Switcher - Only for dual templates */}
         {template.is_dual_template && (
           <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1 mb-4">
             <Button
-              variant={configMode === 'certificate' ? 'default' : 'ghost'}
+              variant={configMode === "certificate" ? "default" : "ghost"}
               size="sm"
-              onClick={() => setConfigMode('certificate')}
-              className={`flex-1 h-8 px-3 text-sm ${configMode === 'certificate' ? 'bg-blue-600 text-white hover:bg-blue-700' : 'hover:bg-gray-200 dark:hover:bg-gray-700'}`}
+              onClick={() => setConfigMode("certificate")}
+              className={`flex-1 h-8 px-3 text-sm ${configMode === "certificate" ? "bg-blue-600 text-white hover:bg-blue-700" : "hover:bg-gray-200 dark:hover:bg-gray-700"}`}
             >
-              {t('configure.front')}
+              {t("configure.front")}
             </Button>
             <Button
-              variant={configMode === 'score' ? 'default' : 'ghost'}
+              variant={configMode === "score" ? "default" : "ghost"}
               size="sm"
-              onClick={() => setConfigMode('score')}
-              className={`flex-1 h-8 px-3 text-sm ${configMode === 'score' ? 'bg-blue-600 text-white hover:bg-blue-700' : 'hover:bg-gray-200 dark:hover:bg-gray-700'}`}
+              onClick={() => setConfigMode("score")}
+              className={`flex-1 h-8 px-3 text-sm ${configMode === "score" ? "bg-blue-600 text-white hover:bg-blue-700" : "hover:bg-gray-200 dark:hover:bg-gray-700"}`}
             >
-              {t('configure.back')}
+              {t("configure.back")}
             </Button>
           </div>
         )}

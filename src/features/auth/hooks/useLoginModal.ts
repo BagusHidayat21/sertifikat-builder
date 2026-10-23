@@ -5,13 +5,13 @@ import { useLanguage } from "@/contexts/language";
 export function useLoginModal() {
   const { openLogin, setOpenLogin, signIn, signInWithOAuth, loading } = useAuth();
   const { t } = useLanguage();
-  
+
   const safeT = (key: string, fallback: string) => {
     const value = t(key);
     if (!value || value === key) return fallback;
     return value;
   };
-  
+
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -60,37 +60,38 @@ export function useLoginModal() {
     setPasswordError("");
     setFullNameError("");
     setConfirmPasswordError("");
-    
+
     // Client-side validation
     let hasError = false;
-    
+
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setEmailError(t('error.login.invalidEmail') || "Invalid email");
+      setEmailError(t("error.login.invalidEmail") || "Invalid email");
       hasError = true;
     }
 
     // Existing accounts may have 6-character passwords, so login keeps the old minimum.
     const minPasswordLength = mode === "register" ? 8 : 6;
     if (!password || password.length < minPasswordLength) {
-      const msg = mode === "register" ? t('error.login.invalidPasswordRegister') : t('error.login.invalidPassword');
+      const msg =
+        mode === "register"
+          ? t("error.login.invalidPasswordRegister")
+          : t("error.login.invalidPassword");
       setPasswordError(msg || "Invalid password");
       hasError = true;
     }
 
     if (mode === "register") {
       if (!fullName.trim()) {
-        setFullNameError(t('profile.fullNameRequired') || 'Full name is required');
+        setFullNameError(t("profile.fullNameRequired") || "Full name is required");
         hasError = true;
       }
 
       if (confirmPassword !== password) {
-        setConfirmPasswordError(
-          safeT('error.login.passwordMismatch', 'Passwords do not match')
-        );
+        setConfirmPasswordError(safeT("error.login.passwordMismatch", "Passwords do not match"));
         hasError = true;
       }
     }
-    
+
     if (hasError) return;
 
     setSubmitLoading(true);
@@ -99,15 +100,15 @@ export function useLoginModal() {
       if (mode === "login") {
         await signIn(email, password);
       } else {
-        const res = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password, full_name: fullName }),
         });
 
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
-          const message = typeof data?.error === 'string' ? data.error : 'Registration failed';
+          const message = typeof data?.error === "string" ? data.error : "Registration failed";
           setEmailError(message);
           return;
         }
@@ -115,27 +116,29 @@ export function useLoginModal() {
         // Registration successful: show info message and switch to login mode
         setInfoMessage(
           safeT(
-            'login.registerCheckEmail',
-            'Registration successful. Please check your email and confirm your account before logging in.',
+            "login.registerCheckEmail",
+            "Registration successful. Please check your email and confirm your account before logging in.",
           ),
         );
-        setMode('login');
+        setMode("login");
         setFullNameError("");
         setConfirmPasswordError("");
       }
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message.toLowerCase() : '';
-      console.log('Login error:', errorMessage);
-      
-      const invalidCredMsg = t('error.login.invalidCredentials') || "Invalid credentials";
-      if (errorMessage.includes('invalid login') || 
-          errorMessage.includes('invalid email') || 
-          errorMessage.includes('email not confirmed')) {
+      const errorMessage = err instanceof Error ? err.message.toLowerCase() : "";
+      console.log("Login error:", errorMessage);
+
+      const invalidCredMsg = t("error.login.invalidCredentials") || "Invalid credentials";
+      if (
+        errorMessage.includes("invalid login") ||
+        errorMessage.includes("invalid email") ||
+        errorMessage.includes("email not confirmed")
+      ) {
         setEmailError(invalidCredMsg);
         setPasswordError(invalidCredMsg);
-      } else if (errorMessage.includes('password')) {
+      } else if (errorMessage.includes("password")) {
         setPasswordError(invalidCredMsg);
-      } else if (errorMessage.includes('email') || errorMessage.includes('user')) {
+      } else if (errorMessage.includes("email") || errorMessage.includes("user")) {
         setEmailError(invalidCredMsg);
       } else {
         setEmailError(invalidCredMsg);

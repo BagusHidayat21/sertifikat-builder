@@ -15,18 +15,27 @@ interface FilterDialogProps {
 }
 
 export function FilterDialog({
-  filterModalOpen, setFilterModalOpen,
-  tempCategoryFilter, setTempCategoryFilter,
-  tempDateFilter, setTempDateFilter,
-  applyFilters, cancelFilters,
+  filterModalOpen,
+  setFilterModalOpen,
+  tempCategoryFilter,
+  setTempCategoryFilter,
+  tempDateFilter,
+  setTempDateFilter,
+  applyFilters,
+  cancelFilters,
 }: FilterDialogProps) {
   return (
     <Dialog open={filterModalOpen} onOpenChange={setFilterModalOpen}>
       <DialogContent
         className="sm:max-w-md bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700"
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); applyFilters(); }
-          else if (e.key === "Escape") { e.preventDefault(); cancelFilters(); }
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            applyFilters();
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            cancelFilters();
+          }
         }}
       >
         <DialogHeader className="border-b border-gray-200 dark:border-gray-700 pb-4">
@@ -52,7 +61,9 @@ export function FilterDialog({
             </select>
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Issue Date</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Issue Date
+            </label>
             <input
               type="date"
               value={tempDateFilter}
@@ -62,7 +73,11 @@ export function FilterDialog({
           </div>
         </div>
         <div className="flex gap-2 pt-4">
-          <Button onClick={cancelFilters} variant="outline" className="flex-1 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+          <Button
+            onClick={cancelFilters}
+            variant="outline"
+            className="flex-1 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+          >
             Cancel
           </Button>
           <Button onClick={applyFilters} className="flex-1 gradient-primary text-white">

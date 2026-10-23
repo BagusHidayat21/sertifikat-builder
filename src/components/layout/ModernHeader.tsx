@@ -15,7 +15,14 @@ import UserAvatar from "./UserAvatar";
 import MobileSidebar from "./MobileSidebar";
 import { supabaseClient } from "@/lib/supabase/client";
 import { authFetch } from "@/lib/api/auth-fetch";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
@@ -25,17 +32,13 @@ interface ModernHeaderProps {
   hideMobileSidebar?: boolean; // Hide mobile sidebar (menu button and sidebar)
 }
 
-const ModernHeader = memo(function ModernHeader({ hideAuth = false, hideMobileSidebar = false }: ModernHeaderProps) {
+const ModernHeader = memo(function ModernHeader({
+  hideAuth = false,
+  hideMobileSidebar = false,
+}: ModernHeaderProps) {
   const { t } = useLanguage();
-  const { 
-    role, 
-    email, 
-    isAuthenticated, 
-    hasSubscription,
-    initialized, 
-    setOpenLogin, 
-    refreshRole 
-  } = useAuth();
+  const { role, email, isAuthenticated, hasSubscription, initialized, setOpenLogin, refreshRole } =
+    useAuth();
   const { isModalOpen } = useModal();
   const pathname = usePathname();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -45,10 +48,10 @@ const ModernHeader = memo(function ModernHeader({ hideAuth = false, hideMobileSi
   const [subscriptionStep, setSubscriptionStep] = useState<1 | 2>(1);
   const [subscriberName, setSubscriberName] = useState("");
   const [subscriberEmail, setSubscriberEmail] = useState("");
-  
+
   // Apply dark overlay on header when modal is open on /search page
   const shouldDarken = pathname === "/search" && isModalOpen;
-  
+
   const handleMobileSidebarToggle = useCallback(() => {
     setIsMobileSidebarOpen(true);
   }, []);
@@ -101,8 +104,7 @@ const ModernHeader = memo(function ModernHeader({ hideAuth = false, hideMobileSi
       setSubscriptionOpen(false);
       toast.success(t("success.ownerUpgrade"));
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : t("error.subscriptionProcessFailed");
+      const message = error instanceof Error ? error.message : t("error.subscriptionProcessFailed");
       toast.error(message);
     } finally {
       setSubscriptionLoading(false);
@@ -113,19 +115,19 @@ const ModernHeader = memo(function ModernHeader({ hideAuth = false, hideMobileSi
     <>
       {/* Dark overlay covering entire header when modal is open */}
       {shouldDarken && (
-        <div 
+        <div
           className="fixed top-0 left-0 right-0 bg-black/20 dark:bg-black/40 pointer-events-none transition-opacity duration-300"
           style={{
-            height: 'var(--header-height-mobile, 72px)',
+            height: "var(--header-height-mobile, 72px)",
             zIndex: 9998,
           }}
         />
       )}
-      <header 
+      <header
         className={`fixed top-0 left-0 right-0 z-50 border-b w-full transition-all duration-300`}
         style={{
-          backgroundColor: 'var(--background)',
-          height: 'var(--header-height-mobile, 72px)',
+          backgroundColor: "var(--background)",
+          height: "var(--header-height-mobile, 72px)",
         }}
       >
         <div className="h-full w-full px-2 sm:px-3 md:px-4 flex items-center justify-between gap-1 sm:gap-2 relative z-10">
@@ -155,7 +157,7 @@ const ModernHeader = memo(function ModernHeader({ hideAuth = false, hideMobileSi
                 />
               </Link>
             </div>
-            
+
             {/* Desktop: Normal positioned logo */}
             <div className="hidden lg:flex items-center">
               <Link href="/" className="flex items-center group">
@@ -184,13 +186,14 @@ const ModernHeader = memo(function ModernHeader({ hideAuth = false, hideMobileSi
               </div>
 
               {(() => {
-                const shouldShowButton = initialized && isAuthenticated && role === "user" && !hasSubscription;
-                console.log('🔍 [HEADER] Subscription button visibility check:', {
+                const shouldShowButton =
+                  initialized && isAuthenticated && role === "user" && !hasSubscription;
+                console.log("🔍 [HEADER] Subscription button visibility check:", {
                   initialized,
                   isAuthenticated,
                   role,
                   hasSubscription,
-                  shouldShowButton
+                  shouldShowButton,
                 });
                 return shouldShowButton;
               })() && (
@@ -204,8 +207,8 @@ const ModernHeader = memo(function ModernHeader({ hideAuth = false, hideMobileSi
               )}
 
               {/* User Avatar or Login Button */}
-              {initialized && (
-                isAuthenticated ? (
+              {initialized &&
+                (isAuthenticated ? (
                   <UserAvatar />
                 ) : (
                   <Button
@@ -215,8 +218,7 @@ const ModernHeader = memo(function ModernHeader({ hideAuth = false, hideMobileSi
                   >
                     {t("header.login")}
                   </Button>
-                )
-              )}
+                ))}
             </div>
           )}
         </div>
@@ -234,13 +236,20 @@ const ModernHeader = memo(function ModernHeader({ hideAuth = false, hideMobileSi
         <DialogContent className="sm:max-w-[720px]">
           <DialogHeader>
             <DialogTitle className="text-lg sm:text-xl font-bold">
-              {t("subscription.upgradeToOwner").split(" ").map((word, index, array) => 
-                word === "Owner" ? (
-                  <span key={index} className="text-blue-600">{word}</span>
-                ) : (
-                  <span key={index}>{word}{index < array.length - 1 ? " " : ""}</span>
-                )
-              )}
+              {t("subscription.upgradeToOwner")
+                .split(" ")
+                .map((word, index, array) =>
+                  word === "Owner" ? (
+                    <span key={index} className="text-blue-600">
+                      {word}
+                    </span>
+                  ) : (
+                    <span key={index}>
+                      {word}
+                      {index < array.length - 1 ? " " : ""}
+                    </span>
+                  ),
+                )}
             </DialogTitle>
           </DialogHeader>
 
@@ -272,24 +281,29 @@ const ModernHeader = memo(function ModernHeader({ hideAuth = false, hideMobileSi
                   </div>
                   <ul className="mt-2 space-y-1.5 text-sm text-gray-700 dark:text-gray-200">
                     <li>
-                      <span className="font-semibold text-blue-600 dark:text-blue-400">Unlimited</span>{" "}
+                      <span className="font-semibold text-blue-600 dark:text-blue-400">
+                        Unlimited
+                      </span>{" "}
                       tenants untuk satu akun – kelola banyak institusi/brand dalam satu dashboard.
                     </li>
                     <li>
-                      Desain dan simpan berbagai <span className="font-semibold">templates sertifikat</span>,
-                      lalu gunakan kembali untuk event berikutnya.
+                      Desain dan simpan berbagai{" "}
+                      <span className="font-semibold">templates sertifikat</span>, lalu gunakan
+                      kembali untuk event berikutnya.
                     </li>
                     <li>
-                      Impor data peserta, kelola <span className="font-semibold">daftar peserta</span>, dan
-                      generate sertifikat secara massal dari Excel.
+                      Impor data peserta, kelola{" "}
+                      <span className="font-semibold">daftar peserta</span>, dan generate sertifikat
+                      secara massal dari Excel.
                     </li>
                     <li>
-                      Atur struktur tim dengan role <span className="font-semibold">Owner / Manager / Staff</span>
+                      Atur struktur tim dengan role{" "}
+                      <span className="font-semibold">Owner / Manager / Staff</span>
                       untuk setiap tenant tanpa saling bercampur.
                     </li>
                     <li>
-                      Monitoring yang rapi: data peserta, sertifikat yang sudah dibuat, dan aktivitas tim
-                      terpusat dalam satu tempat.
+                      Monitoring yang rapi: data peserta, sertifikat yang sudah dibuat, dan
+                      aktivitas tim terpusat dalam satu tempat.
                     </li>
                   </ul>
                   <div className="mt-3 rounded-md bg-white/60 dark:bg-slate-950/40 border border-blue-100/70 dark:border-slate-800 px-3 py-2">
@@ -315,10 +329,12 @@ const ModernHeader = memo(function ModernHeader({ hideAuth = false, hideMobileSi
                     </p>
                   </div>
                   <div className="rounded-lg border border-dashed border-blue-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm">
-                    <p className="font-semibold text-blue-700 dark:text-blue-300 mb-1">Langkah selanjutnya</p>
+                    <p className="font-semibold text-blue-700 dark:text-blue-300 mb-1">
+                      Langkah selanjutnya
+                    </p>
                     <p className="text-gray-600 dark:text-gray-300">
-                      Klik <span className="font-semibold">Lanjut ke pembayaran</span> untuk mengisi data
-                      singkat sebelum paket Owner kamu diaktifkan.
+                      Klik <span className="font-semibold">Lanjut ke pembayaran</span> untuk mengisi
+                      data singkat sebelum paket Owner kamu diaktifkan.
                     </p>
                   </div>
                 </div>
@@ -353,10 +369,14 @@ const ModernHeader = memo(function ModernHeader({ hideAuth = false, hideMobileSi
                     Ringkasan paket
                   </p>
                   <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                    Paket Owner – Rp0 <span className="text-xs font-normal text-blue-500 dark:text-blue-300">/ demo</span>
+                    Paket Owner – Rp0{" "}
+                    <span className="text-xs font-normal text-blue-500 dark:text-blue-300">
+                      / demo
+                    </span>
                   </p>
                   <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">
-                    Semua fitur Owner akan langsung aktif setelah kamu menekan tombol konfirmasi di bawah.
+                    Semua fitur Owner akan langsung aktif setelah kamu menekan tombol konfirmasi di
+                    bawah.
                   </p>
                   <ul className="mt-3 space-y-1 text-xs text-gray-600 dark:text-gray-300">
                     <li>• Multi-tenant dan manajemen tim</li>
@@ -427,10 +447,7 @@ const ModernHeader = memo(function ModernHeader({ hideAuth = false, hideMobileSi
 
       {/* Mobile Sidebar - Hidden if hideMobileSidebar is true */}
       {!hideMobileSidebar && (
-        <MobileSidebar
-          isOpen={isMobileSidebarOpen}
-          onClose={handleMobileSidebarClose}
-        />
+        <MobileSidebar isOpen={isMobileSidebarOpen} onClose={handleMobileSidebarClose} />
       )}
     </>
   );

@@ -4,9 +4,7 @@ import { uploadTemplateImage } from "./service";
 
 // ─── Create ───────────────────────────────────────────────────────────────────
 
-export async function createTemplate(
-  templateData: CreateTemplateData,
-): Promise<Template> {
+export async function createTemplate(templateData: CreateTemplateData): Promise<Template> {
   let imagePath: string | undefined;
   let previewImagePath: string | undefined;
   let certificateImagePath: string | undefined;
@@ -61,7 +59,8 @@ export async function updateTemplate(
   if (templateData.name !== undefined) updateData.name = templateData.name;
   if (templateData.category !== undefined) updateData.category = templateData.category;
   if (templateData.orientation !== undefined) updateData.orientation = templateData.orientation;
-  if (templateData.is_dual_template !== undefined) updateData.is_dual_template = templateData.is_dual_template;
+  if (templateData.is_dual_template !== undefined)
+    updateData.is_dual_template = templateData.is_dual_template;
   if (templateData.status !== undefined) updateData.status = templateData.status;
 
   if (templateData.image_file) {
@@ -71,7 +70,9 @@ export async function updateTemplate(
     updateData.preview_image_path = await uploadTemplateImage(templateData.preview_image_file);
   }
   if (templateData.certificate_image_file) {
-    updateData.certificate_image_url = await uploadTemplateImage(templateData.certificate_image_file);
+    updateData.certificate_image_url = await uploadTemplateImage(
+      templateData.certificate_image_file,
+    );
   }
   if (templateData.score_image_file) {
     updateData.score_image_url = await uploadTemplateImage(templateData.score_image_file);

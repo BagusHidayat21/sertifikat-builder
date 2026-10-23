@@ -28,9 +28,7 @@ export function getSupabaseAdmin(): SupabaseClient {
 }
 
 export type AuthContext = { user: User; email: string; role: AppRole };
-export type AuthResult =
-  | { ok: true; ctx: AuthContext }
-  | { ok: false; response: NextResponse };
+export type AuthResult = { ok: true; ctx: AuthContext } | { ok: false; response: NextResponse };
 
 function deny(status: 401 | 403 | 404, error: string): { ok: false; response: NextResponse } {
   return { ok: false, response: NextResponse.json({ error }, { status }) };
@@ -55,11 +53,7 @@ export async function requireUser(req: Request): Promise<AuthResult> {
 
   let role = normalizeRole(wl?.role);
   if (!role) {
-    const { data: u } = await sb
-      .from("users")
-      .select("role")
-      .eq("id", data.user.id)
-      .maybeSingle();
+    const { data: u } = await sb.from("users").select("role").eq("id", data.user.id).maybeSingle();
     role = normalizeRole(u?.role) ?? "user";
   }
   return { ok: true, ctx: { user: data.user, email, role } };
@@ -131,7 +125,5 @@ export function hasInternalSecret(req: Request): boolean {
 
 /** Returns a 403 response when the internal secret is missing/wrong, otherwise null. */
 export function internalOnly(req: Request): NextResponse | null {
-  return hasInternalSecret(req)
-    ? null
-    : NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  return hasInternalSecret(req) ? null : NextResponse.json({ error: "Forbidden" }, { status: 403 });
 }

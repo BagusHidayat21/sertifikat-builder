@@ -17,69 +17,70 @@ export function confirmToast(message: string, options: ConfirmOptions = {}): Pro
 
   return new Promise<boolean>((resolve) => {
     const toastId = Math.random().toString(36).slice(2);
-    
-    toast.custom((t) => (
-      <div 
-        className="fixed inset-0 z-[9999] flex items-center justify-center p-4 pointer-events-none bg-black/30"
-      >
-        <div 
-          className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-2xl p-6 text-gray-800 dark:text-gray-100 pointer-events-auto"
-          style={{ 
-            animation: 'fadeInScale 0.2s ease-out',
-            minWidth: '320px',
-            maxWidth: 'min(400px, 90vw)',
-            width: '100%',
-            wordWrap: 'break-word',
-            whiteSpace: 'normal',
-          }}
-        >
-          <div 
-            className="text-base font-medium mb-4 text-gray-900 dark:text-gray-100"
+
+    toast.custom(
+      (t) => (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 pointer-events-none bg-black/30">
+          <div
+            className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-2xl p-6 text-gray-800 dark:text-gray-100 pointer-events-auto"
             style={{
-              wordWrap: 'break-word',
-              whiteSpace: 'normal',
-              lineHeight: '1.5',
+              animation: "fadeInScale 0.2s ease-out",
+              minWidth: "320px",
+              maxWidth: "min(400px, 90vw)",
+              width: "100%",
+              wordWrap: "break-word",
+              whiteSpace: "normal",
             }}
           >
-            {message}
-          </div>
-          <div className="flex items-center justify-end gap-3 flex-wrap">
-            <button
-              onClick={() => {
-                toast.dismiss(t);
-                resolve(false);
+            <div
+              className="text-base font-medium mb-4 text-gray-900 dark:text-gray-100"
+              style={{
+                wordWrap: "break-word",
+                whiteSpace: "normal",
+                lineHeight: "1.5",
               }}
-              className="px-4 py-2 text-sm font-medium rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 whitespace-nowrap"
             >
-              {cancelText}
-            </button>
-            <button
-              onClick={() => {
-                toast.dismiss(t);
-                resolve(true);
-              }}
-              className={
-                tone === "destructive"
-                  ? "px-4 py-2 text-sm font-medium rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 whitespace-nowrap"
-                  : tone === "success"
-                  ? "px-4 py-2 text-sm font-medium rounded-md bg-green-600 text-white hover:bg-green-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 whitespace-nowrap"
-                  : "px-4 py-2 text-sm font-medium rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap"
-              }
-            >
-              {confirmText}
-            </button>
+              {message}
+            </div>
+            <div className="flex items-center justify-end gap-3 flex-wrap">
+              <button
+                onClick={() => {
+                  toast.dismiss(t);
+                  resolve(false);
+                }}
+                className="px-4 py-2 text-sm font-medium rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 whitespace-nowrap"
+              >
+                {cancelText}
+              </button>
+              <button
+                onClick={() => {
+                  toast.dismiss(t);
+                  resolve(true);
+                }}
+                className={
+                  tone === "destructive"
+                    ? "px-4 py-2 text-sm font-medium rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 whitespace-nowrap"
+                    : tone === "success"
+                      ? "px-4 py-2 text-sm font-medium rounded-md bg-green-600 text-white hover:bg-green-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 whitespace-nowrap"
+                      : "px-4 py-2 text-sm font-medium rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap"
+                }
+              >
+                {confirmText}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    ), {
-      duration: Infinity,
-      id: toastId,
-      // Neutralize Sonner's transform for this toast so our fixed overlay stays centered,
-      // without forcing full-screen width/height on the toast root.
-      style: {
-        transform: 'none',
-        zIndex: 9999,
+      ),
+      {
+        duration: Infinity,
+        id: toastId,
+        // Neutralize Sonner's transform for this toast so our fixed overlay stays centered,
+        // without forcing full-screen width/height on the toast root.
+        style: {
+          transform: "none",
+          zIndex: 9999,
+        },
       },
-    });
+    );
   });
 }

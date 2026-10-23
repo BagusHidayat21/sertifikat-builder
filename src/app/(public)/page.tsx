@@ -12,30 +12,30 @@ export default function Home() {
   // Set document title robust untuk home page
   useEffect(() => {
     const setTitle = () => {
-      if (typeof document !== 'undefined') {
+      if (typeof document !== "undefined") {
         document.title = "Home | Certify - Certificate Platform";
       }
     };
-    
+
     // Set immediately
     setTitle();
-    
+
     // Set with multiple delays to ensure override
     const timeouts = [
       setTimeout(setTitle, 50),
       setTimeout(setTitle, 200),
-      setTimeout(setTitle, 500)
+      setTimeout(setTitle, 500),
     ];
-    
+
     return () => {
       timeouts.forEach(clearTimeout);
     };
   }, []);
 
-  // Optimized resize handler with useCallback to prevent unnecessary re-renders 
+  // Optimized resize handler with useCallback to prevent unnecessary re-renders
   const measure = useCallback(() => {
     try {
-      const el = document.querySelector('header');
+      const el = document.querySelector("header");
       const h = el ? Math.ceil((el as HTMLElement).getBoundingClientRect().height) : 56;
       setHeaderH(h > 0 ? h : 56);
       setViewportH(window.innerHeight || document.documentElement.clientHeight || 0);
@@ -49,8 +49,8 @@ export default function Home() {
   useEffect(() => {
     setIsMounted(true);
     measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
   }, [measure]);
 
   // Hard lock vertical scroll on landing only
@@ -60,14 +60,18 @@ export default function Home() {
       const prevHtmlOverflow = window.getComputedStyle(document.documentElement).overflowY;
       const prevBodyOverflow = window.getComputedStyle(document.body).overflowY;
       const prevBodyPaddingTop = window.getComputedStyle(document.body).paddingTop;
-      document.documentElement.style.setProperty('overflow-y', 'hidden', 'important');
-      document.body.style.setProperty('overflow-y', 'hidden', 'important');
+      document.documentElement.style.setProperty("overflow-y", "hidden", "important");
+      document.body.style.setProperty("overflow-y", "hidden", "important");
       // Remove global body top padding applied in globals.css for fixed header
-      document.body.style.setProperty('padding-top', '0', 'important');
+      document.body.style.setProperty("padding-top", "0", "important");
       return () => {
-        document.documentElement.style.setProperty('overflow-y', prevHtmlOverflow || 'hidden', 'important');
-        document.body.style.setProperty('overflow-y', prevBodyOverflow || 'auto', 'important');
-        document.body.style.setProperty('padding-top', prevBodyPaddingTop || '4rem', 'important');
+        document.documentElement.style.setProperty(
+          "overflow-y",
+          prevHtmlOverflow || "hidden",
+          "important",
+        );
+        document.body.style.setProperty("overflow-y", prevBodyOverflow || "auto", "important");
+        document.body.style.setProperty("padding-top", prevBodyPaddingTop || "4rem", "important");
       };
     } catch {}
   }, [isMounted]);
@@ -79,7 +83,7 @@ export default function Home() {
     if (!isMounted || viewportH === 0) {
       return {
         height: `calc(100svh - ${headerH}px)`,
-        minHeight: '0px',
+        minHeight: "0px",
       };
     }
     // After mount, use actual calculated values
@@ -91,10 +95,7 @@ export default function Home() {
 
   return (
     <ModernLayout>
-      <div
-        className="overflow-hidden flex flex-col flex-1 -mt-16 lg:-ml-20"
-        style={containerStyle}
-      >
+      <div className="overflow-hidden flex flex-col flex-1 -mt-16 lg:-ml-20" style={containerStyle}>
         <HeroSection />
       </div>
     </ModernLayout>

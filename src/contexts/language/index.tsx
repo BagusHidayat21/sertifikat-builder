@@ -1,10 +1,10 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { en } from './translations/en';
-import { id } from './translations/id';
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { en } from "./translations/en";
+import { id } from "./translations/id";
 
-export type Language = 'en' | 'id';
+export type Language = "en" | "id";
 
 interface LanguageContextType {
   language: Language;
@@ -20,19 +20,19 @@ const translations: Translations = { en, id };
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       try {
-        const saved = window.localStorage.getItem('ecert-language');
-        if (saved === 'en' || saved === 'id') return saved;
+        const saved = window.localStorage.getItem("ecert-language");
+        if (saved === "en" || saved === "id") return saved;
       } catch {}
     }
-    return 'en';
+    return "en";
   });
 
   useEffect(() => {
     try {
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem('ecert-language', language);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("ecert-language", language);
       }
     } catch {}
   }, [language]);
@@ -55,7 +55,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 export function useLanguage() {
   const context = useContext(LanguageContext);
   if (context === undefined) {
-    throw new Error('useLanguage must be used within a LanguageProvider');
+    throw new Error("useLanguage must be used within a LanguageProvider");
   }
   return context;
 }

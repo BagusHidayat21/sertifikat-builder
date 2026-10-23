@@ -5,7 +5,7 @@
 
 export interface PositioningDebugData {
   layerId: string;
-  context: 'preview' | 'generation';
+  context: "preview" | "generation";
   coordinates: {
     x: number;
     y: number;
@@ -39,24 +39,24 @@ export class PositioningDebugger {
    */
   static logLayerPositioning(
     layerId: string,
-    context: 'preview' | 'generation',
-    data: Omit<PositioningDebugData, 'layerId' | 'context'>
+    context: "preview" | "generation",
+    data: Omit<PositioningDebugData, "layerId" | "context">,
   ) {
     const debugEntry: PositioningDebugData = {
       layerId,
       context,
-      ...data
+      ...data,
     };
 
     this.debugLog.push(debugEntry);
 
     // Log khusus untuk certificate_no dan issue_date
-    if (layerId === 'certificate_no' || layerId === 'issue_date') {
+    if (layerId === "certificate_no" || layerId === "issue_date") {
       console.log(`🔍 [${context.toUpperCase()}] ${layerId} Positioning:`, {
         coordinates: debugEntry.coordinates,
         styling: debugEntry.styling,
         calculated: debugEntry.calculated,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       });
     }
   }
@@ -79,8 +79,12 @@ export class PositioningDebugger {
       recommendation: string;
     };
   } {
-    const preview = this.debugLog.find(log => log.layerId === layerId && log.context === 'preview');
-    const generation = this.debugLog.find(log => log.layerId === layerId && log.context === 'generation');
+    const preview = this.debugLog.find(
+      (log) => log.layerId === layerId && log.context === "preview",
+    );
+    const generation = this.debugLog.find(
+      (log) => log.layerId === layerId && log.context === "generation",
+    );
 
     if (!preview || !generation) {
       return {
@@ -90,8 +94,8 @@ export class PositioningDebugger {
         accuracy: {
           isAccurate: false,
           maxOffset: 0,
-          recommendation: 'Missing data - ensure both preview and generation are logged'
-        }
+          recommendation: "Missing data - ensure both preview and generation are logged",
+        },
       };
     }
 
@@ -99,7 +103,7 @@ export class PositioningDebugger {
       x: Math.abs(preview.calculated.visualX - generation.calculated.visualX),
       y: Math.abs(preview.calculated.visualY - generation.calculated.visualY),
       visualX: preview.calculated.visualX - generation.calculated.visualX,
-      visualY: preview.calculated.visualY - generation.calculated.visualY
+      visualY: preview.calculated.visualY - generation.calculated.visualY,
     };
 
     const maxOffset = Math.max(differences.x, differences.y);
@@ -112,19 +116,19 @@ export class PositioningDebugger {
       accuracy: {
         isAccurate,
         maxOffset,
-        recommendation: this.getRecommendation(maxOffset, differences)
-      }
+        recommendation: this.getRecommendation(maxOffset, differences),
+      },
     };
 
     // Log comparison hasil
     console.log(`📊 [COMPARISON] ${layerId} Positioning Accuracy:`, {
       maxOffset: `${maxOffset.toFixed(2)}px`,
-      isAccurate: isAccurate ? '✅ ACCURATE' : '❌ NEEDS FIX',
+      isAccurate: isAccurate ? "✅ ACCURATE" : "❌ NEEDS FIX",
       differences: {
-        x: `${differences.visualX > 0 ? '+' : ''}${differences.visualX.toFixed(2)}px`,
-        y: `${differences.visualY > 0 ? '+' : ''}${differences.visualY.toFixed(2)}px`
+        x: `${differences.visualX > 0 ? "+" : ""}${differences.visualX.toFixed(2)}px`,
+        y: `${differences.visualY > 0 ? "+" : ""}${differences.visualY.toFixed(2)}px`,
       },
-      recommendation: result.accuracy.recommendation
+      recommendation: result.accuracy.recommendation,
     });
 
     return result;
@@ -133,19 +137,22 @@ export class PositioningDebugger {
   /**
    * Generate recommendation berdasarkan positioning differences
    */
-  private static getRecommendation(maxOffset: number, differences: { x: number; y: number; visualX: number; visualY: number }): string {
+  private static getRecommendation(
+    maxOffset: number,
+    differences: { x: number; y: number; visualX: number; visualY: number },
+  ): string {
     if (maxOffset <= 1) {
-      return 'Perfect accuracy! No changes needed.';
+      return "Perfect accuracy! No changes needed.";
     } else if (maxOffset <= 2) {
-      return 'Good accuracy. Minor tweaks may improve further.';
+      return "Good accuracy. Minor tweaks may improve further.";
     } else if (maxOffset <= 5) {
       if (Math.abs(differences.visualY) > Math.abs(differences.visualX)) {
-        return 'Y-axis offset detected. Check textBaseline or transform calculations.';
+        return "Y-axis offset detected. Check textBaseline or transform calculations.";
       } else {
-        return 'X-axis offset detected. Check textAlign or positioning logic.';
+        return "X-axis offset detected. Check textAlign or positioning logic.";
       }
     } else {
-      return 'Major positioning issue. Review coordinate system and baseline calculations.';
+      return "Major positioning issue. Review coordinate system and baseline calculations.";
     }
   }
 
@@ -154,7 +161,7 @@ export class PositioningDebugger {
    */
   static clearLog() {
     this.debugLog = [];
-    console.log('🧹 Positioning debug log cleared');
+    console.log("🧹 Positioning debug log cleared");
   }
 
   /**
@@ -164,7 +171,7 @@ export class PositioningDebugger {
     return {
       logs: this.debugLog,
       summary: this.generateSummary(),
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
   }
 
@@ -172,14 +179,14 @@ export class PositioningDebugger {
    * Generate summary dari semua positioning data
    */
   private static generateSummary() {
-    const layerIds = [...new Set(this.debugLog.map(log => log.layerId))];
-    
-    return layerIds.map(layerId => {
+    const layerIds = [...new Set(this.debugLog.map((log) => log.layerId))];
+
+    return layerIds.map((layerId) => {
       const comparison = this.comparePositioning(layerId);
       return {
         layerId,
         accuracy: comparison.accuracy,
-        maxOffset: comparison.accuracy.maxOffset
+        maxOffset: comparison.accuracy.maxOffset,
       };
     });
   }
@@ -188,10 +195,10 @@ export class PositioningDebugger {
    * Utility untuk calculate visual position dari CSS transform
    */
   static calculateVisualPosition(
-    x: number, 
-    y: number, 
-    transform: string, 
-    elementWidth: number = 0
+    x: number,
+    y: number,
+    transform: string,
+    elementWidth: number = 0,
   ): { visualX: number; visualY: number } {
     let visualX = x;
     let visualY = y;
@@ -200,15 +207,15 @@ export class PositioningDebugger {
     const transformMatch = transform.match(/translate\(([^,]+),\s*([^)]+)\)/);
     if (transformMatch) {
       const [, xTransform, yTransform] = transformMatch;
-      
+
       // Handle percentage transforms
-      if (xTransform.includes('%')) {
-        const xPercent = parseFloat(xTransform.replace('%', ''));
+      if (xTransform.includes("%")) {
+        const xPercent = parseFloat(xTransform.replace("%", ""));
         visualX += (elementWidth * xPercent) / 100;
       }
-      
-      if (yTransform.includes('%')) {
-        const yPercent = parseFloat(yTransform.replace('%', ''));
+
+      if (yTransform.includes("%")) {
+        const yPercent = parseFloat(yTransform.replace("%", ""));
         // For Y transform, we need element height, but for -50% it's typically fontSize/2
         visualY += yPercent < 0 ? yPercent : 0; // Simplified for -50% case
       }
@@ -235,37 +242,37 @@ export const logPreviewPositioning = (
     maxWidth?: number;
   },
   templateDimensions: { width: number; height: number },
-  transform: string
+  transform: string,
 ) => {
   const visualPosition = PositioningDebugger.calculateVisualPosition(
     layer.x,
     layer.y,
     transform,
-    layer.maxWidth || 0
+    layer.maxWidth || 0,
   );
 
-  PositioningDebugger.logLayerPositioning(layerId, 'preview', {
+  PositioningDebugger.logLayerPositioning(layerId, "preview", {
     coordinates: {
       x: layer.x,
       y: layer.y,
       xPercent: layer.xPercent || 0,
-      yPercent: layer.yPercent || 0
+      yPercent: layer.yPercent || 0,
     },
     styling: {
       fontSize: layer.fontSize,
       fontFamily: layer.fontFamily,
       fontWeight: layer.fontWeight,
       textAlign: layer.textAlign,
-      transform
+      transform,
     },
     dimensions: {
       templateWidth: templateDimensions.width,
-      templateHeight: templateDimensions.height
+      templateHeight: templateDimensions.height,
     },
     calculated: {
       visualX: visualPosition.visualX,
-      visualY: visualPosition.visualY
-    }
+      visualY: visualPosition.visualY,
+    },
   });
 };
 
@@ -287,30 +294,30 @@ export const logGenerationPositioning = (
   templateDimensions: { width: number; height: number },
   canvasContext: CanvasRenderingContext2D,
   calculatedX: number,
-  calculatedY: number
+  calculatedY: number,
 ) => {
-  PositioningDebugger.logLayerPositioning(layerId, 'generation', {
+  PositioningDebugger.logLayerPositioning(layerId, "generation", {
     coordinates: {
       x: layer.x || 0,
       y: layer.y || 0,
       xPercent: layer.xPercent || 0,
-      yPercent: layer.yPercent || 0
+      yPercent: layer.yPercent || 0,
     },
     styling: {
       fontSize: layer.fontSize,
       fontFamily: layer.fontFamily,
       fontWeight: layer.fontWeight,
       textAlign: layer.textAlign,
-      textBaseline: canvasContext.textBaseline
+      textBaseline: canvasContext.textBaseline,
     },
     dimensions: {
       templateWidth: templateDimensions.width,
-      templateHeight: templateDimensions.height
+      templateHeight: templateDimensions.height,
     },
     calculated: {
       visualX: calculatedX,
       visualY: calculatedY,
-      baselineOffset: calculatedY - (layer.y || 0)
-    }
+      baselineOffset: calculatedY - (layer.y || 0),
+    },
   });
 };

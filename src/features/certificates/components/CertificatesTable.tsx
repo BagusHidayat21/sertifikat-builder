@@ -1,12 +1,29 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FileText, Trash2, Edit, Download, ChevronDown, Link, Image as ImageIcon, Upload } from "lucide-react";
+import {
+  FileText,
+  Trash2,
+  Edit,
+  Download,
+  ChevronDown,
+  Link,
+  Image as ImageIcon,
+  Upload,
+} from "lucide-react";
 import type { Certificate } from "@/features/certificates";
 
 interface CertificatesTableProps {
@@ -31,11 +48,23 @@ interface CertificatesTableProps {
 }
 
 export function CertificatesTable({
-  currentCertificates, exportingPDF, exportingPNG, generatingLink,
-  deletingCertificateId, canDelete, tenantRole,
-  isCertificateExpired, formatDateShort,
-  setPreviewCertificate, setPreviewMode,
-  exportToPDF, exportToPNG, generateCertificateLink, openSendEmailModal, openEdit, requestDelete,
+  currentCertificates,
+  exportingPDF,
+  exportingPNG,
+  generatingLink,
+  deletingCertificateId,
+  canDelete,
+  tenantRole,
+  isCertificateExpired,
+  formatDateShort,
+  setPreviewCertificate,
+  setPreviewMode,
+  exportToPDF,
+  exportToPNG,
+  generateCertificateLink,
+  openSendEmailModal,
+  openEdit,
+  requestDelete,
   t,
 }: CertificatesTableProps) {
   if (currentCertificates.length === 0) {
@@ -45,8 +74,12 @@ export function CertificatesTable({
           <div className="w-16 h-16 bg-gray-50 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6">
             <FileText className="w-8 h-8 text-gray-400" />
           </div>
-          <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-3">{t("certificates.noCertificatesTitle")}</h3>
-          <p className="text-gray-600 dark:text-gray-400">{t("certificates.noCertificatesMessage")}</p>
+          <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-3">
+            {t("certificates.noCertificatesTitle")}
+          </h3>
+          <p className="text-gray-600 dark:text-gray-400">
+            {t("certificates.noCertificatesMessage")}
+          </p>
         </div>
       </div>
     );
@@ -72,9 +105,14 @@ export function CertificatesTable({
             <TableRow
               key={cert.id}
               className={`cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 ${isExpired ? "bg-red-900/40 dark:bg-red-900/50 hover:bg-red-900/50 dark:hover:bg-red-900/60" : ""}`}
-              onClick={() => { setPreviewCertificate(cert); setPreviewMode("certificate"); }}
+              onClick={() => {
+                setPreviewCertificate(cert);
+                setPreviewMode("certificate");
+              }}
             >
-              <TableCell className="font-mono text-sm font-semibold">{cert.certificate_no}</TableCell>
+              <TableCell className="font-mono text-sm font-semibold">
+                {cert.certificate_no}
+              </TableCell>
               <TableCell className="font-medium">{cert.name}</TableCell>
               <TableCell>{cert.category || "—"}</TableCell>
               <TableCell>{formatDateShort(cert.issue_date)}</TableCell>
@@ -100,25 +138,41 @@ export function CertificatesTable({
                       >
                         <Upload className="h-3.5 w-3.5" />
                         {isExportingThis
-                          ? (exportingPDF === cert.id ? t("certificates.exportingPDF") : t("certificates.exportingPNG"))
+                          ? exportingPDF === cert.id
+                            ? t("certificates.exportingPDF")
+                            : t("certificates.exportingPNG")
                           : "Export"}
                         <ChevronDown className="h-3 w-3 ml-0.5" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => void exportToPDF(cert)} disabled={!!exportingPDF || isExpired}>
+                      <DropdownMenuItem
+                        onClick={() => void exportToPDF(cert)}
+                        disabled={!!exportingPDF || isExpired}
+                      >
                         <FileText className="w-4 h-4 mr-2" />
                         {t("certificates.exportPDF")}
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => void exportToPNG(cert)} disabled={!!exportingPNG || isExpired}>
+                      <DropdownMenuItem
+                        onClick={() => void exportToPNG(cert)}
+                        disabled={!!exportingPNG || isExpired}
+                      >
                         <Download className="w-4 h-4 mr-2" />
                         {t("certificates.exportPNG")}
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => void generateCertificateLink(cert)} disabled={!!generatingLink}>
+                      <DropdownMenuItem
+                        onClick={() => void generateCertificateLink(cert)}
+                        disabled={!!generatingLink}
+                      >
                         <Link className="w-4 h-4 mr-2" />
-                        {generatingLink === cert.id ? t("certificates.generatingLink") : t("certificates.generateLink")}
+                        {generatingLink === cert.id
+                          ? t("certificates.generatingLink")
+                          : t("certificates.generateLink")}
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => void openSendEmailModal(cert)} disabled={isExpired}>
+                      <DropdownMenuItem
+                        onClick={() => void openSendEmailModal(cert)}
+                        disabled={isExpired}
+                      >
                         <ImageIcon className="w-4 h-4 mr-2" />
                         {t("certificates.sendEmail")}
                       </DropdownMenuItem>
@@ -146,7 +200,9 @@ export function CertificatesTable({
                     disabled={!canDelete || deletingCertificateId === cert.id}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    {deletingCertificateId === cert.id ? t("certificates.deleting") : t("certificates.delete")}
+                    {deletingCertificateId === cert.id
+                      ? t("certificates.deleting")
+                      : t("certificates.delete")}
                   </Button>
                 </div>
               </TableCell>

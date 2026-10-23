@@ -28,21 +28,37 @@ export default function ProfilePage() {
 
   // ── hooks ─────────────────────────────────────────────────────────────────
   const {
-    formData, validation, updating, checkingUsername,
-    handleInputChange, handleSubmit, handleCancel, hasChanges,
+    formData,
+    validation,
+    updating,
+    checkingUsername,
+    handleInputChange,
+    handleSubmit,
+    handleCancel,
+    hasChanges,
     setAvatarUrl,
   } = useProfileForm(t);
 
   const {
-    canvasRef, fileInputRef,
-    showAvatarModal, setShowAvatarModal,
-    tempImageUrl, uploadingAvatar,
-    imageScale, setImageScale,
-    imageRotation, setImageRotation,
-    imagePosition, setImagePosition,
+    canvasRef,
+    fileInputRef,
+    showAvatarModal,
+    setShowAvatarModal,
+    tempImageUrl,
+    uploadingAvatar,
+    imageScale,
+    setImageScale,
+    imageRotation,
+    setImageRotation,
+    imagePosition,
+    setImagePosition,
     isDragging,
-    handleFileSelect, handleAvatarConfirm, handleAvatarCancel,
-    handleMouseDown, handleMouseMove, handleMouseUp,
+    handleFileSelect,
+    handleAvatarConfirm,
+    handleAvatarCancel,
+    handleMouseDown,
+    handleMouseMove,
+    handleMouseUp,
   } = useAvatarCrop(profile?.id, t, setAvatarUrl);
 
   // ── loading state ─────────────────────────────────────────────────────────
@@ -59,8 +75,12 @@ export default function ProfilePage() {
   return (
     <ModernLayout hideSidebar>
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-4">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-          className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8"
+        >
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
             <div className="px-6 py-6 sm:px-8">
               <div className="mb-4">

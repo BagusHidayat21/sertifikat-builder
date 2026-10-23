@@ -15,9 +15,7 @@ export async function uploadTemplateImage(file: File): Promise<string> {
     .upload(fileName, file, { cacheControl: "3600", upsert: false });
   if (uploadError) throw new Error(`Failed to upload image: ${uploadError.message}`);
 
-  const { data: urlData } = supabaseClient.storage
-    .from("templates")
-    .getPublicUrl(fileName);
+  const { data: urlData } = supabaseClient.storage.from("templates").getPublicUrl(fileName);
   return urlData.publicUrl;
 }
 
@@ -30,9 +28,7 @@ export async function uploadOriginalImage(
     .upload(fileName, file, { cacheControl: "3600", upsert: true });
   if (uploadError) throw new Error(`Failed to upload image: ${uploadError.message}`);
 
-  const { data: urlData } = supabaseClient.storage
-    .from("templates")
-    .getPublicUrl(fileName);
+  const { data: urlData } = supabaseClient.storage.from("templates").getPublicUrl(fileName);
   return { originalUrl: urlData.publicUrl, thumbnailUrl: urlData.publicUrl };
 }
 

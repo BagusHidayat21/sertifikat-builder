@@ -14,9 +14,7 @@ export function CertificateInfo({ certificate, language }: CertificateInfoProps)
       <div className="space-y-6">
         {/* Recipient Info */}
         <div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-3">
-            Recipient Information
-          </h3>
+          <h3 className="text-lg font-semibold text-gray-900 mb-3">Recipient Information</h3>
           <div className="space-y-2">
             <div>
               <span className="text-sm text-gray-500">Name:</span>
@@ -27,17 +25,13 @@ export function CertificateInfo({ certificate, language }: CertificateInfoProps)
             {certificate.members?.organization && (
               <div>
                 <span className="text-sm text-gray-500">Organization:</span>
-                <div className="text-base">
-                  {certificate.members.organization}
-                </div>
+                <div className="text-base">{certificate.members.organization}</div>
               </div>
             )}
             {certificate.description && (
               <div>
                 <span className="text-sm text-gray-500">Description:</span>
-                <div className="text-base">
-                  {certificate.description}
-                </div>
+                <div className="text-base">{certificate.description}</div>
               </div>
             )}
           </div>
@@ -45,9 +39,7 @@ export function CertificateInfo({ certificate, language }: CertificateInfoProps)
 
         {/* Certificate Details */}
         <div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-3">
-            Certificate Details
-          </h3>
+          <h3 className="text-lg font-semibold text-gray-900 mb-3">Certificate Details</h3>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-500">Category:</span>
@@ -55,9 +47,7 @@ export function CertificateInfo({ certificate, language }: CertificateInfoProps)
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">Template:</span>
-              <span className="font-medium">
-                {certificate.templates?.name || "—"}
-              </span>
+              <span className="font-medium">{certificate.templates?.name || "—"}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">Issue Date:</span>
@@ -81,12 +71,8 @@ export function CertificateInfo({ certificate, language }: CertificateInfoProps)
           <div className="flex items-center">
             <div className="w-3 h-3 bg-green-500 rounded-full mr-3"></div>
             <div>
-              <div className="text-sm font-medium text-green-800">
-                Certificate Verified
-              </div>
-              <div className="text-xs text-green-600">
-                This certificate is authentic and valid
-              </div>
+              <div className="text-sm font-medium text-green-800">Certificate Verified</div>
+              <div className="text-xs text-green-600">This certificate is authentic and valid</div>
             </div>
           </div>
         </div>

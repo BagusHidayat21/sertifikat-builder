@@ -12,8 +12,14 @@ const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const bodySchema = z.object({
   recipientEmail: z.email().max(254),
   recipientName: z.string().max(200).nullish(),
-  imageUrl: z.string().min(1).max(MAX_IMAGE_BYTES * 2),
-  scoreImageUrl: z.string().max(MAX_IMAGE_BYTES * 2).nullish(),
+  imageUrl: z
+    .string()
+    .min(1)
+    .max(MAX_IMAGE_BYTES * 2),
+  scoreImageUrl: z
+    .string()
+    .max(MAX_IMAGE_BYTES * 2)
+    .nullish(),
   certificateNo: z.string().max(100).nullish(),
   subject: z.string().max(200).nullish(),
   message: z.string().max(5000).nullish(),
@@ -161,14 +167,18 @@ export async function POST(req: NextRequest) {
     // Sender is fixed by the server; never taken from the request.
     const from = process.env.EMAIL_FROM || "no-reply@example.com";
 
-    const computedSubject = body.subject && body.subject.trim().length > 0
-      ? stripCrlf(body.subject).slice(0, 200)
-      : stripCrlf(`E-Certificate ${body.certificateNo ? `#${body.certificateNo}` : ""} - Notification`);
+    const computedSubject =
+      body.subject && body.subject.trim().length > 0
+        ? stripCrlf(body.subject).slice(0, 200)
+        : stripCrlf(
+            `E-Certificate ${body.certificateNo ? `#${body.certificateNo}` : ""} - Notification`,
+          );
 
     const bodyIntro = `To ${body.recipientEmail},`;
-    const bodyMessage = body.message && body.message.trim().length > 0
-      ? body.message
-      : `
+    const bodyMessage =
+      body.message && body.message.trim().length > 0
+        ? body.message
+        : `
 Certificate Information:
 - Certificate Number: ${body.certificateNo || "N/A"}\n
 - Type: ${body.certificateType || "Digital Certificate"}\n
@@ -192,11 +202,15 @@ Certificate Information:
           content: mainFile.buffer,
           contentType: mainFile.mime,
         },
-        ...(scoreFile ? [{
-          filename: scoreFile.filename.replace('certificate.', 'score.'),
-          content: scoreFile.buffer,
-          contentType: scoreFile.mime,
-        }] : []),
+        ...(scoreFile
+          ? [
+              {
+                filename: scoreFile.filename.replace("certificate.", "score."),
+                content: scoreFile.buffer,
+                contentType: scoreFile.mime,
+              },
+            ]
+          : []),
       ],
     });
 

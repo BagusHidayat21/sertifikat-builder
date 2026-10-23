@@ -12,44 +12,71 @@ export default function TenantsPage() {
   const { role: authRole } = useAuth();
   const {
     // list
-    tenants, loading, error, currentUserId, tenantsWithData,
-    handleOpenTenant, handleEditTenant, handleDeleteTenant,
+    tenants,
+    loading,
+    error,
+    currentUserId,
+    tenantsWithData,
+    handleOpenTenant,
+    handleEditTenant,
+    handleDeleteTenant,
     // create dialog
-    createOpen, setCreateOpen, creating,
-    newTenantName, setNewTenantName,
-    newTenantType, setNewTenantType,
-    newTenantDescription, setNewTenantDescription,
-    newTenantLogoUrl, setNewTenantLogoUrl,
-    newTenantCoverUrl, setNewTenantCoverUrl,
-    uploadingNewLogo, uploadingNewCover,
-    handleCreateTenant, handleUploadImage,
-    setUploadingNewLogo, setUploadingNewCover,
+    createOpen,
+    setCreateOpen,
+    creating,
+    newTenantName,
+    setNewTenantName,
+    newTenantType,
+    setNewTenantType,
+    newTenantDescription,
+    setNewTenantDescription,
+    newTenantLogoUrl,
+    setNewTenantLogoUrl,
+    newTenantCoverUrl,
+    setNewTenantCoverUrl,
+    uploadingNewLogo,
+    uploadingNewCover,
+    handleCreateTenant,
+    handleUploadImage,
+    setUploadingNewLogo,
+    setUploadingNewCover,
     // edit dialog
-    editOpen, handleCloseEditDialog, editing,
-    editTenantName, setEditTenantName,
-    editTenantType, setEditTenantType,
-    editTenantDescription, setEditTenantDescription,
-    editTenantLogoUrl, setEditTenantLogoUrl,
-    editTenantCoverUrl, setEditTenantCoverUrl,
-    uploadingEditLogo, uploadingEditCover,
+    editOpen,
+    handleCloseEditDialog,
+    editing,
+    editTenantName,
+    setEditTenantName,
+    editTenantType,
+    setEditTenantType,
+    editTenantDescription,
+    setEditTenantDescription,
+    editTenantLogoUrl,
+    setEditTenantLogoUrl,
+    editTenantCoverUrl,
+    setEditTenantCoverUrl,
+    uploadingEditLogo,
+    uploadingEditCover,
     handleSubmitEditTenant,
-    setUploadingEditLogo, setUploadingEditCover,
+    setUploadingEditLogo,
+    setUploadingEditCover,
   } = useTenants();
 
   const isOwner = authRole === "owner";
 
   return (
     <ModernLayout>
-      <section className="relative -mt-4 pb-6 sm:-mt-5 sm:pb-8" style={{ backgroundColor: "var(--background, #0b1120)" }}>
+      <section
+        className="relative -mt-4 pb-6 sm:-mt-5 sm:pb-8"
+        style={{ backgroundColor: "var(--background, #0b1120)" }}
+      >
         <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <TenantsHeader 
-            currentUserId={currentUserId} 
-            isOwner={isOwner} 
-            setCreateOpen={setCreateOpen} 
+          <TenantsHeader
+            currentUserId={currentUserId}
+            isOwner={isOwner}
+            setCreateOpen={setCreateOpen}
           />
 
-          <TenantsGrid 
+          <TenantsGrid
             tenants={tenants}
             loading={loading}
             error={error}
@@ -61,10 +88,9 @@ export default function TenantsPage() {
             handleEditTenant={handleEditTenant}
             handleDeleteTenant={handleDeleteTenant}
           />
-
         </div>
 
-        <AddTenantDialog 
+        <AddTenantDialog
           open={createOpen}
           onOpenChange={setCreateOpen}
           creating={creating}
@@ -86,7 +112,7 @@ export default function TenantsPage() {
           handleUploadImage={handleUploadImage}
         />
 
-        <EditTenantDialog 
+        <EditTenantDialog
           open={editOpen}
           onOpenChange={handleCloseEditDialog}
           editing={editing}
@@ -107,7 +133,6 @@ export default function TenantsPage() {
           handleSubmitEditTenant={handleSubmitEditTenant}
           handleUploadImage={handleUploadImage}
         />
-
       </section>
     </ModernLayout>
   );

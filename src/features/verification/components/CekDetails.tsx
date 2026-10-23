@@ -1,7 +1,16 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Link2, Share2, FileText, Calendar, Building2, User, Clock, Image as ImageIcon } from "lucide-react";
+import {
+  Link2,
+  Share2,
+  FileText,
+  Calendar,
+  Building2,
+  User,
+  Clock,
+  Image as ImageIcon,
+} from "lucide-react";
 import { formatReadableDate } from "@/lib/utils/certificate-formatters";
 import type { Certificate } from "@/features/certificates";
 
@@ -15,7 +24,12 @@ interface CekDetailsProps {
 }
 
 export function CekDetails({
-  certificate, language, exportToPDF, exportToPNG, copyPublicLink, shareCertificate
+  certificate,
+  language,
+  exportToPDF,
+  exportToPNG,
+  copyPublicLink,
+  shareCertificate,
 }: CekDetailsProps) {
   return (
     <div className="p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700">
@@ -43,7 +57,9 @@ export function CekDetails({
             <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />
             <p className="text-sm text-gray-500 dark:text-gray-400">Certificate Number</p>
           </div>
-          <p className="text-lg font-bold text-gray-900 dark:text-white">{certificate.certificate_no}</p>
+          <p className="text-lg font-bold text-gray-900 dark:text-white">
+            {certificate.certificate_no}
+          </p>
         </div>
       </div>
 
@@ -84,19 +100,39 @@ export function CekDetails({
       {/* Action Buttons */}
       <div className="mt-4 space-y-2">
         <div className="grid grid-cols-2 gap-3">
-          <Button onClick={exportToPDF} className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700" size="lg">
-            <FileText className="w-5 h-5 mr-2" />Download PDF
+          <Button
+            onClick={exportToPDF}
+            className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700"
+            size="lg"
+          >
+            <FileText className="w-5 h-5 mr-2" />
+            Download PDF
           </Button>
-          <Button onClick={exportToPNG} className="bg-gradient-to-r from-green-600 to-emerald-600 text-white hover:from-green-700 hover:to-emerald-700" size="lg">
-            <ImageIcon className="w-5 h-5 mr-2" />Download PNG
+          <Button
+            onClick={exportToPNG}
+            className="bg-gradient-to-r from-green-600 to-emerald-600 text-white hover:from-green-700 hover:to-emerald-700"
+            size="lg"
+          >
+            <ImageIcon className="w-5 h-5 mr-2" />
+            Download PNG
           </Button>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Button onClick={copyPublicLink} className="bg-white text-gray-900 border border-gray-200 shadow-md hover:shadow-lg transition-shadow" size="lg">
-            <Link2 className="w-4 h-4 mr-2" />Copy Link
+          <Button
+            onClick={copyPublicLink}
+            className="bg-white text-gray-900 border border-gray-200 shadow-md hover:shadow-lg transition-shadow"
+            size="lg"
+          >
+            <Link2 className="w-4 h-4 mr-2" />
+            Copy Link
           </Button>
-          <Button onClick={shareCertificate} className="bg-white text-gray-900 border border-gray-200 shadow-md hover:shadow-lg transition-shadow" size="lg">
-            <Share2 className="w-4 h-4 mr-2" />Share
+          <Button
+            onClick={shareCertificate}
+            className="bg-white text-gray-900 border border-gray-200 shadow-md hover:shadow-lg transition-shadow"
+            size="lg"
+          >
+            <Share2 className="w-4 h-4 mr-2" />
+            Share
           </Button>
         </div>
       </div>

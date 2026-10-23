@@ -1,5 +1,5 @@
 export async function loadFontsForTextLayers(
-  textLayers: { fontFamily?: string; fontWeight?: string; fontSize?: number }[]
+  textLayers: { fontFamily?: string; fontWeight?: string; fontSize?: number }[],
 ): Promise<void> {
   // CRITICAL FIX: Explicitly load all fonts used in text layers
   // This prevents negative TextMetrics (actualBoundingBoxAscent < 0) which causes text shifting

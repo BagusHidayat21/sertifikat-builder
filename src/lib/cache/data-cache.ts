@@ -4,7 +4,7 @@
  * Enhanced with request deduplication support
  */
 
-import { requestDeduplicator } from '@/lib/cache/request-deduplication';
+import { requestDeduplicator } from "@/lib/cache/request-deduplication";
 
 interface CacheEntry<T> {
   data: T;
@@ -40,13 +40,13 @@ class DataCache {
    */
   get<T>(key: string): T | null {
     const entry = this.cache.get(key) as CacheEntry<T> | undefined;
-    
+
     if (!entry) {
       return null;
     }
 
     const age = Date.now() - entry.timestamp;
-    
+
     if (age > entry.expiresIn) {
       // Expired, remove from cache
       this.cache.delete(key);
@@ -63,7 +63,7 @@ class DataCache {
   async getOrFetch<T>(
     key: string,
     fetchFn: () => Promise<T>,
-    expiresIn: number = 60000
+    expiresIn: number = 60000,
   ): Promise<T> {
     // Check cache first
     const cached = this.get<T>(key);
@@ -129,17 +129,19 @@ export const dataCache = new DataCache();
 
 // Cache keys
 export const CACHE_KEYS = {
-  MEMBERS: 'members',
-  TEMPLATES: 'templates',
-  CERTIFICATES: 'certificates',
+  MEMBERS: "members",
+  TEMPLATES: "templates",
+  CERTIFICATES: "certificates",
   CERTIFICATES_CATEGORY: (category: string) => `certificates:category:${category}`,
   CERTIFICATES_TEMPLATE: (templateId: string) => `certificates:template:${templateId}`,
 } as const;
 
 // Cleanup expired entries every 5 minutes
-if (typeof window !== 'undefined') {
-  setInterval(() => {
-    dataCache.cleanup();
-  }, 5 * 60 * 1000);
+if (typeof window !== "undefined") {
+  setInterval(
+    () => {
+      dataCache.cleanup();
+    },
+    5 * 60 * 1000,
+  );
 }
-

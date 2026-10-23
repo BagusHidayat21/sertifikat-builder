@@ -7,9 +7,7 @@ export const IMAGE_EXT = /\.(png|jpe?g|webp)$/i;
 
 /** Single file name: no directories, no "..". */
 export function safeFileName(name: unknown): string | null {
-  return typeof name === "string" && SAFE_NAME.test(name) && !name.includes("..")
-    ? name
-    : null;
+  return typeof name === "string" && SAFE_NAME.test(name) && !name.includes("..") ? name : null;
 }
 
 /** Resolve fileName inside baseDir, or return null if it would escape. */
@@ -23,7 +21,5 @@ export function safeJoin(baseDir: string, fileName: unknown): string | null {
 
 /** Storage object path like "folder/file.png" (no leading slash, no ".."). */
 export function safeStoragePath(p: unknown): string | null {
-  return typeof p === "string" && SAFE_STORAGE_PATH.test(p) && !p.includes("..")
-    ? p
-    : null;
+  return typeof p === "string" && SAFE_STORAGE_PATH.test(p) && !p.includes("..") ? p : null;
 }

@@ -3,7 +3,12 @@
  */
 export type { Role, AuthState } from "./types";
 export {
-  signInWithEmailPassword, signInWithGoogle, signInWithGitHub,
-  checkEmailWhitelist, createOrUpdateUserFromOAuth,
-  getUserRoleByEmail, getUserSubscriptionStatus, getUserRoleAndSubscription,
+  signInWithEmailPassword,
+  signInWithGoogle,
+  signInWithGitHub,
+  checkEmailWhitelist,
+  createOrUpdateUserFromOAuth,
+  getUserRoleByEmail,
+  getUserSubscriptionStatus,
+  getUserRoleAndSubscription,
 } from "./service";

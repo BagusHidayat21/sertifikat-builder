@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import React, { Component, ErrorInfo, ReactNode } from "react";
 
 interface Props {
   children: ReactNode;
@@ -17,7 +17,7 @@ interface State {
  * Error Boundary Component
  * Catches JavaScript errors anywhere in the child component tree,
  * logs those errors, and displays a fallback UI instead of crashing the whole app.
- * 
+ *
  * Safety: This component is designed to be non-breaking and backward compatible.
  * It only adds error handling without changing existing functionality.
  */
@@ -34,13 +34,13 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     // Log error to console (error logs are kept in production)
-    console.error('Error caught by boundary:', error, errorInfo);
-    
+    console.error("Error caught by boundary:", error, errorInfo);
+
     // Call optional error handler
     if (this.props.onError) {
       this.props.onError(error, errorInfo);
     }
-    
+
     // You can also log the error to an error reporting service here
     // Example: logErrorToService(error, errorInfo);
   }
@@ -88,7 +88,7 @@ export class ErrorBoundary extends Component<Props, State> {
             >
               Reload Page
             </button>
-            {process.env.NODE_ENV === 'development' && this.state.error && (
+            {process.env.NODE_ENV === "development" && this.state.error && (
               <details className="mt-4 text-left">
                 <summary className="cursor-pointer text-sm text-gray-500 dark:text-gray-400">
                   Error Details (Development Only)
@@ -131,4 +131,3 @@ export function useErrorBoundary() {
     resetError,
   };
 }
-

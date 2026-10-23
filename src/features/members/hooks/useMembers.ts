@@ -8,25 +8,18 @@ import { useMembersExcel } from "./useMembersExcel";
 
 export function useMembers() {
   const core = useMembersCore();
-  
-  const filter = useMembersFilter(
-    core.membersData,
-    core.selectedTenantId
-  );
-  
+
+  const filter = useMembersFilter(core.membersData, core.selectedTenantId);
+
   const form = useMembersForm(
     core.membersData,
     core.setMembersData,
     core.selectedTenantId,
     core.language,
-    core.t
+    core.t,
   );
-  
-  const excel = useMembersExcel(
-    core.selectedTenantId,
-    core.language,
-    core.loadMembers
-  );
+
+  const excel = useMembersExcel(core.selectedTenantId, core.language, core.loadMembers);
 
   useEffect(() => {
     if (typeof document !== "undefined") {

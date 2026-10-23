@@ -44,7 +44,8 @@ export function useProfileForm(t: TranslationFn) {
     (value: string): ValidationField => {
       const trimmed = value.trim();
       if (!trimmed) return { isValid: false, message: t("profile.validation.nameRequired") };
-      if (trimmed.length < 2) return { isValid: false, message: t("profile.validation.nameMinLength") };
+      if (trimmed.length < 2)
+        return { isValid: false, message: t("profile.validation.nameMinLength") };
       return { isValid: true, message: "" };
     },
     [t],
@@ -54,19 +55,51 @@ export function useProfileForm(t: TranslationFn) {
     async (value: string): Promise<UsernameValidation> => {
       const trimmed = value.trim();
       const normalized = trimmed.toLowerCase();
-      if (!trimmed) return { isValid: false, isAvailable: false, message: t("profile.validation.usernameRequired") };
-      if (trimmed.length < 3) return { isValid: false, isAvailable: false, message: t("profile.validation.usernameMinLength") };
-      if (trimmed.length > 50) return { isValid: false, isAvailable: false, message: t("profile.validation.usernameMaxLength") };
-      if (!/^[a-z0-9_]+$/.test(normalized)) return { isValid: false, isAvailable: false, message: t("profile.validation.usernameFormat") };
-      if (normalized === (profile?.username || "").toLowerCase()) return { isValid: true, isAvailable: true, message: "" };
+      if (!trimmed)
+        return {
+          isValid: false,
+          isAvailable: false,
+          message: t("profile.validation.usernameRequired"),
+        };
+      if (trimmed.length < 3)
+        return {
+          isValid: false,
+          isAvailable: false,
+          message: t("profile.validation.usernameMinLength"),
+        };
+      if (trimmed.length > 50)
+        return {
+          isValid: false,
+          isAvailable: false,
+          message: t("profile.validation.usernameMaxLength"),
+        };
+      if (!/^[a-z0-9_]+$/.test(normalized))
+        return {
+          isValid: false,
+          isAvailable: false,
+          message: t("profile.validation.usernameFormat"),
+        };
+      if (normalized === (profile?.username || "").toLowerCase())
+        return { isValid: true, isAvailable: true, message: "" };
       try {
-        const res = await authFetch(`/api/profile/username-check?username=${encodeURIComponent(normalized)}`);
+        const res = await authFetch(
+          `/api/profile/username-check?username=${encodeURIComponent(normalized)}`,
+        );
         const { available } = await res.json();
-        if (!available) return { isValid: false, isAvailable: false, message: t("profile.validation.usernameTaken") };
+        if (!available)
+          return {
+            isValid: false,
+            isAvailable: false,
+            message: t("profile.validation.usernameTaken"),
+          };
         return { isValid: true, isAvailable: true, message: "" };
       } catch (err) {
         console.error("Username validation error:", err);
-        return { isValid: false, isAvailable: false, message: t("profile.validation.usernameCheckFailed") };
+        return {
+          isValid: false,
+          isAvailable: false,
+          message: t("profile.validation.usernameCheckFailed"),
+        };
       }
     },
     [profile?.username, t],
@@ -82,13 +115,17 @@ export function useProfileForm(t: TranslationFn) {
       gender,
       avatar_url: profile.avatar_url || "",
     });
-    if (profile.full_name) setValidation((p) => ({ ...p, full_name: validateFullName(profile.full_name!) }));
-    if (profile.username) setValidation((p) => ({ ...p, username: { isValid: true, isAvailable: true, message: "" } }));
+    if (profile.full_name)
+      setValidation((p) => ({ ...p, full_name: validateFullName(profile.full_name!) }));
+    if (profile.username)
+      setValidation((p) => ({ ...p, username: { isValid: true, isAvailable: true, message: "" } }));
   }, [profile, validateFullName]);
 
   // ── cleanup timeout ───────────────────────────────────────────────────────
   useEffect(() => {
-    return () => { if (usernameCheckTimeout) clearTimeout(usernameCheckTimeout); };
+    return () => {
+      if (usernameCheckTimeout) clearTimeout(usernameCheckTimeout);
+    };
   }, [usernameCheckTimeout]);
 
   // ── handleInputChange ─────────────────────────────────────────────────────
@@ -101,7 +138,10 @@ export function useProfileForm(t: TranslationFn) {
       } else if (field === "username") {
         if (usernameCheckTimeout) clearTimeout(usernameCheckTimeout);
         setCheckingUsername(true);
-        setValidation((p) => ({ ...p, username: { isValid: false, isAvailable: false, message: "Checking availability..." } }));
+        setValidation((p) => ({
+          ...p,
+          username: { isValid: false, isAvailable: false, message: "Checking availability..." },
+        }));
         const timeout = setTimeout(async () => {
           const v = await validateUsername(normalized);
           setValidation((p) => ({ ...p, username: v }));
@@ -124,13 +164,19 @@ export function useProfileForm(t: TranslationFn) {
       e.preventDefault();
       const fnv = validateFullName(formData.full_name);
       const unv = await validateUsername(formData.username);
-      if (!fnv.isValid || !unv.isValid) { toast.error("Mohon perbaiki kesalahan validasi"); return; }
+      if (!fnv.isValid || !unv.isValid) {
+        toast.error("Mohon perbaiki kesalahan validasi");
+        return;
+      }
       setUpdating(true);
       try {
         const success = await updateProfile({
           full_name: formData.full_name.trim(),
           username: formData.username.trim().toLowerCase(),
-          gender: (formData.gender === "male" || formData.gender === "female") ? formData.gender : undefined,
+          gender:
+            formData.gender === "male" || formData.gender === "female"
+              ? formData.gender
+              : undefined,
           avatar_url: formData.avatar_url || undefined,
         });
         if (success) {
@@ -150,7 +196,12 @@ export function useProfileForm(t: TranslationFn) {
   const handleCancel = useCallback(() => {
     if (profile) {
       const gender = profile.gender === "male" || profile.gender === "female" ? profile.gender : "";
-      setFormData({ full_name: profile.full_name || "", username: profile.username || "", gender, avatar_url: profile.avatar_url || "" });
+      setFormData({
+        full_name: profile.full_name || "",
+        username: profile.username || "",
+        gender,
+        avatar_url: profile.avatar_url || "",
+      });
     }
     router.push("/");
   }, [profile, router]);
@@ -168,9 +219,14 @@ export function useProfileForm(t: TranslationFn) {
   }, [formData, profile]);
 
   return {
-    formData, validation,
-    updating, checkingUsername,
-    handleInputChange, handleSubmit, handleCancel, hasChanges,
+    formData,
+    validation,
+    updating,
+    checkingUsername,
+    handleInputChange,
+    handleSubmit,
+    handleCancel,
+    hasChanges,
     setAvatarUrl,
   };
 }

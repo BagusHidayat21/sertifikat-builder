@@ -10,11 +10,11 @@ import { Button } from "@/components/ui/button";
 // 🎨 Certificates skeleton yang sesuai dengan layout asli
 const CertificatesPageSkeleton = memo(() => {
   const { t } = useLanguage();
-  
+
   return (
-    <section 
+    <section
       className="relative -mt-4 pb-6 sm:-mt-5 sm:pb-8"
-      style={{ backgroundColor: 'var(--background, #f9fafb)' } as React.CSSProperties}
+      style={{ backgroundColor: "var(--background, #f9fafb)" } as React.CSSProperties}
     >
       <div className="w-full max-w-[1280px] mx-auto px-2 sm:px-3 lg:px-0 relative">
         {/* Header - REAL TITLE (tidak skeleton) */}
@@ -29,7 +29,7 @@ const CertificatesPageSkeleton = memo(() => {
                   {t("certificates.title")}
                 </h1>
               </div>
-              
+
               {/* Quick Generate Button Skeleton */}
               <Skeleton className="h-10 w-40 rounded-lg" />
             </div>
@@ -73,7 +73,10 @@ const CertificatesPageSkeleton = memo(() => {
           {/* Table Rows */}
           <div className="space-y-2">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="grid grid-cols-12 gap-4 p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+              <div
+                key={i}
+                className="grid grid-cols-12 gap-4 p-3 border border-gray-200 dark:border-gray-700 rounded-lg"
+              >
                 <div className="col-span-3">
                   <Skeleton className="h-4 w-full mb-1" />
                   <Skeleton className="h-3 w-2/3" />

@@ -4,7 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Filter } from "lucide-react";
 
-interface Tenant { id: string; name: string; }
+interface Tenant {
+  id: string;
+  name: string;
+}
 
 interface SearchFilterDialogProps {
   filterModalOpen: boolean;
@@ -25,11 +28,21 @@ interface SearchFilterDialogProps {
 }
 
 export function SearchFilterDialog({
-  filterModalOpen, setFilterModalOpen,
-  tempTenant, setTempTenant, loadingTenants, tenants,
-  tempCategory, setTempCategory, categories,
-  tempStartDate, setTempStartDate, tempEndDate, setTempEndDate,
-  applyFilters, t,
+  filterModalOpen,
+  setFilterModalOpen,
+  tempTenant,
+  setTempTenant,
+  loadingTenants,
+  tenants,
+  tempCategory,
+  setTempCategory,
+  categories,
+  tempStartDate,
+  setTempStartDate,
+  tempEndDate,
+  setTempEndDate,
+  applyFilters,
+  t,
 }: SearchFilterDialogProps) {
   return (
     <Dialog open={filterModalOpen} onOpenChange={setFilterModalOpen}>
@@ -42,41 +55,71 @@ export function SearchFilterDialog({
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t("search.tenant") || "Organization"}</label>
-            <select value={tempTenant} onChange={(e) => setTempTenant(e.target.value)}
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              {t("search.tenant") || "Organization"}
+            </label>
+            <select
+              value={tempTenant}
+              onChange={(e) => setTempTenant(e.target.value)}
               className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              disabled={loadingTenants}>
-              {loadingTenants ? <option value="">Loading organizations...</option> : (
-                tenants.length === 0 ? <option value="">No organizations available</option> : (
-                  <>
-                    {!tempTenant && <option value="">Select organization...</option>}
-                    {tenants.map((tenant) => <option key={tenant.id} value={tenant.id}>{tenant.name}</option>)}
-                  </>
-                )
+              disabled={loadingTenants}
+            >
+              {loadingTenants ? (
+                <option value="">Loading organizations...</option>
+              ) : tenants.length === 0 ? (
+                <option value="">No organizations available</option>
+              ) : (
+                <>
+                  {!tempTenant && <option value="">Select organization...</option>}
+                  {tenants.map((tenant) => (
+                    <option key={tenant.id} value={tenant.id}>
+                      {tenant.name}
+                    </option>
+                  ))}
+                </>
               )}
             </select>
           </div>
           <div className="space-y-2">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Category</label>
-            <select value={tempCategory} onChange={(e) => setTempCategory(e.target.value)}
-              className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            <select
+              value={tempCategory}
+              onChange={(e) => setTempCategory(e.target.value)}
+              className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
               <option value="">All</option>
-              {categories.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
             </select>
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Start Date</label>
-            <input type="date" value={tempStartDate} onChange={(e) => setTempStartDate(e.target.value)}
-              className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Start Date
+            </label>
+            <input
+              type="date"
+              value={tempStartDate}
+              onChange={(e) => setTempStartDate(e.target.value)}
+              className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
           </div>
           <div className="space-y-2">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">End Date</label>
-            <input type="date" value={tempEndDate} onChange={(e) => setTempEndDate(e.target.value)}
-              className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            <input
+              type="date"
+              value={tempEndDate}
+              onChange={(e) => setTempEndDate(e.target.value)}
+              className="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
           </div>
         </div>
         <div className="flex justify-end pt-4">
-          <Button onClick={applyFilters} className="px-8 gradient-primary text-white">Apply</Button>
+          <Button onClick={applyFilters} className="px-8 gradient-primary text-white">
+            Apply
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

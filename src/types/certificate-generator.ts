@@ -84,32 +84,31 @@ export type OverlayImage = {
  * Date format options
  */
 export type DateFormat =
-  | 'dd-mm-yyyy'
-  | 'mm-dd-yyyy'
-  | 'yyyy-mm-dd'
-  | 'dd-mmm-yyyy'
-  | 'dd-mmmm-yyyy'
-  | 'mmm-dd-yyyy'
-  | 'mmmm-dd-yyyy'
-  | 'dd/mm/yyyy'
-  | 'mm/dd/yyyy'
-  | 'yyyy/mm/dd'
-  | 'dd-indonesian-yyyy';
+  | "dd-mm-yyyy"
+  | "mm-dd-yyyy"
+  | "yyyy-mm-dd"
+  | "dd-mmm-yyyy"
+  | "dd-mmmm-yyyy"
+  | "mmm-dd-yyyy"
+  | "mmmm-dd-yyyy"
+  | "dd/mm/yyyy"
+  | "mm/dd/yyyy"
+  | "yyyy/mm/dd"
+  | "dd-indonesian-yyyy";
 
 /**
  * Available date formats for display
  */
 export const DATE_FORMATS: DateFormat[] = [
-  'dd-mm-yyyy',
-  'mm-dd-yyyy',
-  'yyyy-mm-dd',
-  'dd-mmm-yyyy',
-  'dd-mmmm-yyyy',
-  'mmm-dd-yyyy',
-  'mmmm-dd-yyyy',
-  'dd/mm/yyyy',
-  'mm/dd/yyyy',
-  'yyyy/mm/dd',
-  'dd-indonesian-yyyy',
+  "dd-mm-yyyy",
+  "mm-dd-yyyy",
+  "yyyy-mm-dd",
+  "dd-mmm-yyyy",
+  "dd-mmmm-yyyy",
+  "mmm-dd-yyyy",
+  "mmmm-dd-yyyy",
+  "dd/mm/yyyy",
+  "mm/dd/yyyy",
+  "yyyy/mm/dd",
+  "dd-indonesian-yyyy",
 ];
-

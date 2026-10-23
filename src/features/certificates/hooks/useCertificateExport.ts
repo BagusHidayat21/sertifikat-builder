@@ -196,9 +196,12 @@ export function useCertificateExport({ t }: UseCertificateExportOptions) {
           (baseUrl.includes("localhost") || baseUrl.includes("127.0.0.1")) &&
           !window.localStorage.getItem("production-url")
         ) {
-          toast.warning("Localhost detected. Set production URL in Certificates page for shareable links.", {
-            duration: 5000,
-          });
+          toast.warning(
+            "Localhost detected. Set production URL in Certificates page for shareable links.",
+            {
+              duration: 5000,
+            },
+          );
         } else if (typeof window !== "undefined") {
           const saved = window.localStorage.getItem("production-url");
           if (saved) baseUrl = saved;

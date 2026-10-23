@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { ErrorBoundary } from './ErrorBoundary';
+import { ErrorBoundary } from "./ErrorBoundary";
 
 /**
  * Client-side Error Boundary Wrapper
@@ -8,10 +8,5 @@ import { ErrorBoundary } from './ErrorBoundary';
  * to be used in server components (like layout.tsx)
  */
 export function ErrorBoundaryWrapper({ children }: { children: React.ReactNode }) {
-  return (
-    <ErrorBoundary>
-      {children}
-    </ErrorBoundary>
-  );
+  return <ErrorBoundary>{children}</ErrorBoundary>;
 }
-

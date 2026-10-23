@@ -1,16 +1,19 @@
 "use client";
 
-import { memo, useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { useTheme } from '@/contexts/ThemeContext';
-import { Moon, Sun } from 'lucide-react';
+import { memo, useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { useTheme } from "@/contexts/ThemeContext";
+import { Moon, Sun } from "lucide-react";
 
 interface ThemeSwitcherProps {
-  variant?: 'default' | 'icon-only' | 'compact';
+  variant?: "default" | "icon-only" | "compact";
   className?: string;
 }
 
-export const ThemeSwitcher = memo(function ThemeSwitcher({ variant = 'default', className }: ThemeSwitcherProps) {
+export const ThemeSwitcher = memo(function ThemeSwitcher({
+  variant = "default",
+  className,
+}: ThemeSwitcherProps) {
   const { theme, toggleTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -19,19 +22,25 @@ export const ThemeSwitcher = memo(function ThemeSwitcher({ variant = 'default', 
     setMounted(true);
   }, []);
 
-  if (variant === 'icon-only') {
+  if (variant === "icon-only") {
     return (
       <Button
         variant="ghost"
         size="sm"
         className={`p-2 hover:bg-gray-100 dark:hover:bg-gray-800 ${className}`}
         onClick={toggleTheme}
-        title={mounted ? (theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode') : 'Toggle theme'}
+        title={
+          mounted
+            ? theme === "light"
+              ? "Switch to dark mode"
+              : "Switch to light mode"
+            : "Toggle theme"
+        }
         suppressHydrationWarning
       >
         {!mounted ? (
           <Sun className="w-4 h-4" />
-        ) : theme === 'light' ? (
+        ) : theme === "light" ? (
           <Moon className="w-4 h-4" />
         ) : (
           <Sun className="w-4 h-4" />
@@ -40,19 +49,25 @@ export const ThemeSwitcher = memo(function ThemeSwitcher({ variant = 'default', 
     );
   }
 
-  if (variant === 'compact') {
+  if (variant === "compact") {
     return (
       <Button
         variant="ghost"
         size="sm"
         className={`p-2 hover:bg-gray-100 dark:hover:bg-gray-800 ${className}`}
         onClick={toggleTheme}
-        title={mounted ? (theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode') : 'Toggle theme'}
+        title={
+          mounted
+            ? theme === "light"
+              ? "Switch to dark mode"
+              : "Switch to light mode"
+            : "Toggle theme"
+        }
         suppressHydrationWarning
       >
         {!mounted ? (
           <Sun className="w-4 h-4" />
-        ) : theme === 'light' ? (
+        ) : theme === "light" ? (
           <Moon className="w-4 h-4" />
         ) : (
           <Sun className="w-4 h-4" />
@@ -74,7 +89,7 @@ export const ThemeSwitcher = memo(function ThemeSwitcher({ variant = 'default', 
           <Sun className="w-4 h-4" />
           <span className="hidden sm:inline">Theme</span>
         </>
-      ) : theme === 'light' ? (
+      ) : theme === "light" ? (
         <>
           <Moon className="w-4 h-4" />
           <span className="hidden sm:inline">Dark</span>
@@ -88,4 +103,3 @@ export const ThemeSwitcher = memo(function ThemeSwitcher({ variant = 'default', 
     </Button>
   );
 });
-

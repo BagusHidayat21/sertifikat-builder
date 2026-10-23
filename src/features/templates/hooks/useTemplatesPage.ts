@@ -11,25 +11,11 @@ export function useTemplatesPage() {
 
   const core = useTemplatesCore();
 
-  const filter = useTemplatesFilter(
-    core.templates,
-    core.selectedTenantId
-  );
+  const filter = useTemplatesFilter(core.templates, core.selectedTenantId);
 
-  const form = useTemplatesForm(
-    core.selectedTenantId,
-    core.create,
-    core.update,
-    core.refresh,
-    t
-  );
+  const form = useTemplatesForm(core.selectedTenantId, core.create, core.update, core.refresh, t);
 
-  const actions = useTemplatesActions(
-    core.templates,
-    core.canDelete,
-    core.deleteTemplate,
-    t
-  );
+  const actions = useTemplatesActions(core.templates, core.canDelete, core.deleteTemplate, t);
 
   return {
     ...core,

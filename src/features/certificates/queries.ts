@@ -48,9 +48,7 @@ const CERT_SELECT_PUBLIC = `
 
 // ─── Read queries ────────────────────────────────────────────────────────────
 
-export async function getCertificates(
-  useCache: boolean = true,
-): Promise<Certificate[]> {
+export async function getCertificates(useCache: boolean = true): Promise<Certificate[]> {
   if (useCache && typeof window !== "undefined") {
     try {
       const { dataCache, CACHE_KEYS } = await import("@/lib/cache/data-cache");
@@ -92,9 +90,7 @@ export async function getCertificate(id: string): Promise<Certificate | null> {
   return data;
 }
 
-export async function getCertificateByNumber(
-  identifier: string,
-): Promise<Certificate | null> {
+export async function getCertificateByNumber(identifier: string): Promise<Certificate | null> {
   const { data: certByNo, error: errByNo } = await supabaseClient
     .from("certificates")
     .select(CERT_SELECT_PUBLIC)
@@ -114,9 +110,7 @@ export async function getCertificateByNumber(
   return certByCheck || null;
 }
 
-export async function getCertificateByPublicId(
-  public_id: string,
-): Promise<Certificate | null> {
+export async function getCertificateByPublicId(public_id: string): Promise<Certificate | null> {
   const { data, error } = await supabaseClient
     .from("certificates")
     .select(CERT_SELECT_PUBLIC)
@@ -130,9 +124,7 @@ export async function getCertificateByPublicId(
   return data;
 }
 
-export async function getCertificateByXID(
-  xid: string,
-): Promise<Certificate | null> {
+export async function getCertificateByXID(xid: string): Promise<Certificate | null> {
   const { data, error } = await supabaseClient
     .from("certificates")
     .select(CERT_SELECT_PUBLIC)
@@ -146,42 +138,33 @@ export async function getCertificateByXID(
   return data;
 }
 
-export async function getCertificatesByMember(
-  memberId: string,
-): Promise<Certificate[]> {
+export async function getCertificatesByMember(memberId: string): Promise<Certificate[]> {
   const { data, error } = await supabaseClient
     .from("certificates")
     .select(CERT_SELECT_FULL)
     .eq("member_id", memberId)
     .order("created_at", { ascending: false });
-  if (error)
-    throw new Error(`Failed to fetch certificates by member: ${error.message}`);
+  if (error) throw new Error(`Failed to fetch certificates by member: ${error.message}`);
   return data || [];
 }
 
-export async function getCertificatesByCategory(
-  category: string,
-): Promise<Certificate[]> {
+export async function getCertificatesByCategory(category: string): Promise<Certificate[]> {
   const { data, error } = await supabaseClient
     .from("certificates")
     .select(CERT_SELECT_FULL)
     .eq("category", category)
     .order("created_at", { ascending: false });
-  if (error)
-    throw new Error(`Failed to fetch certificates by category: ${error.message}`);
+  if (error) throw new Error(`Failed to fetch certificates by category: ${error.message}`);
   return data || [];
 }
 
-export async function getCertificatesByTemplate(
-  templateId: string,
-): Promise<Certificate[]> {
+export async function getCertificatesByTemplate(templateId: string): Promise<Certificate[]> {
   const { data, error } = await supabaseClient
     .from("certificates")
     .select(CERT_SELECT_FULL)
     .eq("template_id", templateId)
     .order("created_at", { ascending: false });
-  if (error)
-    throw new Error(`Failed to fetch certificates by template: ${error.message}`);
+  if (error) throw new Error(`Failed to fetch certificates by template: ${error.message}`);
   return data || [];
 }
 
@@ -194,7 +177,9 @@ export async function searchCertificates(
   let queryBuilder = supabaseClient
     .from("certificates")
     .select(CERT_SELECT_FULL)
-    .or(`certificate_no.ilike.%${safeQuery}%,name.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%`);
+    .or(
+      `certificate_no.ilike.%${safeQuery}%,name.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%`,
+    );
   if (tenant_id && typeof tenant_id === "string" && tenant_id.trim()) {
     queryBuilder = queryBuilder.eq("tenant_id", tenant_id.trim());
   }
@@ -203,9 +188,7 @@ export async function searchCertificates(
   return data || [];
 }
 
-export async function advancedSearchCertificates(
-  filters: SearchFilters,
-): Promise<Certificate[]> {
+export async function advancedSearchCertificates(filters: SearchFilters): Promise<Certificate[]> {
   try {
     if (!filters.tenant_id?.trim()) {
       return publicSearchCertificates({
@@ -215,7 +198,8 @@ export async function advancedSearchCertificates(
         endDate: filters.endDate,
       });
     }
-    const hasKeyword = filters.keyword && typeof filters.keyword === "string" && filters.keyword.trim();
+    const hasKeyword =
+      filters.keyword && typeof filters.keyword === "string" && filters.keyword.trim();
     if (!hasKeyword) return [];
 
     const sanitizedKeyword = filters.keyword!.trim().replace(/[%_,()]/g, "");
@@ -253,7 +237,8 @@ export async function publicSearchCertificates(
   filters: PublicSearchFilters,
 ): Promise<Certificate[]> {
   try {
-    const hasKeyword = filters.keyword && typeof filters.keyword === "string" && filters.keyword.trim();
+    const hasKeyword =
+      filters.keyword && typeof filters.keyword === "string" && filters.keyword.trim();
     if (!hasKeyword) return [];
 
     const sanitizedKeyword = filters.keyword!.trim().replace(/[%_,()]/g, "");
@@ -286,9 +271,7 @@ export async function publicSearchCertificates(
   }
 }
 
-export async function getCertificateCategories(
-  tenant_id?: string,
-): Promise<string[]> {
+export async function getCertificateCategories(tenant_id?: string): Promise<string[]> {
   try {
     const categoriesSet = new Set<string>();
 

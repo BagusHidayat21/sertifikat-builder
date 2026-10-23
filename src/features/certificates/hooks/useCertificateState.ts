@@ -37,7 +37,7 @@ export function useCertificateState({
         (c) =>
           c.certificate_no.toLowerCase().includes(q) ||
           c.name.toLowerCase().includes(q) ||
-          (c.description && c.description.toLowerCase().includes(q))
+          (c.description && c.description.toLowerCase().includes(q)),
       );
     }
     if (categoryFilter) certs = certs.filter((c) => c.category === categoryFilter);
@@ -49,15 +49,19 @@ export function useCertificateState({
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentCertificates = useMemo(
     () => filtered.slice(indexOfFirstItem, indexOfLastItem),
-    [filtered, indexOfFirstItem, indexOfLastItem]
+    [filtered, indexOfFirstItem, indexOfLastItem],
   );
   const totalPages = useMemo(
     () => Math.ceil(filtered.length / itemsPerPage),
-    [filtered, itemsPerPage]
+    [filtered, itemsPerPage],
   );
 
-  useEffect(() => { setCurrentPage(1); }, [searchInput, categoryFilter, dateFilter]);
-  useEffect(() => { setCurrentPage(1); }, [itemsPerPage]);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchInput, categoryFilter, dateFilter]);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [itemsPerPage]);
 
   const openFilterModal = () => {
     setTempCategoryFilter(categoryFilter);
@@ -76,9 +80,26 @@ export function useCertificateState({
   };
 
   return {
-    searchInput, setSearchInput, categoryFilter, dateFilter,
-    filterModalOpen, setFilterModalOpen, tempCategoryFilter, setTempCategoryFilter, tempDateFilter, setTempDateFilter,
-    openFilterModal, applyFilters, cancelFilters,
-    currentPage, setCurrentPage, itemsPerPage, totalPages, filtered, currentCertificates, indexOfFirstItem, indexOfLastItem,
+    searchInput,
+    setSearchInput,
+    categoryFilter,
+    dateFilter,
+    filterModalOpen,
+    setFilterModalOpen,
+    tempCategoryFilter,
+    setTempCategoryFilter,
+    tempDateFilter,
+    setTempDateFilter,
+    openFilterModal,
+    applyFilters,
+    cancelFilters,
+    currentPage,
+    setCurrentPage,
+    itemsPerPage,
+    totalPages,
+    filtered,
+    currentCertificates,
+    indexOfFirstItem,
+    indexOfLastItem,
   };
 }

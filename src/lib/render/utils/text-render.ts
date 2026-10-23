@@ -185,10 +185,7 @@ export function drawWrappedText(
     microYAdjustment = baseFontSize * 0.087 * scaleFactor;
   } else if (isUbigTemplate && baseFontSize >= 16 && baseFontSize <= 20) {
     microYAdjustment = baseFontSize * 0.1 * scaleFactor;
-  } else if (
-    !isUbigTemplate &&
-    (layerId === "certificate_no" || layerId === "issue_date")
-  ) {
+  } else if (!isUbigTemplate && (layerId === "certificate_no" || layerId === "issue_date")) {
     microYAdjustment = baseFontSize * 0.1 * scaleFactor;
   } else if (!isUbigTemplate && baseFontSize >= 16 && baseFontSize <= 20) {
     microYAdjustment = baseFontSize * 0.4 * scaleFactor;
@@ -199,11 +196,7 @@ export function drawWrappedText(
   let drawX = x;
   drawX = x;
 
-  if (
-    layerId === "name" ||
-    layerId === "certificate_no" ||
-    layerId === "issue_date"
-  ) {
+  if (layerId === "name" || layerId === "certificate_no" || layerId === "issue_date") {
     const calculatedCenter = startY + totalTextHeight / 2;
     const centerDifference = calculatedCenter - y;
     const debugInfo = {
@@ -295,9 +288,7 @@ export function drawWrappedText(
 
     if (
       index === 0 &&
-      (layerId === "name" ||
-        layerId === "certificate_no" ||
-        layerId === "issue_date")
+      (layerId === "name" || layerId === "certificate_no" || layerId === "issue_date")
     ) {
       const fillTextInfo = {
         layerId,
@@ -362,9 +353,7 @@ export function drawRichText(
     spans: richText.map((s) => ({
       text: s.text.substring(0, 20),
       fontSize: s.fontSize,
-      scaledFontSize: s.fontSize
-        ? Math.round(s.fontSize * scaleFactor)
-        : baseFontSize,
+      scaledFontSize: s.fontSize ? Math.round(s.fontSize * scaleFactor) : baseFontSize,
       fontWeight: s.fontWeight,
     })),
   };
@@ -451,9 +440,7 @@ export function drawRichText(
     let lineWidth = 0;
     line.spans.forEach((span) => {
       // CRITICAL: Scale span fontSize if provided, otherwise use base (already scaled)
-      const spanFontSize = span.fontSize
-        ? Math.round(span.fontSize * scaleFactor)
-        : baseFontSize;
+      const spanFontSize = span.fontSize ? Math.round(span.fontSize * scaleFactor) : baseFontSize;
       const spanFontStyle = span.fontStyle || layerFontStyle || "normal";
       const spanFontWeight = span.fontWeight || layerFontWeight || "normal";
       const spanFont = `${spanFontStyle} ${spanFontWeight} ${spanFontSize}px ${span.fontFamily || "Arial"}`;
@@ -481,9 +468,7 @@ export function drawRichText(
       const spanFontWeight = span.fontWeight || layerFontWeight || "normal";
       const spanFontStyle = span.fontStyle || "normal"; // Don't inherit fontStyle from layer
       // CRITICAL: Scale span fontSize if provided, otherwise use base (already scaled)
-      const spanFontSize = span.fontSize
-        ? Math.round(span.fontSize * scaleFactor)
-        : baseFontSize;
+      const spanFontSize = span.fontSize ? Math.round(span.fontSize * scaleFactor) : baseFontSize;
       const spanFontFamily = span.fontFamily || "Arial";
       const spanColor = span.color || ctx.fillStyle;
 
@@ -507,11 +492,7 @@ export function drawRichText(
 /**
  * Extract spans for a specific text range
  */
-export function extractSpansForRange(
-  richText: RichText,
-  start: number,
-  end: number,
-): RichText {
+export function extractSpansForRange(richText: RichText, start: number, end: number): RichText {
   const result: RichText = [];
   let currentOffset = 0;
 

@@ -14,17 +14,12 @@ import { CertificateInfo } from "@/features/verification/components/CertificateI
 
 export default function CertificatePage() {
   const { language } = useLanguage();
-  const {
-    certificate,
-    certificateNo,
-    loading,
-    imagePreviewOpen,
-    setImagePreviewOpen,
-    router
-  } = useCertificateDetailPage();
+  const { certificate, certificateNo, loading, imagePreviewOpen, setImagePreviewOpen, router } =
+    useCertificateDetailPage();
 
   if (loading) return <CertificateDetailLoading />;
-  if (!certificate) return <CertificateDetailNotFound router={router} certificateNo={certificateNo} />;
+  if (!certificate)
+    return <CertificateDetailNotFound router={router} certificateNo={certificateNo} />;
 
   return (
     <>
@@ -45,11 +40,10 @@ export default function CertificatePage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
             >
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                Certificate Verification
-              </h1>
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">Certificate Verification</h1>
               <p className="text-gray-600">
-                Certificate Number: <span className="font-medium">{certificate.certificate_no}</span>
+                Certificate Number:{" "}
+                <span className="font-medium">{certificate.certificate_no}</span>
               </p>
             </motion.div>
           </div>
@@ -62,15 +56,12 @@ export default function CertificatePage() {
             className="bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden"
           >
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-0">
-              <CertificateImagePreview 
-                certificate={certificate} 
-                imagePreviewOpen={imagePreviewOpen} 
-                setImagePreviewOpen={setImagePreviewOpen} 
+              <CertificateImagePreview
+                certificate={certificate}
+                imagePreviewOpen={imagePreviewOpen}
+                setImagePreviewOpen={setImagePreviewOpen}
               />
-              <CertificateInfo 
-                certificate={certificate} 
-                language={language} 
-              />
+              <CertificateInfo certificate={certificate} language={language} />
             </div>
           </motion.div>
         </div>

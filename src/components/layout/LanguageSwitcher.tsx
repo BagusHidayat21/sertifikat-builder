@@ -1,22 +1,25 @@
 "use client";
 
-import { useState, memo, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
+import { useState, memo, useEffect } from "react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { useLanguage } from '@/contexts/language';
-import { Globe, Check, ChevronUp } from 'lucide-react';
+} from "@/components/ui/dropdown-menu";
+import { useLanguage } from "@/contexts/language";
+import { Globe, Check, ChevronUp } from "lucide-react";
 
 interface LanguageSwitcherProps {
-  variant?: 'default' | 'compact' | 'icon-only';
+  variant?: "default" | "compact" | "icon-only";
   className?: string;
 }
 
-export const LanguageSwitcher = memo(function LanguageSwitcher({ variant = 'default', className }: LanguageSwitcherProps) {
+export const LanguageSwitcher = memo(function LanguageSwitcher({
+  variant = "default",
+  className,
+}: LanguageSwitcherProps) {
   const { language, setLanguage, t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -27,13 +30,13 @@ export const LanguageSwitcher = memo(function LanguageSwitcher({ variant = 'defa
   }, []);
 
   const languages = [
-    { code: 'en' as const, name: t('language.english'), flag: 'EN' },
-    { code: 'id' as const, name: t('language.indonesia'), flag: 'ID' },
+    { code: "en" as const, name: t("language.english"), flag: "EN" },
+    { code: "id" as const, name: t("language.indonesia"), flag: "ID" },
   ];
 
-  const currentLanguage = languages.find(lang => lang.code === language);
+  const currentLanguage = languages.find((lang) => lang.code === language);
 
-  if (variant === 'icon-only') {
+  if (variant === "icon-only") {
     return (
       <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
         <DropdownMenuTrigger asChild>
@@ -41,7 +44,7 @@ export const LanguageSwitcher = memo(function LanguageSwitcher({ variant = 'defa
             variant="ghost"
             size="sm"
             className={`p-2 hover:bg-gray-100 ${className}`}
-            title={t('language.switch')}
+            title={t("language.switch")}
           >
             <Globe className="w-4 h-4" />
           </Button>
@@ -68,7 +71,7 @@ export const LanguageSwitcher = memo(function LanguageSwitcher({ variant = 'defa
     );
   }
 
-  if (variant === 'compact') {
+  if (variant === "compact") {
     return (
       <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
         <DropdownMenuTrigger asChild>
@@ -81,7 +84,7 @@ export const LanguageSwitcher = memo(function LanguageSwitcher({ variant = 'defa
             {/* CRITICAL FIX: Only show Globe icon, remove emoji to prevent double icon during hydration */}
             <Globe className="w-4 h-4" />
             <span className="hidden sm:inline" suppressHydrationWarning>
-              {mounted ? currentLanguage?.flag : ''}
+              {mounted ? currentLanguage?.flag : ""}
             </span>
             <ChevronUp className="w-3 h-3" />
           </Button>
@@ -118,9 +121,9 @@ export const LanguageSwitcher = memo(function LanguageSwitcher({ variant = 'defa
         >
           {/* CRITICAL FIX: Only show Globe icon, remove emoji to prevent double icon during hydration */}
           <Globe className="w-4 h-4" />
-          <span className="hidden sm:inline">{t('language.switch')}:</span>
+          <span className="hidden sm:inline">{t("language.switch")}:</span>
           <span suppressHydrationWarning>
-            {mounted ? `${currentLanguage?.flag} ${currentLanguage?.name}` : 'Language'}
+            {mounted ? `${currentLanguage?.flag} ${currentLanguage?.name}` : "Language"}
           </span>
           <ChevronUp className="w-4 h-4 text-gray-500 dark:text-gray-400" />
         </Button>

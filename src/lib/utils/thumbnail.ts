@@ -7,19 +7,19 @@ export interface ThumbnailOptions {
   /**
    * Output format (default: 'webp')
    */
-  format?: 'webp' | 'jpeg' | 'png';
-  
+  format?: "webp" | "jpeg" | "png";
+
   /**
    * Quality for lossy formats (0.0 - 1.0, default: 0.85)
    */
   quality?: number;
-  
+
   /**
    * Maximum width for resizing (maintains aspect ratio)
    * If not specified, original dimensions are preserved
    */
   maxWidth?: number;
-  
+
   /**
    * Maximum height for resizing (maintains aspect ratio)
    * If not specified, original dimensions are preserved
@@ -29,33 +29,28 @@ export interface ThumbnailOptions {
 
 /**
  * Generate thumbnail from image data URL
- * 
+ *
  * @param imageDataUrl - Original image data URL (typically PNG)
  * @param options - Thumbnail generation options
  * @returns Promise<string> - Thumbnail data URL
  */
 export async function generateThumbnail(
-  imageDataUrl: string, 
-  options: ThumbnailOptions = {}
+  imageDataUrl: string,
+  options: ThumbnailOptions = {},
 ): Promise<string> {
-  const {
-    format = 'webp',
-    quality = 0.85,
-    maxWidth,
-    maxHeight
-  } = options;
+  const { format = "webp", quality = 0.85, maxWidth, maxHeight } = options;
 
   return new Promise((resolve, reject) => {
     try {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+
       if (!ctx) {
-        throw new Error('Could not get canvas context');
+        throw new Error("Could not get canvas context");
       }
 
       const img = new Image();
-      
+
       img.onload = () => {
         try {
           let { width, height } = img;
@@ -65,7 +60,7 @@ export async function generateThumbnail(
             height = (height * maxWidth) / width;
             width = maxWidth;
           }
-          
+
           if (maxHeight && height > maxHeight) {
             width = (width * maxHeight) / height;
             height = maxHeight;
@@ -83,16 +78,16 @@ export async function generateThumbnail(
           let qualityParam: number | undefined;
 
           switch (format) {
-            case 'webp':
-              mimeType = 'image/webp';
+            case "webp":
+              mimeType = "image/webp";
               qualityParam = quality;
               break;
-            case 'jpeg':
-              mimeType = 'image/jpeg';
+            case "jpeg":
+              mimeType = "image/jpeg";
               qualityParam = quality;
               break;
-            case 'png':
-              mimeType = 'image/png';
+            case "png":
+              mimeType = "image/png";
               qualityParam = undefined; // PNG is lossless
               break;
             default:
@@ -107,7 +102,7 @@ export async function generateThumbnail(
       };
 
       img.onerror = () => {
-        reject(new Error('Failed to load image for thumbnail generation'));
+        reject(new Error("Failed to load image for thumbnail generation"));
       };
 
       img.src = imageDataUrl;
@@ -119,26 +114,25 @@ export async function generateThumbnail(
 
 /**
  * Generate thumbnail filename from original filename
- * 
+ *
  * @param originalFileName - Original filename (e.g., "cert_123_timestamp.png")
  * @param format - Thumbnail format (default: 'webp')
  * @returns string - Thumbnail filename (e.g., "cert_123_timestamp_thumb.webp")
  */
 export function generateThumbnailFileName(
-  originalFileName: string, 
-  format: 'webp' | 'jpeg' | 'png' = 'webp'
+  originalFileName: string,
+  format: "webp" | "jpeg" | "png" = "webp",
 ): string {
-  const lastDotIndex = originalFileName.lastIndexOf('.');
-  const baseName = lastDotIndex > 0 
-    ? originalFileName.substring(0, lastDotIndex)
-    : originalFileName;
-  
+  const lastDotIndex = originalFileName.lastIndexOf(".");
+  const baseName =
+    lastDotIndex > 0 ? originalFileName.substring(0, lastDotIndex) : originalFileName;
+
   return `${baseName}_thumb.${format}`;
 }
 
 /**
  * Calculate file size reduction percentage
- * 
+ *
  * @param originalSize - Original file size in bytes
  * @param thumbnailSize - Thumbnail file size in bytes
  * @returns string - Reduction percentage (e.g., "75.5%")
@@ -152,11 +146,11 @@ export function calculateSizeReduction(originalSize: number, thumbnailSize: numb
 /**
  * Estimate data URL size in bytes
  * Data URLs are base64 encoded (~4/3 overhead)
- * 
+ *
  * @param dataUrl - Data URL string
  * @returns number - Estimated size in bytes
  */
 export function estimateDataUrlSize(dataUrl: string): number {
-  const base64Data = dataUrl.split(',')[1] || '';
+  const base64Data = dataUrl.split(",")[1] || "";
   return Math.round((base64Data.length * 3) / 4);
 }

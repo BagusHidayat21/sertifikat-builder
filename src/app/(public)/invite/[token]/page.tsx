@@ -29,7 +29,9 @@ function InviteContent() {
       try {
         setStatus("Memeriksa undangan...");
 
-        const { data: { session } } = await supabaseClient.auth.getSession();
+        const {
+          data: { session },
+        } = await supabaseClient.auth.getSession();
 
         if (!session?.user) {
           // User is not logged in: force them to login/register via global login modal.
@@ -69,7 +71,9 @@ function InviteContent() {
       } catch (err) {
         console.error("Error processing tenant invite:", err);
         if (!cancelled) {
-          setError("Terjadi kesalahan saat memproses undangan. Silakan coba lagi atau hubungi admin.");
+          setError(
+            "Terjadi kesalahan saat memproses undangan. Silakan coba lagi atau hubungi admin.",
+          );
         }
       }
     };
@@ -85,7 +89,9 @@ function InviteContent() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-lg rounded-2xl p-8 max-w-sm w-full text-center space-y-3">
-          <h1 className="text-lg font-semibold text-red-600 dark:text-red-400">Undangan tidak valid</h1>
+          <h1 className="text-lg font-semibold text-red-600 dark:text-red-400">
+            Undangan tidak valid
+          </h1>
           <p className="text-sm text-gray-600 dark:text-gray-300">{error}</p>
         </div>
       </div>
@@ -99,7 +105,9 @@ function InviteContent() {
           <div className="w-10 h-10 border-4 border-blue-200 dark:border-blue-900 border-t-blue-500 dark:border-t-blue-400 rounded-full animate-spin"></div>
         </div>
         <div className="space-y-1">
-          <h1 className="text-lg font-semibold text-gray-800 dark:text-gray-100">Memproses undangan tenant...</h1>
+          <h1 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+            Memproses undangan tenant...
+          </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">{status}</p>
         </div>
       </div>
@@ -109,18 +117,20 @@ function InviteContent() {
 
 export default function InvitePage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
-        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-lg rounded-2xl p-8 max-w-sm w-full text-center space-y-3">
-          <div className="flex justify-center">
-            <div className="w-10 h-10 border-4 border-blue-200 dark:border-blue-900 border-t-blue-500 dark:border-t-blue-400 rounded-full animate-spin"></div>
-          </div>
-          <div className="space-y-1">
-            <h1 className="text-lg font-semibold text-gray-800 dark:text-gray-100">Loading...</h1>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-lg rounded-2xl p-8 max-w-sm w-full text-center space-y-3">
+            <div className="flex justify-center">
+              <div className="w-10 h-10 border-4 border-blue-200 dark:border-blue-900 border-t-blue-500 dark:border-t-blue-400 rounded-full animate-spin"></div>
+            </div>
+            <div className="space-y-1">
+              <h1 className="text-lg font-semibold text-gray-800 dark:text-gray-100">Loading...</h1>
+            </div>
           </div>
         </div>
-      </div>
-    }>
+      }
+    >
       <InviteContent />
     </Suspense>
   );

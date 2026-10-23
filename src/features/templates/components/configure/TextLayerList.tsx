@@ -6,7 +6,7 @@ import type { TextLayer } from "@/features/templates/hooks/useConfigurePage";
 
 interface TextLayerListProps {
   textLayers: TextLayer[];
-  configMode: 'certificate' | 'score';
+  configMode: "certificate" | "score";
   selectedLayerId: string | null;
   renamingLayerId: string | null;
   renameValue: string;
@@ -24,27 +24,45 @@ interface TextLayerListProps {
 }
 
 export function TextLayerList({
-  textLayers, configMode, selectedLayerId, renamingLayerId, renameValue,
-  setSelectedLayerId, setSelectedPhotoLayerId, setSelectedQRLayerId,
-  setRenamingLayerId, setRenameValue, addTextLayer, deleteLayer,
-  toggleLayerVisibility, handleLayerDoubleClick, handleRenameSubmit, t
+  textLayers,
+  configMode,
+  selectedLayerId,
+  renamingLayerId,
+  renameValue,
+  setSelectedLayerId,
+  setSelectedPhotoLayerId,
+  setSelectedQRLayerId,
+  setRenamingLayerId,
+  setRenameValue,
+  addTextLayer,
+  deleteLayer,
+  toggleLayerVisibility,
+  handleLayerDoubleClick,
+  handleRenameSubmit,
+  t,
 }: TextLayerListProps) {
   return (
     <div>
       <div className="flex items-center justify-between mb-3 sm:mb-4 gap-2">
         <h2 className="text-sm sm:text-base md:text-lg font-semibold text-gray-900 dark:text-gray-100">
-          {t('configure.textLayers')} ({textLayers.length})
+          {t("configure.textLayers")} ({textLayers.length})
         </h2>
-        <Button variant="outline" size="sm" onClick={addTextLayer} className="h-7 sm:h-8 px-2 sm:px-3 text-xs sm:text-sm">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={addTextLayer}
+          className="h-7 sm:h-8 px-2 sm:px-3 text-xs sm:text-sm"
+        >
           <Plus className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-2" />
-          <span className="hidden sm:inline">{t('configure.addLayer')}</span>
+          <span className="hidden sm:inline">{t("configure.addLayer")}</span>
         </Button>
       </div>
       <div className="space-y-2 max-h-48 sm:max-h-64 overflow-y-auto">
-        {textLayers.map(layer => {
-          const isRequired = configMode === 'certificate'
-            ? ['name', 'certificate_no', 'issue_date', 'description'].includes(layer.id)
-            : ['issue_date', 'description'].includes(layer.id);
+        {textLayers.map((layer) => {
+          const isRequired =
+            configMode === "certificate"
+              ? ["name", "certificate_no", "issue_date", "description"].includes(layer.id)
+              : ["issue_date", "description"].includes(layer.id);
           const isSelected = selectedLayerId === layer.id;
 
           return (
@@ -52,8 +70,8 @@ export function TextLayerList({
               key={layer.id}
               className={`flex items-center justify-between p-2 sm:p-3 rounded-lg border-2 cursor-pointer transition-all ${
                 isSelected
-                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/10'
-                  : 'border-gray-200 hover:border-gray-300 dark:border-gray-700 dark:hover:border-gray-600'
+                  ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10"
+                  : "border-gray-200 hover:border-gray-300 dark:border-gray-700 dark:hover:border-gray-600"
               }`}
               onClick={() => {
                 setSelectedLayerId(layer.id);
@@ -70,8 +88,8 @@ export function TextLayerList({
                       onChange={(e) => setRenameValue(e.target.value)}
                       onBlur={() => handleRenameSubmit(layer.id)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleRenameSubmit(layer.id);
-                        if (e.key === 'Escape') setRenamingLayerId(null);
+                        if (e.key === "Enter") handleRenameSubmit(layer.id);
+                        if (e.key === "Escape") setRenamingLayerId(null);
                       }}
                       onClick={(e) => e.stopPropagation()}
                       autoFocus
@@ -93,7 +111,7 @@ export function TextLayerList({
                 </div>
                 {isRequired && (
                   <span className="text-[10px] sm:text-xs bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 px-1.5 sm:px-2 py-0.5 rounded flex-shrink-0">
-                    {t('configure.required')}
+                    {t("configure.required")}
                   </span>
                 )}
               </div>
@@ -102,22 +120,32 @@ export function TextLayerList({
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={(e) => { e.stopPropagation(); toggleLayerVisibility(layer.id); }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleLayerVisibility(layer.id);
+                    }}
                     className={`h-7 w-7 sm:h-8 sm:w-8 p-0 flex-shrink-0 ${
                       layer.visible === false
-                        ? 'text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-400'
-                        : 'text-blue-500 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300'
+                        ? "text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-400"
+                        : "text-blue-500 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                     }`}
-                    title={layer.visible === false ? 'Show layer' : 'Hide layer'}
+                    title={layer.visible === false ? "Show layer" : "Hide layer"}
                   >
-                    {layer.visible === false ? <EyeOff className="w-3 h-3 sm:w-4 sm:h-4" /> : <Eye className="w-3 h-3 sm:w-4 sm:h-4" />}
+                    {layer.visible === false ? (
+                      <EyeOff className="w-3 h-3 sm:w-4 sm:h-4" />
+                    ) : (
+                      <Eye className="w-3 h-3 sm:w-4 sm:h-4" />
+                    )}
                   </Button>
                 )}
                 {!isRequired && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={(e) => { e.stopPropagation(); deleteLayer(layer.id); }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteLayer(layer.id);
+                    }}
                     className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/30 h-7 w-7 sm:h-8 sm:w-8 p-0 flex-shrink-0"
                   >
                     <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />

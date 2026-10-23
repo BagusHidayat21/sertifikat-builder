@@ -3,11 +3,19 @@
  */
 export type { Tenant, TenantMember, TenantInvite, TenantRole, TenantStatus } from "./types";
 export {
-  getTenantsForCurrentUser, getTenantById, getTenantMembers,
-  getCurrentUserTenantRole, getTenantInvites,
-  getTenantInviteByToken, checkTenantHasData,
+  getTenantsForCurrentUser,
+  getTenantById,
+  getTenantMembers,
+  getCurrentUserTenantRole,
+  getTenantInvites,
+  getTenantInviteByToken,
+  checkTenantHasData,
 } from "./queries";
 export {
-  createTenantForCurrentUser, updateTenant, deleteTenant,
-  createTenantInvite, updateTenantMemberRole, removeTenantMember,
+  createTenantForCurrentUser,
+  updateTenant,
+  deleteTenant,
+  createTenantInvite,
+  updateTenantMemberRole,
+  removeTenantMember,
 } from "./mutations";

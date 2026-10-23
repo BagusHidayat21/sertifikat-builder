@@ -11,7 +11,11 @@ interface CertificateImagePreviewProps {
   setImagePreviewOpen: (open: boolean) => void;
 }
 
-export function CertificateImagePreview({ certificate, imagePreviewOpen, setImagePreviewOpen }: CertificateImagePreviewProps) {
+export function CertificateImagePreview({
+  certificate,
+  imagePreviewOpen,
+  setImagePreviewOpen,
+}: CertificateImagePreviewProps) {
   return (
     <>
       <div className="p-6 bg-gray-50 flex-1">
@@ -44,33 +48,30 @@ export function CertificateImagePreview({ certificate, imagePreviewOpen, setImag
       </div>
 
       {imagePreviewOpen && certificate.certificate_image_url && (
-        <div 
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" 
+        <div
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
           onClick={() => setImagePreviewOpen(false)}
         >
-          <div 
-            className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 max-w-5xl w-full overflow-hidden" 
+          <div
+            className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 max-w-5xl w-full overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
               <div className="text-sm text-gray-600 dark:text-gray-400">
                 Certificate Image - {certificate.certificate_no}
               </div>
-              <Button 
-                variant="outline" 
-                onClick={() => setImagePreviewOpen(false)}
-              >
+              <Button variant="outline" onClick={() => setImagePreviewOpen(false)}>
                 Close
               </Button>
             </div>
             <div className="p-4 bg-gray-50">
               <div className="relative w-full">
-                <Image 
-                  src={certificate.certificate_image_url} 
-                  alt="Certificate" 
-                  width={1600} 
-                  height={1000} 
-                  className="w-full h-auto rounded-lg border" 
+                <Image
+                  src={certificate.certificate_image_url}
+                  alt="Certificate"
+                  width={1600}
+                  height={1000}
+                  className="w-full h-auto rounded-lg border"
                   unoptimized
                 />
               </div>

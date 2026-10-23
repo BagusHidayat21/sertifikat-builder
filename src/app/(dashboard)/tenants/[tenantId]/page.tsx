@@ -68,7 +68,10 @@ export default function TenantDetailPage() {
 
   return (
     <ModernLayout>
-      <section className="relative -mt-4 pb-6 sm:-mt-5 sm:pb-8" style={{ backgroundColor: "var(--background, #0b1120)" }}>
+      <section
+        className="relative -mt-4 pb-6 sm:-mt-5 sm:pb-8"
+        style={{ backgroundColor: "var(--background, #0b1120)" }}
+      >
         <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <TenantDetailHeader tenant={tenant} onBack={() => router.push("/tenants")} />
 

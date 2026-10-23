@@ -7,7 +7,7 @@ const ITEMS_PER_PAGE = 10;
 export function useMembersFilter(membersData: Member[], selectedTenantId: string) {
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
-  
+
   const [organizationFilter, setOrganizationFilter] = useState("");
   const [cityFilter, setCityFilter] = useState("");
   const [jobFilter, setJobFilter] = useState("");
@@ -15,27 +15,35 @@ export function useMembersFilter(membersData: Member[], selectedTenantId: string
   const [tempCityFilter, setTempCityFilter] = useState("");
   const [tempJobFilter, setTempJobFilter] = useState("");
   const [filterModalOpen, setFilterModalOpen] = useState(false);
-  
+
   const [currentPage, setCurrentPage] = useState(1);
 
   // reset page on search
-  useEffect(() => { setCurrentPage(1); }, [searchQuery]);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
 
   const uniqueOrganizations = useMemo(() => {
     const s = new Set<string>();
-    membersData.forEach((m) => { if (m.organization) s.add(m.organization); });
+    membersData.forEach((m) => {
+      if (m.organization) s.add(m.organization);
+    });
     return [...s].sort();
   }, [membersData]);
 
   const uniqueCities = useMemo(() => {
     const s = new Set<string>();
-    membersData.forEach((m) => { if (m.city) s.add(m.city); });
+    membersData.forEach((m) => {
+      if (m.city) s.add(m.city);
+    });
     return [...s].sort();
   }, [membersData]);
 
   const uniqueJobs = useMemo(() => {
     const s = new Set<string>();
-    membersData.forEach((m) => { if (m.job) s.add(m.job); });
+    membersData.forEach((m) => {
+      if (m.job) s.add(m.job);
+    });
     return [...s].sort();
   }, [membersData]);
 
@@ -47,21 +55,29 @@ export function useMembersFilter(membersData: Member[], selectedTenantId: string
     if (jobFilter) result = result.filter((m) => m.job === jobFilter);
     if (!debouncedSearchQuery.trim()) return result;
     const q = debouncedSearchQuery.toLowerCase();
-    return result.filter((m) =>
-      m.name.toLowerCase().includes(q) ||
-      (m.email?.toLowerCase().includes(q)) ||
-      (m.organization?.toLowerCase().includes(q)) ||
-      (m.phone?.toLowerCase().includes(q)) ||
-      (m.job?.toLowerCase().includes(q)) ||
-      (m.city?.toLowerCase().includes(q))
+    return result.filter(
+      (m) =>
+        m.name.toLowerCase().includes(q) ||
+        m.email?.toLowerCase().includes(q) ||
+        m.organization?.toLowerCase().includes(q) ||
+        m.phone?.toLowerCase().includes(q) ||
+        m.job?.toLowerCase().includes(q) ||
+        m.city?.toLowerCase().includes(q),
     );
-  }, [membersData, debouncedSearchQuery, organizationFilter, cityFilter, jobFilter, selectedTenantId]);
+  }, [
+    membersData,
+    debouncedSearchQuery,
+    organizationFilter,
+    cityFilter,
+    jobFilter,
+    selectedTenantId,
+  ]);
 
   const indexOfLastItem = currentPage * ITEMS_PER_PAGE;
   const indexOfFirstItem = indexOfLastItem - ITEMS_PER_PAGE;
   const currentMembers = useMemo(
     () => filteredMembers.slice(indexOfFirstItem, indexOfLastItem),
-    [filteredMembers, indexOfFirstItem, indexOfLastItem]
+    [filteredMembers, indexOfFirstItem, indexOfLastItem],
   );
   const totalPages = Math.ceil(filteredMembers.length / ITEMS_PER_PAGE);
 
@@ -88,15 +104,31 @@ export function useMembersFilter(membersData: Member[], selectedTenantId: string
   }, [organizationFilter, cityFilter, jobFilter]);
 
   return {
-    searchQuery, setSearchQuery,
-    organizationFilter, cityFilter, jobFilter,
-    tempOrganizationFilter, setTempOrganizationFilter,
-    tempCityFilter, setTempCityFilter,
-    tempJobFilter, setTempJobFilter,
-    filterModalOpen, setFilterModalOpen,
-    openFilterModal, applyFilters, cancelFilters,
-    uniqueOrganizations, uniqueCities, uniqueJobs,
-    filteredMembers, currentMembers, currentPage, setCurrentPage,
-    totalPages, indexOfFirstItem, indexOfLastItem,
+    searchQuery,
+    setSearchQuery,
+    organizationFilter,
+    cityFilter,
+    jobFilter,
+    tempOrganizationFilter,
+    setTempOrganizationFilter,
+    tempCityFilter,
+    setTempCityFilter,
+    tempJobFilter,
+    setTempJobFilter,
+    filterModalOpen,
+    setFilterModalOpen,
+    openFilterModal,
+    applyFilters,
+    cancelFilters,
+    uniqueOrganizations,
+    uniqueCities,
+    uniqueJobs,
+    filteredMembers,
+    currentMembers,
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    indexOfFirstItem,
+    indexOfLastItem,
   };
 }

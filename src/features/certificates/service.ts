@@ -68,8 +68,10 @@ export async function getCurrentUserTenantRoleForCertificate(
 ): Promise<TenantRole | null> {
   if (!tenantId) return null;
 
-  const { data: { session }, error: sessionError } =
-    await supabaseClient.auth.getSession();
+  const {
+    data: { session },
+    error: sessionError,
+  } = await supabaseClient.auth.getSession();
   if (sessionError) throw new Error(`Failed to get session: ${sessionError.message}`);
   const userId = session?.user?.id;
   if (!userId) return null;
@@ -81,8 +83,7 @@ export async function getCurrentUserTenantRoleForCertificate(
     .eq("user_id", userId)
     .eq("status", "active")
     .maybeSingle();
-  if (error)
-    throw new Error(`Failed to check tenant role for certificate: ${error.message}`);
+  if (error) throw new Error(`Failed to check tenant role for certificate: ${error.message}`);
 
   const role = (data?.role as string | null)?.toLowerCase() as TenantRole | null;
   return role === "owner" || role === "manager" || role === "staff" ? role : null;

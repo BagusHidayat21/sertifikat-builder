@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSupabaseAdmin, requireTenantAccess } from '@/lib/auth/server-auth';
+import { checkTenantAccess, getSupabaseAdmin, requireUser } from '@/lib/auth/server-auth';
 
 const bodySchema = z.object({
   id: z.string().min(1),
@@ -16,6 +16,9 @@ const bodySchema = z.object({
 });
 
 export async function PUT(request: NextRequest) {
+  const user = await requireUser(request);
+  if (!user.ok) return user.response;
+
   try {
     const json = await request.json().catch(() => null);
     const parsed = bodySchema.safeParse(json);
@@ -37,7 +40,7 @@ export async function PUT(request: NextRequest) {
     if (!existing) {
       return NextResponse.json({ error: 'Template not found' }, { status: 404 });
     }
-    const auth = await requireTenantAccess(request, existing.tenant_id);
+    const auth = await checkTenantAccess(user.ctx, existing.tenant_id);
     if (!auth.ok) return auth.response;
 
     const updateData: Record<string, unknown> = {

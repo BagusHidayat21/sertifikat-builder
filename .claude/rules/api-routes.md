@@ -20,7 +20,7 @@ Setiap `route.ts` bisa dipanggil siapa saja di internet dengan `curl`. Proteksi 
    if (!auth.ok) return auth.response;
    ```
 2. **Validasi input** dengan `zod` (`schema.safeParse(body)`). Jika gagal, kembalikan 400. Batasi panjang string dan ukuran file (maks 15 MB).
-3. **Otorisasi objek**: jika request menyebut ID (templateId, certificateId), ambil dulu `tenant_id` objek itu dari DB, lalu cek dengan `requireTenantAccess`. Jangan percaya `tenant_id` yang dikirim client untuk objek yang sudah ada.
+3. **Otorisasi objek**: jika request menyebut ID (templateId, certificateId), panggil `requireUser` **dulu** (agar yang belum login tidak bisa mengintip keberadaan objek), ambil `tenant_id` objek itu dari DB, lalu cek dengan `checkTenantAccess(user.ctx, tenantId)`. Jangan percaya `tenant_id` yang dikirim client untuk objek yang sudah ada. Pola lengkap: `src/app/api/templates/update/route.ts`.
 4. **Akses data** via `getSupabaseAdmin()`. Jangan `createClient(url, key)` baru di route. Jangan pernah fallback ke anon key.
 5. **Respons minimal**: kembalikan hanya field yang dibutuhkan UI. Error ke client cukup pesan umum, sedangkan detailnya di `console.error`.
 

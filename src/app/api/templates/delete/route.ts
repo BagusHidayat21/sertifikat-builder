@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSupabaseAdmin, requireTenantAccess } from '@/lib/auth/server-auth';
+import { checkTenantAccess, getSupabaseAdmin, requireUser } from '@/lib/auth/server-auth';
 
 const bodySchema = z.object({ templateId: z.string().min(1) });
 
 export async function DELETE(request: NextRequest) {
+  const user = await requireUser(request);
+  if (!user.ok) return user.response;
+
   try {
     const parsed = bodySchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
@@ -22,7 +25,7 @@ export async function DELETE(request: NextRequest) {
     if (!existing) {
       return NextResponse.json({ error: 'Template not found' }, { status: 404 });
     }
-    const auth = await requireTenantAccess(request, existing.tenant_id);
+    const auth = await checkTenantAccess(user.ctx, existing.tenant_id);
     if (!auth.ok) return auth.response;
 
     const { data: deleteData, error } = await supabase

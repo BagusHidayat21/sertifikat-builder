@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { writeFile, mkdir, access } from 'fs/promises';
 import path from 'path';
 import sharp from 'sharp';
-import { getSupabaseAdmin, requireTenantAccess } from '@/lib/auth/server-auth';
+import { checkTenantAccess, getSupabaseAdmin, requireUser } from '@/lib/auth/server-auth';
 import { safeJoin } from '@/lib/security/safe-path';
 
 export const runtime = 'nodejs';
@@ -12,6 +12,9 @@ const TEMPLATE_DIR = path.join(process.cwd(), 'public', 'template');
 const THUMBNAIL_DIR = path.join(TEMPLATE_DIR, 'thumbnails');
 
 export async function POST(request: Request) {
+  const user = await requireUser(request);
+  if (!user.ok) return user.response;
+
   try {
     const body = await request.json().catch(() => null);
     const templateId: unknown = body?.templateId;
@@ -39,7 +42,7 @@ export async function POST(request: Request) {
     }
 
     // Authorize against the tenant that owns the stored template.
-    const auth = await requireTenantAccess(request, template.tenant_id);
+    const auth = await checkTenantAccess(user.ctx, template.tenant_id);
     if (!auth.ok) return auth.response;
 
     // Skip if already has thumbnail

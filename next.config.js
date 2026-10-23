@@ -1,4 +1,16 @@
 /** @type {import('next').NextConfig} */
+
+// Host of the (self-hosted) Supabase instance, so next/image may optimize its public storage URLs.
+const supabaseHostname = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_SUPABASE_URL
+      ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
+      : null;
+  } catch {
+    return null;
+  }
+})();
+
 const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true, // ⛔ Disable ESLint during build
@@ -6,6 +18,7 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true, // ⛔ Ignore TypeScript errors during build
   },
+  poweredByHeader: false,
   images: {
     remotePatterns: [
       {
@@ -18,15 +31,44 @@ const nextConfig = {
         hostname: "*.supabase.in",
         pathname: "/storage/v1/object/public/**",
       },
-      {
-        protocol: "http",
-        hostname: "localhost",
-        port: "*",
-        pathname: "/**",
-      },
+      ...(supabaseHostname
+        ? [
+            {
+              protocol: "https",
+              hostname: supabaseHostname,
+              pathname: "/storage/v1/object/public/**",
+            },
+          ]
+        : []),
+      // Local services are only reachable from the image optimizer in development.
+      ...(process.env.NODE_ENV !== "production"
+        ? [
+            {
+              protocol: "http",
+              hostname: "localhost",
+              port: "*",
+              pathname: "/**",
+            },
+          ]
+        : []),
     ],
-    formats: ["image/avif", "image/webp"],
+    // AVIF is disabled: it widens the image-decoder attack surface (see docs/SECURITY.md).
+    formats: ["image/webp"],
     unoptimized: process.env.NODE_ENV === "development",
+  },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+        ],
+      },
+    ];
   },
   // Redirect /members to /data for backward compatibility
   async redirects() {

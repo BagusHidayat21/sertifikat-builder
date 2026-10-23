@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSupabaseAdmin, requireTenantAccess } from '@/lib/auth/server-auth';
+import { checkTenantAccess, getSupabaseAdmin, requireUser } from '@/lib/auth/server-auth';
 
 const bodySchema = z.object({
   name: z.string().trim().min(1).max(200),
@@ -15,6 +15,9 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const user = await requireUser(request);
+  if (!user.ok) return user.response;
+
   try {
     const json = await request.json().catch(() => null);
     const parsed = bodySchema.safeParse(json);
@@ -26,7 +29,7 @@ export async function POST(request: NextRequest) {
     }
     const body = parsed.data;
 
-    const auth = await requireTenantAccess(request, body.tenant_id);
+    const auth = await checkTenantAccess(user.ctx, body.tenant_id);
     if (!auth.ok) return auth.response;
 
     const insertData: Record<string, unknown> = {

@@ -85,6 +85,20 @@ export async function requireTenantAccess(
 ): Promise<AuthResult> {
   const auth = await requireUser(req);
   if (!auth.ok) return auth;
+  return checkTenantAccess(auth.ctx, tenantId, allowed);
+}
+
+/**
+ * Same check as requireTenantAccess for a caller that is already authenticated.
+ * Use it when the tenant id must first be read from the database: call requireUser
+ * first (so anonymous callers cannot probe for objects), then this.
+ */
+export async function checkTenantAccess(
+  ctx: AuthContext,
+  tenantId: string | null | undefined,
+  allowed: string[] = ["owner", "manager", "staff"],
+): Promise<AuthResult> {
+  const auth: AuthResult = { ok: true, ctx };
   if (!tenantId) return deny(403, "Forbidden");
 
   const sb = getSupabaseAdmin();

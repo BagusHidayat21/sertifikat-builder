@@ -2,7 +2,7 @@
 
 /**
  * Fix Next.js build errors by cleaning cache and ensuring proper directory structure
- * Usage: node scripts/fix-build-errors.js
+ * Usage: node scripts/dev/fix-build-errors.js
  */
 
 const fs = require('fs');

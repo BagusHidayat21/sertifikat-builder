@@ -2,7 +2,7 @@
 
 /**
  * Clear Next.js cache and build artifacts
- * Usage: node scripts/clear-cache.js
+ * Usage: node scripts/dev/clear-cache.js
  */
 
 const fs = require('fs');

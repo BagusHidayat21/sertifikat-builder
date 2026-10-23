@@ -1,6 +1,6 @@
 /**
  * Script to migrate template images from local public/template folder to Supabase Storage
- * Usage: node scripts/migrate-templates-to-storage.js
+ * Usage: node scripts/migrations/migrate-templates-to-storage.js
  */
 
 /* eslint-disable @typescript-eslint/no-require-imports */

@@ -2,9 +2,9 @@
  * Migration Script: Migrate Data URL to Supabase Storage
  * 
  * Usage:
- *   node scripts/migrate-to-storage.js --dry-run
- *   node scripts/migrate-to-storage.js --limit 10
- *   node scripts/migrate-to-storage.js --all
+ *   node scripts/migrations/migrate-to-storage.js --dry-run
+ *   node scripts/migrations/migrate-to-storage.js --limit 10
+ *   node scripts/migrations/migrate-to-storage.js --all
  */
 
 /* eslint-disable @typescript-eslint/no-require-imports */

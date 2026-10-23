@@ -1,6 +1,6 @@
 /**
  * Script to check if all templates are using Storage URLs
- * Usage: node scripts/check-template-storage-status.js
+ * Usage: node scripts/storage/check-template-storage-status.js
  */
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -89,7 +89,7 @@ async function checkTemplateStorageStatus() {
         console.log(`   - ${t.name}`);
       });
       console.log('\n⚠️  Please run migration script first:');
-      console.log('   node scripts/migrate-templates-to-storage.js');
+      console.log('   node scripts/migrations/migrate-templates-to-storage.js');
     }
     
     console.log('='.repeat(60));

@@ -2,7 +2,7 @@
  * Script untuk cek status penyimpanan certificate (Storage vs Data URL)
  * 
  * Usage:
- *   node scripts/check-storage-status.js
+ *   node scripts/storage/check-storage-status.js
  */
 
 /* eslint-disable @typescript-eslint/no-require-imports */

@@ -7,6 +7,8 @@ deploy_proyek:
     - nodejs
   script:
     - echo "🚀 Deploy bersih sebagai user www..."
+    - |
+      node -e "process.exit(+process.versions.node.split('.')[0] >= 24 ? 0 : 1)" || { echo "Runner butuh Node >= 24"; exit 1; }
     - npm install --prefer-offline
     - npm run build
     

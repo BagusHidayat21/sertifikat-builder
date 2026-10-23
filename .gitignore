@@ -49,3 +49,13 @@ next-env.d.ts
 # Claude Code (personal)
 CLAUDE.local.md
 .claude/settings.local.json
+
+# Data backups and external tool output (keep outside git; they can contain tenant data)
+/backups/
+/testsprite_tests/
+
+# Files written at runtime by the legacy local-storage API routes
+/public/generate/*
+!/public/generate/README.md
+/public/template/*
+!/public/template/.gitkeep

@@ -8,6 +8,8 @@ Selamat datang. Dokumen ini cukup untuk mulai bekerja dalam ±30 menit. Detail a
 nvm use                      # Node 24 (.nvmrc)
 npm install
 cp .env.example .env.local   # minta nilai ke maintainer; JANGAN pernah commit file ini
+#   Untuk bekerja di project Supabase uji coba, pakai .env.development.local (menimpa .env.local
+#   hanya saat `npm run dev`). Cara membuat project test: docs/DATABASE.md bagian 0.
 npm run dev                  # http://localhost:3000
 git config blame.ignoreRevsFile .git-blame-ignore-revs   # agar git blame tidak tertutup commit format
 ```

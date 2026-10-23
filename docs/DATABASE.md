@@ -6,6 +6,30 @@ Aturan menulis query & RLS: `.claude/rules/supabase-and-database.md`. Kebijakan 
 
 ---
 
+## 0. Database baru / project test (fresh install)
+
+Untuk project Supabase **kosong** (mis. project uji coba), jalankan berurutan di SQL Editor (atau lewat MCP/CLI):
+
+| Urutan | File | Isi |
+|---|---|---|
+| 1 | [`000_baseline_schema.sql`](../migrations/000_baseline_schema.sql) | Semua tabel (sudah memuat hasil migrasi 001–008, jadi **lewati 001–008**) |
+| 2 | [`009_security_rls_hardening.sql`](../migrations/009_security_rls_hardening.sql) | RLS, fungsi bantu, trigger pelindung role. Jalankan **segera** setelah 000 |
+| 3 | [`010_storage_buckets.sql`](../migrations/010_storage_buckets.sql) | Bucket `templates`, `certificates`, `profile`, `tenants` + kebijakannya |
+| 4 | [`scripts/sql/seed-test-owner.sql`](../scripts/sql/seed-test-owner.sql) | Akun owner + tenant (isi email/password/nama dulu) |
+| opsional | [`011_rls_lint_polish.sql`](../migrations/011_rls_lint_polish.sql) | Poles bentuk policy sesuai saran advisor (perilaku sama) |
+
+Lalu: buat `.env.development.local` dengan URL, anon key, dan **service role key** project itu (lihat [.env.example](../.env.example)), dan atur *Site URL* serta *Redirect URL* (`http://localhost:3000`, `http://localhost:3000/auth/callback`) di Authentication → URL Configuration. Login Google/GitHub perlu Client ID/Secret di Authentication → Providers.
+
+> `000_baseline_schema.sql` **disusun ulang dari kode**, bukan di-dump dari production. Sebelum dipakai sebagai acuan production, bandingkan dengan `pg_dump --schema-only` (bagian 2).
+
+### Project test yang ada
+
+`certify-test` (ref `sizkerfuugstymsxxehs`, Singapura, paket Free) dibuat 23 Okt 2026 dengan langkah di atas, berisi akun owner dan tenant **PT Universal Big Data** (role `owner`, `subscription = true`). Diuji dengan `npm run test:rls` (25 pemeriksaan lulus) dan UI di Chrome: login, RLS (anon/owner), upaya eskalasi role (ditolak), upload storage. Catatan penerapan: pada MCP Supabase, migrasi yang berisi `drop ...` ditolak otomatis sebagai destruktif, jadi `011` (berisi `drop policy`) **belum diterapkan** di sana.
+
+Pelajaran dari pengujian itu: trigger `protect_whitelist_privileged` semula `SECURITY DEFINER`, sehingga `current_user` selalu pemilik fungsi dan pemeriksaannya tidak pernah memblokir siapa pun. Kini `SECURITY INVOKER`. **Selalu uji aturan keamanan dengan upaya serangan sungguhan**, bukan hanya membaca kodenya.
+
+---
+
 ## 1. Masalah saat ini
 
 - **Skema dasar tidak ada di repo.** Tabel `certificates`, `templates`, `members`, `users`, `tenants`, `tenant_members`, dan `tenant_invites` dibuat langsung di Studio. `migrations/` hanya berisi perubahan tambahan 001–008.
@@ -44,7 +68,10 @@ Aturan menulis query & RLS: `.claude/rules/supabase-and-database.md`. Kebijakan 
 | `007_add_username_gender_to_users.sql` | `users.username`, `gender` | ? | | |
 | `008_create_email_whitelist_table.sql` | Tabel `email_whitelist` | ? | | |
 | `008_minimal_profile_columns.sql` | Kolom profil (sintaks trigger tidak valid) | ? | | |
-| `009_security_rls_hardening.sql` | Hardening RLS (lihat SECURITY_REMEDIATION_PLAN Fase 7). File sudah ada, **belum dijalankan**; jalankan `scripts/sql/audit-rls.sql` dulu | Belum | | |
+| `009_security_rls_hardening.sql` | Hardening RLS (lihat SECURITY_REMEDIATION_PLAN Fase 7). Production: **belum dijalankan**; jalankan `scripts/sql/audit-rls.sql` dulu | Production: belum. Project test `certify-test`: sudah | 23 Okt 2026 (test) | |
+| `000_baseline_schema.sql` | Baseline fresh install (hasil susun ulang, memuat 001–008) | Hanya project test | 23 Okt 2026 | |
+| `010_storage_buckets.sql` | Bucket + kebijakan storage | Production: belum. Test: sudah | 23 Okt 2026 (test) | |
+| `011_rls_lint_polish.sql` | Poles policy (opsional) | Belum | | |
 
 Setiap kali menjalankan migrasi, **perbarui tabel ini dalam MR yang sama**.
 

@@ -37,7 +37,9 @@ paths:
 - Cek keanggotaan tenant lewat fungsi `public.is_tenant_member(tenant_id)` (lihat `migrations/009_*`). Jangan menyalin subquery di banyak policy.
 - Index kolom yang dipakai policy (`tenant_id`, `user_id`, `email`).
 - Kolom privileged (`email_whitelist.role`, `subscription`, `is_active`) hanya boleh diubah oleh service role. Ini dijaga oleh trigger.
+- **Trigger/fungsi yang memeriksa siapa pemanggilnya harus `SECURITY INVOKER`.** Pada `SECURITY DEFINER`, `current_user` adalah pemilik fungsi (postgres), sehingga pemeriksaan `current_user in ('postgres', ...)` selalu lolos. Bug ini sudah pernah terjadi.
+- Setiap aturan RLS/trigger baru diuji dengan **upaya serangan sungguhan** lewat REST (token user biasa, token tenant lain, anon), bukan hanya dibaca. Alatnya: `TEST_EMAIL=… TEST_PASSWORD=… npm run test:rls` ([scripts/dev/test-rls.sh](../../scripts/dev/test-rls.sh)); tambahkan pemeriksaan baru di sana.
 
 ## Storage bucket
 
-`templates` (publik baca), `certificates` (tulis hanya lewat API), `profile` (pemilik folder), `tenants` (anggota tenant). Nama file baru memakai `generateXIDFilename()` dari `@/lib/utils/generate-xid`, bukan input user.
+Semua bucket publik untuk dibaca lewat URL (tanpa daftar file). Tulis: `templates` dan `tenants` hanya user dashboard, `certificates` hanya lewat API (service role), `profile` semua user login. Lihat `migrations/010_storage_buckets.sql`. Nama file baru memakai `generateXIDFilename()` dari `@/lib/utils/generate-xid`, bukan input user.

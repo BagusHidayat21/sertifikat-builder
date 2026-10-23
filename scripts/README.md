@@ -10,7 +10,7 @@ Syarat umum:
 
 | Folder | Untuk apa | Script (perintah npm) |
 |---|---|---|
-| [`dev/`](dev/) | Alat bantu developer, tidak menyentuh database | `npm run clean`, `npm run fix:build`, `npm run find:unused`, `npm run pwa:icons` |
+| [`dev/`](dev/) | Alat bantu developer, tidak menyentuh database | `npm run clean`, `npm run fix:build`, `npm run find:unused`, `npm run pwa:icons`, `npm run test:rls` |
 | [`admin/`](admin/) | Mengelola user & role di tabel `email_whitelist` | `npm run whitelist:add`, `whitelist:list`, `whitelist:remove`, `sync:auth-whitelist` |
 | [`storage/`](storage/) | Memeriksa/memperbaiki Supabase Storage dan thumbnail | `npm run check:storage`, `npm run thumbnails:regenerate` |
 | [`migrations/`](migrations/) | Migrasi **data sekali jalan** (bukan migrasi skema) | `npm run migrate:storage`, `npm run migrate:xid` |
@@ -33,6 +33,10 @@ npm run find:unused
 ```
 
 `thumbnails:regenerate` memanggil route internal `/api/regenerate-thumbnails` dan butuh `INTERNAL_API_SECRET` di `.env.local` (nilainya sama dengan di server).
+
+## Menguji keamanan database
+
+`TEST_EMAIL=owner@contoh.com TEST_PASSWORD='…' npm run test:rls` menjalankan 25 pemeriksaan hitam-kotak lewat REST API Supabase (RLS, upaya eskalasi role, akses anonim, storage). Hanya mau berjalan terhadap project test yang dikenal (atau `ALLOW_ANY_PROJECT=1`), karena ia menulis dan menghapus beberapa baris. Untuk membuat akun owner di project test: [sql/seed-test-owner.sql](sql/seed-test-owner.sql).
 
 ## Catatan
 

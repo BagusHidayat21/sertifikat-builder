@@ -1,0 +1,123 @@
+/**
+ * Server-side auth guards for API routes (src/app/api/**).
+ *
+ * The browser keeps its Supabase session in localStorage, so the server can
+ * only identify a caller through `Authorization: Bearer <access_token>`.
+ * Every route handler must call one of the guards below first.
+ *
+ * Never import this file from client code: it reads SUPABASE_SERVICE_ROLE_KEY.
+ */
+import { NextResponse } from "next/server";
+import { timingSafeEqual } from "crypto";
+import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
+import { normalizeRole, type AppRole } from "@/features/auth/roles";
+
+let admin: SupabaseClient | null = null;
+
+/** Service-role client (bypasses RLS). Server only. No fallback to the anon key. */
+export function getSupabaseAdmin(): SupabaseClient {
+  if (!admin) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !key) throw new Error("Server misconfigured: Supabase admin env missing");
+    admin = createClient(url, key, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+  }
+  return admin;
+}
+
+export type AuthContext = { user: User; email: string; role: AppRole };
+export type AuthResult =
+  | { ok: true; ctx: AuthContext }
+  | { ok: false; response: NextResponse };
+
+function deny(status: 401 | 403 | 404, error: string): { ok: false; response: NextResponse } {
+  return { ok: false, response: NextResponse.json({ error }, { status }) };
+}
+
+/** Validates `Authorization: Bearer <supabase access token>` and loads the global role. */
+export async function requireUser(req: Request): Promise<AuthResult> {
+  const header = req.headers.get("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  if (!token) return deny(401, "Unauthorized");
+
+  const sb = getSupabaseAdmin();
+  const { data, error } = await sb.auth.getUser(token);
+  if (error || !data.user?.email) return deny(401, "Unauthorized");
+
+  const email = data.user.email.toLowerCase().trim();
+  const { data: wl } = await sb
+    .from("email_whitelist")
+    .select("role")
+    .eq("email", email)
+    .maybeSingle();
+
+  let role = normalizeRole(wl?.role);
+  if (!role) {
+    const { data: u } = await sb
+      .from("users")
+      .select("role")
+      .eq("id", data.user.id)
+      .maybeSingle();
+    role = normalizeRole(u?.role) ?? "user";
+  }
+  return { ok: true, ctx: { user: data.user, email, role } };
+}
+
+/** Logged in AND global role is one of `allowed`. */
+export async function requireRole(req: Request, allowed: AppRole[]): Promise<AuthResult> {
+  const auth = await requireUser(req);
+  if (!auth.ok) return auth;
+  if (!allowed.includes(auth.ctx.role)) return deny(403, "Forbidden");
+  return auth;
+}
+
+/**
+ * Caller must own the tenant, or be an active member with one of `allowed` roles.
+ * This is the real security boundary: the global `owner` role can be obtained
+ * through the demo subscription, tenant membership cannot.
+ */
+export async function requireTenantAccess(
+  req: Request,
+  tenantId: string | null | undefined,
+  allowed: string[] = ["owner", "manager", "staff"],
+): Promise<AuthResult> {
+  const auth = await requireUser(req);
+  if (!auth.ok) return auth;
+  if (!tenantId) return deny(403, "Forbidden");
+
+  const sb = getSupabaseAdmin();
+  const { data: tenant } = await sb
+    .from("tenants")
+    .select("owner_user_id")
+    .eq("id", tenantId)
+    .maybeSingle();
+  if (!tenant) return deny(404, "Tenant not found");
+  if (tenant.owner_user_id === auth.ctx.user.id) return auth;
+
+  const { data: m } = await sb
+    .from("tenant_members")
+    .select("role")
+    .eq("tenant_id", tenantId)
+    .eq("user_id", auth.ctx.user.id)
+    .eq("status", "active")
+    .maybeSingle();
+  if (!m || !allowed.includes(String(m.role).toLowerCase())) return deny(403, "Forbidden");
+  return auth;
+}
+
+/** For maintenance scripts: header `x-internal-secret` must equal INTERNAL_API_SECRET (>= 32 chars). */
+export function hasInternalSecret(req: Request): boolean {
+  const expected = process.env.INTERNAL_API_SECRET ?? "";
+  const got = req.headers.get("x-internal-secret") ?? "";
+  if (expected.length < 32 || got.length !== expected.length) return false;
+  return timingSafeEqual(Buffer.from(got), Buffer.from(expected));
+}
+
+/** Returns a 403 response when the internal secret is missing/wrong, otherwise null. */
+export function internalOnly(req: Request): NextResponse | null {
+  return hasInternalSecret(req)
+    ? null
+    : NextResponse.json({ error: "Forbidden" }, { status: 403 });
+}

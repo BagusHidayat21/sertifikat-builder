@@ -17,6 +17,7 @@
 
 import { supabaseClient } from "@/lib/supabase/client";
 import type { Role } from "@/features/auth/types";
+import { normalizeRole } from "@/features/auth/roles";
 
 export async function signInWithEmailPassword(email: string, password: string) {
   try {
@@ -114,13 +115,7 @@ export async function checkEmailWhitelist(email: string): Promise<Role> {
       .eq("email", normalizedEmail)
       .maybeSingle();
     if (error) { console.error("Whitelist check error:", error); return null; }
-    if (!data?.role) return null;
-    const role = data.role.toLowerCase();
-    if (role === "owner" || role === "manager" || role === "staff" || role === "user") return role;
-    if (role === "admin") return "owner";
-    if (role === "team" || role === "member") return "manager";
-    if (role === "public") return "user";
-    return null;
+    return normalizeRole(data?.role);
   } catch (err) {
     console.error("Error checking whitelist:", err);
     return null;
@@ -165,14 +160,7 @@ export async function createOrUpdateUserFromOAuth(
     if (whitelistRole) {
       roleToPersist = whitelistRole;
     } else if (existingUser) {
-      const currentRole = (existingUser.role as string | null)?.toLowerCase();
-      if (currentRole === "owner" || currentRole === "manager" || currentRole === "staff" || currentRole === "user") {
-        roleToPersist = currentRole as typeof roleToPersist;
-      } else if (currentRole === "admin") {
-        roleToPersist = "owner";
-      } else if (currentRole === "team" || currentRole === "member") {
-        roleToPersist = "manager";
-      }
+      roleToPersist = normalizeRole(existingUser.role) ?? "user";
     }
 
     console.log("🔍 [OAUTH] Final role to persist:", roleToPersist);
@@ -219,11 +207,7 @@ export async function getUserRoleByEmail(email: string): Promise<Role> {
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return null;
-  const role = (data.role as string | null)?.toLowerCase();
-  if (role === "owner" || role === "manager" || role === "staff" || role === "user") return role;
-  if (role === "admin") return "owner";
-  if (role === "team" || role === "member") return "manager";
-  return null;
+  return normalizeRole(data.role);
 }
 
 export async function getUserSubscriptionStatus(email: string): Promise<boolean> {
@@ -253,18 +237,8 @@ export async function getUserRoleAndSubscription(email: string): Promise<{ role:
       .maybeSingle();
     console.log("🔍 [AUTH] Whitelist query result:", { data, error });
     if (!error && data) {
-      const role = data.role?.toLowerCase();
       const hasSubscription = data.subscription === true;
-      let mappedRole: Role = null;
-      if (role === "owner" || role === "manager" || role === "staff" || role === "user") {
-        mappedRole = role;
-      } else if (role === "admin") {
-        mappedRole = "owner";
-      } else if (role === "team" || role === "member") {
-        mappedRole = "manager";
-      } else if (role === "public") {
-        mappedRole = "user";
-      }
+      const mappedRole: Role = normalizeRole(data.role);
       console.log("🔍 [AUTH] Final result from whitelist:", { role: mappedRole, hasSubscription });
       return { role: mappedRole, hasSubscription };
     }

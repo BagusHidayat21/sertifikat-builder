@@ -1,7 +1,9 @@
+// Next.js 16 "proxy" (formerly middleware). Runs before routing, so keep it to cheap redirects.
+// It is NOT an authorization layer: protect data in route handlers and RLS (see docs/SECURITY.md).
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
   // Redirect old /c/{xid} to /c/redirect/{xid} for lookup and redirect

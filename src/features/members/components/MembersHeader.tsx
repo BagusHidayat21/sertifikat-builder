@@ -2,7 +2,7 @@
 import type { RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { FileSpreadsheet, Users } from "lucide-react";
-import type { Tenant } from "@/features/tenants/types";
+import type { Tenant } from "@/features/tenants";
 
 interface MembersHeaderProps {
   tenants: Tenant[];

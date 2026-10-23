@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { LogOut, User } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/language";
-import { useProfile } from "@/features/profile/hooks/useProfile";
+import { useProfile } from "@/features/profile";
 import Link from "next/link";
 import Image from "next/image";
 

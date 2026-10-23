@@ -15,9 +15,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { advancedSearchCertificates, getCertificateCategories } from "@/features/certificates/queries";
-import { getTenantsForCurrentUser } from "@/features/tenants/queries";
+import { getTenantsForCurrentUser, type Tenant } from "@/features/tenants";
 import type { SearchFilters } from "@/features/certificates/types";
-import type { Tenant } from "@/features/tenants/types";
 
 interface UseCertificateSearchOptions {
   t: (key: string) => string;

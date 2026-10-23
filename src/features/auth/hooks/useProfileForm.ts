@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useProfile } from "@/features/profile/hooks/useProfile";
+import { useProfile } from "@/features/profile";
 import { toast } from "sonner";
 import { authFetch } from "@/lib/api/auth-fetch";
 

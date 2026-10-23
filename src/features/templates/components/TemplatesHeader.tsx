@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Layout, Plus } from "lucide-react";
-import type { Tenant } from "@/features/tenants/types";
+import type { Tenant } from "@/features/tenants";
 
 interface TemplatesHeaderProps {
   tenants: Tenant[];

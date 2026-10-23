@@ -3,7 +3,7 @@
 import { memo, useMemo } from "react";
 import Image from "next/image";
 import { formatReadableDate } from "@/lib/utils/certificate-formatters";
-import type { Certificate } from "@/features/certificates/types";
+import type { Certificate } from "@/features/certificates";
 
 interface CertificateCardProps {
   certificate: Certificate;

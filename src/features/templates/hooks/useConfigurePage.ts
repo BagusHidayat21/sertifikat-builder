@@ -570,9 +570,12 @@ export function useConfigurePage() {
         canvas: { width: STANDARD_CANVAS_WIDTH, height: STANDARD_CANVAS_HEIGHT },
         version: "1.0",
         lastSavedAt: new Date().toISOString(),
-        // The editor does not manage numbering; keep whatever the template already has.
+        // The editor does not manage numbering or PDF backgrounds; keep what the template already has.
         ...(existingLayoutRef.current?.numbering
           ? { numbering: existingLayoutRef.current.numbering }
+          : {}),
+        ...(existingLayoutRef.current?.pdfBackground
+          ? { pdfBackground: existingLayoutRef.current.pdfBackground }
           : {}),
       };
       if (template.is_dual_template) {

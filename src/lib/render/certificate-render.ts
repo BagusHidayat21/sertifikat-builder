@@ -130,35 +130,18 @@ export interface RenderCertificateParams {
  * @returns PNG DataURL
  */
 export async function renderCertificateToDataURL(params: RenderCertificateParams): Promise<string> {
-  const {
-    templateImageUrl,
-    textLayers,
-    photoLayers,
-    qrLayers,
-    width,
-    height,
-    templateId,
-    templateName,
-  } = params;
-
-  // Template-specific behavior: detect Sertifikat Kompetensi UBIG
-  const isUbigTemplate =
-    templateId === "fcfa7587-5c4e-4a6f-a4c7-04288c0e7031" ||
-    (typeof templateName === "string" &&
-      templateName.toLowerCase().includes("sertifikat kompetensi ubig"));
-
   // CRITICAL: Wait for fonts to load before rendering
   // Font rendering differences between CSS and Canvas can cause positioning issues
-  await loadFontsForTextLayers(textLayers);
+  await loadFontsForTextLayers(params.textLayers);
 
   // Load template image
-  const img = await loadImage(templateImageUrl);
+  const img = await loadImage(params.templateImageUrl);
 
   // DYNAMIC CANVAS SIZE (like Canva/Affinity):
   // Use template's NATURAL dimensions if not explicitly provided
   // This ensures output matches template resolution exactly (no scaling/distortion)
-  const finalWidth = width ?? img.naturalWidth;
-  const finalHeight = height ?? img.naturalHeight;
+  const finalWidth = params.width ?? img.naturalWidth;
+  const finalHeight = params.height ?? img.naturalHeight;
 
   // Create offscreen canvas at FINAL dimensions
   const canvas = document.createElement("canvas");
@@ -170,17 +153,33 @@ export async function renderCertificateToDataURL(params: RenderCertificateParams
     throw new Error("Failed to get canvas context");
   }
 
-  // DPI-Aware Canvas Setup
-  // Get device pixel ratio for high-DPI displays
-  const dpr = window.devicePixelRatio || 1;
-  void dpr; // DPR is captured for potential future use
-
-  // Note: For certificate generation, we render at native resolution
-  // DPR scaling is primarily for preview/display, not export
-  // Export always uses template's native resolution for best quality
-
   // Draw template background
   ctx.drawImage(img, 0, 0, finalWidth, finalHeight);
+
+  await drawCertificateLayers(ctx, params, finalWidth, finalHeight);
+
+  return canvas.toDataURL("image/png", 1.0);
+}
+
+/**
+ * Draws the photo, QR and text layers onto `ctx` (the background is the caller's job).
+ * Shared by the PNG renderer and the vector PDF renderer, which passes a recording context
+ * and draws QR codes itself (`skipQr`).
+ */
+export async function drawCertificateLayers(
+  ctx: CanvasRenderingContext2D,
+  params: RenderCertificateParams,
+  finalWidth: number,
+  finalHeight: number,
+  options: { skipQr?: boolean } = {},
+): Promise<void> {
+  const { textLayers, photoLayers, qrLayers, templateId, templateName } = params;
+
+  // Template-specific behavior: detect Sertifikat Kompetensi UBIG
+  const isUbigTemplate =
+    templateId === "fcfa7587-5c4e-4a6f-a4c7-04288c0e7031" ||
+    (typeof templateName === "string" &&
+      templateName.toLowerCase().includes("sertifikat kompetensi ubig"));
 
   // ===== LAYER RENDERING SYSTEM =====
   // Professional layer-based rendering like Canva/Picsart
@@ -220,7 +219,7 @@ export async function renderCertificateToDataURL(params: RenderCertificateParams
   });
 
   // Add QR code layers
-  if (qrLayers && qrLayers.length > 0) {
+  if (qrLayers && qrLayers.length > 0 && !options.skipQr) {
     qrLayers.forEach((layer) => {
       layersToRender.push({
         type: "qr",
@@ -395,8 +394,6 @@ export async function renderCertificateToDataURL(params: RenderCertificateParams
       }
     }
   }
-
-  return canvas.toDataURL("image/png", 1.0);
 }
 
 export function generatePNGFilename(prefix: string = "generated"): string {

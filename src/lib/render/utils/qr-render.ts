@@ -2,12 +2,12 @@ import type { RenderQRLayer } from "../certificate-render";
 import { generateQRCodeDataURL } from "@/lib/utils/qr-code";
 import { loadImage } from "./image-loader";
 
-export async function renderQRLayer(
-  ctx: CanvasRenderingContext2D,
+/** Position and size of a QR layer in template pixels (same rules for the PNG and PDF output). */
+export function resolveQRBox(
   layer: RenderQRLayer,
   canvasWidth: number,
   canvasHeight: number,
-): Promise<void> {
+): { x: number; y: number; width: number; height: number } {
   // Calculate position (percentage-first)
   const x =
     layer.xPercent !== undefined && layer.xPercent !== null
@@ -48,6 +48,17 @@ export async function renderQRLayer(
   const width = Math.max(minQRSize, Math.round(widthRaw));
   const height = Math.max(minQRSize, Math.round(heightRaw));
 
+  return { x, y, width, height };
+}
+
+export async function renderQRLayer(
+  ctx: CanvasRenderingContext2D,
+  layer: RenderQRLayer,
+  canvasWidth: number,
+  canvasHeight: number,
+): Promise<void> {
+  const { x, y, width, height } = resolveQRBox(layer, canvasWidth, canvasHeight);
+  const minQRSize = 14;
   const maxQRSize = 800;
   const optimalSize = Math.max(minQRSize, Math.min(maxQRSize, Math.max(width, height)));
 

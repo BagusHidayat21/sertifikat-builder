@@ -12,6 +12,7 @@
 import { useCallback } from "react";
 import { toast } from "sonner";
 import type { Certificate } from "@/features/certificates/types";
+import { downloadFile } from "@/lib/utils/download-file";
 
 // ─── Shared helper ────────────────────────────────────────────────────────────
 
@@ -69,6 +70,16 @@ export function useCertificateExport({ t }: UseCertificateExportOptions) {
           return;
         }
 
+        // Templates with a PDF background have a sharp vector PDF made at generation time.
+        if (certificate.pdf_url) {
+          await downloadFile(
+            certificate.pdf_url,
+            `${certificate.certificate_no || "certificate"}.pdf`,
+          );
+          toast.success(t("hero.pdfExported"));
+          return;
+        }
+
         const mod = (await import("jspdf").catch(() => null)) as null | typeof import("jspdf");
         if (!mod || !("jsPDF" in mod)) {
           toast.error(t("hero.pdfLibraryMissing"));
@@ -102,7 +113,7 @@ export function useCertificateExport({ t }: UseCertificateExportOptions) {
         const pageW = doc.internal.pageSize.getWidth();
         const pageH = doc.internal.pageSize.getHeight();
 
-        const margin = 8;
+        const margin = 0;
         const scale = Math.min((pageW - margin * 2) / imgW, (pageH - margin * 2) / imgH);
         const drawW = imgW * scale;
         const drawH = imgH * scale;

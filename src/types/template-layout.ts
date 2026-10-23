@@ -186,6 +186,17 @@ export interface NumberingConfig {
   variables?: Record<string, string>;
 }
 
+/**
+ * Vector background for PDF output: one page of a PDF (e.g. the Word design exported without the
+ * variable text). It must have the same aspect ratio as the side's PNG template image, which keeps
+ * driving the editor and the PNG output.
+ */
+export interface PdfBackgroundRef {
+  url: string;
+  /** 0-based page index inside the PDF. */
+  page: number;
+}
+
 export interface TemplateLayoutConfig {
   // Certificate mode layout (required)
   certificate?: CertificateModeConfig;
@@ -198,6 +209,9 @@ export interface TemplateLayoutConfig {
 
   // Automatic certificate numbering (optional; without it the app uses YYMMDD + 3 digits)
   numbering?: NumberingConfig;
+
+  // Vector PDF backgrounds (optional). With them, generation also stores a sharp PDF (certificates.pdf_url).
+  pdfBackground?: { certificate?: PdfBackgroundRef; score?: PdfBackgroundRef };
 
   // Metadata
   version: string; // e.g., "1.0"

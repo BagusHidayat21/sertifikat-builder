@@ -24,7 +24,11 @@ import {
   generateCertificateNumber,
 } from "@/features/certificates";
 import { supabaseClient } from "@/lib/supabase/client";
-import { renderCertificateToDataURL, RenderTextLayer } from "@/lib/render/certificate-render";
+import {
+  renderCertificateToDataURL,
+  type RenderCertificateParams,
+  RenderTextLayer,
+} from "@/lib/render/certificate-render";
 import { generateThumbnail } from "@/lib/utils/thumbnail";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
@@ -38,6 +42,15 @@ import {
 } from "@/features/certificates/numbering";
 import { authFetch } from "@/lib/api/auth-fetch";
 import { QuickGenerateParams } from "@/features/certificates/components/generate/QuickGenerateModal";
+
+function bytesToDataUrl(bytes: Uint8Array, mime: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(new Blob([bytes as BlobPart], { type: mime }));
+  });
+}
 
 /**
  * Upload image data to Supabase Storage via the API route.
@@ -335,14 +348,18 @@ export function useCertificateGenerate({
 
     const { cert: certFileName, xid } = generatePairedXIDFilenames();
 
-    const certImgDataUrl = await renderCertificateToDataURL({
+    const frontRender: RenderCertificateParams = {
       templateImageUrl,
       textLayers,
       photoLayers: photoLayersForRender,
       qrLayers: qrLayersForRender,
       templateId: template.id,
       templateName: template.name,
-    });
+    };
+    // Set when the back side is rendered with layers; used for the PDF's second page.
+    let scoreRender: RenderCertificateParams | null = null;
+
+    const certImgDataUrl = await renderCertificateToDataURL(frontRender);
     const certThumb = await generateThumbnail(certImgDataUrl, {
       format: "webp",
       quality: 0.85,
@@ -418,14 +435,7 @@ export function useCertificateGenerate({
     // Phase 4: Re-render with final XID in QR code, then re-upload final files
     try {
       const xidFromDb = savedCertificate.xid;
-      const finalCertImgDataUrl = await renderCertificateToDataURL({
-        templateImageUrl,
-        textLayers,
-        photoLayers: photoLayersForRender,
-        qrLayers: qrLayersForRender,
-        templateId: template.id,
-        templateName: template.name,
-      });
+      const finalCertImgDataUrl = await renderCertificateToDataURL(frontRender);
       const finalThumb = await generateThumbnail(finalCertImgDataUrl, {
         format: "webp",
         quality: 0.85,
@@ -599,14 +609,15 @@ export function useCertificateGenerate({
             }),
           );
 
-          const scoreImgDataUrl = await renderCertificateToDataURL({
+          scoreRender = {
             templateImageUrl: template.score_image_url,
             textLayers: scoreTextLayers,
             photoLayers: scorePhotoLayers,
             qrLayers: scoreQRLayers,
             templateId: template.id,
             templateName: template.name,
-          });
+          };
+          const scoreImgDataUrl = await renderCertificateToDataURL(scoreRender);
           const scoreThumb = await generateThumbnail(scoreImgDataUrl, {
             format: "webp",
             quality: 0.85,
@@ -647,6 +658,31 @@ export function useCertificateGenerate({
         }
       } catch (err) {
         console.error("⚠️ Failed to generate score/back image:", err);
+      }
+    }
+
+    // Phase 5: sharp vector PDF, when the template provides PDF backgrounds
+    const pdfBackground = layoutConfig?.pdfBackground;
+    if (pdfBackground?.certificate) {
+      try {
+        const { renderCertificatePdf } = await import("@/lib/render/pdf/certificate-pdf");
+        const pages = [{ ...frontRender, background: pdfBackground.certificate }];
+        if (scoreRender && pdfBackground.score) {
+          pages.push({ ...scoreRender, background: pdfBackground.score });
+        }
+        const pdfBytes = await renderCertificatePdf(pages, {
+          title: `${finalCertData.certificate_no} - ${member.name.trim()}`,
+        });
+        const pdfUrl = await uploadWithRetry(
+          await bytesToDataUrl(pdfBytes, "application/pdf"),
+          `${savedCertificate.xid}.pdf`,
+        );
+        await supabaseClient
+          .from("certificates")
+          .update({ pdf_url: pdfUrl })
+          .eq("id", savedCertificate.id);
+      } catch (err) {
+        console.error("⚠️ Failed to generate PDF:", err);
       }
     }
 

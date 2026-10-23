@@ -37,6 +37,7 @@ export interface Certificate {
   certificate_thumbnail_url?: string | null; // WebP preview (web optimized)
   score_image_url: string | null; // PNG score master (dual templates)
   score_thumbnail_url?: string | null; // WebP score preview (dual templates)
+  pdf_url?: string | null; // Vector PDF (all pages), when the template has PDF backgrounds
   text_layers: TextLayer[];
   created_at: string;
   updated_at: string;

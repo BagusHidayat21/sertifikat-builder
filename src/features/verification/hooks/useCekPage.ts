@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { getCertificateByNumber, Certificate } from "@/features/certificates";
 import { supabaseClient } from "@/lib/supabase/client";
+import { downloadFile } from "@/lib/utils/download-file";
 
 export function useCekPage() {
   const params = useParams();
@@ -175,6 +176,16 @@ export function useCekPage() {
       return;
     }
     try {
+      // Templates with a PDF background have a sharp vector PDF made at generation time.
+      if (certificate.pdf_url) {
+        await downloadFile(
+          certificate.pdf_url,
+          `${certificate.certificate_no || "certificate"}.pdf`,
+        );
+        toast.success("PDF downloaded successfully");
+        return;
+      }
+
       const mod = (await import("jspdf").catch(() => null)) as null | typeof import("jspdf");
       if (!mod || !("jsPDF" in mod)) {
         toast.error("PDF library missing");
@@ -225,7 +236,7 @@ export function useCekPage() {
       function addCenteredImage(dataUrl: string, dims: { w: number; h: number }) {
         const pageW = doc.internal.pageSize.getWidth();
         const pageH = doc.internal.pageSize.getHeight();
-        const margin = 8;
+        const margin = 0;
         const scale = Math.min((pageW - margin * 2) / dims.w, (pageH - margin * 2) / dims.h);
         const drawW = dims.w * scale;
         const drawH = dims.h * scale;

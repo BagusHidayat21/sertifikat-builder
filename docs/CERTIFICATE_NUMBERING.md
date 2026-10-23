@@ -60,7 +60,7 @@ Dua template di tenant PT Universal Big Data dibuat dari draft Word di folder `T
 | Sertifikat Kompetensi Junior Coder (UBIG), portrait | `SERKOM/UBIG/JC/001/2026`, registrasi `REG-UBIG/2026/001` | `001` |
 | Sertifikat Magang Industri PKL (UBIG), landscape | `2610230001` (tanggal terbit `YYMMDD` + urutan harian 4 digit) | nomor sertifikat |
 
-Gambar latar ("mentahan") dibuat dengan mengosongkan isian variabel di file `.docx` asli, lalu merendernya dengan LibreOffice. Font yang dipakai, Open Sans dan Poppins, dimuat di `globals.css` dengan nama keluarga aslinya.
+Latar ("mentahan") dibuat dengan mengosongkan isian variabel di file `.docx` asli, lalu mengekspornya ke PDF dengan LibreOffice. PDF itu dipakai sebagai latar vektor ([CERTIFICATE_PDF.md](CERTIFICATE_PDF.md)), dan hasil render-nya pada 200 DPI menjadi gambar template untuk editor. Font yang dipakai, Open Sans dan Poppins, dimuat di `globals.css` dengan nama keluarga aslinya.
 
 - Data: generate lewat **Generate → Upload Excel**. Satu file berisi semua kolom depan dan belakang. Contohnya ada di `Template/contoh-data/`.
 - Isi semua sel Excel sebagai **teks**: tanggal `YYYY-MM-DD`, NISN dengan nol di depan, dan desimal memakai koma.

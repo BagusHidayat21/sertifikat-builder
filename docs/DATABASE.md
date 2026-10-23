@@ -18,6 +18,7 @@ Untuk project Supabase **kosong** (mis. project uji coba), jalankan berurutan di
 | 4 | [`scripts/sql/seed-test-owner.sql`](../scripts/sql/seed-test-owner.sql) | Akun owner + tenant (isi email/password/nama dulu) |
 | opsional | [`011_rls_lint_polish.sql`](../migrations/011_rls_lint_polish.sql) | Poles bentuk policy sesuai saran advisor (perilaku sama) |
 | 5 | [`012_certificate_numbering.sql`](../migrations/012_certificate_numbering.sql) | Counter nomor sertifikat atomik + index unik `check_number`. Lihat [CERTIFICATE_NUMBERING.md](CERTIFICATE_NUMBERING.md) |
+| 6 | [`013_certificate_pdf.sql`](../migrations/013_certificate_pdf.sql) | `certificates.pdf_url` + izin PDF di bucket `templates`/`certificates`. Lihat [CERTIFICATE_PDF.md](CERTIFICATE_PDF.md) |
 
 Lalu: buat `.env.development.local` dengan URL, anon key, dan **service role key** project itu (lihat [.env.example](../.env.example)), dan atur *Site URL* serta *Redirect URL* (`http://localhost:3000`, `http://localhost:3000/auth/callback`) di Authentication → URL Configuration. Login Google/GitHub perlu Client ID/Secret di Authentication → Providers.
 
@@ -74,6 +75,7 @@ Pelajaran dari pengujian itu: trigger `protect_whitelist_privileged` semula `SEC
 | `010_storage_buckets.sql` | Bucket + kebijakan storage | Production: belum. Test: sudah | 23 Okt 2026 (test) | |
 | `011_rls_lint_polish.sql` | Poles policy (opsional) | Belum | | |
 | `012_certificate_numbering.sql` | Tabel `certificate_counters`, fungsi `next_certificate_seq()`, index unik `check_number` | Production: belum. Test: sudah | 23 Okt 2026 (test) | |
+| `013_certificate_pdf.sql` | Kolom `certificates.pdf_url`, MIME `application/pdf` di bucket `templates` & `certificates` | Production: belum. Test: sudah | 23 Okt 2026 (test) | |
 
 Setiap kali menjalankan migrasi, **perbarui tabel ini dalam MR yang sama**.
 

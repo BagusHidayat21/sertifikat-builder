@@ -135,7 +135,7 @@ Pilihan format tanggal: `dd-mm-yyyy`, `mm-dd-yyyy`, `yyyy-mm-dd`, dan format Ind
 | Backend / DB | **Supabase** (self-hosted): PostgreSQL, Auth, Storage, Row Level Security |
 | Data fetching | Hook custom + Supabase client |
 | Render sertifikat | HTML Canvas (client), `qrcode` |
-| Ekspor | `jspdf` (PDF), `xlsx` (Excel, build resmi SheetJS) |
+| Ekspor | `pdf-lib` + `@pdf-lib/fontkit` (PDF vektor, [docs/CERTIFICATE_PDF.md](docs/CERTIFICATE_PDF.md)), `jspdf` (PDF dari gambar, cadangan), `xlsx` (Excel, build resmi SheetJS) |
 | Image processing (server) | `sharp` (thumbnail WebP) |
 | Email | `nodemailer` (SMTP, fallback ke akun test Ethereal) |
 | Validasi | `zod` |

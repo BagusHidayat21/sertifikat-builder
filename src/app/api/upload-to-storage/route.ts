@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { DASHBOARD_ROLES } from "@/features/auth/roles";
 import { getSupabaseAdmin, requireRole } from "@/lib/auth/server-auth";
-import { IMAGE_EXT, safeStoragePath } from "@/lib/security/safe-path";
+import { safeStoragePath } from "@/lib/security/safe-path";
 
 // The bucket is fixed by the server; any `bucketName` sent by the client is ignored.
 const BUCKET = "certificates";
@@ -12,7 +12,9 @@ const CONTENT_TYPES: Record<string, string> = {
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
   webp: "image/webp",
+  pdf: "application/pdf",
 };
+const ALLOWED_EXT = /\.(png|jpe?g|webp|pdf)$/i;
 
 export async function POST(request: Request) {
   const auth = await requireRole(request, DASHBOARD_ROLES);
@@ -51,7 +53,7 @@ export async function POST(request: Request) {
           { status: 400 },
         );
       }
-      const base64Data = imageData.replace(/^data:image\/\w+;base64,/, "");
+      const base64Data = imageData.replace(/^data:[\w.+-]+\/[\w.+-]+;base64,/, "");
       buffer = Buffer.from(base64Data, "base64");
       if (buffer.length > MAX_BYTES) {
         return NextResponse.json({ success: false, error: "File too large." }, { status: 413 });
@@ -59,11 +61,15 @@ export async function POST(request: Request) {
     }
 
     const fileName = safeStoragePath(rawFileName);
-    if (!fileName || !IMAGE_EXT.test(fileName)) {
+    if (!fileName || !ALLOWED_EXT.test(fileName)) {
       return NextResponse.json({ success: false, error: "Invalid file name." }, { status: 400 });
     }
 
     const ext = fileName.split(".").pop()?.toLowerCase() ?? "";
+    // The bucket is public: a ".pdf" must really be a PDF, not HTML or script under a PDF name.
+    if (ext === "pdf" && buffer.subarray(0, 5).toString("latin1") !== "%PDF-") {
+      return NextResponse.json({ success: false, error: "Invalid PDF." }, { status: 400 });
+    }
     const supabase = getSupabaseAdmin();
 
     const { error } = await supabase.storage.from(BUCKET).upload(fileName, buffer, {

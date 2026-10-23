@@ -1,0 +1,335 @@
+/**
+ * Vector PDF output for certificates.
+ *
+ * Each page = a vector PDF background (e.g. the Word design without the variable text) plus the
+ * certificate's text, drawn with embedded fonts, and QR codes drawn as vector shapes. Text stays
+ * sharp at any zoom and can be selected. Layout comes from the PNG renderer (see recording-context).
+ */
+
+import fontkit from "@pdf-lib/fontkit";
+import QRCode from "qrcode";
+import {
+  PDFDocument,
+  type PDFPage,
+  type PDFFont,
+  rgb,
+  type RGB,
+  pushGraphicsState,
+  popGraphicsState,
+  setCharacterSpacing,
+  translate,
+  rotateDegrees,
+} from "pdf-lib";
+import type { PdfBackgroundRef } from "@/types/template-layout";
+import {
+  drawCertificateLayers,
+  type RenderCertificateParams,
+  type RenderQRLayer,
+} from "../certificate-render";
+import { loadFontsForTextLayers } from "../utils/font-loader";
+import { loadImage } from "../utils/image-loader";
+import { resolveQRBox } from "../utils/qr-render";
+import { createRecordingContext, type RecordedRect, type RecordedText } from "./recording-context";
+import { createFontCache, parseCanvasFont, resolveFontFile } from "./pdf-fonts";
+
+export interface CertificatePdfPage extends RenderCertificateParams {
+  background: PdfBackgroundRef;
+}
+
+/** Scale from template pixels to PDF points, plus page height for the flipped y axis. */
+interface PageGeometry {
+  sx: number;
+  sy: number;
+  pageH: number;
+}
+
+// Text drawn by the browser is supersampled this much when it has to fall back to an image.
+const RASTER_SCALE = 4;
+
+export async function renderCertificatePdf(
+  pages: CertificatePdfPage[],
+  meta: { title?: string } = {},
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  doc.setCreator("Certify");
+  doc.setProducer("Certify");
+  if (meta.title) doc.setTitle(meta.title);
+
+  const getFont = createFontCache(doc);
+  const backgrounds = new Map<string, Promise<ArrayBuffer>>();
+
+  for (const input of pages) {
+    let bgBytes = backgrounds.get(input.background.url);
+    if (!bgBytes) {
+      bgBytes = fetch(input.background.url).then((r) => {
+        if (!r.ok) throw new Error(`PDF background: HTTP ${r.status}`);
+        return r.arrayBuffer();
+      });
+      backgrounds.set(input.background.url, bgBytes);
+    }
+    await addPage(doc, input, await bgBytes, getFont);
+  }
+
+  return doc.save();
+}
+
+async function addPage(
+  doc: PDFDocument,
+  input: CertificatePdfPage,
+  backgroundBytes: ArrayBuffer,
+  getFont: (url: string) => Promise<PDFFont>,
+): Promise<void> {
+  await loadFontsForTextLayers(input.textLayers);
+
+  // Layer coordinates are relative to the PNG template, so its pixel size defines the layout space.
+  const img = await loadImage(input.templateImageUrl);
+  const width = input.width ?? img.naturalWidth;
+  const height = input.height ?? img.naturalHeight;
+
+  const [background] = await doc.embedPdf(backgroundBytes, [input.background.page]);
+  const page = doc.addPage([background.width, background.height]);
+  page.drawPage(background, { x: 0, y: 0, width: background.width, height: background.height });
+
+  const geo: PageGeometry = {
+    sx: background.width / width,
+    sy: background.height / height,
+    pageH: background.height,
+  };
+  if (Math.abs(geo.sx / geo.sy - 1) > 0.01) {
+    throw new Error("PDF background and template image have different aspect ratios");
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const target = canvas.getContext("2d");
+  if (!target) throw new Error("Failed to get canvas context");
+
+  const recorder = createRecordingContext(target);
+  await drawCertificateLayers(recorder.ctx, input, width, height, { skipQr: true });
+
+  // Photo layers stay raster; they were painted on the canvas, which is otherwise transparent.
+  if (recorder.imageCount() > 0) {
+    const overlay = await doc.embedPng(canvas.toDataURL("image/png"));
+    page.drawImage(overlay, { x: 0, y: 0, width: background.width, height: background.height });
+  }
+
+  for (const layer of input.qrLayers ?? []) {
+    drawQRCode(page, layer, width, height, geo);
+  }
+
+  const measure = document.createElement("canvas").getContext("2d");
+  if (!measure) throw new Error("Failed to get canvas context");
+
+  for (const op of recorder.ops) {
+    if (op.kind === "rect") {
+      drawRect(page, op, geo);
+      continue;
+    }
+    if (!op.text.trim()) continue;
+    const parsed = parseCanvasFont(op.font);
+    const fontUrl = parsed && op.identity ? resolveFontFile(parsed) : null;
+    try {
+      if (!parsed || !fontUrl) throw new Error("font not embeddable");
+      drawText(page, op, await getFont(fontUrl), parsed.sizePx, measure, geo);
+    } catch {
+      await drawTextAsImage(doc, page, op, geo);
+    }
+  }
+}
+
+function drawText(
+  page: PDFPage,
+  op: RecordedText,
+  font: PDFFont,
+  sizePx: number,
+  measure: CanvasRenderingContext2D,
+  geo: PageGeometry,
+): void {
+  measure.font = op.font;
+  measure.textAlign = "left";
+  measure.textBaseline = "alphabetic";
+  const widthPx = measure.measureText(op.text).width;
+  // Where the alphabetic baseline sits relative to the baseline the renderer used ("top").
+  const ascentAlphabetic = measure.measureText("H").actualBoundingBoxAscent;
+  measure.textBaseline = op.baseline;
+  const baselineY = op.y + ascentAlphabetic - measure.measureText("H").actualBoundingBoxAscent;
+
+  const left =
+    op.align === "center"
+      ? op.x - widthPx / 2
+      : op.align === "right" || op.align === "end"
+        ? op.x - widthPx
+        : op.x;
+
+  const size = sizePx * geo.sx;
+  // The browser applies kerning, the PDF text does not: spread the difference over the glyphs
+  // so line ends (right/center alignment) land exactly where they do in the PNG.
+  const target = widthPx * geo.sx;
+  const natural = font.widthOfTextAtSize(op.text, size);
+  const glyphs = [...op.text].length;
+  const spacing =
+    glyphs > 0 && Math.abs(target - natural) < target * 0.08 ? (target - natural) / glyphs : 0;
+
+  const { color, alpha } = parseColor(op.fill);
+  page.pushOperators(pushGraphicsState(), setCharacterSpacing(spacing));
+  page.drawText(op.text, {
+    x: left * geo.sx,
+    y: geo.pageH - baselineY * geo.sy,
+    size,
+    font,
+    color,
+    opacity: alpha * op.alpha,
+  });
+  page.pushOperators(popGraphicsState());
+}
+
+/** Fallback for fonts we cannot embed: the browser draws the text at RASTER_SCALE resolution. */
+async function drawTextAsImage(
+  doc: PDFDocument,
+  page: PDFPage,
+  op: RecordedText,
+  geo: PageGeometry,
+): Promise<void> {
+  const probe = document.createElement("canvas").getContext("2d");
+  if (!probe) return;
+  probe.font = op.font;
+  probe.textAlign = op.align;
+  probe.textBaseline = op.baseline;
+  const m = probe.measureText(op.text);
+  const pad = 2;
+  const x0 = op.x - m.actualBoundingBoxLeft - pad;
+  const y0 = op.y - m.actualBoundingBoxAscent - pad;
+  const w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight + pad * 2;
+  const h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + pad * 2;
+  if (!(w > 0 && h > 0)) return;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(w * RASTER_SCALE);
+  canvas.height = Math.ceil(h * RASTER_SCALE);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.scale(RASTER_SCALE, RASTER_SCALE);
+  ctx.font = op.font;
+  ctx.textAlign = op.align;
+  ctx.textBaseline = op.baseline;
+  ctx.fillStyle = op.fill;
+  ctx.globalAlpha = op.alpha;
+  ctx.fillText(op.text, op.x - x0, op.y - y0);
+
+  const image = await doc.embedPng(canvas.toDataURL("image/png"));
+  page.drawImage(image, {
+    x: x0 * geo.sx,
+    y: geo.pageH - (y0 + h) * geo.sy,
+    width: w * geo.sx,
+    height: h * geo.sy,
+  });
+}
+
+function drawRect(page: PDFPage, op: RecordedRect, geo: PageGeometry): void {
+  const { color, alpha } = parseColor(op.fill);
+  page.drawRectangle({
+    x: op.x * geo.sx,
+    y: geo.pageH - (op.y + op.height) * geo.sy,
+    width: op.width * geo.sx,
+    height: op.height * geo.sy,
+    color,
+    opacity: alpha * op.alpha,
+  });
+}
+
+/** QR code as one vector path, same box and modules as the PNG (margin 0). */
+function drawQRCode(
+  page: PDFPage,
+  layer: RenderQRLayer,
+  canvasWidth: number,
+  canvasHeight: number,
+  geo: PageGeometry,
+): void {
+  if (!layer.qrData) return;
+  const box = resolveQRBox(layer, canvasWidth, canvasHeight);
+  const qr = QRCode.create(layer.qrData, {
+    errorCorrectionLevel: layer.errorCorrectionLevel || "M",
+  });
+  const n = qr.modules.size;
+  const cellW = (box.width / n) * geo.sx;
+  const cellH = (box.height / n) * geo.sy;
+
+  // Runs of dark modules per row, in points relative to the box's top-left corner (SVG y-down).
+  let path = "";
+  for (let row = 0; row < n; row++) {
+    let col = 0;
+    while (col < n) {
+      if (!qr.modules.get(row, col)) {
+        col++;
+        continue;
+      }
+      const start = col;
+      while (col < n && qr.modules.get(row, col)) col++;
+      path += `M${start * cellW} ${row * cellH}h${(col - start) * cellW}v${cellH}h${-(col - start) * cellW}z`;
+    }
+  }
+
+  const left = box.x * geo.sx;
+  const top = geo.pageH - box.y * geo.sy;
+  const opacity = layer.opacity ?? 1;
+  const dark = parseColor(layer.foregroundColor || "#000000");
+  const light = parseColor(layer.backgroundColor || "#FFFFFF");
+
+  const rotated = !!layer.rotation;
+  if (rotated) {
+    const cx = left + (box.width * geo.sx) / 2;
+    const cy = top - (box.height * geo.sy) / 2;
+    page.pushOperators(
+      pushGraphicsState(),
+      translate(cx, cy),
+      rotateDegrees(-layer.rotation),
+      translate(-cx, -cy),
+    );
+  }
+  if (light.alpha > 0) {
+    page.drawRectangle({
+      x: left,
+      y: top - box.height * geo.sy,
+      width: box.width * geo.sx,
+      height: box.height * geo.sy,
+      color: light.color,
+      opacity: light.alpha * opacity,
+    });
+  }
+  if (path) {
+    page.drawSvgPath(path, {
+      x: left,
+      y: top,
+      color: dark.color,
+      opacity: dark.alpha * opacity,
+      borderWidth: 0,
+    });
+  }
+  if (rotated) page.pushOperators(popGraphicsState());
+}
+
+/** Canvas colour string (#rgb, #rrggbb, #rrggbbaa, rgb(), rgba()) to a pdf-lib colour. */
+function parseColor(value: string): { color: RGB; alpha: number } {
+  const v = value.trim();
+  let hex = v.startsWith("#") ? v.slice(1) : "";
+  if (hex.length === 3 || hex.length === 4) hex = [...hex].map((c) => c + c).join("");
+  if (/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(hex)) {
+    const n = (i: number) => parseInt(hex.slice(i, i + 2), 16);
+    return {
+      color: rgb(n(0) / 255, n(2) / 255, n(4) / 255),
+      alpha: hex.length === 8 ? n(6) / 255 : 1,
+    };
+  }
+  const m = v.match(/^rgba?\(([^)]+)\)$/i);
+  if (m) {
+    const [r, g, b, a] = m[1]
+      .split(/[\s,/]+/)
+      .filter(Boolean)
+      .map(Number);
+    return { color: rgb(r / 255, g / 255, b / 255), alpha: Number.isFinite(a) ? a : 1 };
+  }
+  if (v === "transparent") return { color: rgb(1, 1, 1), alpha: 0 };
+  return { color: rgb(0, 0, 0), alpha: 1 };
+}

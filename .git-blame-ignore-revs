@@ -1,0 +1,4 @@
+# Formatting-only commits. Enable locally with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Prettier formatting of src/
+351028347b8a59dc086086c9876a32c4e8cd8224

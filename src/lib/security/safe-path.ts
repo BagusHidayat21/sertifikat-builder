@@ -1,7 +1,8 @@
 import path from "path";
 
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,150}$/;
-const SAFE_STORAGE_PATH = /^[A-Za-z0-9_-]+(\/[A-Za-z0-9][A-Za-z0-9._-]{0,150})*$/;
+// Optional dot-free folders, then a file name ("x.png", "folder/x.png").
+const SAFE_STORAGE_PATH = /^([A-Za-z0-9_-]+\/)*[A-Za-z0-9][A-Za-z0-9._-]{0,150}$/;
 
 export const IMAGE_EXT = /\.(png|jpe?g|webp)$/i;
 

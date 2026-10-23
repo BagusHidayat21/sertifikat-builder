@@ -29,6 +29,23 @@ const CERT_SELECT_FULL = `
   members:members(*)
 `;
 
+// Columns exposed on public pages (/cek, /search, /certificate, /c). Never select all member columns here:
+// members holds personal data (email, phone, address, date of birth).
+const CERT_SELECT_PUBLIC = `
+  *,
+  templates (
+    id,
+    name,
+    category,
+    orientation
+  ),
+  members:members(
+    id,
+    name,
+    organization
+  )
+`;
+
 // ─── Read queries ────────────────────────────────────────────────────────────
 
 export async function getCertificates(
@@ -80,7 +97,7 @@ export async function getCertificateByNumber(
 ): Promise<Certificate | null> {
   const { data: certByNo, error: errByNo } = await supabaseClient
     .from("certificates")
-    .select(CERT_SELECT_FULL)
+    .select(CERT_SELECT_PUBLIC)
     .eq("certificate_no", identifier)
     .maybeSingle();
   if (errByNo && errByNo.code !== "PGRST116")
@@ -89,7 +106,7 @@ export async function getCertificateByNumber(
 
   const { data: certByCheck, error: errByCheck } = await supabaseClient
     .from("certificates")
-    .select(CERT_SELECT_FULL)
+    .select(CERT_SELECT_PUBLIC)
     .eq("check_number", identifier)
     .maybeSingle();
   if (errByCheck && errByCheck.code !== "PGRST116")
@@ -102,7 +119,7 @@ export async function getCertificateByPublicId(
 ): Promise<Certificate | null> {
   const { data, error } = await supabaseClient
     .from("certificates")
-    .select(CERT_SELECT_FULL)
+    .select(CERT_SELECT_PUBLIC)
     .eq("public_id", public_id)
     .eq("is_public", true)
     .single();
@@ -118,7 +135,7 @@ export async function getCertificateByXID(
 ): Promise<Certificate | null> {
   const { data, error } = await supabaseClient
     .from("certificates")
-    .select(CERT_SELECT_FULL)
+    .select(CERT_SELECT_PUBLIC)
     .eq("xid", xid)
     .eq("is_public", true)
     .single();
@@ -172,10 +189,12 @@ export async function searchCertificates(
   query: string,
   tenant_id?: string,
 ): Promise<Certificate[]> {
+  // Strip characters that could add extra PostgREST filter clauses.
+  const safeQuery = query.replace(/[,()]/g, "");
   let queryBuilder = supabaseClient
     .from("certificates")
     .select(CERT_SELECT_FULL)
-    .or(`certificate_no.ilike.%${query}%,name.ilike.%${query}%,description.ilike.%${query}%`);
+    .or(`certificate_no.ilike.%${safeQuery}%,name.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%`);
   if (tenant_id && typeof tenant_id === "string" && tenant_id.trim()) {
     queryBuilder = queryBuilder.eq("tenant_id", tenant_id.trim());
   }
@@ -199,7 +218,7 @@ export async function advancedSearchCertificates(
     const hasKeyword = filters.keyword && typeof filters.keyword === "string" && filters.keyword.trim();
     if (!hasKeyword) return [];
 
-    const sanitizedKeyword = filters.keyword!.trim().replace(/[%_]/g, "");
+    const sanitizedKeyword = filters.keyword!.trim().replace(/[%_,()]/g, "");
     if (!sanitizedKeyword) return [];
 
     let query = supabaseClient.from("certificates").select(CERT_SELECT_FULL);
@@ -237,10 +256,10 @@ export async function publicSearchCertificates(
     const hasKeyword = filters.keyword && typeof filters.keyword === "string" && filters.keyword.trim();
     if (!hasKeyword) return [];
 
-    const sanitizedKeyword = filters.keyword!.trim().replace(/[%_]/g, "");
+    const sanitizedKeyword = filters.keyword!.trim().replace(/[%_,()]/g, "");
     if (!sanitizedKeyword) return [];
 
-    let query = supabaseClient.from("certificates").select(CERT_SELECT_FULL);
+    let query = supabaseClient.from("certificates").select(CERT_SELECT_PUBLIC);
     query = query.or(`certificate_no.ilike.%${sanitizedKeyword}%,name.ilike.%${sanitizedKeyword}%`);
     if (filters.category?.trim()) query = query.eq("category", filters.category.trim());
     if (filters.startDate) query = query.gte("issue_date", filters.startDate);

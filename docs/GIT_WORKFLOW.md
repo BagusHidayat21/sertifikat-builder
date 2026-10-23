@@ -1,0 +1,88 @@
+# Alur Kerja Git & Deploy
+
+## ⚠️ Fakta paling penting
+
+**Setiap push ke `main` langsung deploy ke production.** Pipeline [`.gitlab-ci.yml`](../.gitlab-ci.yml) menjalankan `npm run build`, rsync ke server, lalu `pm2 startOrReload`. Tidak ada staging dan tidak ada tombol approve.
+
+Karena itu:
+- Jangan pernah commit atau push langsung ke `main`.
+- Aktifkan **Protected Branch** di GitLab: `main` tidak bisa di-push langsung, dan merge hanya lewat Merge Request. Ini dilakukan sekali oleh maintainer di *Settings → Repository → Protected branches*.
+
+---
+
+## Branch
+
+Format: `<tipe>/<deskripsi-singkat-kebab-case>`
+
+| Tipe | Untuk | Contoh |
+|---|---|---|
+| `feat/` | Fitur baru | `feat/bulk-email-filter` |
+| `fix/` | Perbaikan bug | `fix/check-number-lookup` |
+| `security/` | Perbaikan keamanan | `security/hardening` |
+| `refactor/` | Perubahan struktur tanpa ubah perilaku | `refactor/route-groups` |
+| `chore/` | Dependency, config, pembersihan | `chore/cleanup-dead-code` |
+| `docs/` | Dokumentasi saja | `docs/claude-md` |
+
+Buat branch dari `main` terbaru: `git switch main && git pull && git switch -c fix/xxx`.
+
+---
+
+## Commit — Conventional Commits
+
+Format: `<tipe>(<scope opsional>): <ringkasan imperatif, huruf kecil, ≤ 72 karakter>`
+
+```
+fix(api): require tenant access on templates/update
+feat(certificates): add date format option to wizard
+chore(deps): upgrade next to 16.4.2
+refactor(templates): move editor into features/templates
+docs: add CLAUDE.md and architecture guide
+```
+
+- Tipe: `feat`, `fix`, `security`, `refactor`, `perf`, `chore`, `docs`, `test`, `build`, `ci`.
+- Scope mengikuti nama fitur/folder: `api`, `auth`, `certificates`, `templates`, `tenants`, `members`, `db`, `deps`, `ci`.
+- Satu commit = satu perubahan logis. Pindah file (`git mv`) dan ubah isi file sebaiknya dipisah ke commit berbeda agar diff mudah direview.
+- Body commit (opsional) menjelaskan **mengapa**, bukan apa.
+- **Dilarang** di-commit: `.env*` (kecuali `env.example.txt`), `node_modules/`, `.next/`, file backup (`*.bak`), dump database, file upload di `public/generate/` atau `public/template/`.
+
+---
+
+## Merge Request
+
+1. Push branch, lalu buka MR ke `main`.
+2. Deskripsi MR berisi:
+   - **Apa & mengapa** (1–3 kalimat).
+   - **Cara menguji** (langkah manual / perintah curl).
+   - **Dampak**: migrasi DB? env baru? perubahan perilaku untuk user?
+   - Checklist *Definition of Done* dari [CODING_STANDARDS.md](CODING_STANDARDS.md#10-definition-of-done-checklist-pr).
+3. Minimal 1 reviewer selain penulis. Jika kode ditulis AI, manusia tetap wajib mereview.
+4. Strategi merge: **squash merge** untuk branch kecil, sehingga riwayat `main` berisi satu commit per MR.
+5. Setelah merge, pantau deploy: buka situs dan cek `pm2 logs Sertifikat` di server bila ada error.
+
+---
+
+## Perubahan yang butuh langkah tambahan
+
+| Perubahan | Langkah tambahan |
+|---|---|
+| Migrasi database (`migrations/NNN_*.sql`) | Backup DB → jalankan SQL manual **sebelum** merge kode yang bergantung padanya → catat di [DATABASE.md](DATABASE.md) |
+| Env variable baru | Tambahkan ke `env.example.txt`, lalu isi di `.env.local` server **sebelum** merge |
+| Upgrade Node | Upgrade Node di server + runner CI dulu |
+| Upgrade dependency major | Uji semua alur terdampak secara manual. Sebutkan di MR |
+
+---
+
+## Rollback production
+
+1. Di GitLab, **Revert** MR yang bermasalah. Ini membuat MR baru, lalu merge untuk deploy ulang versi lama.
+2. Folder di server tidak berisi `.git` (rsync memakai `--exclude '.git'`), jadi tidak bisa `git checkout` versi lama di server. Rollback **selalu** lewat revert di GitLab.
+3. Migrasi DB tidak ikut ter-revert. Jalankan bagian `-- ROLLBACK` di file migrasinya secara manual bila perlu.
+
+---
+
+## Hal yang tidak boleh dilakukan
+
+- `git push --force` ke `main`.
+- Menulis ulang riwayat (`filter-repo`, `rebase` pada branch bersama) tanpa persetujuan tim.
+- `git add .` tanpa melihat `git status`. Selalu cek file apa yang ikut.
+- Commit dengan `--no-verify` untuk melewati hook.

@@ -17,10 +17,11 @@ PDF disimpan di bucket `certificates` (`<xid>.pdf`), dan URL-nya di `certificate
 |---|---|
 | Tata letak teks | Renderer PNG yang sama ([certificate-render.ts](../src/lib/render/certificate-render.ts) `drawCertificateLayers`), dijalankan pada konteks kanvas perekam ([recording-context.ts](../src/lib/render/pdf/recording-context.ts)). Posisi teks di PDF karena itu identik dengan PNG |
 | Penulisan PDF | [certificate-pdf.ts](../src/lib/render/pdf/certificate-pdf.ts) dengan `pdf-lib` + `@pdf-lib/fontkit` |
-| Font yang bisa ditanam | [pdf-fonts.ts](../src/lib/render/pdf/pdf-fonts.ts): Open Sans (400/600/700, tegak & miring) dan Poppins (400–700). File TTF di `public/fonts/` (lisensi SIL OFL) |
+| Font yang bisa ditanam | [pdf-fonts.ts](../src/lib/render/pdf/pdf-fonts.ts): Open Sans (400/600/700, tegak & miring), Poppins (400–700), dan Arial/Helvetica (dipetakan ke Liberation Sans yang lebar hurufnya identik). File TTF di `public/fonts/` (lisensi SIL OFL) |
+| Susunan huruf | Teks ditulis huruf demi huruf dengan kerning dan ligatur font (operator `TJ`), sama seperti browser, jadi posisi tiap huruf di PDF selisih ≤ 1 px dari PNG |
 | Dipanggil dari | `generateSingleCertificate` (Phase 5) di [useCertificateGenerate.ts](../src/features/certificates/hooks/useCertificateGenerate.ts) |
 
-Teks dengan font lain (Arial, Calibri, Times New Roman, …) tidak bisa ditanam karena font sistem tidak boleh dan tidak bisa diambil browser. Teks itu digambar sebagai gambar beresolusi 4× (tetap jauh lebih tajam dari PNG, tapi tidak bisa diblok). Foto/logo tetap gambar. Open Sans bobot 500 memakai bobot terdekat karena file statisnya tidak ada.
+Teks dengan font lain (Calibri, Times New Roman, …) tidak bisa ditanam karena font sistem tidak boleh dan tidak bisa diambil browser. Teks itu digambar sebagai gambar beresolusi 4× (tetap jauh lebih tajam dari PNG, tapi tidak bisa diblok). Foto/logo tetap gambar. Open Sans bobot 500 memakai bobot terdekat karena file statisnya tidak ada.
 
 ## Memasang latar PDF pada template
 
@@ -34,5 +35,11 @@ Teks dengan font lain (Arial, Calibri, Times New Roman, …) tidak bisa ditanam 
    }
    ```
    Editor layout menyimpan ulang nilai ini apa adanya. Belum ada tombol unggah di UI: isi lewat SQL/Studio.
+
+### Latar dari gambar (PNG) dengan teks tetap
+
+Bila desain hanya berupa gambar (mis. PNG dari Canva), buat latar PDF-nya sendiri: satu halaman PDF berisi gambar itu, ditambah **teks tetap dan garis** (judul, "Penghargaan diberikan kepada:", nama dan jabatan penandatangan, garis) yang ditulis sebagai vektor dengan font tertanam. Hanya isian yang berubah (nama, nomor, tanggal, nilai, QR) yang menjadi layer di aplikasi. Gambar template (PNG) untuk editor dibuat dengan merender PDF latar itu (`pdftoppm -scale-to-x … -scale-to-y …`), sehingga editor, PNG, dan PDF memakai desain yang sama persis. Template Magang UBIG dibuat begini; ukuran dan posisi teks tetapnya diukur dari contoh sertifikat produksi.
+
+Resolusi gambar di dalam PDF menentukan ketajaman latar (ilustrasi swirl/lencana): PNG 2000 px pada A4 landscape ≈ 171 dpi. Teks dan QR selalu tajam karena vektor. Bila ada file desain asli (SVG/PDF/PNG ≥ 3000 px), pakai itu sebagai gantinya.
 
 Template PT Universal Big Data (`Sertifikat Kompetensi Junior Coder (UBIG)`, `Sertifikat Magang Industri PKL (UBIG)`) di project test sudah memakai latar PDF.

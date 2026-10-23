@@ -1,11 +1,28 @@
+import fontkit, { type Font as LayoutFont } from "@pdf-lib/fontkit";
 import type { PDFDocument, PDFFont } from "pdf-lib";
+
+// Arial and Helvetica are drawn with Liberation Sans: same glyph widths, so the layout (wrapping,
+// alignment) is identical to the browser's Arial, and the PDF may embed it (Arial itself it may not).
+const LIBERATION_SANS: Record<number, { normal?: string; italic?: string }> = {
+  400: {
+    normal: "/fonts/liberation-sans/LiberationSans-Regular.ttf",
+    italic: "/fonts/liberation-sans/LiberationSans-Italic.ttf",
+  },
+  700: {
+    normal: "/fonts/liberation-sans/LiberationSans-Bold.ttf",
+    italic: "/fonts/liberation-sans/LiberationSans-BoldItalic.ttf",
+  },
+};
 
 /**
  * Fonts that can be embedded in PDFs (static TTFs in public/fonts, SIL OFL).
- * Text in any other family (Arial, Calibri, ...) is drawn as a high-resolution image instead.
+ * Text in any other family (Calibri, Times New Roman, ...) is drawn as a high-resolution image instead.
  * To support a new family: add its TTFs under public/fonts/<family>/ and list them here.
  */
 const FONT_FILES: Record<string, Record<number, { normal?: string; italic?: string }>> = {
+  arial: LIBERATION_SANS,
+  helvetica: LIBERATION_SANS,
+  "liberation sans": LIBERATION_SANS,
   "open sans": {
     400: {
       normal: "/fonts/open-sans/OpenSans-Regular.ttf",
@@ -86,10 +103,16 @@ export function resolveFontFile(font: ParsedFont): string | null {
   return face[style] ?? face.normal ?? face.italic ?? null;
 }
 
+/** An embedded PDF font plus the same font opened for text layout (kerning, ligatures). */
+export interface PdfFont {
+  font: PDFFont;
+  layout: LayoutFont;
+}
+
 /** Embeds each font file once per document. */
 export function createFontCache(doc: PDFDocument) {
-  const cache = new Map<string, Promise<PDFFont>>();
-  return (url: string): Promise<PDFFont> => {
+  const cache = new Map<string, Promise<PdfFont>>();
+  return (url: string): Promise<PdfFont> => {
     let font = cache.get(url);
     if (!font) {
       font = fetch(url)
@@ -97,7 +120,10 @@ export function createFontCache(doc: PDFDocument) {
           if (!r.ok) throw new Error(`Font ${url}: HTTP ${r.status}`);
           return r.arrayBuffer();
         })
-        .then((bytes) => doc.embedFont(bytes, { subset: true }));
+        .then(async (bytes) => ({
+          font: await doc.embedFont(bytes, { subset: true }),
+          layout: fontkit.create(new Uint8Array(bytes)),
+        }));
       cache.set(url, font);
     }
     return font;

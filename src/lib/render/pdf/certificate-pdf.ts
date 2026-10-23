@@ -9,16 +9,25 @@
 import fontkit from "@pdf-lib/fontkit";
 import QRCode from "qrcode";
 import {
+  PDFArray,
   PDFDocument,
+  type PDFHexString,
+  PDFNumber,
+  PDFOperator,
+  PDFOperatorNames,
   type PDFPage,
-  type PDFFont,
+  beginText,
+  endText,
+  moveText,
+  popGraphicsState,
+  pushGraphicsState,
   rgb,
   type RGB,
-  pushGraphicsState,
-  popGraphicsState,
-  setCharacterSpacing,
-  translate,
   rotateDegrees,
+  setCharacterSpacing,
+  setFillingRgbColor,
+  setFontAndSize,
+  translate,
 } from "pdf-lib";
 import type { PdfBackgroundRef } from "@/types/template-layout";
 import {
@@ -30,7 +39,7 @@ import { loadFontsForTextLayers } from "../utils/font-loader";
 import { loadImage } from "../utils/image-loader";
 import { resolveQRBox } from "../utils/qr-render";
 import { createRecordingContext, type RecordedRect, type RecordedText } from "./recording-context";
-import { createFontCache, parseCanvasFont, resolveFontFile } from "./pdf-fonts";
+import { createFontCache, parseCanvasFont, resolveFontFile, type PdfFont } from "./pdf-fonts";
 
 export interface CertificatePdfPage extends RenderCertificateParams {
   background: PdfBackgroundRef;
@@ -78,7 +87,7 @@ async function addPage(
   doc: PDFDocument,
   input: CertificatePdfPage,
   backgroundBytes: ArrayBuffer,
-  getFont: (url: string) => Promise<PDFFont>,
+  getFont: (url: string) => Promise<PdfFont>,
 ): Promise<void> {
   await loadFontsForTextLayers(input.textLayers);
 
@@ -142,7 +151,7 @@ async function addPage(
 function drawText(
   page: PDFPage,
   op: RecordedText,
-  font: PDFFont,
+  pdfFont: PdfFont,
   sizePx: number,
   measure: CanvasRenderingContext2D,
   geo: PageGeometry,
@@ -163,26 +172,61 @@ function drawText(
         ? op.x - widthPx
         : op.x;
 
+  const { font, layout } = pdfFont;
   const size = sizePx * geo.sx;
-  // The browser applies kerning, the PDF text does not: spread the difference over the glyphs
-  // so line ends (right/center alignment) land exactly where they do in the PNG.
+  const upm = layout.unitsPerEm;
+
+  // Glyph by glyph with the font's own kerning and ligatures, like the browser lays text out
+  // (pdf-lib's drawText positions glyphs by their plain advance widths only).
+  const run = layout.layout(op.text);
+  const parts: (PDFHexString | PDFNumber)[] = [];
+  let kernedUnits = 0;
+  run.glyphs.forEach((glyph, i) => {
+    const advance = run.positions[i].xAdvance;
+    kernedUnits += advance;
+    parts.push(font.encodeText(String.fromCodePoint(...glyph.codePoints)));
+    const kern = advance - glyph.advanceWidth;
+    if (kern) parts.push(PDFNumber.of((-kern * 1000) / upm));
+  });
+  // Whatever still differs from the browser's width (e.g. a substituted font) is spread over the
+  // glyphs so line ends (right/center alignment) stay where they are in the PNG.
   const target = widthPx * geo.sx;
-  const natural = font.widthOfTextAtSize(op.text, size);
-  const glyphs = [...op.text].length;
+  const natural = (kernedUnits / upm) * size;
+  const glyphs = run.glyphs.length;
   const spacing =
     glyphs > 0 && Math.abs(target - natural) < target * 0.08 ? (target - natural) / glyphs : 0;
 
   const { color, alpha } = parseColor(op.fill);
-  page.pushOperators(pushGraphicsState(), setCharacterSpacing(spacing));
-  page.drawText(op.text, {
-    x: left * geo.sx,
-    y: geo.pageH - baselineY * geo.sy,
-    size,
-    font,
-    color,
-    opacity: alpha * op.alpha,
-  });
-  page.pushOperators(popGraphicsState());
+  const opacity = alpha * op.alpha;
+  if (opacity < 0.999) {
+    // Transparent text is rare; pdf-lib's own path handles the graphics state for opacity.
+    page.pushOperators(pushGraphicsState(), setCharacterSpacing(spacing));
+    page.drawText(op.text, {
+      x: left * geo.sx,
+      y: geo.pageH - baselineY * geo.sy,
+      size,
+      font,
+      color,
+      opacity,
+    });
+    page.pushOperators(popGraphicsState());
+    return;
+  }
+
+  const array = PDFArray.withContext(page.doc.context);
+  parts.forEach((part) => array.push(part));
+  const fontKey = page.node.newFontDictionary(font.name, font.ref);
+  page.pushOperators(
+    pushGraphicsState(),
+    setFillingRgbColor(color.red, color.green, color.blue),
+    setCharacterSpacing(spacing),
+    beginText(),
+    setFontAndSize(fontKey, size),
+    moveText(left * geo.sx, geo.pageH - baselineY * geo.sy),
+    PDFOperator.of(PDFOperatorNames.ShowTextAdjusted, [array]),
+    endText(),
+    popGraphicsState(),
+  );
 }
 
 /** Fallback for fonts we cannot embed: the browser draws the text at RASTER_SCALE resolution. */

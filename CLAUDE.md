@@ -68,5 +68,6 @@ Aturan lengkap: [docs/SECURITY.md](docs/SECURITY.md). Status perbaikan: [docs/SE
 - `proxy.ts` (ex-middleware) **harus di `src/`** agar terdeteksi. Ia bukan lapisan otorisasi.
 - Session Supabase ada di `localStorage`, bukan cookie → server tidak tahu siapa user. Auth server hanya lewat `Authorization: Bearer`.
 - `certificate_no` dan `check_number` dihitung di client → rawan bentrok bila generate bersamaan.
+- `public/sw.js` (service worker) tidak melewati bundler: setelah mengubahnya naikkan `VERSION` di dalamnya. Jangan pernah meng-cache HTML, `/api/*`, atau origin lain di sana ([docs/PWA.md](docs/PWA.md)).
 - `.next/` menyimpan tipe lama setelah file dipindah; bila `tsc` mengeluh soal path lama, hapus `.next/`.
-- Hutang struktur yang diketahui (file besar, warning lint, PWA setengah jadi): [docs/ARCHITECTURE.md §7](docs/ARCHITECTURE.md#7-hutang-struktur-yang-diketahui).
+- Hutang struktur yang diketahui (file besar, warning lint, thumbnail masih lokal): [docs/ARCHITECTURE.md §7](docs/ARCHITECTURE.md#7-hutang-struktur-yang-diketahui).

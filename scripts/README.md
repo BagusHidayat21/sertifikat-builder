@@ -10,7 +10,7 @@ Syarat umum:
 
 | Folder | Untuk apa | Script (perintah npm) |
 |---|---|---|
-| [`dev/`](dev/) | Alat bantu developer, tidak menyentuh database | `npm run clean`, `npm run fix:build`, `npm run find:unused` |
+| [`dev/`](dev/) | Alat bantu developer, tidak menyentuh database | `npm run clean`, `npm run fix:build`, `npm run find:unused`, `npm run pwa:icons` |
 | [`admin/`](admin/) | Mengelola user & role di tabel `email_whitelist` | `npm run whitelist:add`, `whitelist:list`, `whitelist:remove`, `sync:auth-whitelist` |
 | [`storage/`](storage/) | Memeriksa/memperbaiki Supabase Storage dan thumbnail | `npm run check:storage`, `npm run thumbnails:regenerate` |
 | [`migrations/`](migrations/) | Migrasi **data sekali jalan** (bukan migrasi skema) | `npm run migrate:storage`, `npm run migrate:xid` |

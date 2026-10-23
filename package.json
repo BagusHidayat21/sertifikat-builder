@@ -18,6 +18,7 @@
     "clean": "node scripts/dev/clear-cache.js",
     "fix:build": "node scripts/dev/fix-build-errors.js",
     "find:unused": "node scripts/dev/find-unused.js",
+    "pwa:icons": "node scripts/dev/generate-pwa-icons.js",
     "whitelist:add": "node scripts/admin/add-admin-whitelist.js add",
     "whitelist:list": "node scripts/admin/add-admin-whitelist.js list",
     "whitelist:remove": "node scripts/admin/add-admin-whitelist.js remove",

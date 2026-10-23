@@ -21,6 +21,7 @@ Kegunaan yang disebut di aplikasinya sendiri: sertifikat pelatihan, magang, MoU,
 | [docs/CLEANUP_PLAN.md](docs/CLEANUP_PLAN.md) | Riwayat pembersihan kode mati & keputusan yang masih terbuka |
 | [scripts/README.md](scripts/README.md) | Peta script maintenance |
 | [docs/DATABASE.md](docs/DATABASE.md) | Migrasi, RLS, riwayat penerapan |
+| [docs/PWA.md](docs/PWA.md) | Cara kerja PWA, ikon, service worker, cara menguji |
 | [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md) | Branch, commit, MR, deploy, rollback |
 | `.claude/rules/` | Aturan per area kode (API routes, Supabase, komponen React, scripts) |
 
@@ -116,6 +117,7 @@ Pilihan format tanggal: `dd-mm-yyyy`, `mm-dd-yyyy`, `yyyy-mm-dd`, dan format Ind
 - Link pendek `/c/[xid]` di-redirect ke halaman verifikasi.
 
 ### 8. Lain-lain
+- **PWA**: aplikasi bisa dipasang ke layar utama (Chrome/Edge/Android/iOS), dan menampilkan halaman offline saat tidak ada koneksi. Detail dan batasannya: [docs/PWA.md](docs/PWA.md).
 - Dua bahasa: **Indonesia & Inggris** (`src/contexts/language/translations/`).
 - **Dark / light mode**.
 - Halaman profil dengan upload & crop avatar dan username unik.
@@ -260,10 +262,7 @@ Semua ada di [src/app/api/](src/app/api/). Setiap route diklasifikasikan (lihat 
 | `/api/upload-to-storage` | POST | DASHBOARD | Upload PNG/WebP ke bucket `certificates` |
 | `/api/send-certificate` | POST | DASHBOARD | Kirim email dengan lampiran sertifikat |
 | `/api/generate-single-thumbnail` | POST | TENANT | Thumbnail untuk satu template |
-| `/api/generate-thumbnail` | POST | DASHBOARD | Thumbnail WebP dari gambar (sharp), simpan lokal (legacy) |
-| `/api/upload-template` · `/api/delete-template` | POST · DELETE | DASHBOARD | Simpan/hapus file template lokal di `public/template/` (legacy) |
-| `/api/save-generated-certificate` · `/api/save-generated-score` | POST | DASHBOARD | Simpan PNG ke `public/generate/` (legacy) |
-| `/api/regenerate-thumbnails` · `/api/migrate-to-storage` · `/api/cleanup-orphaned-images` | POST | INTERNAL | Operasi maintenance lintas tenant |
+| `/api/regenerate-thumbnails` | POST | INTERNAL | Buat ulang thumbnail semua template (script `npm run thumbnails:regenerate`) |
 | `/api/debug/check-table` | GET | INTERNAL | Debug; selalu 404 di production |
 
 ---
@@ -291,12 +290,11 @@ certify/
 ├── migrations/               # SQL skema (001–009), dijalankan manual di Supabase
 ├── scripts/                  # alat Node: admin/, storage/, migrations/, dev/, sql/  (lihat scripts/README.md)
 ├── docs/  .claude/rules/     # dokumentasi pengembang dan aturan per area
-├── public/                   # aset statis (public/template & public/generate = penyimpanan lokal legacy)
+├── public/                   # aset statis: ikon PWA (icons/), sw.js, offline.html, logo
 ├── next.config.js            # satu-satunya config Next
 ├── ecosystem.config.js       # PM2 (production)
 ├── .gitlab-ci.yml            # pipeline deploy otomatis (push ke main = deploy)
 ├── Dockerfile                # image Node 24 (port 3019)
-└── vercel.json               # config bila deploy ke Vercel (tidak dipakai CI saat ini)
 ```
 
 ---
@@ -418,7 +416,7 @@ Detail dan peta folder `scripts/`: [scripts/README.md](scripts/README.md).
 
 ## Deployment
 
-Ada tiga konfigurasi deploy di repo. Yang benar-benar aktif adalah **GitLab CI + PM2**.
+Ada dua konfigurasi deploy di repo. Yang benar-benar aktif adalah **GitLab CI + PM2**.
 
 ### 1. GitLab CI → server sendiri (aktif)
 File [.gitlab-ci.yml](.gitlab-ci.yml). Setiap push ke branch `main`:
@@ -431,10 +429,7 @@ PM2 ([ecosystem.config.js](ecosystem.config.js)) menjalankan `next start -p 3000
 > **Artinya: push ke `main` = langsung deploy ke production.**
 
 ### 2. Docker (alternatif)
-[Dockerfile](Dockerfile) membangun image Node 20 yang berjalan di **port 3019**.
-
-### 3. Vercel (alternatif)
-[vercel.json](vercel.json) mengatur region `sin1` (Singapura) dan batas waktu API 60 detik.
+[Dockerfile](Dockerfile) membangun image Node 24 yang berjalan di **port 3019**.
 
 ---
 
@@ -442,7 +437,7 @@ PM2 ([ecosystem.config.js](ecosystem.config.js)) menjalankan `next start -p 3000
 
 **Keamanan.** Audit dan perbaikan (autentikasi semua route API, SSRF, path traversal, upgrade dependency, Node 24, header keamanan) sudah dikerjakan; lihat [docs/SECURITY_REMEDIATION_PLAN.md](docs/SECURITY_REMEDIATION_PLAN.md) untuk status dan **langkah manual yang masih tersisa** (rotasi kunci, upgrade Node di server, migrasi RLS 009).
 
-**Kualitas kode & struktur.** Daftar hutang teknis yang diketahui (file besar, warning lint, PWA setengah jadi, session di `localStorage`): [docs/ARCHITECTURE.md §7](docs/ARCHITECTURE.md#7-hutang-struktur-yang-diketahui).
+**Kualitas kode & struktur.** Daftar hutang teknis yang diketahui (file besar, warning lint, thumbnail masih lokal, session di `localStorage`): [docs/ARCHITECTURE.md §7](docs/ARCHITECTURE.md#7-hutang-struktur-yang-diketahui).
 
 **Masalah yang masih berlaku:**
 - `certificate_no` dan `check_number` dihitung di client (ambil nomor terakhir lalu +1), sehingga dua orang yang generate bersamaan bisa mendapat nomor sama. `check_number` diurutkan **per template**, sedangkan lookup `/cek/{nomor}` mencari tanpa filter template; jika dua template punya `001`, halaman verifikasi bisa gagal.

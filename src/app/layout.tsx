@@ -8,6 +8,7 @@ import { ModalProvider } from "@/contexts/ModalContext";
 import { LoginModal } from "@/features/auth/components/LoginModal";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { ErrorBoundaryWrapper } from "@/components/shared/ErrorBoundaryWrapper";
+import { ServiceWorkerRegister } from "@/components/shared/ServiceWorkerRegister";
 import { Toaster } from "sonner";
 
 const inter = Inter({
@@ -35,9 +36,15 @@ export const metadata: Metadata = {
     default: "Certify - Certificate Platform",
   },
   description: "Digital certificate platform for seamless certificate management and verification",
+  applicationName: "Certify",
   icons: {
     icon: "/favicon.png",
-    apple: "/favicon.png",
+    apple: "/icons/apple-touch-icon.png",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Certify",
+    statusBarStyle: "default",
   },
 };
 
@@ -78,6 +85,7 @@ export default function RootLayout({
       </head>
       <body className={`${inter.variable} ${poppins.variable} font-sans antialiased`}>
         <ThemeScript />
+        <ServiceWorkerRegister />
         <ErrorBoundaryWrapper>
           <ThemeProvider>
             <LanguageProvider>

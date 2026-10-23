@@ -25,7 +25,7 @@ certify/
 ├── .claude/rules/           # aturan per-area untuk AI assistant (dan bacaan bagus untuk manusia)
 ├── migrations/              # SQL skema database, bernomor, dijalankan manual
 ├── scripts/                 # alat bantu Node (admin, storage, migrations, dev, sql) + README
-├── public/                  # aset statis (favicon, logo, manifest)
+├── public/                  # aset statis: favicon, logo, icons/ (PWA), sw.js, offline.html
 └── src/
     ├── proxy.ts             # redirect /c/{xid} (bukan lapisan otorisasi)
     ├── app/
@@ -173,6 +173,5 @@ Belum dikerjakan, urut dari yang paling bermanfaat:
 3. **Session di `localStorage`**, bukan cookie, sehingga server tidak tahu siapa user di Server Component. Pindah ke `@supabase/ssr` bila ingin otorisasi di server component.
 4. **Nomor sertifikat dihitung di client** (`certificates/service.ts`), rawan bentrok saat generate bersamaan. Pindahkan ke fungsi database.
 5. **`lib/debug/positioning-debug.ts`** dipanggil dari `CanvasEditor`. Sebaiknya dibuang atau dibungkus `process.env.NODE_ENV === "development"`.
-6. **Penyimpanan lokal lama** (`public/template`, `public/generate`, route `upload-template`, `save-generated-*`) tersisa sebelum migrasi ke Supabase Storage. Hapus bersama route-nya setelah dipastikan tidak terpakai.
-7. **PWA setengah jadi**: `public/manifest.json` ada, tetapi service worker sudah dihapus karena tidak pernah terpasang. Putuskan: lengkapi atau hapus manifest.
-8. **Tailwind 3 dengan sintaks Tailwind 4 di `globals.css`** (`@theme inline`) menghasilkan peringatan build. Migrasi ke Tailwind 4 menyelesaikan ini sekaligus advisory dev-dependency.
+6. **Thumbnail template masih ditulis ke disk lokal** (`public/template/thumbnails`) oleh `generate-single-thumbnail` dan `regenerate-thumbnails`. Keputusan proyek: semua file di Supabase Storage. Pindahkan ke bucket `templates`. Sampai itu selesai, hasilnya hilang setiap deploy (rsync `--delete`) dan tidak dibagi antar instance PM2 cluster.
+7. **Tailwind 3 dengan sintaks Tailwind 4 di `globals.css`** (`@theme inline`) menghasilkan peringatan build. Migrasi ke Tailwind 4 menyelesaikan ini sekaligus advisory dev-dependency.

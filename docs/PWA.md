@@ -1,0 +1,54 @@
+# PWA (Progressive Web App)
+
+Certify bisa **dipasang** ke layar utama (Chrome/Edge di desktop dan Android, "Add to Home Screen" di iOS) dan menampilkan halaman **offline** bila tidak ada koneksi. Aplikasi ini tidak bekerja offline secara penuh: data sertifikat selalu butuh server.
+
+Mengikuti [panduan PWA Next.js](https://nextjs.org/docs/app/guides/progressive-web-apps). Push notification **tidak** diimplementasikan.
+
+## Komponen
+
+| File | Peran |
+|---|---|
+| [`src/app/manifest.ts`](../src/app/manifest.ts) | Web app manifest, disajikan di `/manifest.webmanifest` dan di-link otomatis oleh Next.js |
+| [`public/icons/`](../public/icons/) | Ikon: `icon-192.png`, `icon-512.png` (purpose `any`), `icon-maskable-512.png`, `apple-touch-icon.png` (180px, iOS) |
+| [`public/sw.js`](../public/sw.js) | Service worker (JavaScript biasa, tidak lewat bundler) |
+| [`public/offline.html`](../public/offline.html) | Halaman mandiri (HTML + CSS inline, dua bahasa) yang ditampilkan saat navigasi gagal karena offline |
+| [`src/components/shared/ServiceWorkerRegister.tsx`](../src/components/shared/ServiceWorkerRegister.tsx) | Mendaftarkan `/sw.js` (hanya di production), dipasang di `src/app/layout.tsx` |
+| [`next.config.js`](../next.config.js) | Header khusus `/sw.js`: `Cache-Control: no-cache`, CSP `script-src 'self'` |
+| [`scripts/dev/generate-pwa-icons.js`](../scripts/dev/generate-pwa-icons.js) | Membuat ulang semua ikon dari `public/favicon.png` (`npm run pwa:icons`) |
+
+## Aturan service worker (jangan dilanggar)
+
+Service worker berjalan di sisi browser dan bisa menyajikan data lama ke pengguna, sehingga sengaja dibuat kecil:
+
+1. **Yang di-cache:** hanya aset statis ber-hash `/_next/static/**` dan `/icons/**` (cache-first), plus `offline.html`, `icon-192.png`, `favicon.png` saat install.
+2. **Tidak pernah di-cache:** HTML halaman (navigasi selalu ke jaringan; offline.html hanya muncul saat jaringan gagal), `/api/*`, dan semua origin lain (Supabase, font, dll). Dengan begitu pengguna yang login tidak mungkin melihat data basi atau data pengguna lain.
+3. Hanya request `GET` dari origin yang sama yang disentuh.
+4. **Setiap kali mengubah `public/sw.js`, naikkan `VERSION`** di bagian atasnya. Cache lama dengan versi berbeda dihapus saat service worker baru aktif.
+5. Perubahan pada `manifest.ts` atau ikon tidak butuh menaikkan versi, tetapi browser yang sudah memasang aplikasi memperbaruinya perlahan.
+
+Service worker tidak didaftarkan saat `npm run dev` agar hot reload tidak membingungkan. Untuk mencobanya lokal: `npm run build && npm start`, lalu buka http://localhost:3000 (localhost dianggap aman, HTTPS tidak wajib). Di server production wajib HTTPS.
+
+## Cara menguji
+
+**Otomatis (sudah dijalankan saat fitur ini dibuat, memakai Chrome headless):** service worker `activated` dengan scope `/`, cache `certify-static-v1` terisi, `Page.getInstallabilityErrors` kosong, manifest tanpa galat, halaman offline tampil saat server dimatikan, dan `/api/*` tidak masuk cache.
+
+**Manual di Chrome:**
+1. `npm run build && npm start`, buka `http://localhost:3000`.
+2. DevTools → **Application**: *Manifest* (tidak ada peringatan, ikon tampil), *Service workers* (status *activated*).
+3. Ikon "Install" muncul di address bar. Pasang, dan aplikasi terbuka tanpa address bar.
+4. Application → Service workers → centang **Offline** (atau matikan server), muat ulang halaman mana saja: halaman "Anda sedang offline" tampil.
+5. (Opsional) Lighthouse → kategori *Progressive Web App*.
+
+**iOS:** Safari → Bagikan → *Add to Home Screen*. iOS memakai `apple-touch-icon.png` dan meta `apple-mobile-web-app-*` yang diatur di `src/app/layout.tsx`.
+
+## Mengganti logo / nama
+
+1. Ganti `public/favicon.png` (logo bundar persegi, ≥512px, latar transparan/putih) lalu `npm run pwa:icons`, atau taruh ikon sendiri dengan nama yang sama di `public/icons/`.
+2. Nama, warna, dan deskripsi ada di `src/app/manifest.ts`. `theme_color` harus sama dengan `themeColor` di `src/app/layout.tsx`.
+3. Teks halaman offline ada langsung di `public/offline.html`.
+
+## Pengembangan lanjutan (belum dikerjakan)
+
+- Tombol "Pasang aplikasi" kustom (`beforeinstallprompt`). Panduan Next.js tidak menyarankannya karena tidak lintas browser.
+- Push notification (butuh kunci VAPID dan tabel langganan; route `/api/push/subscribe` tidak ada).
+- Cache offline untuk halaman tertentu (mis. daftar sertifikat). Pertimbangkan Serwist, dan pikirkan dulu isu data basi dan data antar-pengguna.

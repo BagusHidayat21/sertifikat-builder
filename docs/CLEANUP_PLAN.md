@@ -17,26 +17,27 @@ Alat deteksi: `npm run find:unused` ([scripts/dev/find-unused.js](../scripts/dev
 | `scripts/` | Dikelompokkan `admin/ storage/ migrations/ dev/ sql/` + README; 9 script usang dihapus (tes bug role lama, validator PWA/optimasi, duplikat `.ts`) |
 | `package.json` scripts | Ditulis ulang; tidak ada lagi perintah khusus Windows (`clean:win`, `set ANALYZE=…`). Ditambah `typecheck`, `format`, `format:check`, `find:unused` |
 | Kualitas | ESLint diperbaiki (sebelumnya crash) + aturan arsitektur; Prettier + EditorConfig; seluruh `src/` diformat |
-| Config | `middleware.ts` → `src/proxy.ts` (konvensi Next 16); `env.example.txt` → `.env.example` |
+| Config | `middleware.ts` → `src/proxy.ts` (konvensi Next 16); `env.example.txt` → `.env.example`; `vercel.json` dihapus |
 
 ---
 
-## Keputusan terbuka (perlu jawaban pemilik proyek)
+## Keputusan pemilik proyek (23 Okt 2026)
 
-| # | Item | Pilihan | Saran |
+| # | Item | Keputusan | Hasil |
 |---|---|---|---|
-| 1 | **PWA setengah jadi.** `public/manifest.json` + `public/next.svg` ada, tetapi service worker tidak pernah terpasang (sudah dihapus karena kode mati) | Lengkapi PWA / hapus manifest | Hapus bila tidak ada rencana aplikasi terpasang |
-| 2 | **Halaman `/categories`** tidak ada di sidebar dan tidak ditautkan dari mana pun | Pertahankan / hapus | Hapus bila tidak dipakai |
-| 3 | **Script migrasi sekali jalan** di `scripts/migrations/` (`migrate-to-storage`, `migrate-templates-to-storage`, `migrate-uuid-to-xid`) | Hapus bila sudah dijalankan di production | Hapus setelah dipastikan; riwayat tetap ada di git |
-| 4 | **Penyimpanan lokal lama**: route `upload-template`, `delete-template`, `generate-thumbnail`, `save-generated-certificate`, `save-generated-score` + folder `public/template`, `public/generate` | Hapus bila semua gambar sudah di Supabase Storage | Cek `npm run check:storage` dulu |
-| 5 | **Route `/api/migrate-to-storage` dan `/api/cleanup-orphaned-images`** (INTERNAL) | Hapus bersama keputusan 3–4 | Ikut keputusan 3–4 |
-| 6 | **`vercel.json`** tidak dipakai CI (deploy lewat GitLab + PM2) | Hapus / pertahankan | Hapus bila tidak pernah deploy ke Vercel |
-| 7 | **`lib/debug/positioning-debug.ts`** dipanggil dari `CanvasEditor` | Hapus / bungkus dev-only | Bungkus `NODE_ENV === "development"` atau hapus |
-| 8 | **Migrasi bernomor ganda** (`006`, `008`) dan tabel riwayat penerapan di [DATABASE.md](DATABASE.md) belum terisi | Isi setelah baseline skema diambil | Lakukan bersama menjalankan migrasi `009` |
+| 1 | PWA | **Dilanjutkan** | Selesai: installable, halaman offline, service worker aman. Lihat [PWA.md](PWA.md) |
+| 2 | Halaman `/categories` | **Dipertahankan** | Tidak diubah |
+| 3 | Script migrasi sekali jalan di `scripts/migrations/` | **Dipertahankan** | Tidak diubah |
+| 4 | Penyimpanan lokal lama | **Gunakan Supabase Storage** | Route penulis file lokal yang tidak dipanggil siapa pun dihapus (`upload-template`, `delete-template`, `save-generated-certificate`, `save-generated-score`, `generate-thumbnail`) beserta folder `public/template` dan `public/generate`. Route `migrate-to-storage` dan `cleanup-orphaned-images` ikut dihapus (scriptnya tetap ada di `scripts/migrations/`) |
+| 5 | `vercel.json` | **Dihapus** | Selesai |
 
-Setelah keputusan 3–5 selesai, jalankan `npm run find:unused` lagi dan hapus sisa pemakainya.
+## Yang masih terbuka
 
----
+| # | Item | Catatan |
+|---|---|---|
+| A | **Thumbnail template masih ditulis ke disk lokal** (`generate-single-thumbnail`, `regenerate-thumbnails` → `public/template/thumbnails`) | Sejalan dengan keputusan 4: pindahkan ke bucket `templates` di Supabase Storage dan simpan URL-nya di `templates.thumbnail_path`. Saat ini hasilnya hilang tiap deploy (rsync `--delete`) dan tidak dibagi antar instance PM2 |
+| B | `lib/debug/positioning-debug.ts` dipanggil dari `CanvasEditor` | Bungkus `NODE_ENV === "development"` atau hapus |
+| C | Migrasi bernomor ganda (`006`, `008`); tabel riwayat penerapan di [DATABASE.md](DATABASE.md) belum terisi | Isi setelah baseline skema diambil, bersama menjalankan `009` |
 
 ## Cara membersihkan dengan aman (untuk kelak)
 

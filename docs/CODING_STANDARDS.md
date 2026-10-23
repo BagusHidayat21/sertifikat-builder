@@ -50,6 +50,7 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 
 ## 6. Styling & UI
 
+- Format kode otomatis dengan Prettier (`npm run format`); jangan mengatur gaya manual.
 - Tailwind utility + `cn()` dari `@/lib/utils` untuk class kondisional.
 - Warna lewat token tema (`bg-background`, `text-foreground`, `gradient-primary`), bukan hex hardcode.
 - Komponen dasar memakai shadcn di `components/ui/`. Jangan membuat button/dialog/select baru dari nol.
@@ -74,17 +75,16 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 ## 9. File & kode mati
 
 - Tidak ada file `*.bak`, `*_backup.*`, `*_new.*`, `*-fixed.*`, `test-*.ts` di `src/`. Gunakan branch git untuk eksperimen.
-- File yang tidak diimpor dari mana pun dihapus (lihat [CLEANUP_PLAN.md](CLEANUP_PLAN.md)).
-- Tidak ada folder `src/scripts/`. Script hanya ada di `scripts/` root.
+- File yang tidak diimpor dari mana pun dihapus (deteksi dengan `npm run find:unused`; riwayat pembersihan di [CLEANUP_PLAN.md](CLEANUP_PLAN.md)).
+- Tidak ada folder `src/scripts/`. Script hanya ada di `scripts/<admin|storage|migrations|dev>/` (lihat [scripts/README.md](../scripts/README.md)).
 
 ## 10. Definition of Done (checklist PR)
 
 - [ ] Kerja di branch, bukan `main`.
-- [ ] `npm run build` sukses.
-- [ ] `npx tsc --noEmit` tidak memunculkan error baru di file yang diubah.
-- [ ] `npm run lint` tidak memunculkan error baru di file yang diubah.
-- [ ] Route API yang disentuh: sudah ada cek auth dan validasi input, lalu diuji tanpa token (401) dan dengan user salah (403).
+- [ ] `npm run format:check`, `npm run typecheck`, `npm run lint` (0 error), dan `npm run build` lolos.
+- [ ] Route API yang disentuh: ada cek auth dan validasi input, diuji tanpa token (401) dan dengan user tenant lain (403).
 - [ ] Teks UI baru ada di `id.ts` + `en.ts`.
+- [ ] File baru ada di folder yang benar ([ARCHITECTURE.md §3](ARCHITECTURE.md#3-mau-menaruh-kode-baru-lihat-tabel-ini)) dengan nama sesuai konvensi.
 - [ ] Tidak ada `console.log`, kode yang dikomentari, file backup, atau secret.
-- [ ] Alur yang terdampak sudah diuji manual di light + dark mode dan di layar mobile.
+- [ ] Alur yang terdampak diuji manual di light + dark mode dan layar mobile.
 - [ ] Dokumentasi (README/docs/CLAUDE.md) diperbarui bila perilaku, perintah, atau struktur berubah.

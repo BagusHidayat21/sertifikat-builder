@@ -13,11 +13,13 @@ Kegunaan yang disebut di aplikasinya sendiri: sertifikat pelatihan, magang, MoU,
 | Dokumen | Isi |
 |---|---|
 | [CLAUDE.md](CLAUDE.md) | Ringkasan aturan untuk developer & AI assistant (baca pertama) |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Struktur folder target, aturan dependensi, rencana migrasi struktur |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Panduan anggota tim baru: setup, alur kerja, checklist PR |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Struktur folder, "taruh kode di mana?", aturan dependensi, hutang teknis |
 | [docs/CODING_STANDARDS.md](docs/CODING_STANDARDS.md) | Standar kode & Definition of Done |
 | [docs/SECURITY.md](docs/SECURITY.md) | Kebijakan keamanan & cara menguji |
-| [docs/SECURITY_REMEDIATION_PLAN.md](docs/SECURITY_REMEDIATION_PLAN.md) | Rencana perbaikan kerentanan (berjalan) |
-| [docs/CLEANUP_PLAN.md](docs/CLEANUP_PLAN.md) | Daftar file & dependency yang akan dihapus |
+| [docs/SECURITY_REMEDIATION_PLAN.md](docs/SECURITY_REMEDIATION_PLAN.md) | Rencana & status perbaikan kerentanan |
+| [docs/CLEANUP_PLAN.md](docs/CLEANUP_PLAN.md) | Riwayat pembersihan kode mati & keputusan yang masih terbuka |
+| [scripts/README.md](scripts/README.md) | Peta script maintenance |
 | [docs/DATABASE.md](docs/DATABASE.md) | Migrasi, RLS, riwayat penerapan |
 | [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md) | Branch, commit, MR, deploy, rollback |
 | `.claude/rules/` | Aturan per area kode (API routes, Supabase, komponen React, scripts) |
@@ -37,7 +39,7 @@ Kegunaan yang disebut di aplikasinya sendiri: sertifikat pelatihan, magang, MoU,
 11. [Menjalankan di Lokal](#menjalankan-di-lokal)
 12. [Script npm](#script-npm)
 13. [Deployment](#deployment)
-14. [Catatan & Temuan Penting](#catatan--temuan-penting)
+14. [Status & Catatan](#status--catatan)
 
 ---
 
@@ -114,7 +116,7 @@ Pilihan format tanggal: `dd-mm-yyyy`, `mm-dd-yyyy`, `yyyy-mm-dd`, dan format Ind
 - Link pendek `/c/[xid]` di-redirect ke halaman verifikasi.
 
 ### 8. Lain-lain
-- Dua bahasa: **Indonesia & Inggris** (`src/contexts/language-context/translations/`).
+- Dua bahasa: **Indonesia & Inggris** (`src/contexts/language/translations/`).
 - **Dark / light mode**.
 - Halaman profil dengan upload & crop avatar dan username unik.
 - Login dengan **email+password, Google, atau GitHub** (Supabase Auth).
@@ -127,16 +129,15 @@ Pilihan format tanggal: `dd-mm-yyyy`, `mm-dd-yyyy`, `yyyy-mm-dd`, dan format Ind
 | Bagian | Teknologi |
 |---|---|
 | Framework | **Next.js 16** (App Router), **React 19**, TypeScript |
-| Styling / UI | Tailwind CSS 3, shadcn/ui (Radix UI), Framer Motion, lucide & tabler icons |
-| Backend / DB | **Supabase**: PostgreSQL, Auth, Storage, Row Level Security |
-| Data fetching | Hook custom + Supabase client, TanStack Table (React Query terpasang tapi tidak dipakai) |
-| Render sertifikat | HTML Canvas (client), `html2canvas`, `qrcode` |
-| Ekspor | `jspdf` (PDF), `xlsx` (Excel) |
+| Styling / UI | Tailwind CSS 3, shadcn/ui (Radix UI), Framer Motion, lucide icons |
+| Backend / DB | **Supabase** (self-hosted): PostgreSQL, Auth, Storage, Row Level Security |
+| Data fetching | Hook custom + Supabase client |
+| Render sertifikat | HTML Canvas (client), `qrcode` |
+| Ekspor | `jspdf` (PDF), `xlsx` (Excel, build resmi SheetJS) |
 | Image processing (server) | `sharp` (thumbnail WebP) |
 | Email | `nodemailer` (SMTP, fallback ke akun test Ethereal) |
-| Drag & drop | `@dnd-kit` |
 | Validasi | `zod` |
-| Charts | `recharts` |
+| Kualitas kode | ESLint (aturan arsitektur), Prettier, EditorConfig |
 | Process manager | PM2 (cluster mode) |
 
 ---
@@ -169,7 +170,7 @@ User baru yang login pertama kali otomatis mendapat role `user`. Untuk menaikkan
 ### b. Peran di dalam tenant
 Disimpan di tabel `tenant_members.role`: `owner`, `manager`, atau `staff`. Peran ini yang menentukan apakah seseorang boleh mengubah sertifikat atau template **milik tenant tertentu**.
 
-> Menu sidebar diatur di [src/components/modern-sidebar.tsx](src/components/modern-sidebar.tsx). Pembatasan akses dilakukan **di sisi client** (menyembunyikan menu/halaman) dan lewat RLS Supabase. Tidak ada middleware auth di server. Lihat [Catatan & Temuan](#catatan--temuan-penting).
+> Menu sidebar diatur di [src/components/modern-sidebar.tsx](src/components/layout/ModernSidebar.tsx). Pembatasan akses dilakukan **di sisi client** (menyembunyikan menu/halaman) dan lewat RLS Supabase. Tidak ada middleware auth di server. Lihat [Catatan & Temuan](#catatan--temuan-penting).
 
 ---
 
@@ -204,13 +205,13 @@ sequenceDiagram
 
 ### Verifikasi oleh publik
 1. Peserta menerima email berisi sertifikat dan link, atau ada QR di sertifikatnya.
-2. Link mengarah ke `/c/{xid}`. Middleware lalu me-redirect ke `/c/redirect/{xid}`, yang mencari sertifikatnya, lalu ke `/cek/{certificate_no}`.
+2. Link mengarah ke `/c/{xid}`. `src/proxy.ts` lalu me-redirect ke `/c/redirect/{xid}`, yang mencari sertifikatnya, lalu ke `/cek/{certificate_no}`.
 3. Halaman `/cek/...` menampilkan sertifikat beserta status verified/expired, dan pengunjung bisa mengunduh PDF/PNG.
 
 ### Login
 1. User login (email, Google, atau GitHub) → Supabase Auth.
 2. OAuth kembali ke `/auth/callback`. Data user di-upsert lewat `/api/users/upsert` dan disinkronkan ke `email_whitelist` lewat `/api/email-whitelist/sync`.
-3. Role dibaca dari `email_whitelist` dan disimpan di `AuthContext` ([src/contexts/auth-context.tsx](src/contexts/auth-context.tsx)).
+3. Role dibaca dari `email_whitelist` dan disimpan di `AuthContext` ([src/contexts/AuthContext.tsx](src/contexts/AuthContext.tsx)).
 
 ---
 
@@ -238,80 +239,64 @@ sequenceDiagram
 
 ## Daftar API Route
 
-Semua ada di [src/app/api/](src/app/api/). Sebagian besar memakai `SUPABASE_SERVICE_ROLE_KEY`, sehingga **melewati RLS**.
+Semua ada di [src/app/api/](src/app/api/). Setiap route diklasifikasikan (lihat [docs/SECURITY.md](docs/SECURITY.md#2-klasifikasi-setiap-endpoint)). Sebagian besar memakai service role key, sehingga **melewati RLS** dan wajib memeriksa siapa pemanggilnya.
 
-| Endpoint | Method | Fungsi |
-|---|---|---|
-| `/api/auth/register` | POST | Registrasi user email+password dan buat record whitelist |
-| `/api/users/upsert` | POST | Buat/update baris di tabel `users` (dipakai setelah OAuth) |
-| `/api/email-whitelist/sync` | POST | Sinkronkan profil/role ke `email_whitelist` setelah login |
-| `/api/email-whitelist/verify` | POST | Cek apakah email ada di whitelist |
-| `/api/profile` | GET, PATCH | Ambil/ubah profil user |
-| `/api/profile/username-check` | GET | Cek ketersediaan username |
-| `/api/templates` | GET | List template |
-| `/api/templates/create` | POST | Buat template baru |
-| `/api/templates/update` | PUT | Update template |
-| `/api/templates/delete` | DELETE | Hapus template |
-| `/api/templates/save-layout` | POST | Simpan `layout_config` hasil editor |
-| `/api/template-image` | GET | Proxy gambar template dari bucket privat |
-| `/api/upload-template` | POST | Simpan file template ke `public/template/` (lokal, legacy) |
-| `/api/upload-to-storage` | POST | Upload file ke Supabase Storage |
-| `/api/generate-thumbnail` | POST | Buat thumbnail WebP dari gambar (sharp) |
-| `/api/generate-single-thumbnail` | POST | Buat thumbnail untuk satu template |
-| `/api/regenerate-thumbnails` | POST | Buat ulang semua thumbnail template |
-| `/api/save-generated-certificate` | POST | Simpan PNG sertifikat ke `public/generate/` (lokal, legacy) |
-| `/api/save-generated-score` | POST | Sama seperti di atas, untuk lembar nilai |
-| `/api/send-certificate` | POST | Kirim email dengan lampiran sertifikat |
-| `/api/tenants/[tenantId]/members` | GET | Daftar anggota tenant beserta profilnya |
-| `/api/migrate-to-storage` | POST | Migrasi gambar lama (lokal/base64) ke Supabase Storage |
-| `/api/cleanup-orphaned-images` | POST | Bersihkan referensi gambar template yang yatim |
-| `/api/debug/check-table` | GET | Debug: tes tulis/hapus ke tabel `email_whitelist` |
+**Akses:** `PUBLIC` = siapa saja · `LOGIN` = user login · `DASHBOARD` = login + role owner/manager/staff · `TENANT` = anggota tenant pemilik data · `INTERNAL` = hanya script (header `x-internal-secret`).
+
+| Endpoint | Method | Akses | Fungsi |
+|---|---|---|---|
+| `/api/auth/register` | POST | PUBLIC | Registrasi email+password, buat baris `email_whitelist` (role selalu `user`) |
+| `/api/users/upsert` | POST | LOGIN | Buat/perbarui baris `users` milik pemanggil (role ditentukan server) |
+| `/api/email-whitelist/sync` | POST | LOGIN | Sinkronkan profil pemanggil ke `email_whitelist` setelah login |
+| `/api/email-whitelist/verify` | POST | LOGIN | Tandai email pemanggil terverifikasi |
+| `/api/profile` | GET, PATCH | LOGIN | Baca/ubah profil **milik sendiri** |
+| `/api/profile/username-check` | GET | PUBLIC | Cek ketersediaan username |
+| `/api/subscription/demo` | POST | LOGIN | Demo upgrade ke owner (Rp0) |
+| `/api/tenants/[tenantId]/members` | GET | TENANT | Daftar anggota tenant beserta profil |
+| `/api/tenants/invites/accept` | POST | LOGIN | Terima undangan tenant (role maks manager) |
+| `/api/templates` | GET | DASHBOARD | Daftar template |
+| `/api/templates/create` · `update` · `delete` · `save-layout` | POST · PUT · DELETE · POST | TENANT | CRUD template dan simpan `layout_config` |
+| `/api/template-image` | GET | PUBLIC | Proxy gambar dari bucket `templates` saja |
+| `/api/upload-to-storage` | POST | DASHBOARD | Upload PNG/WebP ke bucket `certificates` |
+| `/api/send-certificate` | POST | DASHBOARD | Kirim email dengan lampiran sertifikat |
+| `/api/generate-single-thumbnail` | POST | TENANT | Thumbnail untuk satu template |
+| `/api/generate-thumbnail` | POST | DASHBOARD | Thumbnail WebP dari gambar (sharp), simpan lokal (legacy) |
+| `/api/upload-template` · `/api/delete-template` | POST · DELETE | DASHBOARD | Simpan/hapus file template lokal di `public/template/` (legacy) |
+| `/api/save-generated-certificate` · `/api/save-generated-score` | POST | DASHBOARD | Simpan PNG ke `public/generate/` (legacy) |
+| `/api/regenerate-thumbnails` · `/api/migrate-to-storage` · `/api/cleanup-orphaned-images` | POST | INTERNAL | Operasi maintenance lintas tenant |
+| `/api/debug/check-table` | GET | INTERNAL | Debug; selalu 404 di production |
 
 ---
 
 ## Struktur Folder
 
+Ringkasan. Penjelasan lengkap, tabel "taruh di mana?", dan aturan dependensi: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ```
 certify/
 ├── src/
-│   ├── app/                  # Routing Next.js (halaman + API routes)
-│   ├── features/             # Logika per fitur (pola "feature folder")
-│   │   ├── auth/             #   login, role, profil
-│   │   ├── certificates/     #   CRUD, generate, ekspor, email
-│   │   ├── certificate-detail/
-│   │   ├── cek/              #   halaman verifikasi publik
-│   │   ├── members/          #   data peserta + import Excel
-│   │   ├── profile/
-│   │   ├── search/           #   pencarian publik
-│   │   ├── templates/        #   CRUD template + editor layout (configure/)
-│   │   ├── tenants/
-│   │   └── tenant-detail/
-│   │     (setiap fitur: types.ts, queries.ts, mutations.ts, service.ts, hooks/, components/)
-│   ├── components/
-│   │   ├── certificate/      # Modal Quick Generate & Wizard Generate, mapping kolom Excel
-│   │   ├── editor/           # Rich text editor
-│   │   ├── hero/             # Kotak pencarian di landing page
-│   │   └── ui/               # Komponen shadcn/ui
-│   ├── contexts/             # AuthContext, LanguageContext (id/en), ThemeContext, ModalContext
-│   ├── hooks/                # Custom hooks umum
-│   ├── lib/
-│   │   ├── supabase/         # Client Supabase + query lama (sebagian jadi re-export ke features/)
-│   │   ├── render/           # Engine render sertifikat ke canvas
-│   │   ├── utils/            # variable-parser, excel-mapping, qr-code, generate-xid, formatter, dll
-│   │   ├── cache/            # Cache template & gambar di client
-│   │   └── ...
-│   └── types/                # Tipe layout template, rich text, dll
-├── migrations/               # SQL migration (001–008), dijalankan manual di Supabase
-├── scripts/                  # Script Node untuk maintenance (whitelist, migrasi, thumbnail, dll)
-├── backups/                  # Backup data template (JSON/SQL)
-├── public/                   # Aset statis; public/template & public/generate = penyimpanan lokal legacy
-├── middleware.ts             # Redirect /c/{xid} → /c/redirect/{xid}
-├── next.config.js            # Config Next yang AKTIF (lihat catatan)
-├── next.config.ts            # Config alternatif (tidak terpakai jika .js ada)
-├── ecosystem.config.js       # Config PM2 untuk production
-├── .gitlab-ci.yml            # Pipeline deploy otomatis
-├── Dockerfile                # Build image (port 3019)
-└── vercel.json               # Config jika deploy ke Vercel (region Singapura)
+│   ├── proxy.ts              # redirect /c/{xid} → /c/redirect/{xid}
+│   ├── app/
+│   │   ├── (public)/         # halaman tanpa login: /, search, cek, certificate, c, about, faq, ...
+│   │   ├── (dashboard)/      # halaman butuh login: tenants, templates, certificates, data, profile
+│   │   └── api/              # route handler
+│   ├── features/             # logika per fitur: auth, profile, tenants, members, templates,
+│   │                         #   certificates, search, verification
+│   │                         #   (types.ts, queries.ts, mutations.ts, service.ts, hooks/, components/)
+│   ├── components/           # ui/ (shadcn), layout/ (header, sidebar), shared/ (generik)
+│   ├── contexts/             # Auth, Theme, Modal, language (id/en)
+│   ├── hooks/                # hook generik
+│   ├── lib/                  # auth/ (guard API), security/, supabase/client.ts, render/, utils/
+│   └── types/                # tipe lintas fitur
+├── migrations/               # SQL skema (001–009), dijalankan manual di Supabase
+├── scripts/                  # alat Node: admin/, storage/, migrations/, dev/, sql/  (lihat scripts/README.md)
+├── docs/  .claude/rules/     # dokumentasi pengembang dan aturan per area
+├── public/                   # aset statis (public/template & public/generate = penyimpanan lokal legacy)
+├── next.config.js            # satu-satunya config Next
+├── ecosystem.config.js       # PM2 (production)
+├── .gitlab-ci.yml            # pipeline deploy otomatis (push ke main = deploy)
+├── Dockerfile                # image Node 24 (port 3019)
+└── vercel.json               # config bila deploy ke Vercel (tidak dipakai CI saat ini)
 ```
 
 ---
@@ -344,9 +329,11 @@ Database memakai **Supabase (PostgreSQL)**. Folder `migrations/` **hanya berisi 
 | `tenants` | Logo & cover tenant |
 
 ### RLS (Row Level Security)
-Dari migrasi 001 & 003:
+Kondisi di database saat ini (migrasi 001 & 003), **sebelum** migrasi 009 dijalankan:
 - Publik (`anon`) boleh **membaca** sertifikat/score yang `is_public = true`, serta **semua** template dan **semua** member.
-- Semua user yang login (`authenticated`) boleh baca/tulis/hapus **semua** sertifikat dan score. Policy ini tidak memeriksa tenant.
+- Semua user yang login boleh baca/tulis/hapus **semua** sertifikat dan score, tanpa cek tenant.
+
+[`migrations/009_security_rls_hardening.sql`](migrations/009_security_rls_hardening.sql) memperbaikinya (akses per tenant, data peserta tidak publik). File itu **belum dijalankan**; ikuti panduannya dan [docs/DATABASE.md](docs/DATABASE.md).
 
 ---
 
@@ -368,7 +355,7 @@ Dari migrasi 001 & 003:
 ## Menjalankan di Lokal
 
 ### Prasyarat
-- Node.js 20+
+- Node.js 24 (`nvm use` membaca `.nvmrc`)
 - Akses ke project Supabase (URL, anon key, service role key)
 - (Opsional) Akun SMTP untuk mengirim email
 
@@ -379,7 +366,7 @@ Dari migrasi 001 & 003:
 npm install
 
 # 2. Buat file environment
-cp env.example.txt .env.local
+cp .env.example .env.local
 #    lalu isi nilainya (lihat tabel di bawah)
 
 # 3. Jalankan dev server
@@ -389,19 +376,20 @@ npm run dev            # atau: npm run dev:turbo
 
 ### Environment variables
 
+Daftar lengkap dengan komentar ada di [.env.example](.env.example). **Jangan pernah commit `.env.local`.**
+
 | Variabel | Wajib | Keterangan |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | ✅ | URL project Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ | Anon key Supabase (aman untuk browser) |
-| `SUPABASE_SERVICE_ROLE_KEY` | ✅ | Service role key, **rahasia, server-only**. Dipakai oleh hampir semua API route |
-| `NEXT_PUBLIC_APP_URL` | ⚪ | URL publik aplikasi (untuk membuat link sertifikat) |
-| `NEXT_PUBLIC_BASE_URL` | ⚪ | Base URL alternatif untuk link |
-| `NEXT_PUBLIC_APP_ORIGIN` | ⚪ | Origin untuk mengubah path gambar relatif jadi absolut saat kirim email |
-| `NEXT_PUBLIC_AUTH_REDIRECT_URL` | ⚪ | URL callback OAuth di production, misalnya `https://domain.com/auth/callback` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | ⚪ | Konfigurasi SMTP untuk mengirim email |
-| `EMAIL_FROM` | ⚪ | Alamat pengirim email |
-| `ETHEREAL` | ⚪ | Jika diaktifkan, email dikirim ke akun test Ethereal (tidak benar-benar terkirim) |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | ⚪ | Untuk push notification PWA (belum dipakai serius) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ | Anon key (aman untuk browser) |
+| `SUPABASE_SERVICE_ROLE_KEY` | ✅ | Service role key, **rahasia, server-only** |
+| `NEXT_PUBLIC_APP_URL` | ✅ | URL publik aplikasi (link sertifikat, resolusi path gambar saat kirim email) |
+| `INTERNAL_API_SECRET` | ✅ | ≥32 karakter (`openssl rand -hex 32`); untuk script yang memanggil route INTERNAL |
+| `NEXT_PUBLIC_AUTH_REDIRECT_URL` | ⚪ | URL callback OAuth di production, mis. `https://domain.com/auth/callback` |
+| `NEXT_PUBLIC_BASE_URL` | ⚪ | Base URL alternatif untuk membuat link |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | ⚪ | SMTP untuk mengirim email |
+| `EMAIL_FROM` | ⚪ | Alamat pengirim email (selalu dari server, tidak dari request) |
+| `ETHEREAL` | ⚪ | `true` = kirim ke inbox tes Ethereal (dev saja) |
 
 ### Setup database baru
 Jika memakai project Supabase baru, skema dasar tabel harus dibuat dulu (tidak ada di repo), lalu jalankan file di `migrations/` secara berurutan lewat SQL Editor Supabase. Terakhir, buat bucket storage: `templates`, `certificates`, `profile`, `tenants`.
@@ -410,22 +398,21 @@ Jika memakai project Supabase baru, skema dasar tabel harus dibuat dulu (tidak a
 
 ## Script npm
 
-| Script | Fungsi |
-|---|---|
-| `dev` / `dev:turbo` | Jalankan dev server (Webpack / Turbopack) |
-| `build` / `start` | Build & jalankan mode production |
-| `lint` | ESLint |
-| `clean`, `clean:unix`, `clean:win` | Hapus cache `.next` / `.turbo` |
-| `fix`, `fix:build` | Script untuk memperbaiki error build umum |
-| `whitelist:add` / `whitelist:list` / `whitelist:remove` | **Kelola role user** di `email_whitelist`. Ini cara menjadikan seseorang owner/manager/staff |
-| `sync:auth-whitelist` (+ `:dry`, `:verify`) | Sinkronkan user Supabase Auth ke tabel `email_whitelist` |
-| `migrate:storage` (+ `:dry`, `:all`), `check:storage` | Pindahkan gambar lama ke Supabase Storage dan cek statusnya |
-| `migrate:xid`, `migrate:xid:verify` | Migrasi ID sertifikat dari UUID ke XID (lihat [scripts/README_MIGRATION.md](scripts/README_MIGRATION.md)) |
-| `thumbnails:regenerate`, `thumbnails:check` | Buat ulang thumbnail template |
-| `analyze`, `analyze:bundle`, `perf:*` | Analisis ukuran bundle |
-| `pwa:validate`, `pwa:test` | Validasi manifest PWA |
+Detail dan peta folder `scripts/`: [scripts/README.md](scripts/README.md).
 
-Folder [scripts/](scripts/) juga berisi script debug/test lain (`test-all-roles.js`, `list-members.js`, `debug-templates.js`, dan lainnya) yang dijalankan langsung dengan `node scripts/<nama>.js`.
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` / `dev:turbo` | Dev server (Webpack / Turbopack) |
+| `npm run build` / `start` | Build & jalankan mode production |
+| `npm run typecheck` | `tsc --noEmit` (build mengabaikan error tipe, jadi wajib dijalankan) |
+| `npm run lint` | ESLint (0 error; warning lama adalah backlog) |
+| `npm run format` / `format:check` | Prettier untuk `src/` |
+| `npm run find:unused` | File `src/` yang tidak terjangkau dari route manapun |
+| `npm run clean` / `fix:build` | Hapus cache `.next` / perbaiki error build umum |
+| `npm run whitelist:add -- <email> <role>` · `whitelist:list` · `whitelist:remove` | **Kelola role user** (cara resmi menjadikan seseorang owner/manager/staff) |
+| `npm run sync:auth-whitelist` (+ `:dry`, `:verify`) | Sinkronkan user Supabase Auth ke `email_whitelist` |
+| `npm run check:storage` · `thumbnails:regenerate` | Cek Storage / buat ulang thumbnail template |
+| `npm run migrate:storage` (+ `:dry`, `:all`) · `migrate:xid` (+ `:verify`) | Migrasi data sekali jalan ([penjelasan](scripts/migrations/README.md)) |
 
 ---
 
@@ -451,33 +438,18 @@ PM2 ([ecosystem.config.js](ecosystem.config.js)) menjalankan `next start -p 3000
 
 ---
 
-## Catatan & Temuan Penting
+## Status & Catatan
 
-Hasil analisis kode yang perlu diketahui sebelum melanjutkan pengembangan. Urutannya dari yang paling mendesak.
+**Keamanan.** Audit dan perbaikan (autentikasi semua route API, SSRF, path traversal, upgrade dependency, Node 24, header keamanan) sudah dikerjakan; lihat [docs/SECURITY_REMEDIATION_PLAN.md](docs/SECURITY_REMEDIATION_PLAN.md) untuk status dan **langkah manual yang masih tersisa** (rotasi kunci, upgrade Node di server, migrasi RLS 009).
 
-### 🔴 Keamanan (perlu segera ditangani)
+**Kualitas kode & struktur.** Daftar hutang teknis yang diketahui (file besar, warning lint, PWA setengah jadi, session di `localStorage`): [docs/ARCHITECTURE.md §7](docs/ARCHITECTURE.md#7-hutang-struktur-yang-diketahui).
 
-1. **File `.env.local` ter-commit ke git.** File ini berisi `SUPABASE_SERVICE_ROLE_KEY` dan password SMTP, padahal `.gitignore` sudah mengecualikan `.env*`. Artinya file itu di-commit sebelum aturan ignore dibuat atau dipaksa masuk. Siapa pun yang punya akses ke repo bisa mengakses seluruh database tanpa batasan RLS.
-   - Langkah: **rotasi** service role key di Supabase dan password SMTP, lalu `git rm --cached .env.local`. Riwayat git juga sebaiknya dibersihkan.
-2. **Hampir semua API route tidak memeriksa login.** Route memakai service role key (melewati RLS) tetapi tidak memverifikasi siapa yang memanggil. Hanya `/api/profile/username-check` yang mengecek user. Contoh dampaknya:
-   - `POST /api/email-whitelist/sync` dan `/api/users/upsert` menerima field `role` dari body request. Logikanya hanya mencegah *penurunan* role, bukan *kenaikan*. Akibatnya, siapa pun bisa mengirim `{ "email": "...", "role": "owner" }` dan menjadi owner.
-   - `/api/templates/delete`, `/api/templates/update`, `/api/migrate-to-storage`, `/api/regenerate-thumbnails`, dan `/api/debug/check-table` bisa dipanggil tanpa login.
-   - `/api/send-certificate` bisa dipakai pihak luar untuk mengirim email lewat SMTP aplikasi.
-3. **Path traversal** di `/api/upload-template` dan `/api/save-generated-certificate`. `fileName` dari request langsung dipakai di `path.join(...)` tanpa disanitasi, sehingga file bisa ditulis di luar folder `public/`.
-4. **RLS terlalu longgar.** Semua user login bisa mengubah/menghapus sertifikat milik tenant mana pun. Selain itu, tabel `members` (berisi email, telepon, alamat, tanggal lahir peserta) bisa **dibaca publik tanpa login**.
-5. Pembatasan halaman per role hanya dilakukan di client. Role juga ikut disimpan di `localStorage` (`ecert-role`).
-
-### 🟡 Kualitas kode & teknis
-
-- **Build mengabaikan error TypeScript dan ESLint** (`ignoreBuildErrors: true` di `next.config.js`). Error tipe tidak akan menggagalkan build, jadi bug bisa lolos ke production.
-- Ada **dua file config Next** (`next.config.js` dan `next.config.ts`, plus `next.config.turbopack.ts`). Next.js memakai `.js`, jadi isi `next.config.ts` **tidak berlaku**.
-- **Skema database dasar tidak ada di repo.** Migrasi `008_*` ada dua file bernomor sama, dan `008_minimal_profile_columns.sql` memakai `CREATE TRIGGER IF NOT EXISTS`, sintaks yang tidak didukung PostgreSQL. Kolom `email_whitelist.subscription` juga tidak ada di migrasi mana pun.
-- **Penomoran rawan bentrok.** `certificate_no` dan `check_number` dihitung di client (ambil nomor terakhir lalu +1), sehingga dua orang yang generate bersamaan bisa mendapat nomor yang sama. Selain itu, `check_number` diurutkan **per template**, sedangkan lookup `/cek/{nomor}` mencari tanpa filter template. Jika dua template punya `001`, halaman verifikasi bisa gagal ("not found").
-- Ada sisa penyimpanan **lokal** (`public/template/`, `public/generate/`) dari sebelum pindah ke Supabase Storage. Di mode PM2 cluster atau Docker, file lokal ini tidak tersinkron antar instance.
-- File sisa/backup: `src/app/search/page_backup.tsx.bak`, `src/app/api/profile/route_new.ts`, `public/debug-templates.html`, dan `backups/`.
-- Banyak `console.log` debug (termasuk data role/email) yang ikut ke production.
-- Belum ada test otomatis. `testsprite_tests/` hanya berisi file config.
-- Teks di About/FAQ masih menyebut peran "Admin, Tim, Publik", padahal kode sudah memakai owner/manager/staff/user.
+**Masalah yang masih berlaku:**
+- `certificate_no` dan `check_number` dihitung di client (ambil nomor terakhir lalu +1), sehingga dua orang yang generate bersamaan bisa mendapat nomor sama. `check_number` diurutkan **per template**, sedangkan lookup `/cek/{nomor}` mencari tanpa filter template; jika dua template punya `001`, halaman verifikasi bisa gagal.
+- Skema database dasar tidak ada di repo (lihat [docs/DATABASE.md](docs/DATABASE.md)); migrasi `006` dan `008` masing-masing dipakai dua file.
+- `next.config.js` mengabaikan error TypeScript saat build. Jalankan `npm run typecheck`.
+- Belum ada test otomatis.
+- Teks di About/FAQ masih menyebut peran "Admin, Tim, Publik", padahal kode memakai owner/manager/staff/user.
 
 ### Riwayat
-Repo ini punya sekitar 370 commit dari beberapa kontributor magang, dari 16 Oktober 2025 (commit pertama) sampai 21 Mei 2026 (commit terakhir).
+Repo ini punya sekitar 370 commit dari beberapa kontributor magang, dari 16 Oktober 2025 (commit pertama) sampai 21 Mei 2026 (commit terakhir sebelum perbaikan keamanan dan penataan struktur).

@@ -43,7 +43,7 @@ docs: add CLAUDE.md and architecture guide
 - Scope mengikuti nama fitur/folder: `api`, `auth`, `certificates`, `templates`, `tenants`, `members`, `db`, `deps`, `ci`.
 - Satu commit = satu perubahan logis. Pindah file (`git mv`) dan ubah isi file sebaiknya dipisah ke commit berbeda agar diff mudah direview.
 - Body commit (opsional) menjelaskan **mengapa**, bukan apa.
-- **Dilarang** di-commit: `.env*` (kecuali `env.example.txt`), `node_modules/`, `.next/`, file backup (`*.bak`), dump database, file upload di `public/generate/` atau `public/template/`.
+- **Dilarang** di-commit: `.env*` (kecuali `.env.example`), `node_modules/`, `.next/`, file backup (`*.bak`), dump database, file upload di `public/generate/` atau `public/template/`.
 
 ---
 
@@ -66,7 +66,7 @@ docs: add CLAUDE.md and architecture guide
 | Perubahan | Langkah tambahan |
 |---|---|
 | Migrasi database (`migrations/NNN_*.sql`) | Backup DB → jalankan SQL manual **sebelum** merge kode yang bergantung padanya → catat di [DATABASE.md](DATABASE.md) |
-| Env variable baru | Tambahkan ke `env.example.txt`, lalu isi di `.env.local` server **sebelum** merge |
+| Env variable baru | Tambahkan ke `.env.example`, lalu isi di `.env.local` server **sebelum** merge |
 | Upgrade Node | Upgrade Node di server + runner CI dulu |
 | Upgrade dependency major | Uji semua alur terdampak secara manual. Sebutkan di MR |
 

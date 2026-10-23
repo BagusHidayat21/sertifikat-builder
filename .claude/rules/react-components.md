@@ -9,14 +9,14 @@ paths:
 
 ## Penempatan
 
-- Komponen milik satu fitur → `src/features/<fitur>/components/`. Komponen dipakai ≥2 fitur → `src/components/shared/`. Primitive shadcn → `src/components/ui/` (jangan isi logika bisnis).
+- Komponen milik satu fitur → `src/features/<fitur>/components/`. Komponen generik dipakai ≥2 fitur → `src/components/shared/`. Kerangka aplikasi (header, sidebar) → `src/components/layout/`. Primitive shadcn → `src/components/ui/` (tambah lewat `npx shadcn@latest add`, tanpa logika bisnis). ESLint melarang `ui/` dan `shared/` mengimpor `features/`.
 - `src/app/**/page.tsx` hanya merakit: panggil hook halaman (`use<Nama>Page`) lalu render komponen. Target < 150 baris.
 - Logika state/efek/fetch → custom hook di `features/<fitur>/hooks/`. Komponen fokus ke tampilan.
 - Batas ukuran: komponen > 300 baris atau hook > 250 baris → pecah.
 
 ## Penamaan
 
-- File komponen: `PascalCase.tsx` di `features/`. Primitive `components/ui/` tetap kebab-case (konvensi shadcn). Jangan campur gaya dalam satu folder.
+- File komponen dan context: `PascalCase.tsx` (di `features/`, `components/layout|shared`, `contexts/`). Hanya primitive `components/ui/` yang kebab-case (konvensi shadcn). Jangan campur gaya dalam satu folder.
 - Hook: `useCamelCase.ts`, selalu diawali `use`.
 - Props: `interface <Komponen>Props`. Hanya terima field yang dipakai (jangan oper seluruh row DB).
 

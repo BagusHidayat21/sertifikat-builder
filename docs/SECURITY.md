@@ -55,7 +55,7 @@ Output harus kosong.
 
 ### Secret & env
 - Hanya variabel berawalan `NEXT_PUBLIC_` yang boleh sampai ke browser, dan isinya harus memang publik (URL, anon key).
-- `.env*` tidak pernah di-commit. Variabel baru didokumentasikan di `env.example.txt` tanpa nilai.
+- `.env*` tidak pernah di-commit. Variabel baru didokumentasikan di `.env.example` tanpa nilai.
 - Akses `process.env` untuk secret dikumpulkan di helper server (`getSupabaseAdmin()`, transporter email). Jika env wajib kosong: gagal dengan jelas, **bukan** fallback ke key lain.
 - **Jika secret bocor** (ter-commit, ter-paste di chat, terlihat di log): anggap sudah dicuri. Rotasi segera (Supabase: ganti `JWT_SECRET` → generate ulang anon & service key; SMTP: ganti password), update server, lalu catat insidennya.
 
@@ -109,7 +109,7 @@ Tambahkan kasus jahat yang relevan: `fileName: "../../x.png"`, `imageUrl: "http:
 
 Checklist rilis keamanan:
 - [ ] Skrip "BELUM DIAMANKAN" di bagian 2 menghasilkan output kosong.
-- [ ] `git ls-files | grep -E '^\.env'` hanya menampilkan `env.example.txt` (bila ada).
+- [ ] `git ls-files | grep -E '^\.env'` hanya menampilkan `.env.example` (bila ada).
 - [ ] `npm audit --omit=dev` → 0 critical/high.
 - [ ] `curl -I $BASE/` menampilkan security header dan tidak ada `X-Powered-By`.
 - [ ] Uji lintas tenant (user B tidak bisa membaca/mengubah data tenant A) lulus.

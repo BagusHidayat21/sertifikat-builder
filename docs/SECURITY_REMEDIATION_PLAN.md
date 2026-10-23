@@ -1,5 +1,8 @@
 > **Status (23 Okt 2026):** Fase 0–7 **sudah dikerjakan di branch `security/hardening`** (belum di-merge ke `main`). Kode lolos `npm run build`, `tsc`, dan `npm audit --omit=dev` (0 kerentanan). Uji `curl` tanpa token lolos untuk semua route. **Belum diuji:** alur login nyata (butuh akun + token). **Masih manual (tidak bisa dikerjakan AI):** rotasi kunci Supabase & SMTP, `INTERNAL_API_SECRET`, upgrade Node 24 di server/runner, menjalankan `scripts/sql/audit-rls.sql` lalu `migrations/009_*` per blok. Urutan deploy: rotasi kunci → Node 24 → merge → uji → baru jalankan migrasi 009. Pembersihan file mati: [CLEANUP_PLAN.md](CLEANUP_PLAN.md). Sebelum mengeksekusi sisa pekerjaan, baca [CLAUDE.md](../CLAUDE.md) dan [SECURITY.md](SECURITY.md).
 
+> **Catatan path:** dokumen ini ditulis sebelum penataan struktur `src/`. Beberapa path di bawah (mis. `src/contexts/auth-context.tsx`, `src/components/modern-header.tsx`, `src/hooks/use-profile.ts`, `middleware.ts`) kini ada di lokasi baru; lihat [ARCHITECTURE.md](ARCHITECTURE.md). Isi teknisnya tetap berlaku.
+
+
 # Rencana Perbaikan Keamanan — Certify
 
 ## Context
@@ -21,7 +24,7 @@ Tujuan: menutup semua celah di atas tanpa mengubah perilaku fitur bagi pengguna 
 3. API route yang tidak dipakai: **dipertahankan, tapi diamankan** (tidak dihapus).
 
 Temuan konteks yang memengaruhi desain:
-- **Role global `owner` itu gratis.** Tombol "Subscription" di [modern-header.tsx:83](../src/components/modern-header.tsx#L83) adalah demo Rp0 yang langsung meng-upsert `role: "owner"` dari browser. Jadi role global BUKAN batas keamanan yang kuat. **Batas keamanan sebenarnya adalah keanggotaan tenant** (`tenant_members`). Route yang menyentuh data tenant wajib cek keanggotaan tenant. Route maintenance lintas-tenant hanya boleh dipanggil dengan secret internal.
+- **Role global `owner` itu gratis.** Tombol "Subscription" di [modern-header.tsx:83](../src/components/layout/ModernHeader.tsx#L83) adalah demo Rp0 yang langsung meng-upsert `role: "owner"` dari browser. Jadi role global BUKAN batas keamanan yang kuat. **Batas keamanan sebenarnya adalah keanggotaan tenant** (`tenant_members`). Route yang menyentuh data tenant wajib cek keanggotaan tenant. Route maintenance lintas-tenant hanya boleh dipanggil dengan secret internal.
 - Session Supabase disimpan di `localStorage` (bukan cookie), sehingga server hanya bisa mengenali user lewat header `Authorization: Bearer <access_token>`. Pola ini sudah dipakai di [username-check/route.ts:80-97](../src/app/api/profile/username-check/route.ts#L80-L97).
 
 ---
@@ -93,7 +96,7 @@ Temuan konteks yang memengaruhi desain:
 
 **Eksekutor:**
 1. `git rm --cached .env.local` (file lokal tetap ada). `.gitignore` sudah berisi `.env*`, tidak perlu diubah.
-2. Perbarui `env.example.txt` agar berisi SEMUA nama variabel (tanpa nilai):
+2. Perbarui `.env.example` agar berisi SEMUA nama variabel (tanpa nilai):
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_APP_URL`
    - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `ETHEREAL`
    - `INTERNAL_API_SECRET`, `NEXT_PUBLIC_AUTH_REDIRECT_URL`
@@ -116,9 +119,9 @@ npm audit --omit=dev                            # target: 0 critical/high di run
 
 Lalu periksa breaking change per paket major (baca `node_modules/<pkg>/CHANGELOG.md` atau rilis GitHub-nya):
 - **nodemailer 8→10**: hanya dipakai di [send-certificate/route.ts](../src/app/api/send-certificate/route.ts). Pastikan `createTransport({host,port,secure,auth})`, `sendMail({from,to,subject,html,attachments})`, `createTestAccount()`, dan `getTestMessageUrl()` masih ada dengan signature yang sama.
-- **jspdf 4**: dipakai di [useCertificateExport.ts](../src/features/certificates/hooks/useCertificateExport.ts), [useCekPage.ts](../src/features/cek/hooks/useCekPage.ts), dan [lazy-pdf.ts](../src/lib/utils/lazy-pdf.ts). Pastikan `new jsPDF({orientation, unit, format})`, `addImage`, dan `save` tetap jalan.
+- **jspdf 4**: dipakai di [useCertificateExport.ts](../src/features/certificates/hooks/useCertificateExport.ts), [useCekPage.ts](../src/features/verification/hooks/useCekPage.ts), dan `lazy-pdf.ts`. Pastikan `new jsPDF({orientation, unit, format})`, `addImage`, dan `save` tetap jalan.
 - **sharp 0.35**: cek `npm view sharp@0.35.5 engines` (harus cocok dengan Node 24). API yang dipakai: `sharp(buf).resize().webp().toBuffer()`.
-- **xlsx 0.20.3**: API `XLSX.read` / `utils.sheet_to_json` kompatibel. Di [useMembersExcel.ts](../src/features/members/hooks/useMembersExcel.ts), [ExcelUploadWizard.tsx](../src/components/certificate/ExcelUploadWizard.tsx), dan [ExcelUploadStep.tsx](../src/components/certificate/ExcelUploadStep.tsx) tidak perlu perubahan selain memastikan import masih resolve.
+- **xlsx 0.20.3**: API `XLSX.read` / `utils.sheet_to_json` kompatibel. Di [useMembersExcel.ts](../src/features/members/hooks/useMembersExcel.ts), `ExcelUploadWizard.tsx`, dan `ExcelUploadStep.tsx` tidak perlu perubahan selain memastikan import masih resolve.
 
 Sisa advisory yang **boleh dibiarkan**: rantai tailwind 3 (D8, devDependency). Catat di commit.
 
@@ -335,25 +338,25 @@ Commit: `security: require auth on API routes, fix SSRF and path traversal`
 ## Fase 5 — Perubahan di client
 
 1. Ganti `fetch` dengan `authFetch` (import dari `@/lib/api/auth-fetch`) di:
-   - [auth-context.tsx:135](../src/contexts/auth-context.tsx#L135) dan [:211](../src/contexts/auth-context.tsx#L211)
+   - [auth-context.tsx:135](../src/contexts/AuthContext.tsx#L135) dan [:211](../src/contexts/AuthContext.tsx#L211)
    - [features/auth/service.ts:179](../src/features/auth/service.ts#L179)
-   - [use-profile.ts](../src/hooks/use-profile.ts) (semua `/api/profile*`; hapus `email` dari query/body karena server mengabaikannya)
+   - [use-profile.ts](../src/features/profile/hooks/useProfile.ts) (semua `/api/profile*`; hapus `email` dari query/body karena server mengabaikannya)
    - [useCertificateEmail.ts:122](../src/features/certificates/hooks/useCertificateEmail.ts#L122) (hapus `fromEmail` dari body)
    - [useCertificateGenerate.ts:45](../src/features/certificates/hooks/useCertificateGenerate.ts#L45) dan [:207](../src/features/certificates/hooks/useCertificateGenerate.ts#L207)
-   - [useTenantDetail.ts:47](../src/features/tenant-detail/hooks/useTenantDetail.ts#L47)
-   - [auth/callback/page.tsx:168](../src/app/auth/callback/page.tsx#L168)
+   - [useTenantDetail.ts:47](../src/features/tenants/hooks/useTenantDetail.ts#L47)
+   - `auth/callback/page.tsx:168`
    - [useProfileForm.ts:62](../src/features/auth/hooks/useProfileForm.ts#L62): **sekaligus perbaiki URL** menjadi `/api/profile/username-check` (A18)
    - `/api/auth/register` di [useLoginModal.ts:100](../src/features/auth/hooks/useLoginModal.ts#L100) tetap `fetch` biasa (belum login).
-2. [invite/[token]/page.tsx](../src/app/invite/[token]/page.tsx): ganti blok `supabaseClient.from("tenant_members").insert(...)` dengan `authFetch("/api/tenants/invites/accept", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ token }) })`. Tangani 404/410 dengan pesan "Undangan tidak ditemukan atau sudah kedaluwarsa".
-3. [modern-header.tsx:83-119](../src/components/modern-header.tsx#L83-L119) `handleFakeSubscribe`: ganti upsert langsung dengan `authFetch("/api/subscription/demo", { method: "POST" })`, lalu `refreshRole()` seperti sekarang.
+2. `invite/[token]/page.tsx`: ganti blok `supabaseClient.from("tenant_members").insert(...)` dengan `authFetch("/api/tenants/invites/accept", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ token }) })`. Tangani 404/410 dengan pesan "Undangan tidak ditemukan atau sudah kedaluwarsa".
+3. [modern-header.tsx:83-119](../src/components/layout/ModernHeader.tsx#L83-L119) `handleFakeSubscribe`: ganti upsert langsung dengan `authFetch("/api/subscription/demo", { method: "POST" })`, lalu `refreshRole()` seperti sekarang.
 4. Open redirect (A14), dua tempat:
-   - Di [auth/callback/page.tsx:47](../src/app/auth/callback/page.tsx#L47):
+   - Di `auth/callback/page.tsx:47`:
      ```ts
      const raw = searchParams.get("next");
      const next = raw && raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\") ? raw : "/";
      ```
    - Di [features/auth/service.ts](../src/features/auth/service.ts) `signInWithGoogle`: `currentUrl` diganti `window.location.pathname + window.location.search` (relatif, bukan `href` penuh).
-5. Script maintenance: [scripts/regenerate-thumbnails.js:12](../scripts/regenerate-thumbnails.js#L12) tambahkan header `"x-internal-secret": process.env.INTERNAL_API_SECRET` dan muat `dotenv` dari `.env.local` jika belum.
+5. Script maintenance: [scripts/regenerate-thumbnails.js:12](../scripts/storage/regenerate-thumbnails.js#L12) tambahkan header `"x-internal-secret": process.env.INTERNAL_API_SECRET` dan muat `dotenv` dari `.env.local` jika belum.
 
 Commit: `security: send bearer token from client, server-side invite & demo subscription, fix open redirect`
 
@@ -398,7 +401,7 @@ Eksekutor **hanya membuat file**. User yang menjalankannya di SQL Editor Supabas
 **7a. Perubahan kode (eksekutor):** query publik tidak boleh lagi `members(*)`.
 - Di [features/certificates/queries.ts](../src/features/certificates/queries.ts), tambahkan `CERT_SELECT_PUBLIC` = sama dengan `CERT_SELECT_FULL` tetapi `members:members(id, name, organization)`.
 - Pakai konstanta ini di `getCertificateByNumber`, `getCertificateByPublicId`, lookup by `xid`, dan query pencarian publik (cari di `features/search/` serta fungsi `PublicSearchFilters`).
-- Halaman publik hanya memakai `members.name` dan `members.organization` ([CekDetails.tsx:30-35](../src/features/cek/components/CekDetails.tsx#L30-L35)).
+- Halaman publik hanya memakai `members.name` dan `members.organization` ([CekDetails.tsx:30-35](../src/features/verification/components/CekDetails.tsx#L30-L35)).
 
 **7b. `scripts/sql/audit-rls.sql`** — user menjalankannya dan menyimpan hasilnya:
 ```sql

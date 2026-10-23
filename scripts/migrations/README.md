@@ -40,7 +40,7 @@ Old URL still works! ✅
 
 ## Full Documentation
 
-See [MIGRATION_UUID_TO_XID.md](../MIGRATION_UUID_TO_XID.md) for complete guide.
+See MIGRATION_UUID_TO_XID.md for complete guide.
 
 ## Commands
 

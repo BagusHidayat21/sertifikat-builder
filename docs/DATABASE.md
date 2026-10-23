@@ -17,6 +17,7 @@ Untuk project Supabase **kosong** (mis. project uji coba), jalankan berurutan di
 | 3 | [`010_storage_buckets.sql`](../migrations/010_storage_buckets.sql) | Bucket `templates`, `certificates`, `profile`, `tenants` + kebijakannya |
 | 4 | [`scripts/sql/seed-test-owner.sql`](../scripts/sql/seed-test-owner.sql) | Akun owner + tenant (isi email/password/nama dulu) |
 | opsional | [`011_rls_lint_polish.sql`](../migrations/011_rls_lint_polish.sql) | Poles bentuk policy sesuai saran advisor (perilaku sama) |
+| 5 | [`012_certificate_numbering.sql`](../migrations/012_certificate_numbering.sql) | Counter nomor sertifikat atomik + index unik `check_number`. Lihat [CERTIFICATE_NUMBERING.md](CERTIFICATE_NUMBERING.md) |
 
 Lalu: buat `.env.development.local` dengan URL, anon key, dan **service role key** project itu (lihat [.env.example](../.env.example)), dan atur *Site URL* serta *Redirect URL* (`http://localhost:3000`, `http://localhost:3000/auth/callback`) di Authentication → URL Configuration. Login Google/GitHub perlu Client ID/Secret di Authentication → Providers.
 
@@ -72,6 +73,7 @@ Pelajaran dari pengujian itu: trigger `protect_whitelist_privileged` semula `SEC
 | `000_baseline_schema.sql` | Baseline fresh install (hasil susun ulang, memuat 001–008) | Hanya project test | 23 Okt 2026 | |
 | `010_storage_buckets.sql` | Bucket + kebijakan storage | Production: belum. Test: sudah | 23 Okt 2026 (test) | |
 | `011_rls_lint_polish.sql` | Poles policy (opsional) | Belum | | |
+| `012_certificate_numbering.sql` | Tabel `certificate_counters`, fungsi `next_certificate_seq()`, index unik `check_number` | Production: belum. Test: sudah | 23 Okt 2026 (test) | |
 
 Setiap kali menjalankan migrasi, **perbarui tabel ini dalam MR yang sama**.
 
@@ -147,3 +149,4 @@ rollback;
 | `scores` | via `template_id` | Ya, jika `is_public = true` | Anggota tenant |
 | `email_whitelist` | `email` | Tidak | User sendiri (kolom non-privileged) / service role |
 | `users` | `id` = `auth.users.id` | Tidak | Server (`/api/users/upsert`) |
+| `certificate_counters` | `scope` (nama counter) | Tidak | Hanya lewat fungsi `next_certificate_seq()` (user dashboard) |

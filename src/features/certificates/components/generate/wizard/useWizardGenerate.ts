@@ -6,6 +6,7 @@ import { autoMapColumns, validateMapping, mergeExcelData } from "@/lib/utils/exc
 import { extractVariablesFromLayer } from "@/lib/utils/variable-parser";
 import { QuickGenerateParams } from "../QuickGenerateModal";
 import { toast } from "sonner";
+import { systemVariableNames } from "@/features/certificates/numbering";
 import { DateFormat, WizardGenerateState } from "./wizard-types";
 
 interface UseWizardGenerateProps {
@@ -123,6 +124,8 @@ export function useWizardGenerate({
       )
         return false;
       if (dataSource === "excel" && ["issue_date", "expired_date"].includes(layer.id)) return false;
+      // With template numbering the certificate number is generated, never typed or mapped.
+      if (layoutConfig.numbering && layer.id === "certificate_no") return false;
       return true;
     });
 
@@ -130,9 +133,11 @@ export function useWizardGenerate({
       const variableNames: string[] = [];
       const certificateLayers = layoutConfig.certificate.textLayers || [];
 
+      const systemVars = systemVariableNames(layoutConfig);
       for (const layer of certificateLayers) {
         const vars = extractVariablesFromLayer(layer);
-        for (const v of vars) if (!variableNames.includes(v)) variableNames.push(v);
+        for (const v of vars)
+          if (!systemVars.has(v) && !variableNames.includes(v)) variableNames.push(v);
       }
 
       const variableFields = variableNames.map((varName) => ({
@@ -264,10 +269,12 @@ export function useWizardGenerate({
     }
 
     const variableNames: string[] = [];
+    const systemVars = systemVariableNames(layoutConfig);
     const pushVarsFromLayers = (layers: TextLayerConfig[]) => {
       for (const layer of layers) {
         const vars = extractVariablesFromLayer(layer);
-        for (const v of vars) if (!variableNames.includes(v)) variableNames.push(v);
+        for (const v of vars)
+          if (!systemVars.has(v) && !variableNames.includes(v)) variableNames.push(v);
       }
     };
 

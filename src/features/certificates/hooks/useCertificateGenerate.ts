@@ -31,6 +31,11 @@ import { formatDateString } from "@/lib/utils/certificate-formatters";
 import { autoPopulatePrestasi } from "@/lib/utils/score-predicates";
 import { replaceVariables, replaceVariablesInRichText } from "@/lib/utils/variable-parser";
 import { generatePairedXIDFilenames } from "@/lib/utils/generate-xid";
+import {
+  allocateCertificateNumbers,
+  buildVerifyUrl,
+  type AllocatedNumbers,
+} from "@/features/certificates/numbering";
 import { authFetch } from "@/lib/api/auth-fetch";
 import { QuickGenerateParams } from "@/features/certificates/components/generate/QuickGenerateModal";
 
@@ -136,7 +141,17 @@ export function useCertificateGenerate({
   ) => {
     if (scoreData) scoreData = autoPopulatePrestasi(scoreData);
 
+    let finalIssueDate = certData.issue_date?.trim();
+    if (!finalIssueDate) finalIssueDate = new Date().toISOString().split("T")[0];
+
+    // Template-defined numbering (e.g. "SERKOM/UBIG/JC/{SEQ:3}/{YYYY}") reserves its sequence in the
+    // database, so concurrent generations never get the same number.
+    let numbered: AllocatedNumbers | null = null;
     let finalCertificateNo = certData.certificate_no?.trim();
+    if (!finalCertificateNo && layoutConfig?.numbering) {
+      numbered = await allocateCertificateNumbers(layoutConfig.numbering, finalIssueDate);
+      finalCertificateNo = numbered.certificateNo;
+    }
     if (!finalCertificateNo && certData.issue_date) {
       try {
         finalCertificateNo = await generateCertificateNumber(new Date(certData.issue_date));
@@ -150,13 +165,22 @@ export function useCertificateGenerate({
       exp.setFullYear(exp.getFullYear() + 3);
       finalExpiredDate = exp.toISOString().split("T")[0];
     }
-    let finalIssueDate = certData.issue_date?.trim();
-    if (!finalIssueDate) finalIssueDate = new Date().toISOString().split("T")[0];
     const finalCertData = {
       certificate_no: finalCertificateNo || certData.certificate_no,
       description: certData.description || "",
       issue_date: finalIssueDate,
       expired_date: finalExpiredDate || certData.expired_date,
+    };
+
+    const checkNumber = numbered?.checkNumber;
+    // QR code and printed link point here; the short check number is preferred when the template has one.
+    const verifyUrl = buildVerifyUrl(checkNumber || finalCertData.certificate_no || "");
+    const numberingVars: Record<string, string> = {
+      ...(numbered?.variables ?? {}),
+      check_number: checkNumber ?? "",
+      verify_url: verifyUrl,
+      // Uppercase name for designs that print it in capitals (the canvas has no text-transform).
+      nama_kapital: (member.name || "").toLocaleUpperCase("id-ID"),
     };
 
     const templateImageUrl = await getTemplateImageUrl(template);
@@ -167,7 +191,9 @@ export function useCertificateGenerate({
       certDataMap && Object.prototype.hasOwnProperty.call(certDataMap, "nilai")
         ? (certDataMap["nilai"] as string | undefined)
         : undefined;
+    // Raw certificate input first, so the formatted dates and the final number below win.
     const variableData: Record<string, string> = {
+      ...certDataMap,
       name: member.name || "",
       nama: member.name || "",
       certificate_no: finalCertData.certificate_no || "",
@@ -177,9 +203,9 @@ export function useCertificateGenerate({
       expired_date: finalCertData.expired_date
         ? formatDateString(finalCertData.expired_date, dateFormat)
         : "",
-      ...certDataMap,
       ...(excelRowData || {}),
       ...(scoreData || {}),
+      ...numberingVars,
     };
 
     const textLayers: RenderTextLayer[] = defaults.textLayers
@@ -288,10 +314,7 @@ export function useCertificateGenerate({
       (layer: QRCodeLayerConfig) => ({
         id: layer.id,
         type: layer.type as "qr_code",
-        qrData: layer.qrData.replace(
-          "{{CERTIFICATE_URL}}",
-          `${process.env.NEXT_PUBLIC_BASE_URL || window.location.origin}/cek/${finalCertData.certificate_no}`,
-        ),
+        qrData: layer.qrData.replace("{{CERTIFICATE_URL}}", verifyUrl),
         x: layer.x,
         y: layer.y,
         xPercent: layer.xPercent,
@@ -350,6 +373,7 @@ export function useCertificateGenerate({
 
     const certificateDataToSave: CreateCertificateData = {
       certificate_no: finalCertData.certificate_no,
+      check_number: checkNumber,
       name: member.name.trim(),
       description: finalCertData.description.trim() || undefined,
       issue_date: finalCertData.issue_date,
@@ -488,6 +512,7 @@ export function useCertificateGenerate({
                 if (!layer.hasInlineFormatting) processedRichText = undefined;
               }
               const vd: Record<string, string> = {
+                ...certDataMap,
                 name: member.name || "",
                 nama: member.name || "",
                 certificate_no: finalCertData.certificate_no || "",
@@ -496,9 +521,9 @@ export function useCertificateGenerate({
                 expired_date: finalCertData.expired_date
                   ? formatDateString(finalCertData.expired_date, dateFormat)
                   : "",
-                ...certDataMap,
                 ...(excelRowData || {}),
                 ...(scoreData || {}),
+                ...numberingVars,
               };
               if (processedRichText && processedRichText.length > 0) {
                 if (processedRichText.some((s) => s.text.includes("{"))) {
@@ -555,10 +580,7 @@ export function useCertificateGenerate({
             (l: QRCodeLayerConfig) => ({
               id: l.id,
               type: l.type as "qr_code",
-              qrData: l.qrData.replace(
-                "{{CERTIFICATE_URL}}",
-                `${process.env.NEXT_PUBLIC_BASE_URL || window.location.origin}/cek/${savedCertificate.certificate_no}`,
-              ),
+              qrData: l.qrData.replace("{{CERTIFICATE_URL}}", verifyUrl),
               x: l.x,
               y: l.y,
               xPercent: l.xPercent,
@@ -829,8 +851,8 @@ export function useCertificateGenerate({
             toast.loading(`${t("quickGenerate.generatingCertificates")} ${generated}/${total}`, {
               id: loadingToast,
             });
-          } catch {
-            /* continue */
+          } catch (e) {
+            console.error(`❌ Failed for Excel row ${generated + 1}:`, e);
           }
         }
         toast.dismiss(loadingToast);

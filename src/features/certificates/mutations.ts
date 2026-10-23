@@ -45,6 +45,7 @@ export async function createCertificate(
 
   const insertData = {
     certificate_no: certificateNo,
+    check_number: certificateData.check_number?.trim() || null,
     name: certificateData.name.trim(),
     description: certificateData.description?.trim() || null,
     issue_date: certificateData.issue_date,

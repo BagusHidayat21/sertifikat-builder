@@ -168,6 +168,24 @@ export interface CanvasConfig {
   width: number;
   height: number;
 }
+/**
+ * Automatic numbering for certificates generated from a template.
+ *
+ * Patterns may contain: {SEQ} or {SEQ:n} (sequence, zero-padded to n digits), {YYYY}, {YY}, {MM}, {DD}
+ * (taken from the certificate's issue date). Example: "SERKOM/UBIG/JC/{SEQ:3}/{YYYY}".
+ * The sequence comes from the database function `next_certificate_seq` (atomic, no duplicates).
+ */
+export interface NumberingConfig {
+  /** Counter name. May use date tokens, e.g. "ubig-pkl-{YY}{MM}{DD}" for a counter that restarts daily. */
+  sequenceKey: string;
+  /** Pattern for `certificate_no`. */
+  certificateNo: string;
+  /** Pattern for the short verification code (`check_number`) used in /cek/<code> and the QR code. */
+  checkNumber?: string;
+  /** Extra numbered values exposed as variables, e.g. { registration_no: "REG-UBIG/{YYYY}/{SEQ:3}" }. */
+  variables?: Record<string, string>;
+}
+
 export interface TemplateLayoutConfig {
   // Certificate mode layout (required)
   certificate?: CertificateModeConfig;
@@ -177,6 +195,9 @@ export interface TemplateLayoutConfig {
 
   // Canvas configuration
   canvas: CanvasConfig;
+
+  // Automatic certificate numbering (optional; without it the app uses YYMMDD + 3 digits)
+  numbering?: NumberingConfig;
 
   // Metadata
   version: string; // e.g., "1.0"

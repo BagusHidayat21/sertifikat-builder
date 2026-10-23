@@ -570,6 +570,10 @@ export function useConfigurePage() {
         canvas: { width: STANDARD_CANVAS_WIDTH, height: STANDARD_CANVAS_HEIGHT },
         version: "1.0",
         lastSavedAt: new Date().toISOString(),
+        // The editor does not manage numbering; keep whatever the template already has.
+        ...(existingLayoutRef.current?.numbering
+          ? { numbering: existingLayoutRef.current.numbering }
+          : {}),
       };
       if (template.is_dual_template) {
         layoutConfig.score = {

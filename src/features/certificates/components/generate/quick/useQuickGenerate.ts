@@ -7,6 +7,7 @@ import { extractVariablesFromLayer } from "@/lib/utils/variable-parser";
 import { autoMapColumns, validateMapping, mergeExcelData } from "@/lib/utils/excel-mapping";
 import { batchAutoPopulatePrestasi } from "@/lib/utils/score-predicates";
 import { toast } from "sonner";
+import { systemVariableNames } from "@/features/certificates/numbering";
 import { QuickGenerateParams, QuickGenerateState } from "./quick-types";
 
 export function formatFieldLabel(layerId: string, field?: TextLayerConfig): string {
@@ -21,11 +22,15 @@ export function formatFieldLabel(layerId: string, field?: TextLayerConfig): stri
     .join(" ");
 }
 
-export function extractVariablesFromLayers(layers: TextLayerConfig[]): string[] {
+export function extractVariablesFromLayers(
+  layers: TextLayerConfig[],
+  exclude: Set<string> = new Set(),
+): string[] {
   const allVariables: string[] = [];
   for (const layer of layers) {
     const layerVars = extractVariablesFromLayer(layer);
     for (const varName of layerVars) {
+      if (exclude.has(varName)) continue;
       if (!allVariables.includes(varName)) allVariables.push(varName);
     }
   }
@@ -110,7 +115,10 @@ export function useQuickGenerate({
     if (!selectedTemplate?.layout_config?.score?.textLayers) return [];
     const allLayers = selectedTemplate.layout_config.score.textLayers;
     const regularFields = allLayers.filter((layer) => !layer.useDefaultText);
-    const variables = extractVariablesFromLayers(allLayers);
+    const variables = extractVariablesFromLayers(
+      allLayers,
+      systemVariableNames(selectedTemplate.layout_config),
+    );
     const variableFields = createVariableFields(variables);
     const regularFieldIds = new Set(regularFields.map((f) => f.id));
     const uniqueVariableFields = variableFields.filter((v) => !regularFieldIds.has(v.id));
@@ -126,7 +134,10 @@ export function useQuickGenerate({
       if (["issue_date", "certificate_no", "name"].includes(layer.id)) return false;
       return true;
     });
-    const variables = extractVariablesFromLayers(allLayers);
+    const variables = extractVariablesFromLayers(
+      allLayers,
+      systemVariableNames(selectedTemplate.layout_config),
+    );
     const variableFields = createVariableFields(variables);
     const regularFieldIds = new Set(regularFields.map((f) => f.id));
     const uniqueVariableFields = variableFields.filter((v) => !regularFieldIds.has(v.id));
@@ -137,7 +148,10 @@ export function useQuickGenerate({
     if (!selectedTemplate?.layout_config?.certificate?.textLayers) return [];
     const allLayers = selectedTemplate.layout_config.certificate.textLayers;
     const regularFields = allLayers.filter((layer) => !layer.useDefaultText);
-    const variables = extractVariablesFromLayers(allLayers);
+    const variables = extractVariablesFromLayers(
+      allLayers,
+      systemVariableNames(selectedTemplate.layout_config),
+    );
     const variableFields = createVariableFields(variables);
     const regularFieldIds = new Set(regularFields.map((f) => f.id));
     const uniqueVariableFields = variableFields.filter((v) => !regularFieldIds.has(v.id));
@@ -152,7 +166,10 @@ export function useQuickGenerate({
       if (["certificate_no", "issue_date", "expired_date", "name"].includes(layer.id)) return false;
       return true;
     });
-    const variables = extractVariablesFromLayers(allLayers);
+    const variables = extractVariablesFromLayers(
+      allLayers,
+      systemVariableNames(selectedTemplate.layout_config),
+    );
     const variableFields = createVariableFields(variables);
     const regularFieldIds = new Set(regularFields.map((f) => f.id));
     const uniqueVariableFields = variableFields.filter((v) => !regularFieldIds.has(v.id));
@@ -194,8 +211,15 @@ export function useQuickGenerate({
   const getMainTextLayers = useCallback((): TextLayerConfig[] => {
     if (!selectedTemplate?.layout_config?.certificate?.textLayers) return [];
     if (Array.isArray(selectedTemplate.layout_config.certificate.textLayers)) {
-      const allLayers = selectedTemplate.layout_config.certificate.textLayers;
-      const variables = extractVariablesFromLayers(allLayers);
+      // With template numbering the certificate number is generated, so it is not an Excel column.
+      const hasNumbering = !!selectedTemplate.layout_config.numbering;
+      const allLayers = selectedTemplate.layout_config.certificate.textLayers.filter(
+        (l) => !(hasNumbering && l.id === "certificate_no"),
+      );
+      const variables = extractVariablesFromLayers(
+        allLayers,
+        systemVariableNames(selectedTemplate.layout_config),
+      );
       const variableFields = createVariableFields(variables);
       const existingIds = new Set(allLayers.map((l) => l.id));
       const uniqueVariableFields = variableFields.filter((v) => !existingIds.has(v.id));

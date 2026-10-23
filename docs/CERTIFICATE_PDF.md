@@ -40,6 +40,8 @@ Teks dengan font lain (Calibri, Times New Roman, …) tidak bisa ditanam karena 
 
 Bila desain hanya berupa gambar (mis. PNG dari Canva), buat latar PDF-nya sendiri: satu halaman PDF berisi gambar itu, ditambah **teks tetap dan garis** (judul, "Penghargaan diberikan kepada:", nama dan jabatan penandatangan, garis) yang ditulis sebagai vektor dengan font tertanam. Hanya isian yang berubah (nama, nomor, tanggal, nilai, QR) yang menjadi layer di aplikasi. Gambar template (PNG) untuk editor dibuat dengan merender PDF latar itu (`pdftoppm -scale-to-x … -scale-to-y …`), sehingga editor, PNG, dan PDF memakai desain yang sama persis. Template Magang UBIG dibuat begini; ukuran dan posisi teks tetapnya diukur dari contoh sertifikat produksi.
 
-Resolusi gambar di dalam PDF menentukan ketajaman latar (ilustrasi swirl/lencana): PNG 2000 px pada A4 landscape ≈ 171 dpi. Teks dan QR selalu tajam karena vektor. Bila ada file desain asli (SVG/PDF/PNG ≥ 3000 px), pakai itu sebagai gantinya.
+Pakai file PDF ekspor desainnya (mis. dari Canva) sebagai dasar, bukan PNG: ilustrasi swirl di dalamnya vektor dan lencananya gambar 1024 px, jadi jauh lebih tajam daripada PNG 2000 px (≈ 171 dpi pada A4). Teks dan QR selalu tajam karena vektor. Logo UBIG.CO.ID di template Magang adalah potongan raster 289 dpi dari contoh sertifikat produksi (belum ada file vektornya); ganti dengan SVG/PDF logonya bila ada.
+
+PDF dari Canva memakai MediaBox yang origin-nya bukan (0, 0) (mis. `8.58`). Kode aplikasi menyematkan halaman latar dengan kotak itu dan menggeser pojoknya ke origin, jadi PDF seperti itu tidak bergeser.
 
 Template PT Universal Big Data (`Sertifikat Kompetensi Junior Coder (UBIG)`, `Sertifikat Magang Industri PKL (UBIG)`) di project test sudah memakai latar PDF.

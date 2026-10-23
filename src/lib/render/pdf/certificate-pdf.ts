@@ -96,7 +96,15 @@ async function addPage(
   const width = input.width ?? img.naturalWidth;
   const height = input.height ?? img.naturalHeight;
 
-  const [background] = await doc.embedPdf(backgroundBytes, [input.background.page]);
+  // A page's content is drawn relative to its MediaBox, whose origin is not always (0, 0) (Canva
+  // exports use e.g. 8.58): embed with the whole box and move its corner to the origin.
+  const source = (await PDFDocument.load(backgroundBytes)).getPage(input.background.page);
+  const box = source.getMediaBox();
+  const background = await doc.embedPage(
+    source,
+    { left: box.x, bottom: box.y, right: box.x + box.width, top: box.y + box.height },
+    [1, 0, 0, 1, -box.x, -box.y],
+  );
   const page = doc.addPage([background.width, background.height]);
   page.drawPage(background, { x: 0, y: 0, width: background.width, height: background.height });
 

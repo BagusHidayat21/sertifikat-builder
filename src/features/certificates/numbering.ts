@@ -11,10 +11,26 @@ export interface AllocatedNumbers {
   variables: Record<string, string>;
 }
 
-/** Expand {SEQ[:n]}, {YYYY}, {YY}, {MM}, {DD} in a pattern. `issueDate` is "YYYY-MM-DD". */
+// 32 symbols (no I, O, 0, 1 so a printed code is hard to misread); 256 % 32 === 0, so no modulo bias.
+const RANDOM_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+/** Unpredictable code of `length` symbols from the browser's CSPRNG (5 bits per symbol). */
+export function randomCode(length: number): string {
+  const bytes = new Uint8Array(Math.min(Math.max(length, 1), 64));
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => RANDOM_ALPHABET[b % RANDOM_ALPHABET.length]).join("");
+}
+
+/**
+ * Expand {SEQ[:n]}, {RAND[:n]}, {YYYY}, {YY}, {MM}, {DD} in a pattern. `issueDate` is "YYYY-MM-DD".
+ * {RAND} gives a new random code per occurrence, so use it once, in the verification code only.
+ */
 export function formatNumberPattern(pattern: string, seq: number, issueDate: string): string {
   const [yyyy = "", mm = "", dd = ""] = issueDate.slice(0, 10).split("-");
   return pattern
+    .replace(/\{RAND(?::(\d+))?\}/g, (_, length?: string) =>
+      randomCode(length ? Number(length) : 10),
+    )
     .replace(/\{SEQ(?::(\d+))?\}/g, (_, width?: string) =>
       String(seq).padStart(width ? Number(width) : 0, "0"),
     )

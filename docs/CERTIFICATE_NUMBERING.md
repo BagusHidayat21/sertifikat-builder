@@ -9,7 +9,7 @@ Template bisa mencetak nomor sertifikat otomatis, beserta QR code dan link ke ha
 "numbering": {
   "sequenceKey": "ubig-serkom-jc",                    // nama counter; boleh memakai token tanggal
   "certificateNo": "SERKOM/UBIG/JC/{SEQ:3}/{YYYY}",   // disimpan di certificates.certificate_no
-  "checkNumber": "{SEQ:3}",                            // opsional, kode pendek untuk /cek/<kode>
+  "checkNumber": "{RAND:10}",                          // kode di QR dan link /cek/<kode> (disarankan acak)
   "variables": { "registration_no": "REG-UBIG/{YYYY}/{SEQ:3}" } // opsional, variabel teks tambahan
 }
 ```
@@ -17,6 +17,7 @@ Template bisa mencetak nomor sertifikat otomatis, beserta QR code dan link ke ha
 | Token | Arti (dari tanggal terbit) |
 |---|---|
 | `{SEQ}` / `{SEQ:n}` | Nomor urut counter, diberi nol di depan sampai `n` digit |
+| `{RAND}` / `{RAND:n}` | Kode acak `n` karakter (bawaan 10) dari generator acak browser. Huruf `I`, `O` dan angka `0`, `1` tidak dipakai agar tidak tertukar. 10 karakter = 2⁵⁰ kemungkinan. Pakai **sekali saja**, di `checkNumber` |
 | `{YYYY}` `{YY}` `{MM}` `{DD}` | Tahun, tahun 2 digit, bulan, tanggal |
 
 - Counter dinaikkan satu kali per sertifikat oleh `next_certificate_seq(sequenceKey)`. Dua orang yang generate bersamaan tidak akan mendapat nomor yang sama.
@@ -49,7 +50,9 @@ on conflict (scope) do update set last_value = excluded.last_value;
 ## Batasan
 
 - `check_number` unik **di seluruh database** (`/cek/<kode>` tidak tahu tenant). Bila tenant lain juga memakai kode pendek, beri awalan, misalnya `"checkNumber": "ABC{SEQ:4}"`.
-- Kode pendek berurutan (001, 002, …) mudah ditebak, jadi siapa pun bisa membuka sertifikat lain yang `is_public`. Ini sesuai format kertas yang sudah ada. Bila tidak diinginkan, hapus `checkNumber` agar link memakai nomor sertifikat lengkap.
+- **Jangan pakai kode berurutan di `checkNumber`** (`{SEQ:3}` → 001, 002, …): siapa pun bisa mengetik `/cek/002` dan membuka sertifikat orang lain yang `is_public`. Dengan `{RAND:10}`, link dan QR tidak bisa ditebak. Tanpa `checkNumber`, link memakai nomor sertifikat lengkap, yang berurutan juga.
+- Kode acak melindungi **link/QR**, bukan **nomor sertifikat**. `/cek/<nomor sertifikat lengkap>` dan halaman `/search` (cari nama atau nomor) tetap bisa dipakai siapa saja, karena itu cara memeriksa sertifikat kertas dengan mengetik nomornya. Sertifikat yang tidak boleh ditemukan publik harus `is_public = false`.
+- Alamat dasar link berasal dari `NEXT_PUBLIC_APP_URL`; nilainya ikut tercetak dan masuk QR. Dengan `https://certify.ubig.web.id` link menjadi `https://certify.ubig.web.id/cek/VSDFFESZV3` (41 karakter). Nilainya tertanam saat build, jadi sertifikat yang sudah dicetak tidak berubah bila domain ganti.
 
 ## Template PT Universal Big Data
 
@@ -57,8 +60,8 @@ Dua template di tenant PT Universal Big Data dibuat dari draft Word di folder `T
 
 | Template | Nomor | Kode cek |
 |---|---|---|
-| Sertifikat Kompetensi Junior Coder (UBIG), portrait | `SERKOM/UBIG/JC/001/2026`, registrasi `REG-UBIG/2026/001` | `001` |
-| Sertifikat Magang Industri PKL (UBIG), landscape | `2610230001` (tanggal terbit `YYMMDD` + urutan harian 4 digit) | nomor sertifikat |
+| Sertifikat Kompetensi Junior Coder (UBIG), portrait | `SERKOM/UBIG/JC/001/2026`, registrasi `REG-UBIG/2026/001` | acak, mis. `VSDFFESZV3` |
+| Sertifikat Magang Industri PKL (UBIG), landscape | `2610230001` (tanggal terbit `YYMMDD` + urutan harian 4 digit) | acak, mis. `LX28MX68CY` |
 
 Latar ("mentahan") dibuat dengan mengosongkan isian variabel di file `.docx` asli, lalu mengekspornya ke PDF dengan LibreOffice. PDF itu dipakai sebagai latar vektor ([CERTIFICATE_PDF.md](CERTIFICATE_PDF.md)), dan hasil render-nya pada 200 DPI menjadi gambar template untuk editor. Font yang dipakai, Open Sans dan Poppins, dimuat di `globals.css` dengan nama keluarga aslinya.
 

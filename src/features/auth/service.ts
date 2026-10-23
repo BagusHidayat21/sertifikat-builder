@@ -16,6 +16,7 @@
  */
 
 import { supabaseClient } from "@/lib/supabase/client";
+import { authFetch } from "@/lib/api/auth-fetch";
 import type { Role } from "@/features/auth/types";
 import { normalizeRole } from "@/features/auth/roles";
 
@@ -56,7 +57,8 @@ export async function signInWithGoogle() {
         window.location.hostname === "localhost" ||
         window.location.hostname === "127.0.0.1" ||
         window.location.hostname.includes("localhost");
-      const currentUrl = window.location.href;
+      // Relative on purpose: /auth/callback only follows same-origin paths.
+      const currentUrl = window.location.pathname + window.location.search;
       const callbackBase = isLocalhost
         ? `${window.location.origin}/auth/callback`
         : process.env.NEXT_PUBLIC_AUTH_REDIRECT_URL || `${window.location.origin}/auth/callback`;
@@ -140,40 +142,14 @@ export async function createOrUpdateUserFromOAuth(
       (typeof meta.picture === "string" && meta.picture) ||
       null;
 
-    const { data: existingUser, error: checkError } = await supabaseClient
-      .from("users")
-      .select("id, role, auth_provider, avatar_url, full_name")
-      .eq("email", normalizedEmail)
-      .maybeSingle();
-
-    if (checkError && checkError.code !== "PGRST116") {
-      console.error("Error checking existing user:", checkError);
-      throw new Error(checkError.message);
-    }
-
-    const whitelistRole = await checkEmailWhitelist(normalizedEmail);
-    console.log("🔍 [OAUTH] createOrUpdateUserFromOAuth for:", normalizedEmail);
-    console.log("🔍 [OAUTH] Whitelist role:", whitelistRole);
-    console.log("🔍 [OAUTH] Existing user role:", existingUser?.role);
-
-    let roleToPersist: "owner" | "manager" | "staff" | "user" = "user";
-    if (whitelistRole) {
-      roleToPersist = whitelistRole;
-    } else if (existingUser) {
-      roleToPersist = normalizeRole(existingUser.role) ?? "user";
-    }
-
-    console.log("🔍 [OAUTH] Final role to persist:", roleToPersist);
-    const response = await fetch("/api/users/upsert", {
+    // Identity and role are derived server-side from the bearer token and the whitelist.
+    const response = await authFetch("/api/users/upsert", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        id: existingUser?.id || user.id,
-        email: normalizedEmail,
         full_name: fullName,
         avatar_url: avatarUrl,
         auth_provider: provider,
-        role: roleToPersist,
       }),
     });
 
@@ -182,9 +158,6 @@ export async function createOrUpdateUserFromOAuth(
       console.error("Error upserting user via API:", errorBody);
       throw new Error(errorBody.error || "Failed to upsert user");
     }
-
-    const result = await response.json();
-    console.log(`✅ User upserted via API: ${normalizedEmail} role=${roleToPersist}`, result?.data);
   } catch (err) {
     console.error("Error in createOrUpdateUserFromOAuth:", err);
     if (err instanceof Error) throw err;

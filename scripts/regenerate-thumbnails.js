@@ -3,9 +3,13 @@
  * Run this after implementing thumbnail optimization to process existing templates
  */
 
-const fetch = require('node-fetch');
+require('dotenv').config({ path: '.env.local' });
 
 async function regenerateThumbnails() {
+  if (!process.env.INTERNAL_API_SECRET) {
+    console.error('INTERNAL_API_SECRET is not set in .env.local (must match the server value).');
+    process.exit(1);
+  }
   console.log('🚀 Starting thumbnail regeneration for existing templates...');
   
   try {
@@ -13,6 +17,7 @@ async function regenerateThumbnails() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'x-internal-secret': process.env.INTERNAL_API_SECRET,
       },
     });
 

@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { UserProfile, UpdateProfileInput } from "@/lib/supabase/users";
 import { supabaseClient } from "@/lib/supabase/client";
+import { authFetch } from "@/lib/api/auth-fetch";
 
 interface UseProfileState {
   profile: UserProfile | null;
@@ -51,13 +52,11 @@ export function useProfile(): UseProfileState & UseProfileActions {
         throw new Error("Not logged in");
       }
 
-      const response = await fetch(
-        `/api/profile?email=${encodeURIComponent(user.email)}`,
-        {
-          method: "GET",
-          headers: { "Content-Type": "application/json" },
-        },
-      );
+      // The server resolves the profile from the bearer token, not from a client-supplied email.
+      const response = await authFetch("/api/profile", {
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
+      });
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -102,10 +101,10 @@ export function useProfile(): UseProfileState & UseProfileActions {
           throw new Error("Not logged in");
         }
 
-        const response = await fetch("/api/profile", {
+        const response = await authFetch("/api/profile", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...updates, email: user.email }),
+          body: JSON.stringify(updates),
         });
 
         if (!response.ok) {
@@ -149,7 +148,8 @@ export function useProfile(): UseProfileState & UseProfileActions {
       setState((prev) => ({ ...prev, checkingUsername: true }));
 
       try {
-        const response = await fetch(
+        // Bearer token lets the server exclude the caller's own username.
+        const response = await authFetch(
           `/api/profile/username-check?username=${encodeURIComponent(username)}`,
           { method: "GET", headers: { "Content-Type": "application/json" } },
         );

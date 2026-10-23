@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { supabaseClient } from "@/lib/supabase/client";
-import { getTenantInviteByToken, type TenantInvite } from "@/lib/supabase/tenants";
+import { authFetch } from "@/lib/api/auth-fetch";
 import { useAuth } from "@/contexts/auth-context";
 
 function InviteContent() {
@@ -12,7 +12,7 @@ function InviteContent() {
   const searchParams = useSearchParams();
   const token = params?.token as string | undefined;
 
-  const { setOpenLogin } = useAuth();
+  const { setOpenLogin, isAuthenticated } = useAuth();
 
   const [status, setStatus] = useState<string>("Memproses undangan...");
   const [error, setError] = useState<string | null>(null);
@@ -29,62 +29,42 @@ function InviteContent() {
       try {
         setStatus("Memeriksa undangan...");
 
-        const invite: TenantInvite | null = await getTenantInviteByToken(token);
-
-        if (!invite) {
-          setError("Undangan tidak ditemukan atau sudah tidak berlaku.");
-          return;
-        }
-
-        // Store invite token and tenant id in localStorage so auth/callback can use it after login
-        if (typeof window !== "undefined") {
-          window.localStorage.setItem("ecert-pending-invite-token", token);
-          window.localStorage.setItem("ecert-pending-invite-tenant-id", invite.tenant_id);
-        }
-
         const { data: { session } } = await supabaseClient.auth.getSession();
 
         if (!session?.user) {
           // User is not logged in: force them to login/register via global login modal.
-          // After successful login, auth/callback will redirect back (via `next`)
-          // and this effect will run again with an active session.
+          // After a successful login `isAuthenticated` flips and this effect runs again.
           setStatus("Silakan login untuk menerima undangan tenant ini...");
           setOpenLogin(true);
           return;
         }
 
-        // Already logged in: join tenant immediately
+        // Already logged in: the server validates the invite (status, expiry) and joins us as staff/manager.
         setStatus("Menambahkan Anda ke tenant...");
 
-        const userId = session.user.id;
+        const res = await authFetch("/api/tenants/invites/accept", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token }),
+        });
 
-        const { error: insertError } = await supabaseClient
-          .from("tenant_members")
-          .insert([
-            {
-              tenant_id: invite.tenant_id,
-              user_id: userId,
-              role: invite.role || "staff",
-              status: "active",
-            },
-          ]);
-
-        if (insertError) {
-          // If already a member, ignore unique violation
-          const code = 'code' in insertError ? insertError.code as string : undefined;
-          if (code && !["23505", "PGRST116"].includes(code)) {
-            throw insertError;
-          }
+        if (res.status === 404 || res.status === 410) {
+          setError("Undangan tidak ditemukan atau sudah tidak berlaku.");
+          return;
         }
+        if (!res.ok) {
+          throw new Error(`Accept invite failed: HTTP ${res.status}`);
+        }
+        const { tenant_id: tenantId } = (await res.json()) as { tenant_id: string };
 
         // Mark tenant as selected so rest of app uses it
         if (typeof window !== "undefined") {
-          window.localStorage.setItem("ecert-selected-tenant-id", invite.tenant_id);
+          window.localStorage.setItem("ecert-selected-tenant-id", tenantId);
         }
 
         if (!cancelled) {
           setStatus("Berhasil bergabung. Mengalihkan ke halaman tenant...");
-          router.replace(`/tenants/${invite.tenant_id}`);
+          router.replace(`/tenants/${tenantId}`);
         }
       } catch (err) {
         console.error("Error processing tenant invite:", err);
@@ -99,7 +79,7 @@ function InviteContent() {
     return () => {
       cancelled = true;
     };
-  }, [token, router, searchParams]);
+  }, [token, router, searchParams, isAuthenticated, setOpenLogin]);
 
   if (error) {
     return (

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useProfile } from "@/hooks/use-profile";
 import { toast } from "sonner";
+import { authFetch } from "@/lib/api/auth-fetch";
 
 type TranslationFn = (key: string) => string;
 
@@ -59,7 +60,7 @@ export function useProfileForm(t: TranslationFn) {
       if (!/^[a-z0-9_]+$/.test(normalized)) return { isValid: false, isAvailable: false, message: t("profile.validation.usernameFormat") };
       if (normalized === (profile?.username || "").toLowerCase()) return { isValid: true, isAvailable: true, message: "" };
       try {
-        const res = await fetch(`/api/check-username?username=${encodeURIComponent(normalized)}`);
+        const res = await authFetch(`/api/profile/username-check?username=${encodeURIComponent(normalized)}`);
         const { available } = await res.json();
         if (!available) return { isValid: false, isAvailable: false, message: t("profile.validation.usernameTaken") };
         return { isValid: true, isAvailable: true, message: "" };

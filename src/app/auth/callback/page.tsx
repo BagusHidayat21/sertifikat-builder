@@ -4,6 +4,7 @@ import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabaseClient } from "@/lib/supabase/client";
 import { createOrUpdateUserFromOAuth, getUserRoleByEmail } from "@/lib/supabase/auth";
+import { authFetch } from "@/lib/api/auth-fetch";
 import { useLanguage } from "@/contexts/language-context";
 
 function AuthCallbackContent() {
@@ -44,8 +45,10 @@ function AuthCallbackContent() {
 
     const redirectHome = async () => {
       if (!cancelled) {
-        const next = searchParams.get("next");
-        router.replace(next || "/");
+        // Only same-origin relative paths are allowed (prevents open redirect).
+        const raw = searchParams.get("next");
+        const next = raw && raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\") ? raw : "/";
+        router.replace(next);
       }
     };
 
@@ -165,10 +168,8 @@ function AuthCallbackContent() {
                 }
                 
                 // CRITICAL FIX: Mark user as verified in email_whitelist after email confirmation
-                await fetch('/api/email-whitelist/verify', {
+                await authFetch('/api/email-whitelist/verify', {
                   method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ email: normalizedEmail }),
                 }).catch(err => {
                   console.error('Failed to mark user as verified:', err);
                   // Continue anyway - user can still login

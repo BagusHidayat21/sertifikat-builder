@@ -12,6 +12,7 @@
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
 import type { Certificate } from "@/features/certificates/types";
+import { authFetch } from "@/lib/api/auth-fetch";
 
 interface SendForm {
   email: string;
@@ -119,7 +120,7 @@ export function useCertificateEmail({ t }: UseCertificateEmailOptions) {
         message: sendForm.message.trim(),
       };
 
-      const res = await fetch("/api/send-certificate", {
+      const res = await authFetch("/api/send-certificate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

@@ -14,6 +14,7 @@ import { ThemeSwitcher } from "./theme-switcher";
 import UserAvatar from "./user-avatar";
 import MobileSidebar from "./mobile-sidebar";
 import { supabaseClient } from "@/lib/supabase/client";
+import { authFetch } from "@/lib/api/auth-fetch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -90,20 +91,10 @@ const ModernHeader = memo(function ModernHeader({ hideAuth = false, hideMobileSi
         throw new Error(t("error.emailNotFound"));
       }
 
-      // Demo subscription: update role AND subscription status di email_whitelist
-      const { error } = await supabaseClient
-        .from("email_whitelist")
-        .upsert(
-          { 
-            email: normalizedEmail, 
-            role: "owner",
-            subscription: true  // Set subscription to true
-          },
-          { onConflict: "email" }
-        );
-
-      if (error) {
-        throw error;
+      // Demo subscription: the server upgrades the authenticated user (target = bearer token's email).
+      const res = await authFetch("/api/subscription/demo", { method: "POST" });
+      if (!res.ok) {
+        throw new Error(t("error.subscriptionProcessFailed"));
       }
 
       await refreshRole();

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseClient } from "@/lib/supabase/client";
+import { authFetch } from "@/lib/api/auth-fetch";
 import {
   getUserRoleAndSubscription,
   signInWithEmailPassword,
@@ -132,16 +133,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 .from("users").select("id").eq("id", session.user.id).maybeSingle();
               if (!existingUser) {
                 const meta = (session.user.user_metadata || {}) as { full_name?: string };
-                await fetch("/api/users/upsert", {
+                // Identity and role are derived server-side from the bearer token.
+                await authFetch("/api/users/upsert", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({
-                    id: session.user.id,
-                    email: normalized,
                     full_name: meta.full_name || normalized.split("@")[0],
                     avatar_url: null,
                     auth_provider: "email",
-                    role: "user",
                   }),
                 }).catch(() => {});
               }
@@ -208,11 +207,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (user?.email) {
         try {
-          await fetch("/api/email-whitelist/sync", {
+          await authFetch("/api/email-whitelist/sync", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              email: user.email,
               full_name: (user.user_metadata as { full_name?: string } | null)?.full_name,
             }),
           });

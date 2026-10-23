@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { confirmToast } from "@/lib/ui/confirm";
 import { supabaseClient } from "@/lib/supabase/client";
+import { authFetch } from "@/lib/api/auth-fetch";
 import {
   getTenantById,
   createTenantInvite,
@@ -44,7 +45,7 @@ export function useTenantDetail(tenantId: string | undefined) {
         // Members use the API route to avoid schema cache join errors
         const [tenantData, membersRes] = await Promise.all([
           getTenantById(tenantId),
-          fetch(`/api/tenants/${tenantId}/members`),
+          authFetch(`/api/tenants/${tenantId}/members`),
         ]);
         setTenant(tenantData);
         if (membersRes.ok) {

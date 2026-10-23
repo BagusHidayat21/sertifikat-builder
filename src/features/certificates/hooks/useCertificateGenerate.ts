@@ -27,6 +27,7 @@ import { formatDateString } from "@/lib/utils/certificate-formatters";
 import { autoPopulatePrestasi } from "@/lib/utils/score-predicates";
 import { replaceVariables, replaceVariablesInRichText } from "@/lib/utils/variable-parser";
 import { generatePairedXIDFilenames } from "@/lib/utils/generate-xid";
+import { authFetch } from "@/lib/api/auth-fetch";
 import { QuickGenerateParams } from "@/components/certificate/QuickGenerateModal";
 
 /**
@@ -42,10 +43,10 @@ async function uploadWithRetry(
   let lastError: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      const resp = await fetch("/api/upload-to-storage", {
+      const resp = await authFetch("/api/upload-to-storage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageData, fileName, bucketName: "certificates" }),
+        body: JSON.stringify({ imageData, fileName }),
       });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${await resp.text()}`);
       const r = await resp.json();
@@ -204,7 +205,7 @@ export function useCertificateGenerate({
     const certThumb = await generateThumbnail(certImgDataUrl, { format: "webp", quality: 0.85, maxWidth: 1200 });
 
     async function uploadToStorage(imageData: string, fileName: string) {
-      const resp = await fetch("/api/upload-to-storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ imageData, fileName, bucketName: "certificates" }) });
+      const resp = await authFetch("/api/upload-to-storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ imageData, fileName }) });
       if (!resp.ok) throw new Error(`Failed to upload ${fileName}: ${await resp.text()}`);
       const r = await resp.json();
       if (!r.success) throw new Error(`Upload failed: ${r.error}`);

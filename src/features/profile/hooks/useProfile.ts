@@ -22,6 +22,11 @@ interface UseProfileActions {
 // tanpa perlu refetch kecuali benar-benar diperlukan.
 let cachedProfile: UserProfile | null = null;
 
+// After a failed request, do not ask again for a while. Without this, components that fetch "when
+// there is no profile yet" re-fire the request on every state change and hammer the API in a loop.
+const RETRY_COOLDOWN_MS = 30_000;
+let lastFailureAt = 0;
+
 export function useProfile(): UseProfileState & UseProfileActions {
   const [state, setState] = useState<UseProfileState>({
     profile: cachedProfile,
@@ -41,6 +46,7 @@ export function useProfile(): UseProfileState & UseProfileActions {
       setState((prev) => ({ ...prev, profile: cachedProfile }));
       return;
     }
+    if (Date.now() - lastFailureAt < RETRY_COOLDOWN_MS) return;
 
     setState((prev) => ({ ...prev, loading: true, error: null }));
 
@@ -79,6 +85,7 @@ export function useProfile(): UseProfileState & UseProfileActions {
       }));
     } catch (err) {
       cachedProfile = null;
+      lastFailureAt = Date.now();
 
       setState((prev) => ({
         ...prev,

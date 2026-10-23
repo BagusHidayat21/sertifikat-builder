@@ -30,7 +30,9 @@ export function getSupabaseAdmin(): SupabaseClient {
 export type AuthContext = { user: User; email: string; role: AppRole };
 export type AuthResult = { ok: true; ctx: AuthContext } | { ok: false; response: NextResponse };
 
-function deny(status: 401 | 403 | 404, error: string): { ok: false; response: NextResponse } {
+let misconfigLogged = false;
+
+function deny(status: 401 | 403 | 404 | 503, error: string): { ok: false; response: NextResponse } {
   return { ok: false, response: NextResponse.json({ error }, { status }) };
 }
 
@@ -40,7 +42,20 @@ export async function requireUser(req: Request): Promise<AuthResult> {
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   if (!token) return deny(401, "Unauthorized");
 
-  const sb = getSupabaseAdmin();
+  let sb: SupabaseClient;
+  try {
+    sb = getSupabaseAdmin();
+  } catch (err) {
+    // Missing env var: report once with an actionable hint instead of a stack trace per request.
+    if (!misconfigLogged) {
+      misconfigLogged = true;
+      console.error(
+        `[auth] ${err instanceof Error ? err.message : err}. Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY ` +
+          "(in .env.development.local for `npm run dev`). API routes answer 503 until then.",
+      );
+    }
+    return deny(503, "Server misconfigured");
+  }
   const { data, error } = await sb.auth.getUser(token);
   if (error || !data.user?.email) return deny(401, "Unauthorized");
 

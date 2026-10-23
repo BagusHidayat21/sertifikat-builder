@@ -38,7 +38,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const { data, error } = await getSupabaseAdmin().storage.from(BUCKET).download(path);
+  let admin;
+  try {
+    admin = getSupabaseAdmin();
+  } catch {
+    return NextResponse.json({ error: "Server misconfigured" }, { status: 503 });
+  }
+  const { data, error } = await admin.storage.from(BUCKET).download(path);
 
   if (error || !data) {
     return NextResponse.json({ error: "File not found" }, { status: 404 });

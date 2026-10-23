@@ -19,26 +19,28 @@ type Translations = Record<Language, Record<string, string>>;
 const translations: Translations = { en, id };
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = window.localStorage.getItem("ecert-language");
-        if (saved === "en" || saved === "id") return saved;
-      } catch {}
-    }
-    return "en";
-  });
+  // Must render the same on the server and on the first client render (otherwise React reports a
+  // hydration mismatch), so start with the default and apply the saved language right after mount.
+  const [language, setLanguageState] = useState<Language>("en");
 
   useEffect(() => {
     try {
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem("ecert-language", language);
-      }
+      const saved = window.localStorage.getItem("ecert-language");
+      // Intentional: applying the saved language must happen after hydration (see comment above).
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (saved === "en" || saved === "id") setLanguageState(saved);
     } catch {}
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
   }, [language]);
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
+    try {
+      window.localStorage.setItem("ecert-language", lang);
+    } catch {}
   };
 
   const t = (key: string): string => {

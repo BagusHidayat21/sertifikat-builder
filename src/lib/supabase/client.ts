@@ -21,18 +21,3 @@ export const supabaseClient = createClient(supabaseUrl ?? "", supabaseAnon ?? ""
     flowType: "pkce",
   },
 });
-
-// Test connection on initialization only if credentials are available
-if (supabaseUrl && supabaseAnon) {
-  supabaseClient
-    .from("templates")
-    .select("count")
-    .limit(1)
-    .then(({ error }) => {
-      if (error) {
-        console.error("Supabase connection test failed:", error);
-      } else {
-        console.log("Supabase connection successful");
-      }
-    });
-}

@@ -174,4 +174,4 @@ Belum dikerjakan, urut dari yang paling bermanfaat:
 4. **Nomor sertifikat dihitung di client** (`certificates/service.ts`), rawan bentrok saat generate bersamaan. Pindahkan ke fungsi database.
 5. **`lib/debug/positioning-debug.ts`** dipanggil dari `CanvasEditor`. Sebaiknya dibuang atau dibungkus `process.env.NODE_ENV === "development"`.
 6. **Thumbnail template masih ditulis ke disk lokal** (`public/template/thumbnails`) oleh `generate-single-thumbnail` dan `regenerate-thumbnails`. Keputusan proyek: semua file di Supabase Storage. Pindahkan ke bucket `templates`. Sampai itu selesai, hasilnya hilang setiap deploy (rsync `--delete`) dan tidak dibagi antar instance PM2 cluster.
-7. **Tailwind 3 dengan sintaks Tailwind 4 di `globals.css`** (`@theme inline`) menghasilkan peringatan build. Migrasi ke Tailwind 4 menyelesaikan ini sekaligus advisory dev-dependency.
+7. **Tailwind 3 dipakai, Tailwind 4 sudah tersedia.** Blok `@theme inline` (sintaks Tailwind 4) sudah dibuang dari `globals.css` karena diabaikan Tailwind 3 dan membanjiri terminal dengan peringatan. Migrasi ke Tailwind 4 bisa dikerjakan terpisah dan sekaligus menutup advisory dev-dependency.

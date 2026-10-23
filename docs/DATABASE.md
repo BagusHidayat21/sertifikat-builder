@@ -44,7 +44,7 @@ Aturan menulis query & RLS: `.claude/rules/supabase-and-database.md`. Kebijakan 
 | `007_add_username_gender_to_users.sql` | `users.username`, `gender` | ? | | |
 | `008_create_email_whitelist_table.sql` | Tabel `email_whitelist` | ? | | |
 | `008_minimal_profile_columns.sql` | Kolom profil (sintaks trigger tidak valid) | ? | | |
-| `009_security_rls_hardening.sql` | Hardening RLS (lihat SECURITY_REMEDIATION_PLAN Fase 7) | Belum | | |
+| `009_security_rls_hardening.sql` | Hardening RLS (lihat SECURITY_REMEDIATION_PLAN Fase 7). File sudah ada, **belum dijalankan**; jalankan `scripts/sql/audit-rls.sql` dulu | Belum | | |
 
 Setiap kali menjalankan migrasi, **perbarui tabel ini dalam MR yang sama**.
 

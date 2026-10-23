@@ -1,4 +1,4 @@
-> **Status:** belum dikerjakan. Dibuat 23 Oktober 2026. Sebelum mengeksekusi, baca [CLAUDE.md](../CLAUDE.md), [SECURITY.md](SECURITY.md), dan `.claude/rules/api-routes.md`. Pembersihan file mati dikerjakan **setelah** rencana ini, lihat [CLEANUP_PLAN.md](CLEANUP_PLAN.md).
+> **Status (23 Okt 2026):** Fase 0–7 **sudah dikerjakan di branch `security/hardening`** (belum di-merge ke `main`). Kode lolos `npm run build`, `tsc`, dan `npm audit --omit=dev` (0 kerentanan). Uji `curl` tanpa token lolos untuk semua route. **Belum diuji:** alur login nyata (butuh akun + token). **Masih manual (tidak bisa dikerjakan AI):** rotasi kunci Supabase & SMTP, `INTERNAL_API_SECRET`, upgrade Node 24 di server/runner, menjalankan `scripts/sql/audit-rls.sql` lalu `migrations/009_*` per blok. Urutan deploy: rotasi kunci → Node 24 → merge → uji → baru jalankan migrasi 009. Pembersihan file mati: [CLEANUP_PLAN.md](CLEANUP_PLAN.md). Sebelum mengeksekusi sisa pekerjaan, baca [CLAUDE.md](../CLAUDE.md) dan [SECURITY.md](SECURITY.md).
 
 # Rencana Perbaikan Keamanan — Certify
 

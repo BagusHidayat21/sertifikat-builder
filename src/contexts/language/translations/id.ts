@@ -616,6 +616,7 @@ export const id: Record<string, string> = {
   "wizardGenerate.basicSettingsTitle": "Pengaturan Dasar",
   "wizardGenerate.certificateNoLabel": "Nomor Sertifikat",
   "wizardGenerate.certificateNoPlaceholder": "Auto-generate jika kosong",
+  "wizardGenerate.certificateNoAuto": "Nomor sertifikat dibuat otomatis oleh template.",
   "wizardGenerate.dateFormatLabel": "Format Tanggal",
   "wizardGenerate.dateFormatExampleSuffix": "(contoh)",
   "wizardGenerate.issueDateLabel": "Tanggal Terbit *",

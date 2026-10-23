@@ -46,6 +46,9 @@ export function WizardStep3DataFill({ state }: WizardStep3DataFillProps) {
   const excelColumns = Object.keys(excelData[0] || {});
   const hasExcelMapping = dataSource === "excel" && excelData.length > 0;
 
+  // With template numbering the certificate number is generated, not typed.
+  const hasNumbering = !!state.layoutConfig?.numbering;
+
   const filteredTemplateFields = templateFields.filter((field) => field.id !== "description");
   const hasFields = filteredTemplateFields.length > 0;
 
@@ -148,7 +151,12 @@ export function WizardStep3DataFill({ state }: WizardStep3DataFillProps) {
               </h4>
 
               <div className="space-y-3">
-                {dataSource === "member" && (
+                {dataSource === "member" && hasNumbering && (
+                  <p className="text-xs text-blue-800 dark:text-blue-200">
+                    {t("wizardGenerate.certificateNoAuto")}
+                  </p>
+                )}
+                {dataSource === "member" && !hasNumbering && (
                   <div className="space-y-2">
                     <Label className="text-sm font-medium text-blue-900 dark:text-blue-100">
                       {t("wizardGenerate.certificateNoLabel")}

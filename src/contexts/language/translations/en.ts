@@ -615,6 +615,8 @@ export const en: Record<string, string> = {
   "wizardGenerate.basicSettingsTitle": "Basic Settings",
   "wizardGenerate.certificateNoLabel": "Certificate Number",
   "wizardGenerate.certificateNoPlaceholder": "Auto-generate if empty",
+  "wizardGenerate.certificateNoAuto":
+    "The certificate number is generated automatically by the template.",
   "wizardGenerate.dateFormatLabel": "Date Format",
   "wizardGenerate.dateFormatExampleSuffix": "(example)",
   "wizardGenerate.issueDateLabel": "Issue Date *",

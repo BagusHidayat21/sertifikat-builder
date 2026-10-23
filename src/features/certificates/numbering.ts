@@ -69,14 +69,20 @@ export function buildVerifyUrl(code: string): string {
 }
 
 /**
- * Variables the generator fills by itself (numbers, verification link, uppercase name).
- * They must never be requested as Excel columns or manual inputs.
+ * Variables the generator fills by itself (numbers, verification link, uppercase name, and the
+ * standard certificate fields). They must never be requested as Excel columns or manual inputs.
  */
 export function systemVariableNames(layout?: TemplateLayoutConfig | null): Set<string> {
   return new Set([
     "check_number",
     "verify_url",
     "nama_kapital",
+    "name",
+    "nama",
+    "certificate_no",
+    "issue_date",
+    "expired_date",
+    "description",
     ...Object.keys(layout?.numbering?.variables ?? {}),
   ]);
 }

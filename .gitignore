@@ -38,9 +38,6 @@ yarn-error.log*
 !.env.example
 .migrations
 
-# vercel
-.vercel
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts
@@ -55,8 +52,5 @@ CLAUDE.local.md
 /backups/
 /testsprite_tests/
 
-# Files written at runtime by the legacy local-storage API routes
-/public/generate/*
-!/public/generate/README.md
-/public/template/*
-!/public/template/.gitkeep
+# Thumbnails written at runtime by /api/regenerate-thumbnails (legacy local storage)
+/public/template/

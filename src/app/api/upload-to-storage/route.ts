@@ -1,147 +1,92 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { DASHBOARD_ROLES } from '@/features/auth/roles';
+import { getSupabaseAdmin, requireRole } from '@/lib/auth/server-auth';
+import { IMAGE_EXT, safeStoragePath } from '@/lib/security/safe-path';
+
+// The bucket is fixed by the server; any `bucketName` sent by the client is ignored.
+const BUCKET = 'certificates';
+const MAX_BYTES = 15 * 1024 * 1024;
+
+const CONTENT_TYPES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+};
 
 export async function POST(request: Request) {
+  const auth = await requireRole(request, DASHBOARD_ROLES);
+  if (!auth.ok) return auth.response;
+
   try {
     // Check if it's FormData (file upload) or JSON (base64 data)
     const requestContentType = request.headers.get('content-type') || '';
-    let imageData: string | null = null;
-    let fileName: string | null = null;
-    let bucketName = 'certificates';
+    let rawFileName: unknown;
     let buffer: Buffer;
 
     if (requestContentType.includes('multipart/form-data')) {
-      // Handle FormData (file upload)
       const formData = await request.formData();
-      const file = formData.get('file') as File;
-      fileName = formData.get('fileName') as string;
-      bucketName = (formData.get('bucketName') as string) || 'certificates';
+      const file = formData.get('file');
+      rawFileName = formData.get('fileName');
 
-      if (!file || !fileName) {
+      if (!(file instanceof File) || !rawFileName) {
         return NextResponse.json(
           { success: false, error: 'No file or filename provided.' },
           { status: 400 }
         );
       }
-
-      // Convert File to Buffer
-      const arrayBuffer = await file.arrayBuffer();
-      buffer = Buffer.from(arrayBuffer);
+      if (file.size > MAX_BYTES) {
+        return NextResponse.json({ success: false, error: 'File too large.' }, { status: 413 });
+      }
+      buffer = Buffer.from(await file.arrayBuffer());
     } else {
-      // Handle JSON (base64 data URL) - backward compatibility
-      const body = await request.json();
-      imageData = body.imageData;
-      fileName = body.fileName;
-      bucketName = body.bucketName || 'certificates';
+      // JSON (base64 data URL) - backward compatibility
+      const body = await request.json().catch(() => null);
+      const imageData: unknown = body?.imageData;
+      rawFileName = body?.fileName;
 
-      if (!imageData || !fileName) {
+      if (typeof imageData !== 'string' || !rawFileName) {
         return NextResponse.json(
           { success: false, error: 'No image data or filename provided.' },
           { status: 400 }
         );
       }
-
-      // Convert base64 data URL to buffer
       const base64Data = imageData.replace(/^data:image\/\w+;base64,/, '');
       buffer = Buffer.from(base64Data, 'base64');
-    }
-
-    // Get Supabase credentials
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-    if (!supabaseUrl || !supabaseServiceKey) {
-      return NextResponse.json(
-        { success: false, error: 'Supabase credentials not configured.' },
-        { status: 500 }
-      );
-    }
-
-    // Create Supabase client with service role key for storage access
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false
+      if (buffer.length > MAX_BYTES) {
+        return NextResponse.json({ success: false, error: 'File too large.' }, { status: 413 });
       }
-    });
-
-    if (!fileName || !buffer) {
-      return NextResponse.json(
-        { success: false, error: 'Missing required data.' },
-        { status: 400 }
-      );
     }
 
-    console.log('📤 Uploading to Supabase Storage...', { fileName, bucketName, size: buffer.length });
+    const fileName = safeStoragePath(rawFileName);
+    if (!fileName || !IMAGE_EXT.test(fileName)) {
+      return NextResponse.json({ success: false, error: 'Invalid file name.' }, { status: 400 });
+    }
 
-    // Determine content type from file extension
-    const ext = fileName.split('.').pop()?.toLowerCase();
-    const contentTypeMap: Record<string, string> = {
-      'png': 'image/png',
-      'jpg': 'image/jpeg',
-      'jpeg': 'image/jpeg',
-      'webp': 'image/webp',
-      'gif': 'image/gif'
-    };
-    const imageContentType = contentTypeMap[ext || ''] || 'image/png';
+    const ext = fileName.split('.').pop()?.toLowerCase() ?? '';
+    const supabase = getSupabaseAdmin();
 
-    // Upload to Supabase Storage
     const { error } = await supabase.storage
-      .from(bucketName)
+      .from(BUCKET)
       .upload(fileName, buffer, {
         cacheControl: '3600',
         upsert: true,
-        contentType: imageContentType,
+        contentType: CONTENT_TYPES[ext] ?? 'image/png',
       });
 
     if (error) {
-      console.error('❌ Storage upload error:', error);
-      
-      // Check if bucket doesn't exist
-      if (error.message.includes('Bucket not found') || error.message.includes('not found')) {
-        return NextResponse.json(
-          { 
-            success: false, 
-            error: `Storage bucket '${bucketName}' not found. Please create it in Supabase Dashboard.` 
-          },
-          { status: 404 }
-        );
-      }
-
-      return NextResponse.json(
-        { success: false, error: error.message },
-        { status: 500 }
-      );
+      console.error('Storage upload error:', error);
+      return NextResponse.json({ success: false, error: 'Upload failed.' }, { status: 500 });
     }
 
-    // Get public URL
-    const { data: urlData } = supabase.storage
-      .from(bucketName)
-      .getPublicUrl(fileName);
-
+    const { data: urlData } = supabase.storage.from(BUCKET).getPublicUrl(fileName);
     if (!urlData?.publicUrl) {
-      return NextResponse.json(
-        { success: false, error: 'Failed to get public URL' },
-        { status: 500 }
-      );
+      return NextResponse.json({ success: false, error: 'Failed to get public URL' }, { status: 500 });
     }
 
-    console.log('✅ File uploaded successfully:', urlData.publicUrl);
-
-    return NextResponse.json({
-      success: true,
-      url: urlData.publicUrl
-    });
-
+    return NextResponse.json({ success: true, url: urlData.publicUrl });
   } catch (error: unknown) {
-    console.error('💥 Error uploading to storage:', error);
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: error instanceof Error ? error.message : 'Unknown error occurred' 
-      },
-      { status: 500 }
-    );
+    console.error('Error uploading to storage:', error);
+    return NextResponse.json({ success: false, error: 'Upload failed.' }, { status: 500 });
   }
 }
-

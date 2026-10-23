@@ -1,54 +1,38 @@
 import { NextResponse } from 'next/server';
 import { unlink } from 'fs/promises';
 import path from 'path';
+import { DASHBOARD_ROLES } from '@/features/auth/roles';
+import { requireRole } from '@/lib/auth/server-auth';
+import { safeJoin } from '@/lib/security/safe-path';
 
 export async function DELETE(request: Request) {
-  try {
-    console.log('🗑️ API Route: Delete template request received');
-    
-    const { fileName } = await request.json();
+  const auth = await requireRole(request, DASHBOARD_ROLES);
+  if (!auth.ok) return auth.response;
 
-    if (!fileName) {
-      console.log('❌ API Route: No filename provided');
+  try {
+    const body = await request.json().catch(() => null);
+    const fileName: unknown = body?.fileName;
+
+    if (typeof fileName !== 'string' || !fileName) {
       return NextResponse.json({ success: false, error: 'No filename provided.' }, { status: 400 });
     }
 
-    // Sanitize filename to prevent directory traversal attacks
-    const sanitizedFileName = path.basename(fileName);
-    if (sanitizedFileName !== fileName) {
-      console.log('⚠️ API Route: Filename sanitized:', fileName, '->', sanitizedFileName);
-    }
-
-    console.log('📁 API Route: Deleting file:', sanitizedFileName);
-
-    const filePath = path.join(process.cwd(), 'public', 'template', sanitizedFileName);
-    
-    // Verify the file is within the expected directory
-    const expectedDir = path.join(process.cwd(), 'public', 'template');
-    const resolvedPath = path.resolve(filePath);
-    const resolvedDir = path.resolve(expectedDir);
-    
-    if (!resolvedPath.startsWith(resolvedDir)) {
-      console.log('❌ API Route: Invalid file path - outside template directory');
+    const filePath = safeJoin(path.join(process.cwd(), 'public', 'template'), fileName);
+    if (!filePath) {
       return NextResponse.json({ success: false, error: 'Invalid file path.' }, { status: 400 });
     }
-    
-    // Check if file exists before trying to delete
+
     try {
       await unlink(filePath);
-      console.log('✅ API Route: File deleted successfully:', sanitizedFileName);
-      return NextResponse.json({ success: true, message: `File ${sanitizedFileName} deleted successfully.` });
+      return NextResponse.json({ success: true, message: `File ${fileName} deleted successfully.` });
     } catch (unlinkError: unknown) {
-      const code = (unlinkError as { code?: string })?.code;
-      if (code === 'ENOENT') {
-        console.log('⚠️ API Route: File not found (already deleted):', sanitizedFileName);
-        return NextResponse.json({ success: true, message: `File ${sanitizedFileName} was already deleted.` });
+      if ((unlinkError as { code?: string })?.code === 'ENOENT') {
+        return NextResponse.json({ success: true, message: `File ${fileName} was already deleted.` });
       }
       throw unlinkError;
     }
   } catch (error: unknown) {
-    console.error('💥 API Route: Error deleting file locally:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    console.error('Error deleting file locally:', error);
+    return NextResponse.json({ success: false, error: 'Delete failed.' }, { status: 500 });
   }
 }

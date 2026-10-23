@@ -69,8 +69,10 @@ export function useLoginModal() {
       hasError = true;
     }
 
-    if (!password || password.length < 6) {
-      const msg = mode === "register" ? t('error.login.invalidPassword') : t('error.login.invalidPassword');
+    // Existing accounts may have 6-character passwords, so login keeps the old minimum.
+    const minPasswordLength = mode === "register" ? 8 : 6;
+    if (!password || password.length < minPasswordLength) {
+      const msg = mode === "register" ? t('error.login.invalidPasswordRegister') : t('error.login.invalidPassword');
       setPasswordError(msg || "Invalid password");
       hasError = true;
     }

@@ -1,23 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { getSupabaseAdmin } from "@/lib/auth/server-auth";
 
-// Create server-side Supabase client
+// Server-side Supabase client (service role, so the lookup keeps working once RLS locks down email_whitelist)
 function getSupabaseServer() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey =
-    process.env.SUPABASE_SERVICE_ROLE ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!supabaseUrl || !supabaseKey) {
-    throw new Error("Missing Supabase environment variables");
-  }
-
-  return createClient(supabaseUrl, supabaseKey, {
-    auth: { persistSession: false },
-  });
+  return getSupabaseAdmin();
 }
 
-// Check username availability
+// PUBLIC: username availability check (returns only a boolean; an optional Bearer token excludes the caller's own username).
 export async function GET(request: NextRequest) {
   try {
     console.log("🚀 API: Username check request started");

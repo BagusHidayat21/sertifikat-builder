@@ -1,39 +1,41 @@
 import { NextResponse } from 'next/server';
-import { writeFile } from 'fs/promises';
+import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
+import { DASHBOARD_ROLES } from '@/features/auth/roles';
+import { requireRole } from '@/lib/auth/server-auth';
+import { IMAGE_EXT, safeJoin } from '@/lib/security/safe-path';
+
+const MAX_BYTES = 15 * 1024 * 1024;
 
 export async function POST(request: Request) {
+  const auth = await requireRole(request, DASHBOARD_ROLES);
+  if (!auth.ok) return auth.response;
+
   try {
-    console.log('📤 API Route: Upload template request received');
-    
     const formData = await request.formData();
-    const file = formData.get('file') as File;
-    const fileName = formData.get('fileName') as string;
+    const file = formData.get('file');
+    const fileName = formData.get('fileName');
 
-    console.log('📋 API Route: Form data received', { 
-      hasFile: !!file, 
-      fileName, 
-      fileSize: file?.size,
-      fileType: file?.type 
-    });
-
-    if (!file || !fileName) {
-      console.log('❌ API Route: Missing file or filename');
+    if (!(file instanceof File) || typeof fileName !== 'string') {
       return NextResponse.json({ success: false, error: 'No file or filename provided.' }, { status: 400 });
+    }
+    if (file.size > MAX_BYTES) {
+      return NextResponse.json({ success: false, error: 'File too large.' }, { status: 413 });
+    }
+
+    const templateDir = path.join(process.cwd(), 'public', 'template');
+    const filePath = IMAGE_EXT.test(fileName) ? safeJoin(templateDir, fileName) : null;
+    if (!filePath) {
+      return NextResponse.json({ success: false, error: 'Invalid file name.' }, { status: 400 });
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const filePath = path.join(process.cwd(), 'public', 'template', fileName);
-    
-    console.log('💾 API Route: Writing file to:', filePath);
+    await mkdir(templateDir, { recursive: true });
     await writeFile(filePath, buffer);
 
-    const publicUrl = `/template/${fileName}`;
-    console.log('✅ API Route: File uploaded successfully:', publicUrl);
-    
-    return NextResponse.json({ success: true, url: publicUrl });
+    return NextResponse.json({ success: true, url: `/template/${fileName}` });
   } catch (error: unknown) {
-    console.error('💥 API Route: Error uploading file locally:', error);
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : 'Unknown error occurred' }, { status: 500 });
+    console.error('Error uploading file locally:', error);
+    return NextResponse.json({ success: false, error: 'Upload failed.' }, { status: 500 });
   }
 }

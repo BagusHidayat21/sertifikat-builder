@@ -1,0 +1,65 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
+
+const bodySchema = z.object({ token: z.string().min(1).max(200) });
+
+/**
+ * POST /api/tenants/invites/accept  { token }
+ *
+ * Joins the logged-in user to the invite's tenant. Done server-side so the invite is
+ * validated (status, expiry) and the granted role can never be "owner".
+ */
+export async function POST(request: NextRequest) {
+  const auth = await requireUser(request);
+  if (!auth.ok) return auth.response;
+
+  try {
+    const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    }
+    const supabase = getSupabaseAdmin();
+
+    const { data: invite } = await supabase
+      .from("tenant_invites")
+      .select("tenant_id, role, status, expires_at")
+      .eq("token", parsed.data.token)
+      .maybeSingle();
+
+    if (!invite || !["pending", "active"].includes(String(invite.status ?? "").toLowerCase())) {
+      return NextResponse.json({ error: "Invite not found" }, { status: 404 });
+    }
+    if (invite.expires_at && new Date(invite.expires_at).getTime() < Date.now()) {
+      return NextResponse.json({ error: "Invite expired" }, { status: 410 });
+    }
+
+    const { data: existing } = await supabase
+      .from("tenant_members")
+      .select("id")
+      .eq("tenant_id", invite.tenant_id)
+      .eq("user_id", auth.ctx.user.id)
+      .maybeSingle();
+    if (existing) {
+      return NextResponse.json({ ok: true, tenant_id: invite.tenant_id });
+    }
+
+    // Invites can only grant manager/staff, never owner.
+    const role = ["manager", "staff"].includes(String(invite.role)) ? invite.role : "staff";
+    const { error } = await supabase.from("tenant_members").insert({
+      tenant_id: invite.tenant_id,
+      user_id: auth.ctx.user.id,
+      role,
+      status: "active",
+    });
+    if (error) {
+      console.error("Accept invite failed:", error);
+      return NextResponse.json({ error: "Failed to join tenant" }, { status: 500 });
+    }
+
+    return NextResponse.json({ ok: true, tenant_id: invite.tenant_id });
+  } catch (err) {
+    console.error("Unexpected error accepting invite:", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}

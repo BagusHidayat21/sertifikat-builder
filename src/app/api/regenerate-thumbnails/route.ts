@@ -1,25 +1,17 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { getSupabaseAdmin, internalOnly } from '@/lib/auth/server-auth';
 import { writeFile, mkdir, access } from 'fs/promises';
 import path from 'path';
 import sharp from 'sharp';
 
-export async function POST(_request: Request) {
+export async function POST(request: Request) {
+  const denied = internalOnly(request);
+  if (denied) return denied;
+
   try {
     console.log('🔄 Starting thumbnail regeneration for existing templates...');
     
-    // Get Supabase credentials
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-    if (!supabaseUrl || !supabaseServiceKey) {
-      return NextResponse.json({
-        success: false,
-        error: 'Supabase credentials not configured.'
-      }, { status: 500 });
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const supabase = getSupabaseAdmin();
 
     // Get all templates that don't have thumbnails yet
     const { data: templates, error } = await supabase
@@ -31,7 +23,7 @@ export async function POST(_request: Request) {
       console.error('❌ Error fetching templates:', error);
       return NextResponse.json({
         success: false,
-        error: error.message
+        error: 'Failed to fetch templates'
       }, { status: 500 });
     }
 
@@ -120,7 +112,7 @@ export async function POST(_request: Request) {
     console.error('💥 Error in thumbnail regeneration:', error);
     return NextResponse.json({
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error occurred'
+      error: 'Thumbnail regeneration failed'
     }, { status: 500 });
   }
 }

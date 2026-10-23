@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { DASHBOARD_ROLES } from '@/features/auth/roles';
+import { requireRole } from '@/lib/auth/server-auth';
 import { getTemplates } from '@/lib/supabase/templates';
 
-export async function GET(_request: NextRequest) {
+export async function GET(request: NextRequest) {
+  const auth = await requireRole(request, DASHBOARD_ROLES);
+  if (!auth.ok) return auth.response;
+
   try {
     const templates = await getTemplates();
     return NextResponse.json(templates);

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import type { createClient } from '@supabase/supabase-js';
+import { getSupabaseAdmin, internalOnly } from '@/lib/auth/server-auth';
 import { generatePairedXIDFilenames } from '@/lib/utils/generate-xid';
 
 interface CertificateRecord {
@@ -10,27 +11,13 @@ interface CertificateRecord {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = internalOnly(request);
+  if (denied) return denied;
+
   try {
     const { dryRun = false, limit = 10 } = await request.json().catch(() => ({ dryRun: false, limit: 10 }));
 
-    // Get Supabase credentials
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-    if (!supabaseUrl || !supabaseServiceKey) {
-      return NextResponse.json(
-        { success: false, error: 'Supabase credentials not configured.' },
-        { status: 500 }
-      );
-    }
-
-    // Create Supabase client
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false
-      }
-    });
+    const supabase = getSupabaseAdmin();
 
     console.log('🔄 Starting migration to Supabase Storage...', { dryRun, limit });
 
@@ -212,7 +199,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error occurred'
+        error: 'Migration failed'
       },
       { status: 500 }
     );

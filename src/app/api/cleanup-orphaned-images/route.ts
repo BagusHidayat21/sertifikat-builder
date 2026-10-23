@@ -1,14 +1,17 @@
 import { NextResponse } from 'next/server';
 import { readdir, unlink } from 'fs/promises';
 import path from 'path';
-import { supabaseClient } from '@/lib/supabase/client';
+import { getSupabaseAdmin, internalOnly } from '@/lib/auth/server-auth';
 
-export async function POST() {
+export async function POST(request: Request) {
+  const denied = internalOnly(request);
+  if (denied) return denied;
+
   try {
     console.log('🧹 Starting cleanup of orphaned template images...');
     
     // Get all template image paths from database
-    const { data: templates, error: dbError } = await supabaseClient
+    const { data: templates, error: dbError } = await getSupabaseAdmin()
       .from('templates')
       .select('image_path');
     
@@ -83,7 +86,7 @@ export async function POST() {
     console.error('💥 Cleanup failed:', error);
     return NextResponse.json({ 
       success: false, 
-      error: error instanceof Error ? error.message : 'Unknown error occurred' 
+      error: 'Cleanup failed' 
     }, { status: 500 });
   }
 }

@@ -1,119 +1,87 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import { getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
+
+// The profile always belongs to the caller: the email comes from the verified token,
+// never from the query string or body (prevents reading/editing other users' profiles).
+
+const PROFILE_COLUMNS =
+  "id, email, full_name, username, gender, avatar_url, role, created_at, updated_at";
+
+const patchSchema = z.object({
+  full_name: z.string().trim().min(2, "Full name must be at least 2 characters").max(100).optional(),
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3, "Username must be at least 3 characters")
+    .max(50)
+    .regex(/^[a-z0-9_]+$/, "Username can only contain letters, numbers, and underscores")
+    .optional(),
+  gender: z.enum(["male", "female"]).optional(),
+  avatar_url: z
+    .union([z.literal(""), z.url({ protocol: /^https$/ }).max(2048)])
+    .nullish(),
+});
 
 export async function GET(request: NextRequest) {
+  const auth = await requireUser(request);
+  if (!auth.ok) return auth.response;
+
   try {
-    const { searchParams } = new URL(request.url);
-    const email = searchParams.get("email");
-
-    if (!email) {
-      return NextResponse.json({ error: "Email required" }, { status: 400 });
-    }
-
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    );
-
-    const { data: profile, error } = await supabase
+    const { data: profile, error } = await getSupabaseAdmin()
       .from("email_whitelist")
-      .select(
-        "id, email, full_name, username, gender, avatar_url, role, created_at, updated_at",
-      )
-      .eq("email", email.trim().toLowerCase())
+      .select(PROFILE_COLUMNS)
+      .eq("email", auth.ctx.email)
       .maybeSingle();
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error("Profile fetch failed:", error);
+      return NextResponse.json({ error: "Failed to load profile" }, { status: 500 });
     }
-
     if (!profile) {
       return NextResponse.json({ error: "Profile not found" }, { status: 404 });
     }
 
     return NextResponse.json({ success: true, data: profile });
   } catch (err: unknown) {
-    const error = err as Error;
-    return NextResponse.json(
-      { error: error.message || "Server error" },
-      { status: 500 },
-    );
+    console.error("Profile GET error:", err);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }
 
 export async function PATCH(request: NextRequest) {
+  const auth = await requireUser(request);
+  if (!auth.ok) return auth.response;
+
   try {
-    const body = await request.json();
-    const { email, full_name, username, gender, avatar_url } = body;
-
-    if (!email) {
-      return NextResponse.json({ error: "Email required" }, { status: 400 });
+    const parsed = patchSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Invalid request body" },
+        { status: 400 },
+      );
     }
+    const { full_name, username, gender, avatar_url } = parsed.data;
+    const supabase = getSupabaseAdmin();
 
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    );
+    // role / subscription / is_active are intentionally not updatable here.
+    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (full_name !== undefined) updates.full_name = full_name;
+    if (username !== undefined) updates.username = username;
+    if (gender !== undefined) updates.gender = gender;
+    if (avatar_url !== undefined) updates.avatar_url = avatar_url || null;
 
-    const updates: Record<string, unknown> = {
-      updated_at: new Date().toISOString(),
-    };
-
-    if (full_name !== undefined) {
-      if (typeof full_name !== "string" || full_name.trim().length < 2) {
-        return NextResponse.json(
-          { error: "Full name must be at least 2 characters" },
-          { status: 400 },
-        );
-      }
-      updates.full_name = full_name.trim();
-    }
-
-    if (username !== undefined) {
-      const normalizedUsername = username.trim().toLowerCase();
-      if (normalizedUsername.length < 3) {
-        return NextResponse.json(
-          { error: "Username must be at least 3 characters" },
-          { status: 400 },
-        );
-      }
-      if (!/^[a-z0-9_]+$/.test(normalizedUsername)) {
-        return NextResponse.json(
-          {
-            error:
-              "Username can only contain letters, numbers, and underscores",
-          },
-          { status: 400 },
-        );
-      }
-      updates.username = normalizedUsername;
-    }
-
-    if (gender !== undefined) {
-      if (!["male", "female"].includes(gender)) {
-        return NextResponse.json({ error: "Invalid gender" }, { status: 400 });
-      }
-      updates.gender = gender;
-    }
-
-    if (avatar_url !== undefined) {
-      updates.avatar_url = avatar_url;
-    }
-
-    // Get current profile ID
     const { data: currentProfile, error: profileError } = await supabase
       .from("email_whitelist")
       .select("id, username")
-      .eq("email", email.trim().toLowerCase())
+      .eq("email", auth.ctx.email)
       .maybeSingle();
 
     if (profileError) {
-      return NextResponse.json(
-        { error: profileError.message },
-        { status: 500 },
-      );
+      console.error("Profile lookup failed:", profileError);
+      return NextResponse.json({ error: "Failed to load profile" }, { status: 500 });
     }
-
     if (!currentProfile) {
       return NextResponse.json({ error: "Profile not found" }, { status: 404 });
     }
@@ -128,33 +96,25 @@ export async function PATCH(request: NextRequest) {
         .maybeSingle();
 
       if (existingUser) {
-        return NextResponse.json(
-          { error: "Username is already taken" },
-          { status: 409 },
-        );
+        return NextResponse.json({ error: "Username is already taken" }, { status: 409 });
       }
     }
 
-    // Update profile
     const { data: updatedProfile, error: updateError } = await supabase
       .from("email_whitelist")
       .update(updates)
       .eq("id", currentProfile.id)
-      .select(
-        "id, email, full_name, username, gender, avatar_url, role, created_at, updated_at",
-      )
+      .select(PROFILE_COLUMNS)
       .single();
 
     if (updateError) {
-      return NextResponse.json({ error: updateError.message }, { status: 500 });
+      console.error("Profile update failed:", updateError);
+      return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, data: updatedProfile });
   } catch (err: unknown) {
-    const error = err as Error;
-    return NextResponse.json(
-      { error: error.message || "Server error" },
-      { status: 500 },
-    );
+    console.error("Profile PATCH error:", err);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }

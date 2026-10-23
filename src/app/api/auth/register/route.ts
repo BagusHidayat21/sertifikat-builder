@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 // and upserts a corresponding profile row into email_whitelist.
 // Password is NEVER stored in our own tables; it is handled only by Supabase Auth.
 
+// PUBLIC: anonymous visitors must be able to register. Input is validated below; the role is always "user".
 export async function POST(req: NextRequest) {
   try {
     const text = await req.text();
@@ -48,9 +49,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (password.length < 6) {
+    if (password.length < 8 || password.length > 128) {
       return NextResponse.json(
-        { error: "Password must be at least 6 characters long" },
+        { error: "Password must be between 8 and 128 characters long" },
         { status: 400 },
       );
     }
@@ -99,7 +100,7 @@ export async function POST(req: NextRequest) {
       }
 
       console.error("Supabase signUp error:", signUpError);
-      return NextResponse.json({ error: signUpError.message }, { status: 500 });
+      return NextResponse.json({ error: "Registration failed." }, { status: 500 });
     }
 
     const authUser = signUpData.user;
@@ -132,7 +133,8 @@ export async function POST(req: NextRequest) {
 
       const { data: syncData, error: syncError } = await adminClient
         .from("email_whitelist")
-        .upsert(payload, { onConflict: "email" })
+        // ignoreDuplicates: never overwrite the role/profile of an existing whitelist row.
+        .upsert(payload, { onConflict: "email", ignoreDuplicates: true })
         .select();
 
       if (syncError) {
@@ -148,9 +150,7 @@ export async function POST(req: NextRequest) {
         // CRITICAL: Return error to user so they know sync failed
         return NextResponse.json(
           {
-            error: `Registration succeeded but failed to create profile: ${syncError.message}`,
-            details:
-              syncError.details || syncError.hint || "Unknown database error",
+            error: "Registration succeeded but failed to create profile.",
             authCreated: true,
             profileCreated: false,
           },
@@ -174,7 +174,7 @@ export async function POST(req: NextRequest) {
       // CRITICAL: Return error to user
       return NextResponse.json(
         {
-          error: `Registration succeeded but failed to create profile: ${syncErr instanceof Error ? syncErr.message : "Unknown error"}`,
+          error: "Registration succeeded but failed to create profile.",
           authCreated: true,
           profileCreated: false,
         },
@@ -186,7 +186,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("Unexpected error in /api/auth/register:", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Unknown error" },
+      { error: "Internal server error" },
       { status: 500 },
     );
   }

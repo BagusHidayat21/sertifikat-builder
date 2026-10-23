@@ -1,123 +1,62 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import { getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
 
-// Sync a verified user's email into email_whitelist.
-// This endpoint is intended to be called AFTER a successful email/password login.
+// Sync the logged-in user's profile into email_whitelist after a successful login.
+// The email comes from the verified token. `role` is never accepted from the client:
+// new rows start as "user" and existing rows keep their role (changed only by admins/scripts).
+
+const bodySchema = z.object({
+  full_name: z.string().trim().max(100).nullish(),
+});
 
 export async function POST(req: NextRequest) {
+  const auth = await requireUser(req);
+  if (!auth.ok) return auth.response;
+
   try {
-    const text = await req.text();
-    if (!text || text.trim() === "") {
-      return NextResponse.json(
-        { error: "Request body is required" },
-        { status: 400 },
-      );
+    const parsed = bodySchema.safeParse(await req.json().catch(() => ({})));
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
-
-    let body: unknown;
-    try {
-      body = JSON.parse(text);
-    } catch {
-      return NextResponse.json(
-        { error: "Invalid JSON in request body" },
-        { status: 400 },
-      );
-    }
-
-    const { email, full_name, role } = (body || {}) as {
-      email?: string;
-      full_name?: string;
-      role?: string;
-    };
-
-    const normalizedEmail = email?.toLowerCase().trim() || "";
-    const trimmedName = (full_name || "").trim();
-
-    if (!normalizedEmail) {
-      return NextResponse.json({ error: "Email is required" }, { status: 400 });
-    }
-
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (!supabaseUrl || !serviceRoleKey) {
-      console.error("Supabase env not configured for whitelist sync");
-      return NextResponse.json(
-        { error: "Server configuration error. Please contact support." },
-        { status: 500 },
-      );
-    }
-
-    const adminClient = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-
-    // 🔒 CRITICAL PROTECTION: Check existing role before overwriting
-    // This prevents subscription users from losing their "owner" role during login
-    console.log(
-      "🔍 [WHITELIST-SYNC] Checking existing role for:",
-      normalizedEmail,
-    );
+    const trimmedName = parsed.data.full_name ?? "";
+    const { email } = auth.ctx;
+    const adminClient = getSupabaseAdmin();
+    const now = new Date().toISOString();
 
     const { data: existingRecord } = await adminClient
       .from("email_whitelist")
-      .select("role, subscription, email")
-      .eq("email", normalizedEmail)
+      .select("email")
+      .eq("email", email)
       .maybeSingle();
 
-    console.log("🔍 [WHITELIST-SYNC] Existing record:", existingRecord);
-    console.log("🔍 [WHITELIST-SYNC] Incoming role from request:", role);
-
-    // Determine final role - PRESERVE privileged roles (owner/manager/staff)
-    let finalRole = role || "user";
-
-    if (existingRecord?.role) {
-      const existingRole = existingRecord.role.toLowerCase();
-
-      // CRITICAL: Never downgrade privileged roles to "user"
-      if (
-        existingRole === "owner" ||
-        existingRole === "manager" ||
-        existingRole === "staff"
-      ) {
-        console.log(
-          "🔒 [WHITELIST-SYNC] PROTECTED ROLE DETECTED - Preserving:",
-          existingRole,
-        );
-        console.log("🔒 [WHITELIST-SYNC] Preventing downgrade to:", finalRole);
-        finalRole = existingRole; // Keep existing privileged role
-      }
-    }
-
-    console.log("🔍 [WHITELIST-SYNC] Final role to be saved:", finalRole);
-
-    const payload: Record<string, unknown> = {
-      email: normalizedEmail,
-      full_name: trimmedName || normalizedEmail.split("@")[0],
-      role: finalRole, // Use protected role instead of default
-      is_verified: true, // Mark as verified since they successfully logged in
-      last_login_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-
-    const { error } = await adminClient
-      .from("email_whitelist")
-      .upsert(payload, { onConflict: "email" });
+    const { error } = existingRecord
+      ? await adminClient
+          .from("email_whitelist")
+          .update({
+            ...(trimmedName ? { full_name: trimmedName } : {}),
+            is_verified: true,
+            last_login_at: now,
+            updated_at: now,
+          })
+          .eq("email", email)
+      : await adminClient.from("email_whitelist").insert({
+          email,
+          full_name: trimmedName || email.split("@")[0],
+          role: "user",
+          is_verified: true,
+          last_login_at: now,
+          updated_at: now,
+        });
 
     if (error) {
       console.error("email_whitelist sync failed:", error);
-      return NextResponse.json(
-        { error: "Failed to sync whitelist entry." },
-        { status: 500 },
-      );
+      return NextResponse.json({ error: "Failed to sync whitelist entry." }, { status: 500 });
     }
 
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error("Unexpected error in /api/email-whitelist/sync:", err);
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Unknown error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

@@ -1,46 +1,57 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { getSupabaseAdmin } from "@/lib/auth/server-auth";
+import { IMAGE_EXT, safeStoragePath } from "@/lib/security/safe-path";
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { auth: { autoRefreshToken: false, persistSession: false } },
-);
+// The only bucket this proxy serves. Template images are public per RLS, so no login is needed.
+const BUCKET = "templates";
 
 /**
- * GET /api/template-image?path=<storage-path>&bucket=<bucket>
+ * `path` may be a plain storage path or a full public URL on our Supabase origin
+ * (templates.image_path often stores the full URL). Anything else is rejected.
+ */
+function resolveStoragePath(raw: string | null): string | null {
+  if (!raw) return null;
+  if (!/^https?:\/\//i.test(raw)) return safeStoragePath(raw);
+  try {
+    const url = new URL(raw);
+    if (url.origin !== new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").origin) return null;
+    const m = url.pathname.match(new RegExp(`^/storage/v1/object/public/${BUCKET}/(.+)$`));
+    return m ? safeStoragePath(decodeURIComponent(m[1])) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * GET /api/template-image?path=<storage-path>
  *
- * Server-side proxy that streams Supabase storage files using the service
- * role key so private buckets can serve images to the browser without
- * triggering ERR_BLOCKED_BY_ORB.
+ * PUBLIC: server-side proxy that streams template images from Supabase storage
+ * so private/CORS-restricted setups can serve them to the browser without
+ * triggering ERR_BLOCKED_BY_ORB. Limited to the `templates` bucket and image files.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
-  const path = searchParams.get("path");
-  const bucket = searchParams.get("bucket") ?? "templates";
+  const path = resolveStoragePath(searchParams.get("path"));
+  const bucket = searchParams.get("bucket") ?? BUCKET;
 
-  if (!path) {
-    return NextResponse.json({ error: "Missing path" }, { status: 400 });
+  if (!path || !IMAGE_EXT.test(path) || bucket !== BUCKET) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const { data, error } = await supabaseAdmin.storage
-    .from(bucket)
-    .download(path);
+  const { data, error } = await getSupabaseAdmin().storage.from(BUCKET).download(path);
 
   if (error || !data) {
-    return NextResponse.json(
-      { error: error?.message ?? "File not found" },
-      { status: 404 },
-    );
+    return NextResponse.json({ error: "File not found" }, { status: 404 });
   }
 
   const arrayBuffer = await data.arrayBuffer();
-  const contentType = data.type || "image/jpeg";
+  const contentType = data.type?.startsWith("image/") ? data.type : "image/jpeg";
 
   return new NextResponse(arrayBuffer, {
     status: 200,
     headers: {
       "Content-Type": contentType,
+      "X-Content-Type-Options": "nosniff",
       "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
     },
   });

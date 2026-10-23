@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-import type { TemplateLayoutConfig } from '@/types/template-layout';
+import { z } from 'zod';
+import { getSupabaseAdmin, requireTenantAccess } from '@/lib/auth/server-auth';
+
+const bodySchema = z.object({
+  templateId: z.string().min(1),
+  layoutConfig: z.record(z.string(), z.unknown()),
+});
 
 /**
  * API Route: Save template layout configuration
@@ -8,90 +13,48 @@ import type { TemplateLayoutConfig } from '@/types/template-layout';
  */
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { templateId, layoutConfig, userId } = body as {
-      templateId: string;
-      layoutConfig: TemplateLayoutConfig;
-      userId?: string;
-    };
-
-    if (!templateId || !layoutConfig) {
+    const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
       return NextResponse.json(
         { success: false, error: 'Missing required fields: templateId and layoutConfig' },
         { status: 400 }
       );
     }
+    const { templateId, layoutConfig } = parsed.data;
+    const supabase = getSupabaseAdmin();
 
-    console.log('💾 API: Saving template layout...', { templateId });
-
-    // Setup Supabase client
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-    if (!supabaseUrl) {
-      return NextResponse.json(
-        { success: false, error: 'Supabase URL not configured' },
-        { status: 500 }
-      );
+    // Authorize against the tenant that owns the stored template.
+    const { data: existing } = await supabase
+      .from('templates')
+      .select('tenant_id')
+      .eq('id', templateId)
+      .maybeSingle();
+    if (!existing) {
+      return NextResponse.json({ success: false, error: 'Template not found' }, { status: 404 });
     }
-
-    const keyToUse = supabaseServiceKey || supabaseAnonKey;
-    
-    if (!keyToUse) {
-      return NextResponse.json(
-        { success: false, error: 'Supabase key not configured' },
-        { status: 500 }
-      );
-    }
-
-    const supabase = createClient(supabaseUrl, keyToUse, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false
-      }
-    });
-
-    const updateData: Record<string, unknown> = {
-      layout_config: layoutConfig,
-      layout_config_updated_at: new Date().toISOString(),
-      is_layout_configured: true
-    };
-
-    if (userId) {
-      updateData.layout_config_updated_by = userId;
-    }
+    const auth = await requireTenantAccess(request, existing.tenant_id);
+    if (!auth.ok) return auth.response;
 
     const { data, error } = await supabase
       .from('templates')
-      .update(updateData)
+      .update({
+        layout_config: layoutConfig,
+        layout_config_updated_at: new Date().toISOString(),
+        layout_config_updated_by: auth.ctx.user.id,
+        is_layout_configured: true,
+      })
       .eq('id', templateId)
       .select()
       .single();
 
     if (error) {
-      console.error('❌ API: Failed to save layout:', error);
-      return NextResponse.json(
-        { success: false, error: error.message },
-        { status: 500 }
-      );
+      console.error('API: failed to save layout:', error);
+      return NextResponse.json({ success: false, error: 'Failed to save layout' }, { status: 500 });
     }
 
-    console.log('✅ API: Layout saved successfully');
-
-    return NextResponse.json({
-      success: true,
-      data
-    });
-
+    return NextResponse.json({ success: true, data });
   } catch (error) {
-    console.error('💥 API: Save layout error:', error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error'
-      },
-      { status: 500 }
-    );
+    console.error('API: save layout error:', error);
+    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 });
   }
 }

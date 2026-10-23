@@ -1,77 +1,130 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { DASHBOARD_ROLES } from "@/features/auth/roles";
+import { requireRole } from "@/lib/auth/server-auth";
+import { escapeHtml, stripCrlf } from "@/lib/security/html";
 
 // Force Node.js runtime (nodemailer isn't supported on Edge runtime)
 export const runtime = "nodejs";
 
-// Helper to fetch image as Buffer
-async function fetchImageBuffer(url: string): Promise<{ buffer: Buffer; mime: string; filename: string }> {
-  const res = await fetch(url);
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+
+const bodySchema = z.object({
+  recipientEmail: z.email().max(254),
+  recipientName: z.string().max(200).nullish(),
+  imageUrl: z.string().min(1).max(MAX_IMAGE_BYTES * 2),
+  scoreImageUrl: z.string().max(MAX_IMAGE_BYTES * 2).nullish(),
+  certificateNo: z.string().max(100).nullish(),
+  subject: z.string().max(200).nullish(),
+  message: z.string().max(5000).nullish(),
+  issueDate: z.string().max(50).nullish(),
+  expiryDate: z.string().max(50).nullish(),
+  certificateType: z.string().max(100).nullish(),
+});
+
+function allowedOrigins(): Set<string> {
+  const origins = new Set<string>();
+  for (const raw of [process.env.NEXT_PUBLIC_APP_URL, process.env.NEXT_PUBLIC_SUPABASE_URL]) {
+    try {
+      if (raw) origins.add(new URL(raw).origin);
+    } catch {
+      /* ignore malformed env value */
+    }
+  }
+  return origins;
+}
+
+/**
+ * Resolve a client-supplied image reference to a URL the server may fetch.
+ * Only the app's own origin and the Supabase origin are allowed (SSRF guard).
+ * Relative paths are resolved against NEXT_PUBLIC_APP_URL, never the Origin header.
+ */
+function resolveImageUrl(input: string): string | null {
+  if (input.startsWith("/") && !input.startsWith("//")) {
+    const base = process.env.NEXT_PUBLIC_APP_URL;
+    if (!base) return null;
+    try {
+      return new URL(input, base).toString();
+    } catch {
+      return null;
+    }
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(input);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+  if (allowedOrigins().has(parsed.origin)) return parsed.toString();
+  if (
+    process.env.NODE_ENV !== "production" &&
+    (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+  ) {
+    return parsed.toString();
+  }
+  return null;
+}
+
+type ImageFile = { buffer: Buffer; mime: string; filename: string };
+
+function extForMime(mime: string): string {
+  if (mime.includes("png")) return "png";
+  if (mime.includes("jpeg") || mime.includes("jpg")) return "jpg";
+  if (mime.includes("webp")) return "webp";
+  return "bin";
+}
+
+async function loadImage(input: string): Promise<ImageFile> {
+  const dataMatch = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/i.exec(input);
+  if (dataMatch) {
+    const buffer = Buffer.from(dataMatch[2], "base64");
+    if (buffer.length > MAX_IMAGE_BYTES) throw new Error("Image too large");
+    const mime = dataMatch[1].toLowerCase();
+    return { buffer, mime, filename: `certificate.${extForMime(mime)}` };
+  }
+
+  const url = resolveImageUrl(input);
+  if (!url) throw new Error("Image URL not allowed");
+
+  const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new Error(`Failed to fetch image: ${res.status}`);
-  const contentType = res.headers.get("content-type") || "application/octet-stream";
-  const blob = await res.blob();
-  const arrayBuf = await blob.arrayBuffer();
-  const buffer = Buffer.from(arrayBuf);
-  const isPng = contentType.includes("png") || url.toLowerCase().endsWith(".png");
-  const isJpg = contentType.includes("jpeg") || contentType.includes("jpg") || /\.(jpg|jpeg)$/i.test(url);
-  const mime = isPng ? "image/png" : isJpg ? "image/jpeg" : contentType;
-  const filename = `certificate.${isPng ? "png" : isJpg ? "jpg" : "bin"}`;
-  return { buffer, mime, filename };
+
+  const mime = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (!mime.startsWith("image/")) throw new Error("URL did not return an image");
+  if (Number(res.headers.get("content-length") || 0) > MAX_IMAGE_BYTES) {
+    throw new Error("Image too large");
+  }
+  const buffer = Buffer.from(await res.arrayBuffer());
+  if (buffer.length > MAX_IMAGE_BYTES) throw new Error("Image too large");
+
+  return { buffer, mime, filename: `certificate.${extForMime(mime)}` };
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireRole(req, DASHBOARD_ROLES);
+  if (!auth.ok) return auth.response;
+
   try {
-    const body = await req.json().catch(() => ({}));
-    const {
-      recipientEmail,
-      recipientName,
-      imageUrl,
-      scoreImageUrl,
-      certificateNo,
-      fromEmail,
-      subject,
-      message,
-      issueDate,
-      expiryDate,
-      certificateType,
-    }: {
-      recipientEmail?: string;
-      recipientName?: string;
-      imageUrl?: string;
-      scoreImageUrl?: string;
-      certificateNo?: string;
-      fromEmail?: string;
-      subject?: string;
-      message?: string;
-      issueDate?: string;
-      expiryDate?: string;
-      certificateType?: string;
-      achievement?: string;
-    } = body || {};
-
-    if (!recipientEmail) {
-      return NextResponse.json({ error: "recipientEmail is required" }, { status: 400 });
+    const json = await req.json().catch(() => null);
+    const parsed = bodySchema.safeParse(json);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
-    if (!imageUrl) {
-      return NextResponse.json({ error: "imageUrl is required" }, { status: 400 });
+    const body = parsed.data;
+    if (/[,;<>\r\n]/.test(body.recipientEmail)) {
+      return NextResponse.json({ error: "Invalid recipient email" }, { status: 400 });
     }
 
-    // Build absolute URL for local public paths
-    const origin = req.headers.get("origin") || process.env.NEXT_PUBLIC_APP_ORIGIN || "http://localhost:3000";
-    function absolutize(u?: string | null) {
-      if (!u) return null;
-      let s = u as string;
-      if (s && !/^https?:\/\//i.test(s) && !s.startsWith("data:")) {
-        if (!s.startsWith("/")) s = `/${s}`;
-        s = `${origin}${s}`;
-      }
-      return s;
+    let mainFile: ImageFile;
+    let scoreFile: ImageFile | null = null;
+    try {
+      mainFile = await loadImage(body.imageUrl);
+      scoreFile = body.scoreImageUrl ? await loadImage(body.scoreImageUrl) : null;
+    } catch (err) {
+      console.error("/api/send-certificate image error", err);
+      return NextResponse.json({ error: "Invalid image" }, { status: 400 });
     }
-
-    const src = absolutize(imageUrl)!;
-    const scoreSrc = absolutize(scoreImageUrl);
-
-    const mainFile = await fetchImageBuffer(src);
-    const scoreFile = scoreSrc ? await fetchImageBuffer(scoreSrc) : null;
 
     // Dynamically import nodemailer on the server
     const { default: nodemailer } = await import("nodemailer");
@@ -101,36 +154,36 @@ export async function POST(req: NextRequest) {
         },
       });
     } else {
-      return NextResponse.json({
-        error: "Email transport is not configured. Set SMTP_* env vars or ETHEREAL=true for dev.",
-      }, { status: 500 });
+      console.error("/api/send-certificate: email transport is not configured");
+      return NextResponse.json({ error: "Email transport is not configured" }, { status: 500 });
     }
 
-    const from = fromEmail || process.env.EMAIL_FROM || "no-reply@example.com";
+    // Sender is fixed by the server; never taken from the request.
+    const from = process.env.EMAIL_FROM || "no-reply@example.com";
 
-    const computedSubject = subject && subject.trim().length > 0
-      ? subject
-      : `E-Certificate ${certificateNo ? `#${certificateNo}` : ""} - Notification`;
+    const computedSubject = body.subject && body.subject.trim().length > 0
+      ? stripCrlf(body.subject).slice(0, 200)
+      : stripCrlf(`E-Certificate ${body.certificateNo ? `#${body.certificateNo}` : ""} - Notification`);
 
-    const bodyIntro =`To ${recipientEmail},`;
-    const bodyMessage = message && message.trim().length > 0
-      ? message
+    const bodyIntro = `To ${body.recipientEmail},`;
+    const bodyMessage = body.message && body.message.trim().length > 0
+      ? body.message
       : `
 Certificate Information:
-- Certificate Number: ${certificateNo || "N/A"}\n
-- Type: ${certificateType || "Digital Certificate"}\n
-- Recipient Name: ${recipientName || "N/A"}\n
-- Issue Date: ${issueDate || new Date().toLocaleDateString()}\n
-- Expiry Date: ${expiryDate || "No Expiration"}`;
+- Certificate Number: ${body.certificateNo || "N/A"}\n
+- Type: ${body.certificateType || "Digital Certificate"}\n
+- Recipient Name: ${body.recipientName || "N/A"}\n
+- Issue Date: ${body.issueDate || new Date().toLocaleDateString()}\n
+- Expiry Date: ${body.expiryDate || "No Expiration"}`;
 
     const info = await transporter.sendMail({
       from,
-      to: recipientEmail,
+      to: body.recipientEmail,
       subject: computedSubject,
       html: `
         <div style="font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; white-space: pre-line; line-height: 1.5;">
-          <div>${bodyIntro}</div>
-          <div style="white-space: pre-line;">${bodyMessage}</div>
+          <div>${escapeHtml(bodyIntro)}</div>
+          <div style="white-space: pre-line;">${escapeHtml(bodyMessage)}</div>
         </div>
       `,
       attachments: [
@@ -153,6 +206,6 @@ Certificate Information:
     return NextResponse.json({ ok: true, messageId: info.messageId, previewUrl });
   } catch (err: unknown) {
     console.error("/api/send-certificate error", err);
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Failed to send" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to send" }, { status: 500 });
   }
 }

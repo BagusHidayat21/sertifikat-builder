@@ -6,7 +6,7 @@ import { logPreviewPositioning } from "@/lib/debug/positioning-debug";
 import { QrCode } from "lucide-react";
 import { supabaseClient } from "@/lib/supabase/client";
 import type { TextLayerConfig, PhotoLayerConfig, QRCodeLayerConfig } from "@/types/template-layout";
-import type { Template } from "@/lib/supabase/templates";
+import type { Template } from "@/features/templates";
 
 // Get QR preview image URL from storage
 function getQRPreviewUrl(): string {

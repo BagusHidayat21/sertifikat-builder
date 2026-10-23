@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
-import { useDebounce } from "@/hooks/use-debounce";
-import { Certificate } from "@/lib/supabase/certificates";
+import { useDebounce } from "@/hooks/useDebounce";
+import { Certificate } from "@/features/certificates";
 
 export function useCertificateState({
   certificates,

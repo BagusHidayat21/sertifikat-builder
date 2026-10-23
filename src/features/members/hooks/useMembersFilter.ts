@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { useDebounce } from "@/hooks/use-debounce";
-import type { Member } from "@/lib/supabase/members";
+import { useDebounce } from "@/hooks/useDebounce";
+import type { Member } from "@/features/members";
 
 const ITEMS_PER_PAGE = 10;
 

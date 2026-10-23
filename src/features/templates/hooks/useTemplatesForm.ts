@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
-import type { Template, CreateTemplateData, UpdateTemplateData } from "@/lib/supabase/templates";
+import type { Template, CreateTemplateData, UpdateTemplateData } from "@/features/templates";
 
 function validateImageFile(file: File, t: (k: string) => string) {
   const ext = file.name.split(".").pop()?.toLowerCase();

@@ -1,6 +1,6 @@
 import { supabaseClient } from "@/lib/supabase/client";
 import { generateXID } from "@/lib/utils/generate-xid";
-import type { TenantRole } from "@/lib/supabase/tenants";
+import type { TenantRole } from "@/features/tenants";
 
 // ─── ID / Number generators ──────────────────────────────────────────────────
 

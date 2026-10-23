@@ -1,6 +1,6 @@
 "use client";
 
-import { useLanguage } from "@/contexts/language-context";
+import { useLanguage } from "@/contexts/language";
 import { useTemplatesCore } from "./useTemplatesCore";
 import { useTemplatesFilter } from "./useTemplatesFilter";
 import { useTemplatesForm } from "./useTemplatesForm";

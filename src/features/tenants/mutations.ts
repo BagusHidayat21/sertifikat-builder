@@ -1,7 +1,7 @@
 import { supabaseClient } from "@/lib/supabase/client";
 import type { Tenant, TenantMember, TenantInvite, TenantRole } from "./types";
 import { getTenantById } from "./queries";
-import { getUserRoleByEmail } from "@/lib/supabase/auth";
+import { getUserRoleByEmail } from "@/features/auth";
 
 // ─── Assertions ───────────────────────────────────────────────────────────────
 

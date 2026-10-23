@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from "react";
-import { useDebounce } from "@/hooks/use-debounce";
-import type { Template } from "@/lib/supabase/templates";
+import { useDebounce } from "@/hooks/useDebounce";
+import type { Template } from "@/features/templates";
 
 export function useTemplatesFilter(templates: Template[], selectedTenantId: string) {
   const [query, setQuery] = useState("");

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useMemo } from "react";
-import { useAuth } from "@/contexts/auth-context";
-import { getTenantsForCurrentUser, type Tenant } from "@/lib/supabase/tenants";
-import { useTemplates } from "@/hooks/use-templates";
+import { useAuth } from "@/contexts/AuthContext";
+import { getTenantsForCurrentUser, type Tenant } from "@/features/tenants";
+import { useTemplates } from "@/features/templates/hooks/useTemplates";
 
 export type PageRole = "owner" | "manager" | "staff" | "user" | "public";
 

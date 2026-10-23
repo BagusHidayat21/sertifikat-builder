@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
-import { LanguageProvider } from "@/contexts/language-context";
-import { ThemeProvider } from "@/contexts/theme-context";
-import { AuthProvider } from "@/contexts/auth-context";
-import { ModalProvider } from "@/contexts/modal-context";
-import { LoginModal } from "@/components/ui/login-modal";
-import { ThemeScript } from "@/components/theme-script";
-import { ErrorBoundaryWrapper } from "@/components/error-boundary-wrapper";
+import { LanguageProvider } from "@/contexts/language";
+import { ThemeProvider } from "@/contexts/ThemeContext";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { ModalProvider } from "@/contexts/ModalContext";
+import { LoginModal } from "@/features/auth/components/LoginModal";
+import { ThemeScript } from "@/components/layout/ThemeScript";
+import { ErrorBoundaryWrapper } from "@/components/shared/ErrorBoundaryWrapper";
 import { Toaster } from "sonner";
 
 const inter = Inter({

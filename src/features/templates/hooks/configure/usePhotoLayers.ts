@@ -1,8 +1,8 @@
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
 import { PhotoLayerConfig } from "@/types/template-layout";
-import { Template } from "@/lib/supabase/templates";
-import { uploadTemplatePhoto, deleteTemplatePhoto, validateImageFile } from "@/lib/supabase/photo-storage";
+import { Template } from "@/features/templates";
+import { uploadTemplatePhoto, deleteTemplatePhoto, validateImageFile } from "@/features/templates/photo-storage";
 
 export function usePhotoLayers(
   configMode: "certificate" | "score",

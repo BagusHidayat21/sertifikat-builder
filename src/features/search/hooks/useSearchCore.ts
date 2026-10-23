@@ -2,11 +2,11 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useLanguage } from "@/contexts/language-context";
-import { useModal } from "@/contexts/modal-context";
+import { useLanguage } from "@/contexts/language";
+import { useModal } from "@/contexts/ModalContext";
 import { toast } from "sonner";
-import { getTenantsForCurrentUser, type Tenant } from "@/lib/supabase/tenants";
-import { useDebounce } from "@/hooks/use-debounce";
+import { getTenantsForCurrentUser, type Tenant } from "@/features/tenants";
+import { useDebounce } from "@/hooks/useDebounce";
 import {
   advancedSearchCertificates,
   publicSearchCertificates,
@@ -15,7 +15,7 @@ import {
   SearchFilters,
   PublicSearchFilters,
   getCertificateByNumber,
-} from "@/lib/supabase/certificates";
+} from "@/features/certificates";
 import { supabaseClient } from "@/lib/supabase/client";
 
 const ITEMS_PER_PAGE = 9;

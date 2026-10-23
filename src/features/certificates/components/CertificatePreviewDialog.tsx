@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Trash2, Edit } from "lucide-react";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
-import type { Certificate } from "@/lib/supabase/certificates";
+import type { Certificate } from "@/features/certificates";
 
 interface TextLayer {
   id: string;

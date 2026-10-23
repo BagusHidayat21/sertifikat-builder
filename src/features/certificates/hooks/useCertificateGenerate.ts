@@ -5,20 +5,20 @@ import {
   getTemplateImageUrl,
   getTemplateLayout,
   getTemplatesForTenant,
-} from "@/lib/supabase/templates";
-import { Member, getMembersForTenant } from "@/lib/supabase/members";
+} from "@/features/templates";
+import { Member, getMembersForTenant } from "@/features/members";
 import {
   TemplateDefaults,
   getTemplateDefaults,
   PhotoLayerDefault,
-} from "@/lib/storage/template-defaults";
+} from "@/lib/constants/template-defaults";
 import {
   TemplateLayoutConfig,
   TextLayerConfig,
   PhotoLayerConfig,
   QRCodeLayerConfig,
 } from "@/types/template-layout";
-import { createCertificate, CreateCertificateData, generateCertificateNumber } from "@/lib/supabase/certificates";
+import { createCertificate, CreateCertificateData, generateCertificateNumber } from "@/features/certificates";
 import { supabaseClient } from "@/lib/supabase/client";
 import { renderCertificateToDataURL, RenderTextLayer } from "@/lib/render/certificate-render";
 import { generateThumbnail } from "@/lib/utils/thumbnail";
@@ -28,7 +28,7 @@ import { autoPopulatePrestasi } from "@/lib/utils/score-predicates";
 import { replaceVariables, replaceVariablesInRichText } from "@/lib/utils/variable-parser";
 import { generatePairedXIDFilenames } from "@/lib/utils/generate-xid";
 import { authFetch } from "@/lib/api/auth-fetch";
-import { QuickGenerateParams } from "@/components/certificate/QuickGenerateModal";
+import { QuickGenerateParams } from "@/features/certificates/components/generate/QuickGenerateModal";
 
 /**
  * Upload image data to Supabase Storage via the API route.

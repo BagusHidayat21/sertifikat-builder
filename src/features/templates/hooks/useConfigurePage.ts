@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getTemplate, getTemplateImageUrl, saveTemplateLayout, getTemplateLayout } from "@/lib/supabase/templates";
+import { getTemplate, getTemplateImageUrl, saveTemplateLayout, getTemplateLayout } from "@/features/templates";
 import { toast } from "sonner";
 import type { TemplateLayoutConfig, TextLayerConfig, PhotoLayerConfig } from "@/types/template-layout";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
-import { useLanguage } from "@/contexts/language-context";
+import { useLanguage } from "@/contexts/language";
 
 import { TextLayer, DUMMY_DATA } from "./configure/types";
 export type { TextLayer };

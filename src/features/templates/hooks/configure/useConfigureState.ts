@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Template } from "@/lib/supabase/templates";
+import { Template } from "@/features/templates";
 
 export function useConfigureState() {
   const [configMode, setConfigMode] = useState<"certificate" | "score">("certificate");

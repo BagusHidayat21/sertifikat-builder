@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { formatTenantDate } from "@/features/tenants/hooks/useTenants";
-import type { Tenant } from "@/lib/supabase/tenants";
+import type { Tenant } from "@/features/tenants";
 
 interface TenantsGridProps {
   tenants: Tenant[];

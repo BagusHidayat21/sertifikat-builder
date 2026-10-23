@@ -3,7 +3,7 @@ import { TextLayerList } from "@/features/templates/components/configure/TextLay
 import { PhotoLayerSection } from "@/features/templates/components/configure/PhotoLayerSection";
 import { QRLayerSection } from "@/features/templates/components/configure/QRLayerSection";
 import { TextLayerProperties } from "@/features/templates/components/configure/TextLayerProperties";
-import type { Template } from "@/lib/supabase/templates";
+import type { Template } from "@/features/templates";
 import type { TextLayer } from "@/features/templates/hooks/useConfigurePage";
 import type { PhotoLayerConfig, QRCodeLayerConfig } from "@/types/template-layout";
 

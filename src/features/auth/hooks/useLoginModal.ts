@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { useAuth } from "@/contexts/auth-context";
-import { useLanguage } from "@/contexts/language-context";
+import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/language";
 
 export function useLoginModal() {
   const { openLogin, setOpenLogin, signIn, signInWithOAuth, loading } = useAuth();

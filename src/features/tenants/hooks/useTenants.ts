@@ -8,11 +8,11 @@ import {
   updateTenant,
   deleteTenant,
   checkTenantHasData,
-} from "@/lib/supabase/tenants";
-import type { Tenant } from "@/lib/supabase/tenants";
+} from "@/features/tenants";
+import type { Tenant } from "@/features/tenants";
 import { supabaseClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
-import { confirmToast } from "@/lib/ui/confirm";
+import { confirmToast } from "@/components/shared/ConfirmToast";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 export function formatTenantDate(iso: string) {

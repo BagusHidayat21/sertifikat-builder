@@ -7,7 +7,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { FileText, Trash2, Edit, Download, ChevronDown, Link, Image as ImageIcon, Upload } from "lucide-react";
-import type { Certificate } from "@/lib/supabase/certificates";
+import type { Certificate } from "@/features/certificates";
 
 interface CertificatesTableProps {
   currentCertificates: Certificate[];

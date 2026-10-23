@@ -4,12 +4,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { plainTextToRichText, applyStyleToRange, richTextToPlainText, getCommonStyleValue, hasMixedStyle, type TextSpan } from "@/types/rich-text";
-import { RichTextEditor } from "@/components/editor/RichTextEditor";
+import { RichTextEditor } from "@/features/templates/components/editor/RichTextEditor";
 import {
   FontWeightSelect,
   FontFamilySelect,
   FontStyleSelect,
-} from "@/components/editor/MixedStyleSelect";
+} from "@/features/templates/components/editor/MixedStyleSelect";
 import type { TextLayer } from "@/features/templates/hooks/useConfigurePage";
 
 interface TextLayerPropertiesProps {

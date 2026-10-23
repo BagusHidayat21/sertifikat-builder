@@ -1,9 +1,9 @@
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { confirmToast } from "@/lib/ui/confirm";
-import { getCertificatesByTemplate } from "@/lib/supabase/certificates";
-import { getTemplatePreviewUrl, type Template } from "@/lib/supabase/templates";
+import { confirmToast } from "@/components/shared/ConfirmToast";
+import { getCertificatesByTemplate } from "@/features/certificates";
+import { getTemplatePreviewUrl, type Template } from "@/features/templates";
 
 export function useTemplatesActions(
   templates: Template[],

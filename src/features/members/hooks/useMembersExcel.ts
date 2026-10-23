@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
-import { createMember } from "@/lib/supabase/members";
+import { createMember } from "@/features/members";
 
 export function useMembersExcel(
   selectedTenantId: string,

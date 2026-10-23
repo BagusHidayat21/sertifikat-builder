@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LoadingButton } from "@/components/ui/loading-button";
 import { Layout, X } from "lucide-react";
-import { getTemplateImageUrl } from "@/lib/supabase/templates";
+import { getTemplateImageUrl } from "@/features/templates";
 import type { Template } from "@/features/templates/types";
 
 const CATEGORIES = ["MoU","Magang","Pelatihan","Kunjungan Industri","Sertifikat","Surat","Lainnya"];

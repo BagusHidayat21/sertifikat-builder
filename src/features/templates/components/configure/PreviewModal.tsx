@@ -3,7 +3,7 @@ import Image from "next/image";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { DUMMY_DATA } from "@/features/templates/hooks/useConfigurePage";
-import type { Template } from "@/lib/supabase/templates";
+import type { Template } from "@/features/templates";
 import type { TextLayer } from "@/features/templates/hooks/useConfigurePage";
 
 interface PreviewModalProps {

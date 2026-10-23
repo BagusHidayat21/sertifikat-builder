@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { getMembers, deleteMember as deleteMemberService, type Member } from "@/lib/supabase/members";
-import { getTenantsForCurrentUser, type Tenant } from "@/lib/supabase/tenants";
-import { useAuth } from "@/contexts/auth-context";
-import { useLanguage } from "@/contexts/language-context";
-import { confirmToast } from "@/lib/ui/confirm";
+import { getMembers, deleteMember as deleteMemberService, type Member } from "@/features/members";
+import { getTenantsForCurrentUser, type Tenant } from "@/features/tenants";
+import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/language";
+import { confirmToast } from "@/components/shared/ConfirmToast";
 
 export type MemberRole = "owner" | "manager" | "staff" | "user" | "public";
 

@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
-import { createMember, updateMember, type Member } from "@/lib/supabase/members";
+import { createMember, updateMember, type Member } from "@/features/members";
 
 const EMPTY_FORM = {
   name: "", email: "", organization: "", phone: "",

@@ -4,7 +4,7 @@
  * Enhanced with request deduplication support
  */
 
-import { requestDeduplicator } from '@/hooks/use-request-deduplication';
+import { requestDeduplicator } from '@/lib/cache/request-deduplication';
 
 interface CacheEntry<T> {
   data: T;

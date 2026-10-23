@@ -1,24 +1,24 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
-import { useLanguage } from "@/contexts/language-context";
-import { useCertificates } from "@/hooks/use-certificates";
+import { useLanguage } from "@/contexts/language";
+import { useCertificates } from "@/features/certificates/hooks/useCertificates";
 import { toast } from "sonner";
-import { confirmToast } from "@/lib/ui/confirm";
+import { confirmToast } from "@/components/shared/ConfirmToast";
 import {
   Tenant,
   getTenantsForCurrentUser,
   getCurrentUserTenantRole,
-} from "@/lib/supabase/tenants";
-import { Certificate } from "@/lib/supabase/certificates";
+} from "@/features/tenants";
+import { Certificate } from "@/features/certificates";
 import { supabaseClient } from "@/lib/supabase/client";
 import {
   Template,
   getTemplate,
-} from "@/lib/supabase/templates";
+} from "@/features/templates";
 import {
   getTemplateDefaults,
   TemplateDefaults,
-} from "@/lib/storage/template-defaults";
+} from "@/lib/constants/template-defaults";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { formatReadableDate } from "@/lib/utils/certificate-formatters";
 

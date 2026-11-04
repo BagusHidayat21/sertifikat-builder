@@ -7,17 +7,8 @@ import {
   getTemplatesForTenant,
 } from "@/features/templates";
 import { Member, getMembersForTenant } from "@/features/members";
-import {
-  TemplateDefaults,
-  getTemplateDefaults,
-  PhotoLayerDefault,
-} from "@/lib/constants/template-defaults";
-import {
-  TemplateLayoutConfig,
-  TextLayerConfig,
-  PhotoLayerConfig,
-  QRCodeLayerConfig,
-} from "@/types/template-layout";
+import { TemplateDefaults, getTemplateDefaults } from "@/lib/constants/template-defaults";
+import { TemplateLayoutConfig, usesLegacyAdjustments } from "@/types/template-layout";
 import {
   createCertificate,
   CreateCertificateData,
@@ -27,65 +18,66 @@ import { supabaseClient } from "@/lib/supabase/client";
 import {
   renderCertificateToDataURL,
   type RenderCertificateParams,
-  RenderTextLayer,
 } from "@/lib/render/certificate-render";
+import { buildSideRenderParams, type RenderValues } from "@/lib/render/build-render-params";
 import { generateThumbnail } from "@/lib/utils/thumbnail";
-import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
+import { toIsoDate } from "@/lib/utils/excel-import";
 import { autoPopulatePrestasi } from "@/lib/utils/score-predicates";
-import { replaceVariables, replaceVariablesInRichText } from "@/lib/utils/variable-parser";
 import { generatePairedXIDFilenames } from "@/lib/utils/generate-xid";
 import {
   allocateCertificateNumbers,
   buildVerifyUrl,
   type AllocatedNumbers,
 } from "@/features/certificates/numbering";
+import {
+  bytesToDataUrl,
+  uploadWithRetry,
+  UploadRejectedError,
+} from "@/features/certificates/upload";
+import { layoutToCertificateDefaults } from "@/features/certificates/layout-defaults";
+import { saveRenderData } from "@/features/certificates/render-data";
 import { authFetch } from "@/lib/api/auth-fetch";
+import { ImageLoadError } from "@/lib/render/utils/image-loader";
 import { QuickGenerateParams } from "@/features/certificates/components/generate/QuickGenerateModal";
 
-function bytesToDataUrl(bytes: Uint8Array, mime: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(new Blob([bytes as BlobPart], { type: mime }));
-  });
+/** A rejection that will repeat for every certificate, so the batch stops instead of burning numbers. */
+function isBatchFatal(err: unknown): err is UploadRejectedError | ImageLoadError {
+  if (err instanceof UploadRejectedError) return [401, 403, 503].includes(err.status);
+  // The server cannot serve template images (misconfigured): every row would fail the same way.
+  return err instanceof ImageLoadError && err.status === 503;
 }
 
-/**
- * Upload image data to Supabase Storage via the API route.
- * Retries up to `maxAttempts` times on transient network failures
- * so a single bad TCP packet doesn't cost the user their entire batch.
- */
-async function uploadWithRetry(
-  imageData: string,
-  fileName: string,
-  maxAttempts = 3,
-): Promise<string> {
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      const resp = await authFetch("/api/upload-to-storage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageData, fileName }),
-      });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${await resp.text()}`);
-      const r = await resp.json();
-      if (!r.success) throw new Error(r.error ?? "Upload returned success=false");
-      return r.url as string;
-    } catch (err) {
-      lastError = err;
-      if (attempt < maxAttempts) {
-        // Exponential back-off: 500ms, 1000ms, 2000ms …
-        await new Promise((res) => setTimeout(res, 500 * attempt));
-      }
-    }
-  }
-  throw new Error(
-    `Failed to upload "${fileName}" after ${maxAttempts} attempts: ${String(lastError)}`,
-  );
+/** One concise line per failure; the full stack adds nothing for expected errors. */
+function logGenerateFailure(label: string, err: unknown) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`[generate] "${label}" failed: ${message}`);
 }
+
+/** Values the generator fills itself; the rest of an Excel row is template data. */
+const SYSTEM_COLUMNS = new Set([
+  "name",
+  "certificate_no",
+  "issue_date",
+  "expired_date",
+  "description",
+  "email",
+  "organization",
+  "phone",
+  "job",
+  "address",
+  "city",
+]);
+
+/** Text for one Excel cell on the certificate: ISO dates follow the date format chosen in the wizard. */
+function excelCellText(value: unknown, dateFormat: string): string {
+  const text = value === undefined || value === null ? "" : String(value).trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) && toIsoDate(text)
+    ? formatDateString(text, dateFormat)
+    : text;
+}
+
+type GenerateFailure = { label: string; reason: string };
 
 export function useCertificateGenerate({
   selectedTenantId,
@@ -152,6 +144,8 @@ export function useCertificateGenerate({
     layoutConfig?: TemplateLayoutConfig | null,
     excelRowData?: Record<string, string>,
   ) => {
+    // Parts of the certificate that failed after the record was saved (back side, PDF).
+    const warnings: string[] = [];
     if (scoreData) scoreData = autoPopulatePrestasi(scoreData);
 
     let finalIssueDate = certData.issue_date?.trim();
@@ -199,163 +193,36 @@ export function useCertificateGenerate({
     const templateImageUrl = await getTemplateImageUrl(template);
     if (!templateImageUrl) throw new Error(`Template image not found for ${template.name}`);
 
-    const certDataMap = certData as unknown as Record<string, string>;
-    const nilaiFromCert =
-      certDataMap && Object.prototype.hasOwnProperty.call(certDataMap, "nilai")
-        ? (certDataMap["nilai"] as string | undefined)
-        : undefined;
-    // Raw certificate input first, so the formatted dates and the final number below win.
-    const variableData: Record<string, string> = {
-      ...certDataMap,
-      name: member.name || "",
-      nama: member.name || "",
-      certificate_no: finalCertData.certificate_no || "",
-      description: finalCertData.description || "",
-      nilai: nilaiFromCert !== undefined && nilaiFromCert !== null ? String(nilaiFromCert) : "",
-      issue_date: formatDateString(finalCertData.issue_date, dateFormat),
-      expired_date: finalCertData.expired_date
-        ? formatDateString(finalCertData.expired_date, dateFormat)
-        : "",
-      ...(excelRowData || {}),
-      ...(scoreData || {}),
-      ...numberingVars,
+    const renderValues: RenderValues = {
+      memberName: member.name,
+      certData: certData as unknown as Record<string, string>,
+      final: {
+        certificate_no: finalCertData.certificate_no || "",
+        description: finalCertData.description || "",
+        issue_date: finalCertData.issue_date,
+        expired_date: finalCertData.expired_date || "",
+      },
+      dateFormat,
+      excelRowData,
+      scoreData,
+      numberingVars,
     };
-
-    const textLayers: RenderTextLayer[] = defaults.textLayers
-      .filter((l) => l.visible !== false)
-      .map((layer) => {
-        let text = "";
-        let processedRichText = layer.richText;
-        const isStdAuto = [
-          "name",
-          "certificate_no",
-          "description",
-          "issue_date",
-          "expired_date",
-        ].includes(layer.id);
-        const hasExcelValue = !!(
-          excelRowData &&
-          excelRowData[layer.id] !== undefined &&
-          excelRowData[layer.id] !== null &&
-          String(excelRowData[layer.id]).trim() !== ""
-        );
-        const hasScoreValue = !!(
-          scoreData &&
-          scoreData[layer.id] !== undefined &&
-          scoreData[layer.id] !== null &&
-          String(scoreData[layer.id]).trim() !== ""
-        );
-        const hasCertDataKey =
-          !isStdAuto &&
-          !!(certDataMap && Object.prototype.hasOwnProperty.call(certDataMap, layer.id));
-
-        if (hasExcelValue) text = String(excelRowData![layer.id]).trim();
-        else if (hasScoreValue) text = String(scoreData![layer.id]).trim();
-        else if (hasCertDataKey) {
-          const raw = certDataMap[layer.id];
-          text = raw === undefined || raw === null ? "" : String(raw);
-        } else if (isStdAuto) {
-          if (layer.id === "name") text = member.name;
-          else if (layer.id === "certificate_no") text = finalCertData.certificate_no || "";
-          else if (layer.id === "description") text = finalCertData.description || "";
-          else if (layer.id === "issue_date")
-            text = formatDateString(finalCertData.issue_date, dateFormat);
-          else if (layer.id === "expired_date")
-            text = finalCertData.expired_date
-              ? formatDateString(finalCertData.expired_date, dateFormat)
-              : "";
-        }
-
-        const hasAnyExplicit = hasExcelValue || hasScoreValue || hasCertDataKey || isStdAuto;
-        if (hasAnyExplicit && processedRichText && processedRichText.length > 0) {
-          if (!processedRichText.some((s) => s.text.includes("{"))) processedRichText = undefined;
-        }
-        if (!hasAnyExplicit && !isStdAuto && !text && layer.defaultText) {
-          text = layer.defaultText;
-          if (!layer.hasInlineFormatting) processedRichText = undefined;
-        }
-        if (processedRichText && processedRichText.length > 0) {
-          if (processedRichText.some((s) => s.text.includes("{"))) {
-            processedRichText = replaceVariablesInRichText(processedRichText, variableData);
-            text = processedRichText.map((s) => s.text).join("");
-          }
-        } else if (text && text.includes("{")) {
-          text = replaceVariables(text, variableData);
-        }
-        return {
-          id: layer.id,
-          text,
-          x: layer.x,
-          y: layer.y,
-          xPercent: layer.xPercent,
-          yPercent: layer.yPercent,
-          fontSize: layer.fontSize,
-          color: layer.color,
-          fontWeight: layer.fontWeight,
-          fontStyle: layer.fontStyle,
-          fontFamily: layer.fontFamily,
-          textAlign: layer.textAlign,
-          maxWidth: layer.maxWidth,
-          lineHeight: layer.lineHeight,
-          letterSpacing: layer.letterSpacing,
-          richText: processedRichText,
-          hasInlineFormatting: layer.hasInlineFormatting,
-        };
-      });
-
-    const photoLayersForRender = (defaults.photoLayers || []).map((layer) => ({
-      id: layer.id,
-      type: layer.type,
-      src: layer.src,
-      x: layer.x,
-      y: layer.y,
-      xPercent: layer.xPercent,
-      yPercent: layer.yPercent,
-      width: layer.width,
-      height: layer.height,
-      widthPercent: layer.widthPercent,
-      heightPercent: layer.heightPercent,
-      zIndex: layer.zIndex,
-      fitMode: layer.fitMode,
-      opacity: layer.opacity,
-      rotation: layer.rotation,
-      crop: layer.crop,
-      mask: layer.mask,
-    }));
-
-    const qrLayersForRender = (layoutConfig?.certificate?.qrLayers || []).map(
-      (layer: QRCodeLayerConfig) => ({
-        id: layer.id,
-        type: layer.type as "qr_code",
-        qrData: layer.qrData.replace("{{CERTIFICATE_URL}}", verifyUrl),
-        x: layer.x,
-        y: layer.y,
-        xPercent: layer.xPercent,
-        yPercent: layer.yPercent,
-        width: layer.width,
-        height: layer.height,
-        widthPercent: layer.widthPercent,
-        heightPercent: layer.heightPercent,
-        zIndex: layer.zIndex,
-        opacity: layer.opacity,
-        rotation: layer.rotation,
-        foregroundColor: layer.foregroundColor,
-        backgroundColor: layer.backgroundColor,
-        errorCorrectionLevel: layer.errorCorrectionLevel,
-        margin: layer.margin,
-      }),
-    );
 
     const { cert: certFileName, xid } = generatePairedXIDFilenames();
 
-    const frontRender: RenderCertificateParams = {
-      templateImageUrl,
-      textLayers,
-      photoLayers: photoLayersForRender,
-      qrLayers: qrLayersForRender,
+    const frontRender: RenderCertificateParams = buildSideRenderParams({
+      side: "certificate",
       templateId: template.id,
       templateName: template.name,
-    };
+      templateImageUrl,
+      textLayers: defaults.textLayers,
+      photoLayers: defaults.photoLayers,
+      qrLayers: layoutConfig?.certificate?.qrLayers,
+      values: renderValues,
+      verifyUrl,
+      legacyAdjustments: usesLegacyAdjustments(layoutConfig),
+    });
+    const textLayers = frontRender.textLayers;
     // Set when the back side is rendered with layers; used for the PDF's second page.
     let scoreRender: RenderCertificateParams | null = null;
 
@@ -385,6 +252,7 @@ export function useCertificateGenerate({
       certImgUrl = await uploadWithRetry(certImgDataUrl, certFileName);
       certThumbUrl = await uploadWithRetry(certThumb, `preview/${xid}_cert.webp`);
     } catch (uploadErr) {
+      if (uploadErr instanceof UploadRejectedError) throw uploadErr;
       throw new Error(`[Upload Phase] ${String(uploadErr)}`);
     }
 
@@ -432,6 +300,18 @@ export function useCertificateGenerate({
       throw new Error(`[Database Phase] ${String(dbErr)}`);
     }
 
+    // Inputs for rendering this certificate again after an edit (best effort, migration 014).
+    await saveRenderData(savedCertificate.id, selectedTenantId, {
+      version: 1,
+      layoutSavedAt: layoutConfig?.lastSavedAt ?? null,
+      dateFormat,
+      memberName: member.name,
+      certData: renderValues.certData,
+      excelRowData,
+      scoreData,
+      numberingVars,
+    });
+
     // Phase 4: Re-render with final XID in QR code, then re-upload final files
     try {
       const xidFromDb = savedCertificate.xid;
@@ -455,168 +335,18 @@ export function useCertificateGenerate({
       try {
         const scoreLayout = layoutConfig?.score;
         if (scoreLayout && scoreLayout.textLayers && scoreLayout.textLayers.length > 0) {
-          const migratedScoreLayers = scoreLayout.textLayers
-            .filter((l) => l.visible !== false)
-            .map((l) => ({
-              ...l,
-              // Use percentage-based coordinates as the source of truth (no STANDARD_CANVAS_WIDTH fallback)
-              x: l.xPercent !== undefined ? l.xPercent : l.x || 0,
-              y: l.yPercent !== undefined ? l.yPercent : l.y || 0,
-              xPercent: l.xPercent !== undefined ? l.xPercent : 0,
-              yPercent: l.yPercent !== undefined ? l.yPercent : 0,
-              maxWidth: l.maxWidth || 300,
-              lineHeight: l.lineHeight || 1.2,
-              fontStyle: l.fontStyle || "normal",
-              fontWeight: l.fontWeight || "normal",
-            }));
-
-          const scoreTextLayers: RenderTextLayer[] = migratedScoreLayers.map(
-            (layer: TextLayerConfig) => {
-              let text = "";
-              let processedRichText = layer.richText;
-              const isStdAuto = [
-                "name",
-                "certificate_no",
-                "description",
-                "issue_date",
-                "expired_date",
-                "score_date",
-                "expiry_date",
-              ].includes(layer.id);
-              const hasSV = !!(
-                scoreData &&
-                scoreData[layer.id] !== undefined &&
-                scoreData[layer.id] !== null &&
-                String(scoreData[layer.id]).trim() !== ""
-              );
-              const hasCdk =
-                !isStdAuto &&
-                !!(certDataMap && Object.prototype.hasOwnProperty.call(certDataMap, layer.id));
-              if (hasSV) text = String(scoreData![layer.id]).trim();
-              else if (hasCdk) {
-                const raw = certDataMap[layer.id];
-                text = raw === undefined || raw === null ? "" : String(raw);
-              } else if (isStdAuto) {
-                if (layer.id === "name") text = member.name;
-                else if (layer.id === "certificate_no") text = finalCertData.certificate_no || "";
-                else if (layer.id === "description") text = finalCertData.description || "";
-                else if (layer.id === "issue_date" || layer.id === "score_date")
-                  text = formatDateString(finalCertData.issue_date, dateFormat);
-                else if (layer.id === "expired_date" || layer.id === "expiry_date")
-                  text = finalCertData.expired_date
-                    ? formatDateString(finalCertData.expired_date, dateFormat)
-                    : "";
-              }
-              const hasAny = hasSV || hasCdk || isStdAuto;
-              if (
-                hasAny &&
-                processedRichText &&
-                processedRichText.length > 0 &&
-                !layer.hasInlineFormatting
-              ) {
-                if (!processedRichText.some((s) => s.text.includes("{")))
-                  processedRichText = undefined;
-              }
-              if (!hasAny && !text && layer.defaultText) {
-                text = layer.defaultText;
-                if (!layer.hasInlineFormatting) processedRichText = undefined;
-              }
-              const vd: Record<string, string> = {
-                ...certDataMap,
-                name: member.name || "",
-                nama: member.name || "",
-                certificate_no: finalCertData.certificate_no || "",
-                description: finalCertData.description || "",
-                issue_date: formatDateString(finalCertData.issue_date, dateFormat),
-                expired_date: finalCertData.expired_date
-                  ? formatDateString(finalCertData.expired_date, dateFormat)
-                  : "",
-                ...(excelRowData || {}),
-                ...(scoreData || {}),
-                ...numberingVars,
-              };
-              if (processedRichText && processedRichText.length > 0) {
-                if (processedRichText.some((s) => s.text.includes("{"))) {
-                  processedRichText = replaceVariablesInRichText(processedRichText, vd);
-                  text = processedRichText.map((s) => s.text).join("");
-                }
-              } else if (text && text.includes("{")) {
-                text = replaceVariables(text, vd);
-              }
-              const textChanged = text !== layer.defaultText;
-              const hasPRT = processedRichText && processedRichText !== layer.richText;
-              if (textChanged && layer.richText && !hasPRT) processedRichText = undefined;
-              return {
-                id: layer.id,
-                text,
-                x: layer.x,
-                y: layer.y,
-                xPercent: layer.xPercent,
-                yPercent: layer.yPercent,
-                fontSize: layer.fontSize,
-                color: layer.color,
-                fontWeight: layer.fontWeight,
-                fontStyle: layer.fontStyle,
-                fontFamily: layer.fontFamily,
-                textAlign: layer.textAlign,
-                maxWidth: layer.maxWidth,
-                lineHeight: layer.lineHeight,
-                richText: processedRichText,
-                hasInlineFormatting: layer.hasInlineFormatting,
-              };
-            },
-          );
-
-          const scorePhotoLayers = (scoreLayout.photoLayers || []).map((l) => ({
-            id: l.id,
-            type: l.type,
-            src: l.src,
-            x: l.x,
-            y: l.y,
-            xPercent: l.xPercent,
-            yPercent: l.yPercent,
-            width: l.width,
-            height: l.height,
-            widthPercent: l.widthPercent,
-            heightPercent: l.heightPercent,
-            zIndex: l.zIndex,
-            fitMode: l.fitMode,
-            opacity: l.opacity,
-            rotation: l.rotation,
-            crop: l.crop,
-            mask: l.mask,
-          }));
-          const scoreQRLayers = (layoutConfig?.score?.qrLayers || []).map(
-            (l: QRCodeLayerConfig) => ({
-              id: l.id,
-              type: l.type as "qr_code",
-              qrData: l.qrData.replace("{{CERTIFICATE_URL}}", verifyUrl),
-              x: l.x,
-              y: l.y,
-              xPercent: l.xPercent,
-              yPercent: l.yPercent,
-              width: l.width,
-              height: l.height,
-              widthPercent: l.widthPercent,
-              heightPercent: l.heightPercent,
-              zIndex: l.zIndex,
-              opacity: l.opacity,
-              rotation: l.rotation,
-              foregroundColor: l.foregroundColor,
-              backgroundColor: l.backgroundColor,
-              errorCorrectionLevel: l.errorCorrectionLevel,
-              margin: l.margin,
-            }),
-          );
-
-          scoreRender = {
-            templateImageUrl: template.score_image_url,
-            textLayers: scoreTextLayers,
-            photoLayers: scorePhotoLayers,
-            qrLayers: scoreQRLayers,
+          scoreRender = buildSideRenderParams({
+            side: "score",
             templateId: template.id,
             templateName: template.name,
-          };
+            templateImageUrl: template.score_image_url,
+            textLayers: scoreLayout.textLayers,
+            photoLayers: scoreLayout.photoLayers,
+            qrLayers: scoreLayout.qrLayers,
+            values: renderValues,
+            verifyUrl,
+            legacyAdjustments: usesLegacyAdjustments(layoutConfig),
+          });
           const scoreImgDataUrl = await renderCertificateToDataURL(scoreRender);
           const scoreThumb = await generateThumbnail(scoreImgDataUrl, {
             format: "webp",
@@ -657,7 +387,9 @@ export function useCertificateGenerate({
             .eq("id", savedCertificate.id);
         }
       } catch (err) {
+        if (isBatchFatal(err)) throw err;
         console.error("⚠️ Failed to generate score/back image:", err);
+        warnings.push(t("certGenerate.warnBackSide"));
       }
     }
 
@@ -682,70 +414,124 @@ export function useCertificateGenerate({
           .update({ pdf_url: pdfUrl })
           .eq("id", savedCertificate.id);
       } catch (err) {
+        if (isBatchFatal(err)) throw err;
         console.error("⚠️ Failed to generate PDF:", err);
+        warnings.push(t("certGenerate.warnPdf"));
       }
     }
 
-    return savedCertificate;
+    return { certificate: savedCertificate, warnings };
   };
+
+  function failureReason(err: unknown): string {
+    if (isBatchFatal(err)) {
+      if (err instanceof ImageLoadError) return t("certGenerate.templateImageUnavailable");
+      return t(err.status === 401 ? "certGenerate.sessionExpired" : "certGenerate.uploadRejected");
+    }
+    return t("certGenerate.renderFailed");
+  }
+
+  function reportBatch(
+    total: number,
+    generated: number,
+    failures: GenerateFailure[],
+    warnings: string[],
+  ) {
+    if (generated > 0) {
+      toast.success(
+        `${t("quickGenerate.successMultiple")} ${generated}/${total} ${t("quickGenerate.certificatesGenerated")}`,
+        { duration: 4000 },
+      );
+    }
+    if (failures.length > 0) {
+      const first = failures[0];
+      toast.error(
+        t("certGenerate.failedSummary")
+          .replace("{failed}", String(total - generated))
+          .replace("{total}", String(total))
+          .replace("{first}", `${first.label}: ${first.reason}`),
+        { duration: 15000 },
+      );
+    }
+    if (warnings.length > 0) {
+      toast.warning(
+        t("certGenerate.warningSummary")
+          .replace("{count}", String(warnings.length))
+          .replace("{details}", warnings.slice(0, 3).join("; ")),
+        { duration: 15000 },
+      );
+    }
+  }
+
+  /**
+   * Checks every Excel row before any certificate number is reserved, so a typo in row 40 does not
+   * leave 39 numbered certificates and a gap. Dates fall back to the ones chosen in the wizard.
+   */
+  function prepareExcelRows(params: QuickGenerateParams) {
+    const valid: Array<{
+      row: Record<string, unknown>;
+      name: string;
+      issueDate: string;
+      expiredDate: string;
+    }> = [];
+    const problems: string[] = [];
+    const requiredColumns = [
+      ...Object.entries(params.excelMainMapping ?? {}),
+      ...Object.entries(params.excelScoreMapping ?? {}),
+    ].filter(
+      ([layerId, column]) =>
+        column &&
+        !["certificate_no", "issue_date", "expired_date", "description"].includes(layerId),
+    );
+    const fallbackIssue = params.certificateData?.issue_date || "";
+    const fallbackExpiry = params.certificateData?.expired_date || "";
+
+    (params.excelData ?? []).forEach((row, index) => {
+      const at = (key: string, vars: Record<string, string> = {}) => {
+        let msg = t(key).replace("{row}", String(index + 1));
+        for (const [k, v] of Object.entries(vars)) msg = msg.replace(`{${k}}`, v);
+        return msg;
+      };
+      const text = (key: string) => String(row[key] ?? "").trim();
+      const name = text("name") || text("recipient");
+      if (!name) {
+        problems.push(at("certGenerate.rowNameEmpty"));
+        return;
+      }
+      const rowProblems: string[] = [];
+      for (const [, column] of requiredColumns) {
+        if (!String(row[column] ?? "").trim()) {
+          rowProblems.push(at("certGenerate.rowColumnEmpty", { name, column }));
+        }
+      }
+      const readDate = (column: string, fallback: string) => {
+        const raw = text(column);
+        if (!raw) return fallback;
+        const iso = toIsoDate(raw);
+        if (!iso) rowProblems.push(at("certGenerate.rowDateInvalid", { name, column, value: raw }));
+        return iso ?? "";
+      };
+      const issueDate =
+        readDate("issue_date", "") ||
+        readDate("date", fallbackIssue) ||
+        new Date().toISOString().split("T")[0];
+      const expiredDate = readDate("expired_date", "") || readDate("expiry", fallbackExpiry);
+      if (rowProblems.length > 0) problems.push(...rowProblems);
+      else valid.push({ row, name, issueDate, expiredDate });
+    });
+    return { valid, problems };
+  }
 
   const handleQuickGenerate = async (params: QuickGenerateParams) => {
     const loadingToast = toast.loading(t("quickGenerate.generatingCertificates"));
     try {
       const layoutConfig = await getTemplateLayout(params.template.id);
-      let defaults: TemplateDefaults | null = null;
+      let defaults: TemplateDefaults | null = layoutToCertificateDefaults(
+        params.template,
+        layoutConfig,
+      );
 
-      if (layoutConfig && layoutConfig.certificate) {
-        const migratedLayers = layoutConfig.certificate.textLayers.map((layer) => ({
-          ...layer,
-          x: layer.x !== undefined ? layer.x : (layer.xPercent || 0) * STANDARD_CANVAS_WIDTH,
-          y: layer.y !== undefined ? layer.y : (layer.yPercent || 0) * STANDARD_CANVAS_HEIGHT,
-          xPercent:
-            layer.xPercent !== undefined ? layer.xPercent : (layer.x || 0) / STANDARD_CANVAS_WIDTH,
-          yPercent:
-            layer.yPercent !== undefined ? layer.yPercent : (layer.y || 0) / STANDARD_CANVAS_HEIGHT,
-          maxWidth: layer.maxWidth || 300,
-          lineHeight: layer.lineHeight || 1.2,
-          fontStyle: layer.fontStyle || "normal",
-          fontWeight: layer.fontWeight || "normal",
-        }));
-        const photoLayersRaw =
-          layoutConfig.certificate.photoLayers ||
-          (layoutConfig as unknown as { photoLayers?: PhotoLayerConfig[] }).photoLayers;
-        const photoLayersFromConfig: PhotoLayerDefault[] = (photoLayersRaw || []).map(
-          (l: PhotoLayerConfig) => ({
-            id: l.id,
-            type: l.type,
-            src: l.src,
-            x: l.x,
-            y: l.y,
-            xPercent: l.xPercent,
-            yPercent: l.yPercent,
-            width: l.width,
-            height: l.height,
-            widthPercent: l.widthPercent,
-            heightPercent: l.heightPercent,
-            zIndex: l.zIndex,
-            fitMode: l.fitMode,
-            crop: l.crop,
-            mask: l.mask,
-            opacity: l.opacity,
-            rotation: l.rotation,
-            maintainAspectRatio: l.maintainAspectRatio,
-            originalWidth: l.originalWidth,
-            originalHeight: l.originalHeight,
-            storagePath: l.storagePath,
-          }),
-        );
-        defaults = {
-          templateId: params.template.id,
-          templateName: params.template.name,
-          textLayers: migratedLayers,
-          overlayImages: layoutConfig.certificate.overlayImages,
-          photoLayers: photoLayersFromConfig,
-          savedAt: layoutConfig.lastSavedAt,
-        };
-      } else {
+      if (!defaults) {
         const tplId = params.template.is_dual_template
           ? `${params.template.id}_certificate`
           : params.template.id;
@@ -761,9 +547,11 @@ export function useCertificateGenerate({
         if (params.members && params.members.length > 0 && params.certificateData) {
           const total = params.members.length;
           let generated = 0;
+          const failures: GenerateFailure[] = [];
+          const warnings: string[] = [];
           for (const member of params.members) {
             try {
-              await generateSingleCertificate(
+              const result = await generateSingleCertificate(
                 params.template,
                 member,
                 params.certificateData,
@@ -773,18 +561,18 @@ export function useCertificateGenerate({
                 layoutConfig,
               );
               generated++;
+              warnings.push(...result.warnings.map((w) => `${member.name}: ${w}`));
               toast.loading(`${t("quickGenerate.generatingCertificates")} ${generated}/${total}`, {
                 id: loadingToast,
               });
             } catch (e) {
-              console.error(`❌ Failed for ${member.name}:`, e);
+              logGenerateFailure(member.name, e);
+              failures.push({ label: member.name, reason: failureReason(e) });
+              if (isBatchFatal(e)) break;
             }
           }
           toast.dismiss(loadingToast);
-          toast.success(
-            `${t("quickGenerate.successMultiple")} ${generated}/${total} ${t("quickGenerate.certificatesGenerated")}`,
-            { duration: 3000 },
-          );
+          reportBatch(total, generated, failures, warnings);
         } else if (params.member && params.certificateData) {
           let memberScoreData: Record<string, string> | undefined;
           if (
@@ -795,7 +583,7 @@ export function useCertificateGenerate({
           ) {
             memberScoreData = params.scoreDataMap[params.member.id];
           }
-          await generateSingleCertificate(
+          const result = await generateSingleCertificate(
             params.template,
             params.member,
             params.certificateData,
@@ -805,23 +593,32 @@ export function useCertificateGenerate({
             layoutConfig,
           );
           toast.dismiss(loadingToast);
-          toast.success(t("quickGenerate.successSingle"), { duration: 2000 });
+          reportBatch(1, 1, [], result.warnings);
         } else {
           throw new Error("No member(s) provided for certificate generation");
         }
       } else if (params.dataSource === "excel" && params.excelData) {
-        const total = params.excelData.length;
+        const rows = prepareExcelRows(params);
+        if (rows.problems.length > 0) {
+          toast.dismiss(loadingToast);
+          toast.error(
+            t("certGenerate.excelInvalid")
+              .replace("{count}", String(rows.problems.length))
+              .replace("{details}", rows.problems.slice(0, 5).join("; ")),
+            { duration: 15000 },
+          );
+          return;
+        }
+
+        const total = rows.valid.length;
         let generated = 0;
-        for (const row of params.excelData) {
+        const failures: GenerateFailure[] = [];
+        const warnings: string[] = [];
+        for (const [index, { row, name, issueDate, expiredDate }] of rows.valid.entries()) {
           try {
-            const name = String(row.name || row.recipient || "");
-            const description = String(row.description || "");
-            let issueDate = String(row.issue_date || row.date || "");
-            if (!issueDate) issueDate = new Date().toISOString().split("T")[0];
             const certNo = String(row.certificate_no || row.cert_no || "");
-            const expiredDate = String(row.expired_date || row.expiry || "");
             const tempMember: Member = {
-              id: `temp-${Date.now()}-${generated}`,
+              id: `temp-${Date.now()}-${index}`,
               name,
               email: String(row.email || ""),
               organization: String(row.organization || ""),
@@ -836,23 +633,9 @@ export function useCertificateGenerate({
             };
             const excelRowData: Record<string, string> = {};
             for (const [k, v] of Object.entries(row)) {
-              if (
-                ![
-                  "name",
-                  "certificate_no",
-                  "issue_date",
-                  "expired_date",
-                  "description",
-                  "email",
-                  "organization",
-                  "phone",
-                  "job",
-                  "address",
-                  "city",
-                ].includes(k)
-              ) {
-                if (v !== undefined && v !== null && v !== "") excelRowData[k] = String(v);
-              }
+              if (SYSTEM_COLUMNS.has(k)) continue;
+              const text = excelCellText(v, params.dateFormat);
+              if (text) excelRowData[k] = text;
             }
             let excelScoreData: Record<string, string> | undefined;
             if (params.template.score_image_url && layoutConfig?.score) {
@@ -864,16 +647,16 @@ export function useCertificateGenerate({
                   )
                 )
                   continue;
-                if (row[layer.id] !== undefined && row[layer.id] !== null && row[layer.id] !== "")
-                  excelScoreData[layer.id] = String(row[layer.id]);
+                const text = excelCellText(row[layer.id], params.dateFormat);
+                if (text) excelScoreData[layer.id] = text;
               }
             }
-            await generateSingleCertificate(
+            const result = await generateSingleCertificate(
               params.template,
               tempMember,
               {
                 certificate_no: certNo,
-                description,
+                description: String(row.description || ""),
                 issue_date: issueDate,
                 expired_date: expiredDate,
               },
@@ -884,18 +667,18 @@ export function useCertificateGenerate({
               excelRowData,
             );
             generated++;
+            warnings.push(...result.warnings.map((w) => `${name}: ${w}`));
             toast.loading(`${t("quickGenerate.generatingCertificates")} ${generated}/${total}`, {
               id: loadingToast,
             });
           } catch (e) {
-            console.error(`❌ Failed for Excel row ${generated + 1}:`, e);
+            logGenerateFailure(`Excel row ${index + 1}: ${name}`, e);
+            failures.push({ label: name, reason: failureReason(e) });
+            if (isBatchFatal(e)) break;
           }
         }
         toast.dismiss(loadingToast);
-        toast.success(
-          `${t("quickGenerate.successMultiple")} ${generated}/${total} ${t("quickGenerate.certificatesGenerated")}`,
-          { duration: 3000 },
-        );
+        reportBatch(total, generated, failures, warnings);
       }
       await refresh();
     } catch (error: unknown) {

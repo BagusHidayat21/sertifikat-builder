@@ -583,6 +583,24 @@ export const id: Record<string, string> = {
   "quickGenerate.uploadScoreExcelRequired":
     "Harap upload file Excel data nilai untuk template ganda",
 
+  // Certificate generation: Excel validation and batch results
+  "certGenerate.excelInvalid":
+    "Data Excel belum valid ({count} masalah). Belum ada sertifikat yang dibuat. Perbaiki lalu upload ulang: {details}",
+  "certGenerate.rowNameEmpty": "Data ke-{row}: kolom nama kosong",
+  "certGenerate.rowColumnEmpty": 'Data ke-{row} ({name}): kolom "{column}" kosong',
+  "certGenerate.rowDateInvalid":
+    'Data ke-{row} ({name}): tanggal "{value}" di kolom {column} tidak dikenali (pakai 2026-10-23 atau 23/10/2026)',
+  "certGenerate.failedSummary": "{failed} dari {total} sertifikat gagal dibuat. Pertama: {first}",
+  "certGenerate.warningSummary": "{count} sertifikat dibuat tetapi tidak lengkap: {details}",
+  "certGenerate.warnBackSide": "halaman nilai gagal dibuat",
+  "certGenerate.warnPdf": "PDF gagal dibuat",
+  "certGenerate.uploadRejected":
+    "server menolak upload. Generate dihentikan; hubungi admin untuk memeriksa konfigurasi server",
+  "certGenerate.templateImageUnavailable":
+    "gambar template tidak bisa dimuat dari server. Generate dihentikan; hubungi admin untuk memeriksa konfigurasi server",
+  "certGenerate.sessionExpired": "sesi login habis. Generate dihentikan; silakan login ulang",
+  "certGenerate.renderFailed": "gagal merender atau menyimpan sertifikat (detail di console)",
+
   // Excel Upload Wizard
   "excelWizard.uploadTitle": "Upload File Excel",
   "excelWizard.uploadSubtitle": "Drag & drop file Excel atau klik tombol di bawah untuk memilih",

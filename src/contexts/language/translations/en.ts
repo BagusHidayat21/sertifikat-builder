@@ -582,6 +582,24 @@ export const en: Record<string, string> = {
   "quickGenerate.noMembersForTenant": "No data members available for this organization yet",
   "quickGenerate.uploadScoreExcelRequired": "Please upload score Excel data for dual templates",
 
+  // Certificate generation: Excel validation and batch results
+  "certGenerate.excelInvalid":
+    "The Excel data is not valid yet ({count} problems). No certificate was created. Fix it and upload again: {details}",
+  "certGenerate.rowNameEmpty": "Row {row}: the name column is empty",
+  "certGenerate.rowColumnEmpty": 'Row {row} ({name}): column "{column}" is empty',
+  "certGenerate.rowDateInvalid":
+    'Row {row} ({name}): date "{value}" in column {column} is not recognised (use 2026-10-23 or 23/10/2026)',
+  "certGenerate.failedSummary": "{failed} of {total} certificates failed. First: {first}",
+  "certGenerate.warningSummary": "{count} certificates were created incomplete: {details}",
+  "certGenerate.warnBackSide": "the score page could not be created",
+  "certGenerate.warnPdf": "the PDF could not be created",
+  "certGenerate.uploadRejected":
+    "the server refused the upload. Generation stopped; ask an admin to check the server configuration",
+  "certGenerate.templateImageUnavailable":
+    "the template image could not be loaded from the server. Generation stopped; ask an admin to check the server configuration",
+  "certGenerate.sessionExpired": "your session expired. Generation stopped; please log in again",
+  "certGenerate.renderFailed": "could not render or save the certificate (details in the console)",
+
   // Excel Upload Wizard
   "excelWizard.uploadTitle": "Upload Excel File",
   "excelWizard.uploadSubtitle": "Drag & drop an Excel file or click the button below to browse",

@@ -6,9 +6,9 @@
 import React, { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { FileSpreadsheet, Upload, CheckCircle, AlertCircle } from "lucide-react";
-import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/language";
+import { parseExcelFile } from "@/lib/utils/excel-import";
 
 interface ExcelUploadWizardProps {
   onDataLoaded: (data: Array<Record<string, unknown>>) => void;
@@ -24,13 +24,6 @@ export function ExcelUploadWizard({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { t } = useLanguage();
 
-  const parseExcelFile = async (file: File): Promise<Array<Record<string, unknown>>> => {
-    const buffer = await file.arrayBuffer();
-    const workbook = XLSX.read(buffer, { type: "array" });
-    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-    return XLSX.utils.sheet_to_json(worksheet, { defval: "" }) as Array<Record<string, unknown>>;
-  };
-
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -44,8 +37,9 @@ export function ExcelUploadWizard({
       }
 
       // Validate required columns
-      const firstRow = data[0];
-      const hasName = "name" in firstRow || "nama" in firstRow;
+      const hasName = Object.keys(data[0]).some((col) =>
+        ["name", "nama"].includes(col.trim().toLowerCase()),
+      );
 
       if (!hasName) {
         toast.error(t("excelWizard.nameColumnRequired"));
@@ -57,6 +51,8 @@ export function ExcelUploadWizard({
     } catch (error) {
       console.error("Excel parse error:", error);
       toast.error(t("excelWizard.readFailed"));
+    } finally {
+      e.target.value = "";
     }
   };
 

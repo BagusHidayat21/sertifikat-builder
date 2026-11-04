@@ -6,10 +6,10 @@
 import React, { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { FileSpreadsheet, FileText, CheckCircle } from "lucide-react";
-import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import { TextLayerConfig } from "@/types/template-layout";
 import { formatFieldLabel } from "@/lib/utils/excel-mapping";
+import { parseExcelFile } from "@/lib/utils/excel-import";
 import { useLanguage } from "@/contexts/language";
 
 interface ExcelUploadStepProps {
@@ -34,13 +34,6 @@ export function ExcelUploadStep({
   const { t } = useLanguage();
   const mainInputRef = useRef<HTMLInputElement>(null);
   const scoreInputRef = useRef<HTMLInputElement>(null);
-
-  const parseExcelFile = async (file: File): Promise<Array<Record<string, unknown>>> => {
-    const buffer = await file.arrayBuffer();
-    const workbook = XLSX.read(buffer, { type: "array" });
-    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-    return XLSX.utils.sheet_to_json(worksheet, { defval: "" }) as Array<Record<string, unknown>>;
-  };
 
   const handleMainExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

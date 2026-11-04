@@ -14,12 +14,34 @@ import { normalizeRole, type AppRole } from "@/features/auth/roles";
 
 let admin: SupabaseClient | null = null;
 
+/**
+ * True when the key cannot bypass RLS: a publishable key, or a legacy JWT whose role is not
+ * service_role. Such a key makes every role lookup come back empty, so routes would answer 403.
+ */
+function isNotServiceKey(key: string): boolean {
+  if (key.startsWith("sb_publishable_")) return true;
+  if (key === process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return true;
+  const payload = key.startsWith("eyJ") ? key.split(".")[1] : undefined;
+  if (!payload) return false;
+  try {
+    const claims: unknown = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return (claims as { role?: unknown }).role !== "service_role";
+  } catch {
+    return false;
+  }
+}
+
 /** Service-role client (bypasses RLS). Server only. No fallback to the anon key. */
 export function getSupabaseAdmin(): SupabaseClient {
   if (!admin) {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!url || !key) throw new Error("Server misconfigured: Supabase admin env missing");
+    if (isNotServiceKey(key)) {
+      throw new Error(
+        "Server misconfigured: SUPABASE_SERVICE_ROLE_KEY is a publishable/anon key, not the secret (service_role) key",
+      );
+    }
     admin = createClient(url, key, {
       auth: { autoRefreshToken: false, persistSession: false },
     });

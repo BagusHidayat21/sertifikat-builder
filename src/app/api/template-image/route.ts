@@ -5,6 +5,8 @@ import { IMAGE_EXT, safeStoragePath } from "@/lib/security/safe-path";
 // The only bucket this proxy serves. Template images are public per RLS, so no login is needed.
 const BUCKET = "templates";
 
+let misconfigLogged = false;
+
 /**
  * `path` may be a plain storage path or a full public URL on our Supabase origin
  * (templates.image_path often stores the full URL). Anything else is rejected.
@@ -41,12 +43,19 @@ export async function GET(request: NextRequest) {
   let admin;
   try {
     admin = getSupabaseAdmin();
-  } catch {
+  } catch (err) {
+    if (!misconfigLogged) {
+      misconfigLogged = true;
+      console.error(
+        `[template-image] ${err instanceof Error ? err.message : err}. Check SUPABASE_SERVICE_ROLE_KEY in .env.development.local.`,
+      );
+    }
     return NextResponse.json({ error: "Server misconfigured" }, { status: 503 });
   }
   const { data, error } = await admin.storage.from(BUCKET).download(path);
 
   if (error || !data) {
+    console.error(`[template-image] Storage download failed for "${path}": ${error?.message}`);
     return NextResponse.json({ error: "File not found" }, { status: 404 });
   }
 

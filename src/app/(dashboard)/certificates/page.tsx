@@ -8,7 +8,6 @@ import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
 import { Toaster } from "sonner";
 import { QuickGenerateModal } from "@/features/certificates/components/generate/QuickGenerateModal";
 import { WizardGenerateModal } from "@/features/certificates/components/generate/WizardGenerateModal";
-import { STANDARD_CANVAS_WIDTH } from "@/lib/constants/canvas";
 import { CertificatesPageSkeleton } from "@/features/certificates/components/CertificatesSkeleton";
 import { useCertificatesPage } from "@/features/certificates/hooks/useCertificatesPage";
 
@@ -16,6 +15,7 @@ import { useCertificatesPage } from "@/features/certificates/hooks/useCertificat
 import { CertificatesHeader } from "@/features/certificates/components/CertificatesHeader";
 import { CertificatesTable } from "@/features/certificates/components/CertificatesTable";
 import { CertificatesMobileList } from "@/features/certificates/components/CertificatesMobileList";
+import { certificateImageSrc } from "@/features/certificates/image-src";
 import { CertificatePreviewDialog } from "@/features/certificates/components/CertificatePreviewDialog";
 import { EditCertificateDialog } from "@/features/certificates/components/EditCertificateDialog";
 import { SendEmailDialog } from "@/features/certificates/components/SendEmailDialog";
@@ -59,7 +59,6 @@ function CertificatesContent(): ReactElement {
     formatDateShort,
     isCertificateExpired,
     getExpiredOverlayUrl,
-    handleOpenImagePreview,
     language,
     t,
     // Export
@@ -89,12 +88,8 @@ function CertificatesContent(): ReactElement {
     handleOpenWizardGenerate,
     handleQuickGenerate,
     // Edit
-    isEditOpen,
-    setIsEditOpen,
-    draft,
-    setDraft,
+    edit,
     openEdit,
-    submitEdit,
     // Delete
     deletingCertificateId,
     canDelete,
@@ -103,11 +98,6 @@ function CertificatesContent(): ReactElement {
     previewCertificate,
     setPreviewCertificate,
     previewTemplate,
-    previewMode,
-    setPreviewMode,
-    scoreDefaults,
-    previewContainerRef,
-    containerDimensions,
     memberDetailOpen,
     setMemberDetailOpen,
     detailMember,
@@ -129,31 +119,11 @@ function CertificatesContent(): ReactElement {
     return () => timeouts.forEach(clearTimeout);
   }, []);
 
-  const isDualTemplate = !!previewTemplate?.score_image_url;
+  const backExpected = !!previewTemplate?.score_image_url;
   const expiredOverlayUrl = getExpiredOverlayUrl();
 
-  const getImageSrc = (cert: typeof previewCertificate, side: "certificate" | "score") => {
-    if (!cert) return null;
-    const url = side === "certificate" ? cert.certificate_image_url : cert.score_image_url;
-    if (!url) return null;
-    let src = url;
-    if (!/^https?:\/\//i.test(src) && !src.startsWith("/") && !src.startsWith("data:"))
-      src = `/${src}`;
-    if (src.startsWith("/") && typeof window !== "undefined")
-      src = `${window.location.origin}${src}`;
-    if (cert.updated_at) src = `${src}?v=${new Date(cert.updated_at).getTime()}`;
-    return src;
-  };
-
-  const previewImageSrc = previewCertificate
-    ? previewMode === "score"
-      ? getImageSrc(previewCertificate, "score")
-      : getImageSrc(previewCertificate, "certificate")
-    : null;
-
-  const containerScale = containerDimensions
-    ? containerDimensions.width / STANDARD_CANVAS_WIDTH
-    : 0;
+  const frontSrc = certificateImageSrc(previewCertificate, "certificate");
+  const backSrc = certificateImageSrc(previewCertificate, "score");
 
   const sharedTableProps = {
     currentCertificates,
@@ -166,7 +136,6 @@ function CertificatesContent(): ReactElement {
     isCertificateExpired,
     formatDateShort,
     setPreviewCertificate,
-    setPreviewMode,
     exportToPDF,
     exportToPNG,
     generateCertificateLink,
@@ -299,28 +268,17 @@ function CertificatesContent(): ReactElement {
       </section>
 
       {/* Dialogs */}
-      <EditCertificateDialog
-        isEditOpen={isEditOpen}
-        draft={draft}
-        setDraft={setDraft}
-        setIsEditOpen={setIsEditOpen}
-        submitEdit={submitEdit}
-        t={t}
-      />
+      <EditCertificateDialog edit={edit} t={t} />
 
       <CertificatePreviewDialog
         previewCertificate={previewCertificate}
         setPreviewCertificate={setPreviewCertificate}
-        isDualTemplate={isDualTemplate}
-        previewMode={previewMode === "combined" ? "certificate" : previewMode}
-        setPreviewMode={setPreviewMode}
-        previewImageSrc={previewImageSrc}
-        previewContainerRef={previewContainerRef}
-        containerScale={containerScale}
-        scoreDefaults={scoreDefaults}
+        frontSrc={frontSrc}
+        backSrc={backSrc}
+        backExpected={backExpected}
         expiredOverlayUrl={expiredOverlayUrl}
         isCertificateExpired={isCertificateExpired}
-        handleOpenImagePreview={handleOpenImagePreview}
+        formatDateShort={formatDateShort}
         canDelete={canDelete}
         deletingCertificateId={deletingCertificateId}
         tenantRole={tenantRole}

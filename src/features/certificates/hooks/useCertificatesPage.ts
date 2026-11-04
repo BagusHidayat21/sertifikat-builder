@@ -1,15 +1,14 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLanguage } from "@/contexts/language";
 import { useCertificates } from "@/features/certificates/hooks/useCertificates";
+import { useEditCertificate } from "@/features/certificates/hooks/useEditCertificate";
 import { toast } from "sonner";
 import { confirmToast } from "@/components/shared/ConfirmToast";
 import { Tenant, getTenantsForCurrentUser, getCurrentUserTenantRole } from "@/features/tenants";
 import { Certificate } from "@/features/certificates";
 import { supabaseClient } from "@/lib/supabase/client";
 import { Template, getTemplate } from "@/features/templates";
-import { getTemplateDefaults, TemplateDefaults } from "@/lib/constants/template-defaults";
-import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { formatReadableDate } from "@/lib/utils/certificate-formatters";
 
 // Pre-existing extracted hooks (shared with hero-section.tsx)
@@ -108,22 +107,6 @@ export function useCertificatesPage() {
     }
   }, []);
 
-  const handleOpenImagePreview = useCallback(
-    (url: string | null | undefined, updatedAt?: string | null) => {
-      if (!url) return;
-      let imageUrl = url;
-      if (/^https?:\/\//i.test(imageUrl) || imageUrl.startsWith("data:")) {
-        window.open(imageUrl, "_blank", "noopener,noreferrer");
-        return;
-      }
-      if (!imageUrl.startsWith("/")) imageUrl = `/${imageUrl}`;
-      if (updatedAt) imageUrl = `${imageUrl}?v=${new Date(updatedAt).getTime()}`;
-      if (typeof window !== "undefined") imageUrl = `${window.location.origin}${imageUrl}`;
-      window.open(imageUrl, "_blank", "noopener,noreferrer");
-    },
-    [],
-  );
-
   // ─── Extracted hooks ─────────────────────────────────────────────────────────
   const stateOps = useCertificateState({ certificates, selectedTenantId, certQuery });
   const exportBase = useCertificateExport({ t });
@@ -193,34 +176,7 @@ export function useCertificatesPage() {
   const sendPreviewSrcs = { cert: emailOps.sendPreviewSrc, score: null };
 
   // ─── Edit certificate ─────────────────────────────────────────────────────────
-  const [isEditOpen, setIsEditOpen] = useState<null | string>(null);
-  const [draft, setDraft] = useState<Certificate | null>(null);
-
-  function openEdit(certificate: Certificate) {
-    setDraft({ ...certificate });
-    setIsEditOpen(certificate.id);
-  }
-
-  async function submitEdit() {
-    if (!draft || !isEditOpen) return;
-    try {
-      await update(isEditOpen, {
-        certificate_no: draft.certificate_no,
-        name: draft.name,
-        description: draft.description || undefined,
-        issue_date: draft.issue_date,
-        expired_date: draft.expired_date || undefined,
-        category: draft.category || undefined,
-      });
-      toast.success(t("certificates.updateSuccess"), { duration: 2000 });
-      setIsEditOpen(null);
-      setDraft(null);
-    } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : t("certificates.updateFailed"), {
-        duration: 2000,
-      });
-    }
-  }
+  const edit = useEditCertificate({ update, t });
 
   // ─── Delete certificate ───────────────────────────────────────────────────────
   const [deletingCertificateId, setDeletingCertificateId] = useState<string | null>(null);
@@ -276,75 +232,25 @@ export function useCertificatesPage() {
   // ─── Preview modal ────────────────────────────────────────────────────────────
   const [previewCertificate, setPreviewCertificate] = useState<Certificate | null>(null);
   const [previewTemplate, setPreviewTemplate] = useState<Template | null>(null);
-  const [previewMode, setPreviewMode] = useState<"certificate" | "score" | "combined">(
-    "certificate",
-  );
-  const [scoreDefaults, setScoreDefaults] = useState<TemplateDefaults | null>(null);
   const [memberDetailOpen, setMemberDetailOpen] = useState<boolean>(false);
-  const previewContainerRef = useRef<HTMLDivElement>(null);
-  const [containerDimensions, setContainerDimensions] = useState<{
-    width: number;
-    height: number;
-  } | null>(null);
 
-  async function openPreview(certificate: Certificate) {
-    setPreviewCertificate(certificate);
-    setPreviewMode("certificate");
-    if (certificate.template_id) {
-      try {
-        const template = await getTemplate(certificate.template_id);
-        setPreviewTemplate(template);
-        try {
-          setScoreDefaults(template ? getTemplateDefaults(`${template.id}_score`) : null);
-        } catch {
-          setScoreDefaults(null);
-        }
-      } catch {
-        setPreviewTemplate(null);
-      }
-    }
-  }
-
+  // Whether the template has a back side decides if the preview expects one. The template is
+  // loaded whenever a certificate is opened, so the viewer never depends on a separate click path.
+  const previewTemplateId = previewCertificate?.template_id ?? null;
   useEffect(() => {
-    const updateDimensions = () => {
-      if (!previewContainerRef.current) return;
-      const rect = previewContainerRef.current.getBoundingClientRect();
-      const ca = rect.width / rect.height;
-      const ia = STANDARD_CANVAS_WIDTH / STANDARD_CANVAS_HEIGHT;
-      let iw = rect.width,
-        ih = rect.height;
-      if (ca > ia) {
-        iw = rect.height * ia;
-        ih = rect.height;
-      } else {
-        iw = rect.width;
-        ih = rect.width / ia;
-      }
-      setContainerDimensions({ width: iw, height: ih });
-    };
-    const raf = () => requestAnimationFrame(() => requestAnimationFrame(updateDimensions));
-    updateDimensions();
-    raf();
-    const t1 = setTimeout(raf, 16);
-    const t2 = setTimeout(raf, 50);
-    const t3 = setTimeout(raf, 100);
-    const t4 = setTimeout(raf, 200);
-    const t5 = setTimeout(raf, 500);
-    const t6 = setTimeout(raf, 1000);
-    window.addEventListener("resize", raf);
-    const ro = new ResizeObserver(() => requestAnimationFrame(updateDimensions));
-    if (previewContainerRef.current) ro.observe(previewContainerRef.current);
+    if (!previewTemplateId) return;
+    let cancelled = false;
+    getTemplate(previewTemplateId)
+      .then((template) => {
+        if (!cancelled) setPreviewTemplate(template);
+      })
+      .catch(() => {
+        if (!cancelled) setPreviewTemplate(null);
+      });
     return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
-      clearTimeout(t4);
-      clearTimeout(t5);
-      clearTimeout(t6);
-      window.removeEventListener("resize", raf);
-      ro.disconnect();
+      cancelled = true;
     };
-  }, [previewMode, previewCertificate]);
+  }, [previewTemplateId]);
 
   return {
     // Tenant
@@ -362,7 +268,6 @@ export function useCertificatesPage() {
     formatDateShort,
     isCertificateExpired,
     getExpiredOverlayUrl,
-    handleOpenImagePreview,
     language,
     t,
     // State (search, filter, pagination)
@@ -384,12 +289,8 @@ export function useCertificatesPage() {
     // Generate
     ...generateOps,
     // Edit
-    isEditOpen,
-    setIsEditOpen,
-    draft,
-    setDraft,
-    openEdit,
-    submitEdit,
+    edit,
+    openEdit: edit.openEdit,
     // Delete
     deletingCertificateId,
     canDelete,
@@ -398,12 +299,6 @@ export function useCertificatesPage() {
     previewCertificate,
     setPreviewCertificate,
     previewTemplate,
-    previewMode,
-    setPreviewMode,
-    scoreDefaults,
-    previewContainerRef,
-    containerDimensions,
-    openPreview,
     memberDetailOpen,
     setMemberDetailOpen,
     detailMember,

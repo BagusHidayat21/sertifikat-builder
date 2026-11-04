@@ -113,6 +113,7 @@ export async function updateCertificate(
     certificate_thumbnail_url: certificateData.certificate_thumbnail_url,
     score_image_url: certificateData.score_image_url,
     score_thumbnail_url: certificateData.score_thumbnail_url,
+    pdf_url: certificateData.pdf_url,
     text_layers: certificateData.text_layers,
   };
 

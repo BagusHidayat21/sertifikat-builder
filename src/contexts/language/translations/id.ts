@@ -235,6 +235,20 @@ export const id: Record<string, string> = {
   "certificates.previewTitle": "Pratinjau Sertifikat",
   "certificates.frontSide": "Sisi Depan",
   "certificates.backSide": "Sisi Belakang",
+  "certificates.viewer.label": "Pratinjau sertifikat",
+  "certificates.viewer.modeSingle": "Satu sisi",
+  "certificates.viewer.modeBoth": "Dua sisi",
+  "certificates.viewer.zoomIn": "Perbesar",
+  "certificates.viewer.zoomOut": "Perkecil",
+  "certificates.viewer.fit": "Pas layar",
+  "certificates.viewer.actualSize": "Ukuran asli (100%)",
+  "certificates.viewer.fullscreen": "Layar penuh",
+  "certificates.viewer.exitFullscreen": "Keluar layar penuh",
+  "certificates.viewer.imageError": "Gambar tidak dapat dimuat",
+  "certificates.viewer.noImage": "Gambar sertifikat belum tersedia",
+  "certificates.viewer.backMissing": "Sisi belakang belum dibuat untuk sertifikat ini",
+  "certificates.viewer.retry": "Coba lagi",
+  "certificates.viewer.expired": "Kedaluwarsa",
   "certificates.expired": "Kadaluarsa",
   "certificates.exportPDF": "Ekspor ke PDF",
   "certificates.exportPNG": "Ekspor ke PNG",
@@ -253,6 +267,40 @@ export const id: Record<string, string> = {
   "certificates.back": "Belakang",
   "certificates.updateSuccess": "Sertifikat berhasil diperbarui!",
   "certificates.updateFailed": "Gagal memperbarui sertifikat",
+  "certificates.edit.checking": "Memeriksa apakah gambar bisa dibuat ulang...",
+  "certificates.edit.willRerender":
+    "Gambar dan PDF akan dibuat ulang dan menimpa file lama saat disimpan. Tautan dan QR tetap sama.",
+  "certificates.edit.noRenderData":
+    "Sertifikat ini dibuat sebelum fitur render ulang. Perubahan hanya memperbarui data; gambar dan PDF tetap seperti semula.",
+  "certificates.edit.noTemplate":
+    "Template sertifikat ini tidak tersedia, jadi gambar tidak bisa dibuat ulang. Hanya data yang diperbarui.",
+  "certificates.edit.noLayout":
+    "Layout template belum diatur, jadi gambar tidak bisa dibuat ulang. Hanya data yang diperbarui.",
+  "certificates.edit.layoutChanged":
+    "Layout template diubah setelah sertifikat ini diterbitkan. Render ulang memakai layout yang baru, jadi posisi teks bisa berbeda.",
+  "certificates.edit.overflow":
+    "Teks pada layer berikut lebih lebar dari area yang disediakan: {layers}. Periksa pratinjau.",
+  "certificates.edit.previewRendering": "Merender pratinjau...",
+  "certificates.edit.previewError":
+    "Pratinjau gagal dibuat. Menyimpan tetap akan mencoba render ulang.",
+  "certificates.edit.previewHint": "Pratinjau menampilkan hasil setelah perubahan.",
+  "certificates.edit.saveRerendering": "Membuat ulang gambar dan PDF...",
+  "certificates.edit.savedRerendered": "Sertifikat diperbarui dan gambar dibuat ulang.",
+  "certificates.edit.savePartial":
+    "Gambar sudah dibuat ulang, tetapi data gagal disimpan. Coba simpan lagi agar data sama dengan gambar.",
+  "certificates.edit.discardChanges": "Buang perubahan yang belum disimpan?",
+  "certificates.edit.discard": "Buang",
+  "certificates.edit.keepEditing": "Lanjut mengedit",
+  "certificates.edit.noChanges": "Belum ada perubahan",
+  "certificates.edit.error.nameRequired": "Nama wajib diisi",
+  "certificates.edit.error.nameTooLong": "Nama maksimal 120 karakter",
+  "certificates.edit.error.numberRequired": "Nomor sertifikat wajib diisi",
+  "certificates.edit.error.numberTooLong": "Nomor sertifikat maksimal 100 karakter",
+  "certificates.edit.error.issueRequired": "Tanggal terbit wajib diisi",
+  "certificates.edit.error.dateInvalid": "Tanggal tidak valid",
+  "certificates.edit.error.expiredBeforeIssue":
+    "Tanggal kedaluwarsa tidak boleh sebelum tanggal terbit",
+  "certificates.edit.error.descriptionTooLong": "Deskripsi maksimal 500 karakter",
   "certificates.deleteNoPermission": "Anda tidak memiliki izin untuk menghapus sertifikat",
   "certificates.deleteConfirm":
     'Apakah Anda yakin ingin menghapus sertifikat untuk "{name}"?\n\nNomor Sertifikat: {number}\n\nTindakan ini tidak dapat dibatalkan.',

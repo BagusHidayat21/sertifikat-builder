@@ -37,7 +37,6 @@ interface CertificatesTableProps {
   isCertificateExpired: (cert: Certificate) => boolean;
   formatDateShort: (date: string | null | undefined) => string;
   setPreviewCertificate: (cert: Certificate | null) => void;
-  setPreviewMode: (mode: "certificate" | "score") => void;
   exportToPDF: (cert: Certificate) => Promise<void>;
   exportToPNG: (cert: Certificate) => Promise<void>;
   generateCertificateLink: (cert: Certificate) => Promise<void>;
@@ -58,7 +57,6 @@ export function CertificatesTable({
   isCertificateExpired,
   formatDateShort,
   setPreviewCertificate,
-  setPreviewMode,
   exportToPDF,
   exportToPNG,
   generateCertificateLink,
@@ -105,10 +103,7 @@ export function CertificatesTable({
             <TableRow
               key={cert.id}
               className={`cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 ${isExpired ? "bg-red-900/40 dark:bg-red-900/50 hover:bg-red-900/50 dark:hover:bg-red-900/60" : ""}`}
-              onClick={() => {
-                setPreviewCertificate(cert);
-                setPreviewMode("certificate");
-              }}
+              onClick={() => setPreviewCertificate(cert)}
             >
               <TableCell className="font-mono text-sm font-semibold">
                 {cert.certificate_no}

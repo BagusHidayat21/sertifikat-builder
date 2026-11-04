@@ -154,7 +154,7 @@ export async function renderPhotoLayer(
   canvasWidth: number,
   canvasHeight: number,
   scaleFactor: number,
-): Promise<void> {
+): Promise<{ x: number; y: number; width: number; height: number }> {
   // Load image
   const img = await loadImage(layer.src);
 
@@ -223,4 +223,6 @@ export async function renderPhotoLayer(
 
   // Restore context state
   ctx.restore();
+
+  return { x, y, width, height };
 }

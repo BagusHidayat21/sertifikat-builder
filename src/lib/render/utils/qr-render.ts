@@ -56,7 +56,7 @@ export async function renderQRLayer(
   layer: RenderQRLayer,
   canvasWidth: number,
   canvasHeight: number,
-): Promise<void> {
+): Promise<{ x: number; y: number; width: number; height: number }> {
   const { x, y, width, height } = resolveQRBox(layer, canvasWidth, canvasHeight);
   const minQRSize = 14;
   const maxQRSize = 800;
@@ -98,4 +98,6 @@ export async function renderQRLayer(
 
   // Restore context state
   ctx.restore();
+
+  return { x, y, width, height };
 }

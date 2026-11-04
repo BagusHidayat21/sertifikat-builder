@@ -26,6 +26,12 @@ export interface TextLayerConfig {
   textShadow?: string;
   letterSpacing?: number; // Letter spacing in pixels (positive = lebih renggang, negative = lebih rapat)
 
+  /**
+   * Explicit offset in template pixels at the 1500px reference width (scaled with the canvas).
+   * Layouts at version 1.1+ use it instead of the renderer's built-in vertical nudges.
+   */
+  nudge?: { x: number; y: number };
+
   // UI state (not persisted to database)
   isDragging?: boolean; // Temporary state during drag operations
 }
@@ -218,8 +224,19 @@ export interface TemplateLayoutConfig {
   pdfBackground?: { certificate?: PdfBackgroundRef; score?: PdfBackgroundRef };
 
   // Metadata
-  version: string; // e.g., "1.0"
+  version: string; // "1.0" (renderer applies built-in nudges) or "1.1" (explicit `nudge` values)
   lastSavedAt: string; // ISO timestamp
+}
+
+/**
+ * Layouts older than 1.1 depend on adjustments hard-coded in the renderer (UBIG-only offsets and
+ * per-font-size vertical shifts). From 1.1 on, those live in each layer's `nudge`.
+ */
+export function usesLegacyAdjustments(layout: { version?: string } | null | undefined): boolean {
+  const [major = 1, minor = 0] = (layout?.version ?? "1.0")
+    .split(".")
+    .map((part) => Number.parseInt(part, 10) || 0);
+  return major < 1 || (major === 1 && minor < 1);
 }
 
 export interface LayoutValidationResult {

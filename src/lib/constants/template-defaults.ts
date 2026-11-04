@@ -21,6 +21,7 @@ export interface TextLayerDefault {
   maxWidth?: number;
   lineHeight?: number;
   letterSpacing?: number; // Optional letter spacing in pixels for template defaults
+  nudge?: { x: number; y: number }; // Explicit offset (layout version 1.1+)
   richText?: Array<{
     text: string;
     fontSize?: number;

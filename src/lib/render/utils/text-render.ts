@@ -1,5 +1,20 @@
 import type { RichText } from "@/types/rich-text";
 
+/** Where a block of text actually landed on the canvas, in canvas pixels. */
+export interface TextBlockBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Left edge of a block of `width` that is anchored at `anchorX` with the given alignment. */
+function blockLeft(anchorX: number, width: number, align: "left" | "center" | "right" | "justify") {
+  if (align === "center") return anchorX - width / 2;
+  if (align === "right") return anchorX - width;
+  return anchorX;
+}
+
 export function drawWrappedText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -14,7 +29,9 @@ export function drawWrappedText(
   isUbigTemplate: boolean = false,
   letterSpacing: number = 0,
   scaleFactor: number = 1,
-) {
+  /** false: no built-in vertical nudges; the layout carries explicit `nudge` values instead. */
+  legacyAdjustments: boolean = true,
+): TextBlockBox {
   const isNameLayer = layerId === "name";
 
   const words = text.split(" ");
@@ -181,7 +198,9 @@ export function drawWrappedText(
   let microYAdjustment = 0;
   // Use un-scaled baseFontSize for conditional checks, then apply scaleFactor to the shift
   const baseFontSize = fontSize / scaleFactor;
-  if (isScoreLayerForAdjustment) {
+  if (!legacyAdjustments) {
+    microYAdjustment = 0;
+  } else if (isScoreLayerForAdjustment) {
     microYAdjustment = baseFontSize * 0.087 * scaleFactor;
   } else if (isUbigTemplate && baseFontSize >= 16 && baseFontSize <= 20) {
     microYAdjustment = baseFontSize * 0.1 * scaleFactor;
@@ -242,6 +261,19 @@ export function drawWrappedText(
       }
     }
   }
+
+  // Measured before drawing; measureText does not change what gets painted.
+  let widestLine = 0;
+  for (const line of lines) {
+    const w = ctx.measureText(line).width + Math.max(0, line.length - 1) * letterSpacing;
+    if (w > widestLine) widestLine = w;
+  }
+  const box: TextBlockBox = {
+    x: blockLeft(adjustedDrawX, widestLine, textAlign),
+    y: startY + microYAdjustment,
+    width: widestLine,
+    height: totalTextHeight,
+  };
 
   lines.forEach((line, index) => {
     const lineY = startY + index * lineHeightPx + microYAdjustment;
@@ -304,6 +336,8 @@ export function drawWrappedText(
       void fillTextInfo;
     }
   });
+
+  return box;
 }
 
 /**
@@ -342,7 +376,9 @@ export function drawRichText(
   letterSpacing: number = 0,
   layerFontStyle: string = "normal",
   layerFontWeight: string = "normal",
-) {
+  /** false: no built-in vertical nudges; the layout carries explicit `nudge` values instead. */
+  legacyAdjustments: boolean = true,
+): TextBlockBox {
   const lineHeightPx = baseFontSize * lineHeight;
 
   // Process rich text rendering with scale factor
@@ -417,7 +453,9 @@ export function drawRichText(
       layerId.toLowerCase().includes("prestasi"));
 
   let microYAdjustment = 0;
-  if (layerId === "certificate_no" || layerId === "issue_date") {
+  if (!legacyAdjustments) {
+    microYAdjustment = 0;
+  } else if (layerId === "certificate_no" || layerId === "issue_date") {
     microYAdjustment = baseFontSize * 0.1 * scaleFactor;
   } else if (isScoreLayerForAdjustment) {
     microYAdjustment = baseFontSize * 0.087 * scaleFactor;
@@ -429,6 +467,9 @@ export function drawRichText(
       microYAdjustment = baseFontSize * 0.4 * scaleFactor;
     }
   }
+
+  // Widest line seen while drawing, for the returned box.
+  let widestLine = 0;
 
   // Draw each line with its spans
   lines.forEach((line, lineIndex) => {
@@ -453,6 +494,8 @@ export function drawRichText(
         lineWidth += baseWidth;
       }
     });
+
+    if (lineWidth > widestLine) widestLine = lineWidth;
 
     // Adjust starting X based on alignment
     if (textAlign === "center") {
@@ -487,6 +530,13 @@ export function drawRichText(
       }
     });
   });
+
+  return {
+    x: blockLeft(x, widestLine, textAlign),
+    y: startY + microYAdjustment,
+    width: widestLine,
+    height: totalTextHeight,
+  };
 }
 
 /**

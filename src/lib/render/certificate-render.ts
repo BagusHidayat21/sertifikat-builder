@@ -8,7 +8,7 @@ import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/c
 import { RichText } from "@/types/rich-text";
 import { loadFontsForTextLayers } from "./utils/font-loader";
 import { loadImage } from "./utils/image-loader";
-import { drawWrappedText, drawRichText } from "./utils/text-render";
+import { drawWrappedText, drawRichText, type TextBlockBox } from "./utils/text-render";
 import { renderPhotoLayer } from "./utils/photo-render";
 import { renderQRLayer } from "./utils/qr-render";
 
@@ -30,6 +30,8 @@ export interface RenderTextLayer {
   letterSpacing?: number; // Optional letterSpacing property
   richText?: RichText; // Rich text with inline formatting
   hasInlineFormatting?: boolean; // Whether layer uses rich text
+  /** Explicit offset in template pixels at the 1500px reference width (scaled with the canvas). */
+  nudge?: { x: number; y: number };
 }
 
 /**
@@ -122,6 +124,30 @@ export interface RenderCertificateParams {
   height?: number; // Optional: If not provided, use template's natural height
   templateId?: string; // Optional: Template identifier (for per-template tweaks)
   templateName?: string; // Optional: Template name (for per-template tweaks)
+  /**
+   * Layouts before version 1.1 rely on built-in nudges (UBIG-only offsets and per-font-size Y
+   * shifts). Set to false for layouts that carry explicit `nudge` values instead. Default: true.
+   */
+  legacyAdjustments?: boolean;
+}
+
+/** Measured box of a drawn layer, in canvas pixels. Used for hit-testing and overflow checks. */
+export interface LayerBox {
+  id: string;
+  kind: "text" | "photo" | "qr";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Degrees, photo and QR layers only. */
+  rotation?: number;
+  /** Text wider than the layer's max width (names are allowed to overflow by design). */
+  overflow?: boolean;
+}
+
+export interface RenderedCertificate {
+  canvas: HTMLCanvasElement;
+  boxes: LayerBox[];
 }
 
 /**
@@ -130,6 +156,17 @@ export interface RenderCertificateParams {
  * @returns PNG DataURL
  */
 export async function renderCertificateToDataURL(params: RenderCertificateParams): Promise<string> {
+  const { canvas } = await renderCertificate(params);
+  return canvas.toDataURL("image/png", 1.0);
+}
+
+/**
+ * Render certificate to a canvas and report where every layer landed.
+ * `renderCertificateToDataURL` is the PNG wrapper around this.
+ */
+export async function renderCertificate(
+  params: RenderCertificateParams,
+): Promise<RenderedCertificate> {
   // CRITICAL: Wait for fonts to load before rendering
   // Font rendering differences between CSS and Canvas can cause positioning issues
   await loadFontsForTextLayers(params.textLayers);
@@ -156,9 +193,9 @@ export async function renderCertificateToDataURL(params: RenderCertificateParams
   // Draw template background
   ctx.drawImage(img, 0, 0, finalWidth, finalHeight);
 
-  await drawCertificateLayers(ctx, params, finalWidth, finalHeight);
+  const boxes = await drawCertificateLayers(ctx, params, finalWidth, finalHeight);
 
-  return canvas.toDataURL("image/png", 1.0);
+  return { canvas, boxes };
 }
 
 /**
@@ -172,14 +209,17 @@ export async function drawCertificateLayers(
   finalWidth: number,
   finalHeight: number,
   options: { skipQr?: boolean } = {},
-): Promise<void> {
+): Promise<LayerBox[]> {
   const { textLayers, photoLayers, qrLayers, templateId, templateName } = params;
+  const legacy = params.legacyAdjustments !== false;
+  const boxes: LayerBox[] = [];
 
-  // Template-specific behavior: detect Sertifikat Kompetensi UBIG
+  // Template-specific behavior: detect Sertifikat Kompetensi UBIG (legacy layouts only)
   const isUbigTemplate =
-    templateId === "fcfa7587-5c4e-4a6f-a4c7-04288c0e7031" ||
-    (typeof templateName === "string" &&
-      templateName.toLowerCase().includes("sertifikat kompetensi ubig"));
+    legacy &&
+    (templateId === "fcfa7587-5c4e-4a6f-a4c7-04288c0e7031" ||
+      (typeof templateName === "string" &&
+        templateName.toLowerCase().includes("sertifikat kompetensi ubig")));
 
   // ===== LAYER RENDERING SYSTEM =====
   // Professional layer-based rendering like Canva/Picsart
@@ -238,7 +278,8 @@ export async function drawCertificateLayers(
       // ===== RENDER PHOTO LAYER =====
       const photoLayer = layerWrapper.data as RenderPhotoLayer;
       try {
-        await renderPhotoLayer(ctx, photoLayer, finalWidth, finalHeight, scaleFactor);
+        const box = await renderPhotoLayer(ctx, photoLayer, finalWidth, finalHeight, scaleFactor);
+        boxes.push({ id: photoLayer.id, kind: "photo", ...box, rotation: photoLayer.rotation });
       } catch {
         // Failed to load photo
       }
@@ -246,7 +287,8 @@ export async function drawCertificateLayers(
       // ===== RENDER QR CODE LAYER =====
       const qrLayer = layerWrapper.data as RenderQRLayer;
       try {
-        await renderQRLayer(ctx, qrLayer, finalWidth, finalHeight);
+        const box = await renderQRLayer(ctx, qrLayer, finalWidth, finalHeight);
+        boxes.push({ id: qrLayer.id, kind: "qr", ...box, rotation: qrLayer.rotation });
       } catch (error) {
         console.error("Failed to render QR code:", error);
         // Continue with other layers even if QR fails
@@ -296,6 +338,12 @@ export async function drawCertificateLayers(
 
       // Y-adjustment is now applied directly in drawWrappedText() function
       // No adjustment needed here - pure percentage positioning
+
+      // Explicit per-layer offset (layouts that no longer rely on the built-in nudges)
+      if (layer.nudge) {
+        x += layer.nudge.x * scaleFactor;
+        y += layer.nudge.y * scaleFactor;
+      }
 
       // Scale maxWidth based on template resolution
       const baseMaxWidth = layer.maxWidth || 300;
@@ -355,10 +403,11 @@ export async function drawCertificateLayers(
       // Scale letter spacing based on template resolution (pixels in final canvas)
       const scaledLetterSpacing = (layer.letterSpacing || 0) * scaleFactor;
       // Render text (rich text or regular)
+      let textBox: TextBlockBox;
       if (layer.richText && layer.hasInlineFormatting) {
         // CRITICAL: Pass scaleFactor so span fontSizes can be scaled correctly
         // CRITICAL FIX: Pass layer's fontStyle so spans without their own fontStyle inherit from layer
-        drawRichText(
+        textBox = drawRichText(
           ctx,
           layer.richText,
           x,
@@ -374,9 +423,10 @@ export async function drawCertificateLayers(
           scaledLetterSpacing,
           layer.fontStyle || "normal",
           fontWeight, // Pass layer's
+          legacy,
         );
       } else {
-        drawWrappedText(
+        textBox = drawWrappedText(
           ctx,
           layer.text,
           x,
@@ -390,10 +440,19 @@ export async function drawCertificateLayers(
           isUbigTemplate,
           scaledLetterSpacing,
           scaleFactor,
+          legacy,
         );
       }
+      boxes.push({
+        id: layer.id,
+        kind: "text",
+        ...textBox,
+        overflow: textBox.width > scaledMaxWidth + 1,
+      });
     }
   }
+
+  return boxes;
 }
 
 export function generatePNGFilename(prefix: string = "generated"): string {

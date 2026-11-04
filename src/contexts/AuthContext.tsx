@@ -16,6 +16,9 @@ import type { Role, AuthState } from "@/features/auth/types";
 // ── 1. Context ────────────────────────────────────────────────────────────────
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
+/** How long the header waits for the stored session before it shows Login. */
+const AUTH_READY_TIMEOUT_MS = 3000;
+
 // ── 2. Shared storage helpers ─────────────────────────────────────────────────
 function clearAuthStorage() {
   try {
@@ -108,6 +111,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     void initializeAuth();
+
+    // getSession() keeps retrying a token refresh while Supabase is unreachable, which would hide the
+    // Login button indefinitely. Show the signed-out header after a short wait; a session that
+    // restores later still swaps it for the avatar.
+    const readyTimer = setTimeout(() => setIsInitialized(true), AUTH_READY_TIMEOUT_MS);
 
     const { data: authListener } = supabaseClient.auth.onAuthStateChange(async (event, session) => {
       console.log("Auth state change:", event, session?.user?.email);
@@ -223,6 +231,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => {
+      clearTimeout(readyTimer);
       authListener.subscription.unsubscribe();
     };
   }, []);

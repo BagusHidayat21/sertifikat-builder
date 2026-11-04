@@ -22,6 +22,24 @@ export interface TextLayer {
   isEditing?: boolean;
 }
 
+/**
+ * The inputs a certificate was rendered from, saved at generation so an edit can render the front,
+ * back and PDF again. The edited fields (name, number, dates, description) come from the row itself.
+ */
+export interface CertificateRenderData {
+  version: 1;
+  /** `layout_config.lastSavedAt` when the certificate was issued; tells if the layout changed since. */
+  layoutSavedAt: string | null;
+  dateFormat: string;
+  memberName: string;
+  /** Raw certificate input, including extra keys such as `nilai`. */
+  certData: Record<string, string>;
+  excelRowData?: Record<string, string>;
+  scoreData?: Record<string, string>;
+  /** Numbering variables (registration numbers etc.). `verify_url` and `nama_kapital` are recomputed. */
+  numberingVars: Record<string, string>;
+}
+
 export interface Certificate {
   id: string;
   certificate_no: string;
@@ -97,6 +115,7 @@ export interface UpdateCertificateData {
   certificate_thumbnail_url?: string;
   score_image_url?: string; // For dual templates
   score_thumbnail_url?: string;
+  pdf_url?: string;
   text_layers?: TextLayer[];
 }
 

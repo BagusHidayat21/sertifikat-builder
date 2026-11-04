@@ -19,6 +19,7 @@ Untuk project Supabase **kosong** (mis. project uji coba), jalankan berurutan di
 | opsional | [`011_rls_lint_polish.sql`](../migrations/011_rls_lint_polish.sql) | Poles bentuk policy sesuai saran advisor (perilaku sama) |
 | 5 | [`012_certificate_numbering.sql`](../migrations/012_certificate_numbering.sql) | Counter nomor sertifikat atomik + index unik `check_number`. Lihat [CERTIFICATE_NUMBERING.md](CERTIFICATE_NUMBERING.md) |
 | 6 | [`013_certificate_pdf.sql`](../migrations/013_certificate_pdf.sql) | `certificates.pdf_url` + izin PDF di bucket `templates`/`certificates`. Lihat [CERTIFICATE_PDF.md](CERTIFICATE_PDF.md) |
+| 7 | [`014_certificate_render_data.sql`](../migrations/014_certificate_render_data.sql) | Tabel `certificate_render_data` (bahan render sertifikat) agar edit nama/tanggal merender ulang gambar dan PDF. Tabel terpisah dengan RLS khusus anggota tenant, karena `certificates` bisa dibaca publik. Jalankan **sebelum** deploy kode yang memakainya |
 
 Lalu: buat `.env.development.local` dengan URL, anon key, dan **service role key** project itu (lihat [.env.example](../.env.example)), dan atur *Site URL* serta *Redirect URL* (`http://localhost:3000`, `http://localhost:3000/auth/callback`) di Authentication → URL Configuration. Login Google/GitHub perlu Client ID/Secret di Authentication → Providers.
 
@@ -76,6 +77,7 @@ Pelajaran dari pengujian itu: trigger `protect_whitelist_privileged` semula `SEC
 | `011_rls_lint_polish.sql` | Poles policy (opsional) | Belum | | |
 | `012_certificate_numbering.sql` | Tabel `certificate_counters`, fungsi `next_certificate_seq()`, index unik `check_number` | Production: belum. Test: sudah | 23 Okt 2026 (test) | |
 | `013_certificate_pdf.sql` | Kolom `certificates.pdf_url`, MIME `application/pdf` di bucket `templates` & `certificates` | Production: belum. Test: sudah | 23 Okt 2026 (test) | |
+| `014_certificate_render_data.sql` | Tabel `certificate_render_data` + RLS anggota tenant (render ulang setelah edit) | Belum | | |
 
 Setiap kali menjalankan migrasi, **perbarui tabel ini dalam MR yang sama**.
 

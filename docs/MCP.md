@@ -73,6 +73,38 @@ STUDIO_MCP_PORT=8300
 
 `STUDIO_MCP_BIND` sengaja diisi IP LAN LXC (bukan `127.0.0.1`) karena NPM berada di LXC lain dan harus menjangkau port ini. Jangan pernah diganti `0.0.0.0` — itu akan mem-bypass NPM.
 
+### 3.2b Role database untuk MCP
+
+Studio MCP menjalankan tool database sebagai `supabase_read_only_user`. Di upstream, role itu **tidak diberi password** (`volumes/db/roles.sql` hanya mengeset `authenticator`, `pgbouncer`, dan `*_admin`). Akibatnya semua tool database gagal dengan:
+
+```
+password authentication failed for user "supabase_read_only_user"
+```
+
+Perbaikannya dua bagian, keduanya harus ada:
+
+1. **Set password sekarang** (berlaku langsung, tanpa restart DB). Role ini reserved, jadi harus lewat `supabase_admin`:
+
+   ```bash
+   docker exec supabase-certify-db psql -U supabase_admin \
+     -c "ALTER USER supabase_read_only_user WITH PASSWORD '<POSTGRES_PASSWORD>';"
+   ```
+
+2. **Persist** agar tidak hilang saat re-init/restore:
+   - tambahkan baris ke `volumes/db/roles.sql`:
+     ```sql
+     ALTER USER supabase_read_only_user WITH PASSWORD :'pgpass';
+     ```
+   - set di `docker-compose.yml` (service `studio`) supaya Studio memakai role itu secara eksplisit:
+     ```yaml
+           POSTGRES_USER_READ_WRITE: postgres
+           # Studio's MCP database tools authenticate as this role. Upstream ships
+           # it without a password, so it must be set here (see docs/MCP.md).
+           POSTGRES_USER_READ_ONLY: supabase_read_only_user
+     ```
+
+`supabase_read_only_user` hanya anggota `pg_read_all_data` + `pg_monitor`, jadi tool MCP bisa membaca skema dan menjalankan `execute_sql` baca, sementara `apply_migration` tetap lewat jalur `postgres`.
+
 ### 3.3 Terapkan
 
 ```bash

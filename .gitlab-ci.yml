@@ -294,14 +294,29 @@ deploy:
         echo "========================================"
         echo " PM2"
         echo "========================================"
-        if sudo -u www pm2 list | grep -q "$APP_NAME"; then
+        NODE_BIN="/www/server/nvm/versions/node/v24.21.0/bin/node"
+        PM2_BIN="/www/server/nvm/versions/node/v24.21.0/bin/pm2"
+
+        if [ ! -x "$PM2_BIN" ]; then
+          PM2_BIN="$(sudo -u www bash -lc 'command -v pm2' 2>/dev/null || true)"
+        fi
+        if [ -z "$PM2_BIN" ] || [ ! -x "$PM2_BIN" ]; then
+          PM2_BIN="$(sudo -u www bash -lc 'for c in pm2 "$HOME/.nvm/versions/node/"*/bin/pm2 /www/server/nvm/versions/node/*/bin/pm2; do [ -x "$c" ] && { echo "$c"; exit 0; }; done; exit 1' 2>/dev/null || true)"
+        fi
+        if [ -z "$PM2_BIN" ] || [ ! -x "$PM2_BIN" ]; then
+          echo "ERROR: pm2 not found for user www. Install pm2 (e.g. in Node 24 NVM) or adjust path in CI."
+          exit 1
+        fi
+        echo "Using PM2_BIN=$PM2_BIN"
+
+        if sudo -u www "$PM2_BIN" list | grep -q "$APP_NAME"; then
           echo "Application already exists."
           echo "Reloading..."
-          sudo -u www pm2 reload "$DEPLOY_PATH/ecosystem.config.js" --env production
+          sudo -u www "$PM2_BIN" reload "$DEPLOY_PATH/ecosystem.config.js" --env production
         else
           echo "Application not found."
           echo "Starting..."
-          sudo -u www pm2 start "$DEPLOY_PATH/ecosystem.config.js" --env production
+          sudo -u www "$PM2_BIN" start "$DEPLOY_PATH/ecosystem.config.js" --env production
         fi
 
         echo ""
@@ -312,7 +327,7 @@ deploy:
         # Uses the server Node (global fetch) so no curl dependency.
         HEALTH_OK=0
         for i in $(seq 1 12); do
-          if sudo -u www node -e "fetch('http://localhost:${APP_PORT}/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"; then
+          if sudo -u www "$NODE_BIN" -e "fetch('http://localhost:${APP_PORT}/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"; then
             HEALTH_OK=1
             break
           fi
@@ -322,8 +337,8 @@ deploy:
 
         if [ "$HEALTH_OK" != "1" ]; then
           echo "ERROR: app did not become healthy on :${APP_PORT} after reload"
-          sudo -u www pm2 status
-          sudo -u www pm2 logs "$APP_NAME" --lines 30 --nostream || true
+          sudo -u www "$PM2_BIN" status
+          sudo -u www "$PM2_BIN" logs "$APP_NAME" --lines 30 --nostream || true
           exit 1
         fi
 
@@ -331,13 +346,13 @@ deploy:
 
         echo ""
         echo "Saving PM2 process list..."
-        sudo -u www pm2 save
+        sudo -u www "$PM2_BIN" save
 
         echo ""
         echo "========================================"
         echo " PM2 STATUS"
         echo "========================================"
-        sudo -u www pm2 status
+        sudo -u www "$PM2_BIN" status
 
         echo ""
         echo "========================================"

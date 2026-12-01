@@ -21,6 +21,7 @@ Kegunaan yang disebut di aplikasinya sendiri: sertifikat pelatihan, magang, MoU,
 | [docs/CLEANUP_PLAN.md](docs/CLEANUP_PLAN.md) | Riwayat pembersihan kode mati & keputusan yang masih terbuka |
 | [scripts/README.md](scripts/README.md) | Peta script maintenance |
 | [docs/DATABASE.md](docs/DATABASE.md) | Migrasi, RLS, riwayat penerapan |
+| [docs/MCP.md](docs/MCP.md) | MCP Supabase self-host untuk AI agent (endpoint, auth, konfigurasi client) |
 | [docs/PWA.md](docs/PWA.md) | Cara kerja PWA, ikon, service worker, cara menguji |
 | [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md) | Branch, commit, MR, deploy, rollback |
 | `.claude/rules/` | Aturan per area kode (API routes, Supabase, komponen React, scripts) |

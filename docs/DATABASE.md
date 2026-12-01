@@ -2,6 +2,8 @@
 
 Database memakai Supabase **self-hosted** (Postgres + Auth + Storage + PostgREST). Tidak ada Supabase CLI atau tracking migrasi otomatis. Semua SQL dijalankan **manual** lewat SQL Editor Studio.
 
+Akses AI agent ke database (baca skema, jalankan query, cek advisor) lewat MCP: lihat [MCP.md](MCP.md).
+
 Aturan menulis query & RLS: `.claude/rules/supabase-and-database.md`. Kebijakan keamanan: [SECURITY.md](SECURITY.md).
 
 ---

@@ -294,25 +294,84 @@ deploy:
         echo "========================================"
         echo " PM2"
         echo "========================================"
-        NODE_BIN="/www/server/nvm/versions/node/v24.21.0/bin/node"
-        PM2_BIN="/www/server/nvm/versions/node/v24.21.0/bin/pm2"
+        NODE_BIN=""
+        PM2_BIN=""
 
-        if [ ! -x "$PM2_BIN" ]; then
+        # Discover Node >= 24 (aaPanel/NVM/common paths)
+        for c in \
+          /www/server/nvm/versions/node/v24.21.0/bin/node \
+          /www/server/nvm/versions/node/v24*/bin/node \
+          /www/server/nodejs/v24*/bin/node \
+          /www/server/nvm/versions/node/v25*/bin/node \
+          /www/server/nodejs/v25*/bin/node \
+          /www/server/nvm/versions/node/*/bin/node \
+          /www/server/nodejs/*/bin/node \
+          /usr/local/bin/node \
+          /usr/bin/node; do
+          [ -x "$c" ] || continue
+          ver="$("$c" -v 2>/dev/null || true)"
+          maj="${ver#v}"; maj="${maj%%.*}"
+          if [ "${maj:-0}" -ge 24 ] 2>/dev/null; then
+            NODE_BIN="$c"
+            break
+          fi
+        done
+
+        # Discover PM2: prefer sibling of selected Node, then common aaPanel/NVM paths
+        if [ -n "$NODE_BIN" ]; then
+          maybe_pm2="$(dirname "$NODE_BIN")/pm2"
+          [ -x "$maybe_pm2" ] && PM2_BIN="$maybe_pm2"
+        fi
+        if [ -z "$PM2_BIN" ]; then
+          for c in \
+            /www/server/nvm/versions/node/v24*/bin/pm2 \
+            /www/server/nodejs/v24*/bin/pm2 \
+            /www/server/nvm/versions/node/*/bin/pm2 \
+            /www/server/nodejs/*/bin/pm2 \
+            "$(command -v pm2 2>/dev/null || true)" \
+            /usr/local/bin/pm2 \
+            /usr/bin/pm2; do
+            [ -n "$c" ] && [ -x "$c" ] || continue
+            PM2_BIN="$c"
+            break
+          done
+        fi
+        if [ -z "$PM2_BIN" ]; then
           PM2_BIN="$(sudo -u www bash -lc 'command -v pm2' 2>/dev/null || true)"
         fi
-        if [ -z "$PM2_BIN" ] || [ ! -x "$PM2_BIN" ]; then
-          PM2_BIN="$(sudo -u www bash -lc 'for c in pm2 "$HOME/.nvm/versions/node/"*/bin/pm2 /www/server/nvm/versions/node/*/bin/pm2; do [ -x "$c" ] && { echo "$c"; exit 0; }; done; exit 1' 2>/dev/null || true)"
-        fi
-        if [ -z "$PM2_BIN" ] || [ ! -x "$PM2_BIN" ]; then
-          echo "ERROR: pm2 not found for user www. Install pm2 (e.g. in Node 24 NVM) or adjust path in CI."
+
+        if [ -z "$NODE_BIN" ] || [ ! -x "$NODE_BIN" ]; then
+          echo "ERROR: Node >= 24 not found on server."
+          echo "--- diagnostics ---"
+          ls -la /www/server/nvm/versions/node/*/bin/node /www/server/nodejs/*/bin/node 2>/dev/null || true
+          find /www/server -maxdepth 6 -type f \( -name node -o -name pm2 \) 2>/dev/null | head -40 || true
           exit 1
         fi
+        if [ -z "$PM2_BIN" ] || [ ! -x "$PM2_BIN" ]; then
+          echo "ERROR: pm2 not found on server. Install with: $NODE_BIN -e '' >/dev/null 2>&1; $(dirname "$NODE_BIN")/npm i -g pm2"
+          echo "--- diagnostics ---"
+          echo "NODE_BIN=$NODE_BIN"
+          echo "NODE_VERSION=$("$NODE_BIN" -v 2>/dev/null || true)"
+          ls -la "$(dirname "$NODE_BIN")/" 2>/dev/null | head -40 || true
+          find /www/server -maxdepth 6 -type f -name pm2 2>/dev/null | head -40 || true
+          command -v pm2 2>/dev/null || true
+          sudo -u www bash -lc 'command -v pm2' 2>/dev/null || true
+          exit 1
+        fi
+
+        echo "Using NODE_BIN=$NODE_BIN ($("$NODE_BIN" -v 2>/dev/null || true))"
         echo "Using PM2_BIN=$PM2_BIN"
+
+        # Keep ecosystem interpreter aligned with discovered Node on aaPanel
+        if [ -f "$DEPLOY_PATH/ecosystem.config.js" ]; then
+          sed -i "s|^const NODE_BIN = .*;|const NODE_BIN = \"$NODE_BIN\";|" "$DEPLOY_PATH/ecosystem.config.js"
+          sed -i "s|interpreter: NODE_BIN,|interpreter: \"$NODE_BIN\",|" "$DEPLOY_PATH/ecosystem.config.js" || true
+        fi
 
         if sudo -u www "$PM2_BIN" list | grep -q "$APP_NAME"; then
           echo "Application already exists."
           echo "Reloading..."
-          sudo -u www "$PM2_BIN" reload "$DEPLOY_PATH/ecosystem.config.js" --env production
+          sudo -u www "$PM2_BIN" reload "$DEPLOY_PATH/ecosystem.config.js" --env production --update-env
         else
           echo "Application not found."
           echo "Starting..."
@@ -337,8 +396,8 @@ deploy:
 
         if [ "$HEALTH_OK" != "1" ]; then
           echo "ERROR: app did not become healthy on :${APP_PORT} after reload"
-          sudo -u www "$PM2_BIN" status
-          sudo -u www "$PM2_BIN" logs "$APP_NAME" --lines 30 --nostream || true
+          sudo -u www "$PM2_BIN" status || true
+          sudo -u www "$PM2_BIN" logs "$APP_NAME" --lines 40 --nostream || true
           exit 1
         fi
 
@@ -346,7 +405,7 @@ deploy:
 
         echo ""
         echo "Saving PM2 process list..."
-        sudo -u www "$PM2_BIN" save
+        sudo -u www "$PM2_BIN" save || true
 
         echo ""
         echo "========================================"

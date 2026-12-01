@@ -1,27 +1,396 @@
 stages:
-  - build_and_deploy
+  - install
+  - lint
+  - typecheck
+  - build
+  - deploy
+  - notify
 
-deploy_proyek:
-  stage: build_and_deploy
+variables:
+  DEPLOY_PATH: "/www/wwwroot/Certify"
+  DEPLOY_HOST: "192.168.1.157"
+  DEPLOY_USER: "root"
+  APP_NAME: "Sertifikat"
+  APP_PORT: "3000"
+
+default:
   tags:
     - nodejs
+
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - node_modules/
+    - .next/cache/
+
+# ─────────────────────────────────────────────
+# INSTALL
+# ─────────────────────────────────────────────
+
+install:
+  stage: install
+  before_script:
+    - command -v node >/dev/null || { echo "node is required on the shell runner"; exit 1; }
+    - command -v npm >/dev/null || { echo "npm is required on the shell runner"; exit 1; }
+    - node -v
+    - npm -v
   script:
-    - echo "🚀 Deploy bersih sebagai user www..."
+    - npm ci --prefer-offline --no-audit
+    - echo "=== Checking Next.js dependency ==="
+    - test -d node_modules
+    - test -d node_modules/next
+    - test -f node_modules/next/dist/bin/next
+    - echo "Next.js dependency OK"
+  artifacts:
+    paths:
+      - node_modules/
+    expire_in: 1 hour
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# ─────────────────────────────────────────────
+# LINT
+# ─────────────────────────────────────────────
+
+lint:
+  stage: lint
+  needs:
+    - job: install
+      artifacts: true
+  before_script:
+    - command -v node >/dev/null || { echo "node is required on the shell runner"; exit 1; }
+    - command -v npm >/dev/null || { echo "npm is required on the shell runner"; exit 1; }
+  script:
+    - npm run lint
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# ─────────────────────────────────────────────
+# TYPECHECK
+# ─────────────────────────────────────────────
+
+typecheck:
+  stage: typecheck
+  needs:
+    - job: install
+      artifacts: true
+  before_script:
+    - command -v node >/dev/null || { echo "node is required on the shell runner"; exit 1; }
+    - command -v npm >/dev/null || { echo "npm is required on the shell runner"; exit 1; }
+  script:
+    - npm run typecheck
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# ─────────────────────────────────────────────
+# BUILD
+# ─────────────────────────────────────────────
+
+build:
+  stage: build
+  needs:
+    - job: install
+      artifacts: true
+    - job: lint
+    - job: typecheck
+  before_script:
+    - command -v node >/dev/null || { echo "node is required on the shell runner"; exit 1; }
+    - command -v npm >/dev/null || { echo "npm is required on the shell runner"; exit 1; }
+  script:
+    - echo "=== Preparing production environment ==="
+    - test -n "${ENV_PRODUCTION:-}" || { echo "ENV_PRODUCTION is required"; exit 1; }
     - |
-      node -e "process.exit(+process.versions.node.split('.')[0] >= 24 ? 0 : 1)" || { echo "Runner butuh Node >= 24"; exit 1; }
-    - npm install --prefer-offline
+      if [ -f "$ENV_PRODUCTION" ]; then
+        cp "$ENV_PRODUCTION" .env.production.local
+      else
+        echo "ERROR: ENV_PRODUCTION must be a GitLab File variable (path to file)"
+        exit 1
+      fi
+    - test -s .env.production.local || { echo "ERROR: .env.production.local is empty"; exit 1; }
+
+    - echo "=== Building Next.js ==="
     - npm run build
-    
-    # 1. Kirim file
-    - rsync -az --delete --exclude '.git' --exclude 'node_modules' --exclude '.env.local' ./ root@192.168.1.158:/www/wwwroot/certify/
-    
-    # 2. Perbaiki Permission & Restart via sudo -u www
-    - ssh -o StrictHostKeyChecking=no root@192.168.1.158 "
-        chown -R www:www /www/wwwroot/certify && 
-        cd /www/wwwroot/certify && 
-        sudo -u www npm install --production --no-audit && 
-        sudo -u www pm2 startOrReload ecosystem.config.js --update-env &&
-        echo '✅ Deploy Berhasil via User www!'
-      "
-  only:
-    - main
+
+    - echo "=== Checking Next.js executable ==="
+    - test -f node_modules/next/dist/bin/next
+    - ls -lah node_modules/next/dist/bin/next
+
+    - echo "=== Checking Next.js build ==="
+    - test -d .next
+    - test -f .next/BUILD_ID
+    - ls -lah .next | head
+  artifacts:
+    paths:
+      - .next/
+      - node_modules/
+      - ecosystem.config.js
+      - public/
+      - next.config.js
+      - package.json
+      - package-lock.json
+      - .env.production.local
+    expire_in: 1 hour
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# ─────────────────────────────────────────────
+# DEPLOY
+# ─────────────────────────────────────────────
+
+deploy:
+  stage: deploy
+  resource_group: production-deploy
+  timeout: 30m
+  retry:
+    max: 1
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+      - scheduler_failure
+  needs:
+    - job: build
+      artifacts: true
+  before_script:
+    - for cmd in rsync ssh; do command -v "$cmd" >/dev/null || { echo "$cmd is required on the shell runner"; exit 1; }; done
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+
+    - test -n "${DEPLOY_SSH_KEY:-}" || { echo "DEPLOY_SSH_KEY is required"; exit 1; }
+    - |
+      if [ -f "$DEPLOY_SSH_KEY" ]; then
+        cp "$DEPLOY_SSH_KEY" ~/.ssh/deploy_key
+      else
+        echo "ERROR: DEPLOY_SSH_KEY must be a GitLab File variable (path to file)"
+        exit 1
+      fi
+    - chmod 600 ~/.ssh/deploy_key
+
+    - test -n "${DEPLOY_KNOWN_HOSTS:-}" || { echo "DEPLOY_KNOWN_HOSTS is required"; exit 1; }
+    - |
+      if [ -f "$DEPLOY_KNOWN_HOSTS" ]; then
+        cp "$DEPLOY_KNOWN_HOSTS" ~/.ssh/known_hosts
+      else
+        echo "ERROR: DEPLOY_KNOWN_HOSTS must be a GitLab File variable (path to file)"
+        exit 1
+      fi
+    - chmod 644 ~/.ssh/known_hosts
+  script:
+    - echo "=== Checking deployment artifact ==="
+    - test -d .next
+    - test -f .next/BUILD_ID
+    - test -d node_modules
+    - test -d node_modules/next
+    - test -f node_modules/next/dist/bin/next
+    - test -f ecosystem.config.js
+    - test -d public
+    - test -f next.config.js
+    - test -f package.json
+    - test -f .env.production.local
+    - echo "Artifact validation OK"
+
+    - echo "=== Preparing deploy directory ==="
+    - rm -rf deploy
+    - mkdir -p deploy
+    - cp -a .next deploy/
+    - cp -a node_modules deploy/
+    - cp -a ecosystem.config.js deploy/
+    - cp -a public deploy/
+    - cp -a next.config.js deploy/
+    - cp -a package.json deploy/
+    - cp -a package-lock.json deploy/
+    - echo "=== Deploy directory ==="
+    - du -sh deploy/.next
+    - du -sh deploy/node_modules
+    - du -sh deploy/public
+    - ls -lah deploy
+
+    - ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "echo 'SSH connection OK'"
+
+    - echo "=== Syncing application ==="
+    - |
+      rsync -az --delete \
+        --exclude='.next/cache' \
+        -e "ssh -i ~/.ssh/deploy_key" \
+        deploy/ \
+        "$DEPLOY_USER@$DEPLOY_HOST:${DEPLOY_PATH}/"
+
+    - echo "=== Syncing environment ==="
+    - |
+      rsync -az \
+        --chmod=600 \
+        -e "ssh -i ~/.ssh/deploy_key" \
+        .env.production.local \
+        "$DEPLOY_USER@$DEPLOY_HOST:${DEPLOY_PATH}/"
+
+    - |
+      ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
+        "DEPLOY_PATH='$DEPLOY_PATH' APP_NAME='$APP_NAME' APP_PORT='$APP_PORT' bash -s" << 'ENDSSH'
+        set -e
+
+        echo "========================================"
+        echo " DEPLOYED FILE CHECK"
+        echo "========================================"
+
+        echo ""
+        echo "[1] Project directory"
+        ls -lah "$DEPLOY_PATH"
+
+        echo ""
+        echo "[2] node_modules"
+        test -d "$DEPLOY_PATH/node_modules" || { echo "ERROR: node_modules NOT FOUND"; exit 1; }
+        echo "OK: node_modules exists"
+
+        echo ""
+        echo "[3] Next.js"
+        test -d "$DEPLOY_PATH/node_modules/next" || { echo "ERROR: node_modules/next NOT FOUND"; exit 1; }
+        echo "OK: node_modules/next exists"
+
+        echo ""
+        echo "[4] Next.js executable"
+        test -f "$DEPLOY_PATH/node_modules/next/dist/bin/next" || { echo "ERROR: Next.js executable NOT FOUND"; exit 1; }
+        echo "OK: Next.js executable exists"
+        ls -lah "$DEPLOY_PATH/node_modules/next/dist/bin/next"
+
+        echo ""
+        echo "[5] Next.js build"
+        test -d "$DEPLOY_PATH/.next" || { echo "ERROR: .next NOT FOUND"; exit 1; }
+        test -f "$DEPLOY_PATH/.next/BUILD_ID" || { echo "ERROR: .next/BUILD_ID NOT FOUND"; exit 1; }
+        echo "OK: .next exists"
+
+        echo ""
+        echo "[6] Public assets"
+        test -d "$DEPLOY_PATH/public" || { echo "ERROR: public NOT FOUND"; exit 1; }
+        echo "OK: public exists"
+
+        echo ""
+        echo "[7] Runtime config"
+        if [ -f "$DEPLOY_PATH/next.config.js" ] && [ -f "$DEPLOY_PATH/package.json" ]; then
+          echo "OK: next.config.js + package.json exist"
+        else
+          echo "ERROR: next.config.js or package.json NOT FOUND"
+          exit 1
+        fi
+
+        echo ""
+        echo "========================================"
+        echo " FIXING PERMISSIONS"
+        echo "========================================"
+        chown -R www:www "$DEPLOY_PATH"
+        chmod 600 "$DEPLOY_PATH/.env.production.local"
+
+        echo ""
+        echo "========================================"
+        echo " LEGACY CLEANUP"
+        echo "========================================"
+        # Stale stub manifest from old rsync flows; safe to remove when tiny.
+        if [ -f "$DEPLOY_PATH/package.json" ] && [ "$(wc -c < "$DEPLOY_PATH/package.json")" -lt 100 ]; then
+          echo "Removing stale stub package.json"
+          rm -f "$DEPLOY_PATH/package.json"
+        fi
+
+        echo ""
+        echo "========================================"
+        echo " PM2"
+        echo "========================================"
+        if sudo -u www pm2 list | grep -q "$APP_NAME"; then
+          echo "Application already exists."
+          echo "Reloading..."
+          sudo -u www pm2 reload "$DEPLOY_PATH/ecosystem.config.js" --env production
+        else
+          echo "Application not found."
+          echo "Starting..."
+          sudo -u www pm2 start "$DEPLOY_PATH/ecosystem.config.js" --env production
+        fi
+
+        echo ""
+        echo "========================================"
+        echo " HEALTH CHECK"
+        echo "========================================"
+        # The app must answer before the deploy is accepted.
+        # Uses the server Node (global fetch) so no curl dependency.
+        HEALTH_OK=0
+        for i in $(seq 1 12); do
+          if sudo -u www node -e "fetch('http://localhost:${APP_PORT}/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"; then
+            HEALTH_OK=1
+            break
+          fi
+          echo "Waiting for app... ($i/12)"
+          sleep 5
+        done
+
+        if [ "$HEALTH_OK" != "1" ]; then
+          echo "ERROR: app did not become healthy on :${APP_PORT} after reload"
+          sudo -u www pm2 status
+          sudo -u www pm2 logs "$APP_NAME" --lines 30 --nostream || true
+          exit 1
+        fi
+
+        echo "Health OK"
+
+        echo ""
+        echo "Saving PM2 process list..."
+        sudo -u www pm2 save
+
+        echo ""
+        echo "========================================"
+        echo " PM2 STATUS"
+        echo "========================================"
+        sudo -u www pm2 status
+
+        echo ""
+        echo "========================================"
+        echo " DEPLOY COMPLETE"
+        echo "========================================"
+      ENDSSH
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  environment:
+    name: production
+
+# ─────────────────────────────────────────────
+# NOTIFY (Telegram)
+# Requires CI/CD variables (Settings → CI/CD → Variables,
+# masked + protected): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
+# Missing vars => graceful skip so notify never fails the pipeline.
+# ─────────────────────────────────────────────
+
+.notify-base:
+  stage: notify
+  tags:
+    - nodejs
+  before_script:
+    - command -v curl >/dev/null || { echo "curl is required on the shell runner"; exit 1; }
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+notify-failure:
+  extends: .notify-base
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: on_failure
+  script:
+    - |
+      if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+        echo "Telegram vars unset, skipping notification"
+        exit 0
+      fi
+      curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+        --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+        --data-urlencode "text=DEPLOY FAILED: ${CI_PROJECT_NAME} [${CI_COMMIT_BRANCH}] ${CI_COMMIT_SHORT_SHA} - ${CI_COMMIT_TITLE} | ${CI_PIPELINE_URL}" > /dev/null
+
+notify-success:
+  extends: .notify-base
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: on_success
+  script:
+    - |
+      if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+        echo "Telegram vars unset, skipping notification"
+        exit 0
+      fi
+      curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+        --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+        --data-urlencode "text=DEPLOY OK: ${CI_PROJECT_NAME} [${CI_COMMIT_BRANCH}] ${CI_COMMIT_SHORT_SHA} - ${CI_COMMIT_TITLE} | ${CI_PIPELINE_URL}" > /dev/null

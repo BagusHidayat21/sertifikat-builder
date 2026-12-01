@@ -359,15 +359,33 @@ deploy:
           exit 1
         fi
 
-        # aaPanel often installs Node/PM2 with restrictive perms; ensure www can use them.
-        chmod a+rx "$NODE_BIN" 2>/dev/null || true
-        chmod a+r "$PM2_BIN" 2>/dev/null || true
-        chmod a+rx "$(dirname "$NODE_BIN")" 2>/dev/null || true
+        # aaPanel often installs Node/PM2 with restrictive perms; ensure www can traverse and execute them.
         node_ver_dir="$(dirname "$(dirname "$NODE_BIN")")"
-        chmod -R a+rX "$node_ver_dir/lib" "$node_ver_dir/bin" 2>/dev/null || true
+        # Parent dirs must be traversable for user www to reach the binary.
+        chmod a+rx /www /www/server /www/server/nodejs /www/server/nvm 2>/dev/null || true
+        p="$node_ver_dir"
+        while [ "$p" != "/" ] && [ -n "$p" ]; do
+          chmod a+rx "$p" 2>/dev/null || true
+          [ "$p" = "/www" ] || [ "$p" = "/www/server" ] && break
+          p="$(dirname "$p")"
+        done
+        chmod -R a+rX "$node_ver_dir/bin" "$node_ver_dir/lib" 2>/dev/null || true
+        chmod a+rx "$NODE_BIN" 2>/dev/null || true
+        [ -e "$PM2_BIN" ] && chmod a+rX "$PM2_BIN" 2>/dev/null || true
 
         echo "Using NODE_BIN=$NODE_BIN ($("$NODE_BIN" -v 2>/dev/null || true))"
         echo "Using PM2_BIN=$PM2_BIN"
+
+        # Fast-fail with diagnostics if www still cannot execute Node
+        if ! sudo -u www "$NODE_BIN" -v >/dev/null 2>&1; then
+          echo "ERROR: user www cannot execute $NODE_BIN (permission/EACCES)"
+          echo "--- diagnostics ---"
+          id www 2>/dev/null || true
+          ls -ld /www /www/server /www/server/nodejs "$node_ver_dir" "$(dirname "$NODE_BIN")" "$NODE_BIN" 2>/dev/null || true
+          namei -l "$NODE_BIN" 2>/dev/null | tail -40 || true
+          sudo -u www "$NODE_BIN" -v 2>&1 | tail -20 || true
+          exit 1
+        fi
 
         # Keep ecosystem interpreter aligned with discovered Node on aaPanel
         if [ -f "$DEPLOY_PATH/ecosystem.config.js" ]; then
@@ -375,8 +393,14 @@ deploy:
           sed -i "s|interpreter: NODE_BIN,|interpreter: \"$NODE_BIN\",|" "$DEPLOY_PATH/ecosystem.config.js" || true
         fi
 
+        # PM2 runtime state for www user
+        PM2_HOME_DIR="/home/www/.pm2"
+        mkdir -p "$PM2_HOME_DIR" 2>/dev/null || true
+        chown -R www:www "$PM2_HOME_DIR" 2>/dev/null || true
+        chmod 755 /home/www 2>/dev/null || true
+
         run_pm2() {
-          sudo -u www env "PATH=$(dirname "$NODE_BIN"):$PATH" "$NODE_BIN" "$PM2_BIN" "$@"
+          sudo -u www env "PATH=$(dirname "$NODE_BIN"):$PATH" "PM2_HOME=$PM2_HOME_DIR" "$NODE_BIN" "$PM2_BIN" "$@"
         }
 
         if run_pm2 list | grep -q "$APP_NAME"; then

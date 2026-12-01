@@ -108,7 +108,7 @@ build:
         echo "ERROR: ENV_PRODUCTION must be a GitLab File variable (path to file)"
         exit 1
       fi
-    - test -s .env.production.local || { echo "ERROR: .env.production.local is empty"; exit 1; }
+    - "test -s .env.production.local || { echo 'ERROR: .env.production.local is empty'; exit 1; }"
 
     - echo "=== Building Next.js ==="
     - npm run build

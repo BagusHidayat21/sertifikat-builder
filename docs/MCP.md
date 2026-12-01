@@ -165,7 +165,7 @@ Tanpa header tersebut, NPM mengembalikan `401 Authorization required`. Kredensia
   "type": "remote",
   "url": "https://mcp-spbs-certify.ubig.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
   "headers": {
-    "Authorization": "Basic bWNwQHViaWdkZXYuY29tOjJkZGZEbDRONVlKN3lyb3pQTFp2"
+    "Authorization": "Basic bWNwQHViaWcud2ViLmlkOjJkZGZEbDRONVlKN3lyb3pQTFp2"
   }
 }
 ```
@@ -178,7 +178,7 @@ Tanpa header tersebut, NPM mengembalikan `401 Authorization required`. Kredensia
     "supabase-certify": {
       "url": "https://mcp-spbs-certify.ubig.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
       "headers": {
-        "Authorization": "Basic bWNwQHViaWdkZXYuY29tOjJkZGZEbDRONVlKN3lyb3pQTFp2"
+        "Authorization": "Basic bWNwQHViaWcud2ViLmlkOjJkZGZEbDRONVlKN3lyb3pQTFp2"
       }
     }
   }

@@ -399,14 +399,20 @@ deploy:
           sed -i "s|interpreter: NODE_BIN,|interpreter: \"$NODE_BIN\",|" "$DEPLOY_PATH/ecosystem.config.js" || true
         fi
 
-        # PM2 runtime state for www user
+        # PM2 runtime state for www user (aaPanel: run as www from /home/www with HOME/PM2_HOME set)
         PM2_HOME_DIR="/home/www/.pm2"
-        mkdir -p "$PM2_HOME_DIR" 2>/dev/null || true
-        chown -R www:www "$PM2_HOME_DIR" 2>/dev/null || true
+        mkdir -p /home/www "$PM2_HOME_DIR" 2>/dev/null || true
+        chown -R www:www /home/www 2>/dev/null || true
         chmod 755 /home/www 2>/dev/null || true
 
         run_pm2() {
-          sudo -u www env "PATH=$(dirname "$NODE_BIN"):$PATH" "PM2_HOME=$PM2_HOME_DIR" "$NODE_BIN" "$PM2_BIN" "$@"
+          sudo -u www -H bash -c '
+            export HOME=/home/www
+            export PM2_HOME=/home/www/.pm2
+            export PATH="'"$(dirname "$NODE_BIN")"':/usr/local/bin:/usr/bin:/bin"
+            cd /home/www
+            exec "'"$NODE_BIN"'" "'"$PM2_BIN"'" "$@"
+          ' bash "$@"
         }
 
         if run_pm2 list | grep -q "$APP_NAME"; then

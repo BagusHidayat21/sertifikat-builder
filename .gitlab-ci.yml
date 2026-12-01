@@ -361,15 +361,19 @@ deploy:
 
         # aaPanel often installs Node/PM2 with restrictive perms; ensure www can traverse and execute them.
         node_ver_dir="$(dirname "$(dirname "$NODE_BIN")")"
+        node_top="/www/server/nodejs"
+        [ -d "/www/server/nvm" ] && node_top="/www/server/nvm"
+
         # Parent dirs must be traversable for user www to reach the binary.
-        chmod a+rx /www /www/server /www/server/nodejs /www/server/nvm 2>/dev/null || true
+        chmod a+rx /www /www/server "$node_top" 2>/dev/null || true
+        chmod a+rx /www/server/nodejs /www/server/nvm 2>/dev/null || true
         p="$node_ver_dir"
         while [ "$p" != "/" ] && [ -n "$p" ]; do
           chmod a+rx "$p" 2>/dev/null || true
           [ "$p" = "/www" ] || [ "$p" = "/www/server" ] && break
           p="$(dirname "$p")"
         done
-        chmod -R a+rX "$node_ver_dir/bin" "$node_ver_dir/lib" 2>/dev/null || true
+        chmod -R a+rX "$node_ver_dir" 2>/dev/null || true
         chmod a+rx "$NODE_BIN" 2>/dev/null || true
         [ -e "$PM2_BIN" ] && chmod a+rX "$PM2_BIN" 2>/dev/null || true
 
@@ -381,9 +385,11 @@ deploy:
           echo "ERROR: user www cannot execute $NODE_BIN (permission/EACCES)"
           echo "--- diagnostics ---"
           id www 2>/dev/null || true
-          ls -ld /www /www/server /www/server/nodejs "$node_ver_dir" "$(dirname "$NODE_BIN")" "$NODE_BIN" 2>/dev/null || true
-          namei -l "$NODE_BIN" 2>/dev/null | tail -40 || true
-          sudo -u www "$NODE_BIN" -v 2>&1 | tail -20 || true
+          ls -ld /www /www/server /www/server/nodejs /www/server/nvm "$node_ver_dir" "$(dirname "$NODE_BIN")" "$NODE_BIN" 2>/dev/null || true
+          namei -l "$NODE_BIN" 2>/dev/null | tail -60 || true
+          stat -c '%A %a %U:%G %n' /www /www/server /www/server/nodejs "$node_ver_dir" "$(dirname "$NODE_BIN")" "$NODE_BIN" 2>/dev/null || true
+          echo "--- sudo -u www node -v ---"
+          sudo -u www "$NODE_BIN" -v 2>&1 | tail -30 || true
           exit 1
         fi
 

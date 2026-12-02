@@ -952,6 +952,8 @@ export const en: Record<TranslationKey, string> = {
   "landing.specimen.file": "participants.xlsx",
   "landing.specimen.columnName": "Name",
   "landing.specimen.columnEmail": "Email",
+  "landing.specimen.pause": "Pause the example animation",
+  "landing.specimen.play": "Play the example animation",
   "landing.how.title": "From design to delivered certificates in four steps",
   "landing.how.lead": "No more editing certificates one by one in a design app.",
   "landing.how.upload.title": "Upload your design",

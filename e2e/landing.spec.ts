@@ -67,6 +67,41 @@ test.describe("landing page", () => {
     await expect(menu.getByRole("link", { name: id["site.nav.faq"] })).toBeVisible();
   });
 
+  test("the phone menu closes before following an #anchor link", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await page.getByRole("button", { name: id["site.nav.openMenu"] }).click();
+    await page.getByRole("dialog").getByRole("link", { name: id["site.nav.howItWorks"] }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page).toHaveURL(/#cara-kerja$/);
+    await expect(page.locator("#cara-kerja")).toBeInViewport();
+  });
+
+  test("the sign-up form opened from the phone menu replaces the menu and holds focus", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await page.getByRole("button", { name: id["site.nav.openMenu"] }).click();
+    await page.getByRole("dialog").getByRole("button", { name: id["site.account.signUp"] }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toHaveCount(1);
+    await expect(dialog.getByRole("heading", { name: id["login.createAccount"] })).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(dialog.locator(":focus")).toHaveCount(1);
+  });
+
+  test("the example animation can be paused, and starts paused with reduced motion", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const play = page.getByRole("button", { name: id["landing.specimen.play"] });
+    await expect(play).toBeVisible();
+    await play.click();
+    await expect(page.getByRole("button", { name: id["landing.specimen.pause"] })).toBeVisible();
+  });
+
   for (const theme of ["light", "dark"] as const) {
     test(`has no serious accessibility problems (${theme})`, async ({ page }) => {
       await page.addInitScript((value) => localStorage.setItem("ecert-theme", value), theme);

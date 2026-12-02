@@ -93,10 +93,23 @@ Skala (rem, basis 16 px; **jangan** mengubah `html { font-size }`):
 
 ## 6. Gerak
 
-- Satu animasi yang berjalan sendiri: nama di sertifikat contoh berganti mengikuti baris file peserta.
-- Animasi lain hanya sebagai respons aksi (hover, buka/tutup).
+Gerak dipakai untuk menjawab aksi pengunjung, bukan sebagai hiasan.
+
+| Yang bergerak | Bagaimana | Di mana |
+|---|---|---|
+| Satu momen saat halaman dibuka | Sertifikat contoh naik pelan, lalu file peserta menyusul | `SpecimenShowcase` (`ENTER`) |
+| Satu animasi yang berjalan sendiri | Nama dan nomor di sertifikat contoh berganti mengikuti baris file peserta. Ada tombol jeda (WCAG 2.2.2). Berhenti saat kursor di atasnya, saat tidak terlihat, dan saat *reduced motion* | `hooks/useRowCycle.ts` |
+| Menu ponsel | Panel masuk dari kanan (300 ms, *ease-out*), tautan menyusul satu per satu, tutup lebih cepat (200 ms) | `MobileNav`, `ui/sheet.tsx` |
+| Tombol | Mengecil sedikit saat ditekan (`active:scale-[0.97]`) | `buttonStyles` |
+| FAQ | Jawaban membuka dengan mulus lewat `::details-content`. Browser lama membukanya langsung | `LandingFaq` |
+| Ganti tema | *Cross-fade* lewat View Transitions API bila tersedia | `components/site/theme.ts` |
+
+Aturan:
 - Tanpa fade-in per section, tanpa framer-motion untuk dekorasi.
-- Selalu hormati `prefers-reduced-motion` (`motion-reduce:` atau cek `matchMedia`).
+- Komponen Radix (dialog, sheet) dianimasikan dengan **keyframe** `animate-in`/`animate-out` dari `tailwindcss-animate`, bukan `transition`. Radix memasang elemen langsung dalam keadaan `open`, sehingga transition tidak punya titik awal. Saat menutup, Radix hanya menunggu *animation* selesai.
+- Durasi: 150 ms untuk hover/tekan, 200–300 ms untuk buka/tutup, maksimal 700 ms untuk momen pembuka. Buka memakai *ease-out*, tutup lebih cepat dari buka.
+- Selalu hormati `prefers-reduced-motion`: `motion-safe:` untuk gerak pindah posisi, `motion-reduce:` untuk mematikannya, atau `matchMedia` / `useSyncExternalStore` di hook. Saat *reduced motion*, cukup *fade* tanpa geser.
+- Konten yang bergerak sendiri lebih dari 5 detik wajib punya tombol jeda.
 
 ## 7. Aksesibilitas (wajib)
 

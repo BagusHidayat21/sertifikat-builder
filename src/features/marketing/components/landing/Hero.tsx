@@ -66,6 +66,10 @@ export async function Hero() {
             number: t("landing.specimen.number"),
             scan: t("landing.specimen.scan"),
           }}
+          controlLabels={{
+            pause: t("landing.specimen.pause"),
+            play: t("landing.specimen.play"),
+          }}
           sheetLabels={{
             file: t("landing.specimen.file"),
             name: t("landing.specimen.columnName"),

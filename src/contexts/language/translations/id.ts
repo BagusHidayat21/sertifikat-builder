@@ -950,6 +950,8 @@ export const id = {
   "landing.specimen.file": "peserta.xlsx",
   "landing.specimen.columnName": "Nama",
   "landing.specimen.columnEmail": "Email",
+  "landing.specimen.pause": "Jeda animasi contoh",
+  "landing.specimen.play": "Putar animasi contoh",
   "landing.how.title": "Dari desain sampai sertifikat terkirim, dalam empat langkah",
   "landing.how.lead": "Tidak perlu lagi menyunting sertifikat satu per satu di aplikasi desain.",
   "landing.how.upload.title": "Unggah desain",

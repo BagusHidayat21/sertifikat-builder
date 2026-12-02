@@ -19,6 +19,7 @@ Sumber lengkap: `docs/DESIGN_SYSTEM.md`. Aturan ini mengalahkan pola apa pun di 
 - Lebar konten `<Container>`; section `py-20 lg:py-28` dengan `aria-labelledby`; judul section lewat `SectionHeading`.
 - Teks lewat `getT()` / `useLanguage().t`, key literal, di `id.ts` dan `en.ts`. Data berulang di `content.ts`.
 - Aksesibilitas: satu `h1`, fokus terlihat, `aria-label` di tombol ikon, ikon dekoratif `aria-hidden`, `prefers-reduced-motion`.
+- Gerak (detail di DESIGN_SYSTEM §6): dialog/sheet Radix pakai keyframe `animate-in`/`animate-out`, bukan `transition`. Buka 200–300 ms *ease-out*, tutup lebih cepat. Geser posisi hanya di `motion-safe:`. Konten yang bergerak sendiri wajib punya tombol jeda.
 - Halaman baru: test E2E + axe seperti `e2e/landing.spec.ts`. Cek tampilan di 375 px dan mode gelap sebelum commit.
 
 ## Dilarang

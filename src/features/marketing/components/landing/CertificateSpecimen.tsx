@@ -16,7 +16,7 @@ interface CertificateSpecimenProps {
   number: string;
   /** SVG markup of the QR code, generated on the server from a fixed URL (not user data). */
   qrSvg: string;
-  /** Changes whenever the name changes, so the name fades in again. */
+  /** Changes whenever the row changes, so the name and number fade in again. */
   revision: number;
 }
 
@@ -66,7 +66,10 @@ export function CertificateSpecimen({
           <div className="flex items-end gap-[6%] text-right">
             <div>
               <p className="text-[clamp(0.42rem,0.85vw,0.58rem)] text-ink-soft">{labels.scan}</p>
-              <p className="font-mono text-[clamp(0.45rem,0.9vw,0.62rem)] tabular-nums text-ink">
+              <p
+                key={revision}
+                className="font-mono text-[clamp(0.45rem,0.9vw,0.62rem)] tabular-nums text-ink animate-in fade-in duration-500 motion-reduce:animate-none"
+              >
                 {labels.number} {number}
               </p>
             </div>

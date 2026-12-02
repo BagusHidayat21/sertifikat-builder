@@ -45,7 +45,7 @@ Semua warna lewat token. Kelas Tailwind mentah (`bg-gray-800`, `text-blue-500`) 
 - Token disimpan sebagai kanal RGB di `site.css`, sehingga modifier opasitas berlaku (`bg-brand/10`, `text-ink/60`).
 - Variabel shadcn (`--primary`, `--border`, ...) dipetakan ke token ini, jadi `src/components/ui/*` ikut tampil benar.
 - `className="theme-light"` membuat satu bagian tetap terang di mode gelap. Dipakai untuk benda "kertas" seperti sertifikat contoh.
-- **Tema:** pilihan disimpan di `localStorage["ecert-theme"]`, sama dengan halaman lama. Tanpa pilihan, tampilan terang. `ThemeInitScript` memasang kelas `dark` sebelum halaman tampil, sehingga tidak ada kedip putih.
+- **Tema:** pilihan disimpan di `localStorage["ecert-theme"]`, sama dengan halaman lama. Tanpa pilihan, tampilan terang. `ThemeInitScript` memasang kelas `dark` sebelum halaman tampil, sehingga tidak ada kedip putih. Halaman yang memanggil `notFound()` datang sebagai *error shell* lalu `<html>`-nya diganti React; `ThemeRestore` memasang kelas itu lagi sebelum paint.
 
 ## 3. Tipografi
 
@@ -94,6 +94,7 @@ Skala (rem, basis 16 px; **jangan** mengubah `html { font-size }`):
 | `PageHeader` | `components/site/PageHeader.tsx` | Pita `bg-surface` di atas halaman dalam: satu-satunya `h1`, lead, dan isi tambahan (form cari) |
 | `Field` | `components/site/Field.tsx` | Label + input + petunjuk + error dengan `aria-describedby`/`aria-invalid`. `type="password"` mendapat tombol tampilkan |
 | `FaqList` | `features/marketing/components/FaqList.tsx` | Daftar `<details>` untuk landing dan `/faq`. Data di `faqGroups` (`content.ts`) |
+| Halaman cek (`/cek`) | `features/verification/components/` | `CheckStatusBand` (pita status: hijau bila sah, tenang dengan tanda merah bila masa berlaku habis, plus waktu cek WIB), `CertificateViewer` (depan/belakang bergantian), `CertificateRecord` (data + unduh), `SharePanel` (QR halaman + tautan). Sertifikat yang tidak ditemukan dijelaskan sebagai kemungkinan salah ketik, bukan tuduhan palsu |
 | `AccountActions`, `SignUpButton` | `components/site/` | Masuk / Coba gratis / Buka dashboard |
 | `LanguageToggle`, `ThemeToggle`, `MobileNav` | `components/site/` | Island client kecil |
 | `StatusMessage` | `components/site/StatusMessage.tsx` | 404 dan halaman error |
@@ -113,6 +114,7 @@ Gerak dipakai untuk menjawab aksi pengunjung, bukan sebagai hiasan.
 | Tombol | Mengecil sedikit saat ditekan (`active:scale-[0.97]`) | `buttonStyles` |
 | FAQ | Jawaban membuka dengan mulus lewat `::details-content`. Browser lama membukanya langsung | `FaqList` |
 | Ganti tema | *Cross-fade* lewat View Transitions API bila tersedia | `components/site/theme.ts` |
+| Salin tautan | Tombol berganti menjadi "Tersalin" dengan centang selama 2 detik, diumumkan juga ke pembaca layar | `ShareLink` |
 
 Aturan:
 - Tanpa fade-in per section, tanpa framer-motion untuk dekorasi.

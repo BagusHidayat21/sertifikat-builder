@@ -973,18 +973,11 @@ export const id = {
   "aboutPage.useCase.mou": "Nota kesepahaman (MoU)",
   "checkPage.metaTitle": "Sertifikat {name}",
   "checkPage.metaDescription": "Sertifikat {number} terdaftar dan bisa dicek di Certify.",
-  "checkPage.valid": "Sertifikat sah",
-  "checkPage.expired": "Masa berlaku habis",
-  "checkPage.lead":
-    "Sertifikat ini diterbitkan melalui Certify dan datanya cocok dengan catatan penerbit.",
-  "checkPage.leadExpired":
-    "Sertifikat ini asli dan diterbitkan melalui Certify, tetapi masa berlakunya sudah habis.",
   "checkPage.recipient": "Penerima",
   "checkPage.organization": "Organisasi penerima",
   "checkPage.number": "Nomor",
   "checkPage.type": "Jenis",
   "checkPage.issued": "Tanggal terbit",
-  "checkPage.validUntil": "Berlaku sampai",
   "checkPage.imageAlt": "Sertifikat atas nama {name}",
   "checkPage.imageFront": "Halaman depan",
   "checkPage.imageBack": "Halaman belakang",
@@ -992,16 +985,13 @@ export const id = {
   "checkPage.downloadPdf": "Unduh PDF",
   "checkPage.downloadPng": "Unduh PNG",
   "checkPage.downloadFailed": "Unduhan gagal. Coba lagi.",
-  "checkPage.copyLink": "Salin tautan",
   "checkPage.linkCopied": "Tautan disalin.",
   "checkPage.copyFailed": "Tautan gagal disalin.",
   "checkPage.share": "Bagikan",
   "checkPage.shareTitle": "Sertifikat {name}",
-  "checkPage.trust": "Halaman cek yang asli selalu beralamat di {host}.",
-  "checkPage.checkAnother": "Cek sertifikat lain",
   "checkPage.notFound.title": "Sertifikat tidak ditemukan",
   "checkPage.notFound.lead":
-    "Nomor ini tidak terdaftar, atau penerbit belum membuka sertifikatnya untuk publik. Periksa penulisannya dan coba cari lagi.",
+    "Nomor ini tidak ditemukan di Certify. Paling sering karena salah ketik, jadi periksa lagi sebelum menyimpulkan apa pun.",
   "checkPage.notFound.help": "Kenapa sertifikat tidak ditemukan?",
   "searchPage.metaTitle": "Cek sertifikat",
   "searchPage.metaDescription":
@@ -1041,6 +1031,45 @@ export const id = {
   "searchPage.pagination.previous": "Sebelumnya",
   "searchPage.pagination.next": "Berikutnya",
   "searchPage.pagination.status": "Halaman {page} dari {pages}",
+  "checkPage.status.valid": "Sertifikat sah",
+  "checkPage.status.validLead":
+    "Nomor ini terdaftar di Certify. Data di halaman ini berasal langsung dari catatan penerbit, bukan dari file yang dikirim penerima.",
+  "checkPage.status.expired": "Sertifikat asli, masa berlaku habis",
+  "checkPage.status.expiredLead":
+    "Nomor ini terdaftar di Certify, tetapi masa berlakunya berakhir pada {date}.",
+  "checkPage.checkedAt": "Dicek {time} WIB",
+  "checkPage.summary": "{type}, terbit {date}",
+  "checkPage.summaryIssued": "Terbit {date}",
+  "checkPage.sides": "Sisi sertifikat",
+  "checkPage.fullSize": "Buka ukuran penuh",
+  "checkPage.notes": "Keterangan",
+  "checkPage.record": "Data sertifikat",
+  "checkPage.validity.label": "Masa berlaku",
+  "checkPage.validity.permanent": "Tanpa batas waktu",
+  "checkPage.validity.until": "Sampai {date}",
+  "checkPage.validity.endedOn": "Berakhir {date}",
+  "checkPage.share.heading": "Bagikan bukti ini",
+  "checkPage.share.scanHint":
+    "Pindai untuk membuka halaman ini di ponsel, atau salin tautannya untuk CV dan formulir lamaran.",
+  "checkPage.share.linkLabel": "Alamat halaman cek",
+  "checkPage.share.copy": "Salin",
+  "checkPage.share.copied": "Tersalin",
+  "checkPage.another.title": "Cek sertifikat lain",
+  "checkPage.another.trust":
+    "Halaman cek yang asli selalu beralamat di {host}. Bila tautan yang Anda terima mengarah ke alamat lain, cek nomornya di sini.",
+  "checkPage.notFound.retry": "Periksa nomornya, lalu cari lagi",
+  "checkPage.notFound.reasons": "Kemungkinan penyebab",
+  "checkPage.notFound.typo.title": "Salah ketik",
+  "checkPage.notFound.typo.text":
+    "Nomor harus ditulis lengkap dan persis, termasuk huruf, garis miring, dan tanda hubung.",
+  "checkPage.notFound.private.title": "Belum dibuka untuk publik",
+  "checkPage.notFound.private.text":
+    "Penerbit memilih sendiri sertifikat mana yang bisa dicek siapa saja. Sertifikat yang belum dibuka tidak muncul di sini.",
+  "checkPage.notFound.removed.title": "Dihapus oleh penerbit",
+  "checkPage.notFound.removed.text": "Sertifikat yang dihapus dari Certify tidak bisa dicek lagi.",
+  "checkPage.notFound.doubt.title": "Masih ragu?",
+  "checkPage.notFound.doubt.text":
+    "Hubungi lembaga yang namanya tercetak di sertifikat. Hanya penerbit yang bisa memastikan apakah sertifikat itu pernah mereka terbitkan.",
 } satisfies Record<string, string>;
 
 /** Every translation key. The Indonesian dictionary is the source of truth; `en` must match it. */

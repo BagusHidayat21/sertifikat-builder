@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { checkPath, formatCertificateDate, imageSrc, isCertificateExpired } from "./service";
+import {
+  certificateValidity,
+  checkPath,
+  formatCertificateDate,
+  formatCheckedAt,
+  imageSrc,
+  isCertificateExpired,
+} from "./service";
 
 describe("isCertificateExpired", () => {
   const today = new Date(2026, 7, 13); // 13 August 2026, local time
@@ -52,5 +59,36 @@ describe("imageSrc", () => {
     expect(imageSrc("/certificates/a.png")).toBe("/certificates/a.png");
     expect(imageSrc("certificates/a.png")).toBe("/certificates/a.png");
     expect(imageSrc(null)).toBeNull();
+  });
+});
+
+describe("certificateValidity", () => {
+  const today = new Date(2026, 7, 13);
+
+  it("has no end without an expiry date", () => {
+    expect(certificateValidity(null, today)).toEqual({ kind: "permanent" });
+    expect(certificateValidity("someday", today)).toEqual({ kind: "permanent" });
+  });
+
+  it("is valid through the last day", () => {
+    expect(certificateValidity("2026-08-13T00:00:00Z", today)).toEqual({
+      kind: "valid",
+      until: "2026-08-13",
+    });
+  });
+
+  it("is expired after the last day", () => {
+    expect(certificateValidity("2026-08-12", today)).toEqual({
+      kind: "expired",
+      since: "2026-08-12",
+    });
+  });
+});
+
+describe("formatCheckedAt", () => {
+  it("shows Indonesian western time, whatever the server zone", () => {
+    const moment = new Date("2026-12-03T07:05:00Z"); // 14:05 in Jakarta
+    expect(formatCheckedAt(moment, "id")).toMatch(/3 Des 2026.*14[.:]05/);
+    expect(formatCheckedAt(moment, "en")).toMatch(/3 Dec 2026.*14:05/);
   });
 });

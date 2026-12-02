@@ -1,143 +1,148 @@
-import Image from "next/image";
-import Link from "next/link";
-import { BadgeCheck, CalendarX2 } from "lucide-react";
 import { Container } from "@/components/site/Container";
 import { getLanguage, getT } from "@/contexts/language/server";
 import type { Certificate } from "@/features/certificates";
 import { getSiteUrl } from "@/lib/utils/site-url";
-import { checkPath, formatCertificateDate, imageSrc, isCertificateExpired } from "../service";
-import { CertificateActions } from "./CertificateActions";
+import { checkPageQrSvg } from "../qr";
+import {
+  certificateValidity,
+  checkPath,
+  formatCertificateDate,
+  formatCheckedAt,
+  imageSrc,
+} from "../service";
+import { CertificateRecord, type RecordRow } from "./CertificateRecord";
+import { CertificateViewer, type CertificateSide } from "./CertificateViewer";
+import { CheckAnother } from "./CheckAnother";
+import { CheckStatusBand } from "./CheckStatusBand";
+import { SharePanel } from "./SharePanel";
 
 interface CertificateCheckProps {
   certificate: Certificate;
+  /** When the check ran (the request time), shown so screenshots of the page carry a date. */
+  checkedAt: Date;
 }
 
 /**
  * /cek/[...certificate_no]: proof that a certificate was issued through Certify. Server rendered;
- * only the download/share buttons run in the browser.
+ * only the side switch, downloads and copy/share run in the browser.
  */
-export async function CertificateCheck({ certificate }: CertificateCheckProps) {
-  const t = await getT();
-  const language = await getLanguage();
-  const expired = isCertificateExpired(certificate.expired_date);
+export async function CertificateCheck({ certificate, checkedAt }: CertificateCheckProps) {
+  const [t, language] = await Promise.all([getT(), getLanguage()]);
+  const date = (value: string | null | undefined) => formatCertificateDate(value, language);
+
+  const validity = certificateValidity(certificate.expired_date, checkedAt);
+  const expired = validity.kind === "expired";
   const recipient = certificate.members?.name || certificate.name;
-  const pageUrl = `${getSiteUrl()}${checkPath(certificate.certificate_no)}`;
-  const portrait = certificate.templates?.orientation === "portrait";
+  const type =
+    certificate.category || certificate.templates?.category || certificate.templates?.name;
+  const issued = date(certificate.issue_date);
+  const siteUrl = getSiteUrl();
+  const pageUrl = `${siteUrl}${checkPath(certificate.certificate_no)}`;
+
   const front = imageSrc(certificate.certificate_image_url);
   const back = imageSrc(certificate.score_image_url);
-  const images = [
+  const sides: CertificateSide[] = [
     { src: front, label: t("checkPage.imageFront") },
     { src: back, label: t("checkPage.imageBack") },
-  ].filter((image): image is { src: string; label: string } => !!image.src);
+  ].filter((side): side is CertificateSide => !!side.src);
 
-  const details = [
+  const validityText =
+    validity.kind === "permanent"
+      ? t("checkPage.validity.permanent")
+      : validity.kind === "valid"
+        ? t("checkPage.validity.until", { date: date(validity.until) ?? validity.until })
+        : t("checkPage.validity.endedOn", { date: date(validity.since) ?? validity.since });
+
+  const rows: RecordRow[] = [
+    { label: t("checkPage.number"), value: certificate.certificate_no, number: true },
     { label: t("checkPage.recipient"), value: recipient },
-    { label: t("checkPage.organization"), value: certificate.members?.organization },
-    { label: t("checkPage.number"), value: certificate.certificate_no, mono: true },
-    {
-      label: t("checkPage.type"),
-      value: certificate.category || certificate.templates?.category || certificate.templates?.name,
-    },
-    {
-      label: t("checkPage.issued"),
-      value: formatCertificateDate(certificate.issue_date, language),
-    },
-    {
-      label: t("checkPage.validUntil"),
-      value: formatCertificateDate(certificate.expired_date, language),
-    },
-  ].filter((item) => !!item.value);
+    { label: t("checkPage.organization"), value: certificate.members?.organization ?? "" },
+    { label: t("checkPage.type"), value: type ?? "" },
+    { label: t("checkPage.issued"), value: issued ?? "" },
+    { label: t("checkPage.validity.label"), value: validityText },
+  ].filter((row) => row.value);
 
   return (
     <>
-      <div className="border-b border-line bg-surface">
-        <Container className="py-10 lg:py-14">
-          <div className="flex flex-wrap gap-2">
-            <p className="inline-flex items-center gap-2 rounded-full bg-verified/10 px-3 py-1 text-sm font-semibold text-verified">
-              <BadgeCheck className="size-4" aria-hidden="true" />
-              {t("checkPage.valid")}
+      <CheckStatusBand
+        expired={expired}
+        title={expired ? t("checkPage.status.expired") : t("checkPage.status.valid")}
+        lead={
+          expired
+            ? t("checkPage.status.expiredLead", { date: date(validity.since) ?? "" })
+            : t("checkPage.status.validLead")
+        }
+        checkedAt={t("checkPage.checkedAt", { time: formatCheckedAt(checkedAt, language) })}
+        checkedAtIso={checkedAt.toISOString()}
+      />
+
+      <Container className="grid gap-10 py-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-14 lg:py-14">
+        <div className="min-w-0">
+          <h1 className="font-display text-[clamp(1.9rem,1.3rem+2vw,2.75rem)] font-bold leading-[1.1] tracking-[-0.01em] text-ink">
+            {recipient}
+          </h1>
+          {(type || issued) && (
+            <p className="mt-3 text-lg text-ink-soft">
+              {type && issued
+                ? t("checkPage.summary", { type, date: issued })
+                : (type ?? t("checkPage.summaryIssued", { date: issued ?? "" }))}
             </p>
-            {expired && (
-              <p className="inline-flex items-center gap-2 rounded-full bg-destructive/10 px-3 py-1 text-sm font-semibold text-destructive">
-                <CalendarX2 className="size-4" aria-hidden="true" />
-                {t("checkPage.expired")}
+          )}
+
+          <div className="mt-8">
+            {sides.length > 0 ? (
+              <CertificateViewer
+                sides={sides}
+                alt={t("checkPage.imageAlt", { name: recipient })}
+                portrait={certificate.templates?.orientation === "portrait"}
+                labels={{ sides: t("checkPage.sides"), fullSize: t("checkPage.fullSize") }}
+              />
+            ) : (
+              <p className="rounded-2xl border border-dashed border-line p-10 text-center text-ink-soft">
+                {t("checkPage.noImage")}
               </p>
             )}
           </div>
-          <h1 className="mt-5 font-display text-[clamp(2rem,1.4rem+2vw,2.75rem)] font-bold leading-[1.1] tracking-[-0.01em] text-ink">
-            {recipient}
-          </h1>
-          <p className="mt-3 max-w-[60ch] text-lg leading-relaxed text-ink-soft">
-            {expired ? t("checkPage.leadExpired") : t("checkPage.lead")}
-          </p>
-        </Container>
-      </div>
 
-      <Container className="grid gap-10 py-12 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-14 lg:py-16">
-        <div className="space-y-6">
-          {images.length === 0 && (
-            <p className="rounded-2xl border border-dashed border-line p-10 text-center text-ink-soft">
-              {t("checkPage.noImage")}
-            </p>
+          {certificate.description && (
+            <section aria-labelledby="certificate-notes" className="mt-10 max-w-[65ch]">
+              <h2 id="certificate-notes" className="text-lg font-semibold text-ink">
+                {t("checkPage.notes")}
+              </h2>
+              <p className="mt-2 whitespace-pre-line leading-relaxed text-ink-soft">
+                {certificate.description}
+              </p>
+            </section>
           )}
-          {images.map((image) => (
-            <figure key={image.src}>
-              <div
-                className={`relative overflow-hidden rounded-[3px] bg-paper shadow-[0_1px_2px_rgb(14_42_71/0.08),0_20px_40px_-16px_rgb(14_42_71/0.3)] ring-1 ring-line ${portrait ? "mx-auto aspect-[210/297] max-w-md" : "aspect-[297/210]"}`}
-              >
-                <Image
-                  src={image.src}
-                  alt={t("checkPage.imageAlt", { name: recipient })}
-                  fill
-                  sizes="(min-width: 1024px) 60vw, 100vw"
-                  className="object-contain"
-                  priority={image === images[0]}
-                />
-              </div>
-              {images.length > 1 && (
-                <figcaption className="mt-2 text-sm text-ink-soft">{image.label}</figcaption>
-              )}
-            </figure>
-          ))}
         </div>
 
-        <aside className="space-y-8 lg:sticky lg:top-[calc(var(--site-header-height)+2rem)] lg:self-start">
-          <dl className="divide-y divide-line border-y border-line">
-            {details.map((item) => (
-              <div key={item.label} className="flex justify-between gap-6 py-3 text-sm">
-                <dt className="shrink-0 text-ink-soft">{item.label}</dt>
-                <dd
-                  className={`text-right font-medium text-ink ${item.mono ? "break-all font-mono tabular-nums" : ""}`}
-                >
-                  {item.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          {certificate.description && (
-            <p className="leading-relaxed text-ink-soft">{certificate.description}</p>
-          )}
-          <CertificateActions
-            pageUrl={pageUrl}
-            certificate={{
-              certificateNo: certificate.certificate_no,
-              recipientName: recipient,
-              imageUrl: front,
-              backImageUrl: back,
-              pdfUrl: imageSrc(certificate.pdf_url),
-            }}
+        <div className="space-y-6 lg:sticky lg:top-[calc(var(--site-header-height)+2rem)] lg:self-start">
+          <CertificateRecord
+            heading={t("checkPage.record")}
+            rows={rows}
+            download={
+              front
+                ? {
+                    certificateNo: certificate.certificate_no,
+                    recipientName: recipient,
+                    imageUrl: front,
+                    backImageUrl: back,
+                    pdfUrl: imageSrc(certificate.pdf_url),
+                  }
+                : null
+            }
           />
-          <p className="border-t border-line pt-6 text-sm leading-relaxed text-ink-soft">
-            {t("checkPage.trust", { host: new URL(getSiteUrl()).host })}{" "}
-            <Link
-              href="/search"
-              className="font-semibold text-brand-strong underline-offset-4 hover:underline"
-            >
-              {t("checkPage.checkAnother")}
-            </Link>
-          </p>
-        </aside>
+          <SharePanel
+            heading={t("checkPage.share.heading")}
+            scanHint={t("checkPage.share.scanHint")}
+            qrSvg={await checkPageQrSvg(pageUrl)}
+            pageUrl={pageUrl}
+            recipientName={recipient}
+          />
+        </div>
       </Container>
+
+      <CheckAnother host={new URL(siteUrl).host} />
     </>
   );
 }

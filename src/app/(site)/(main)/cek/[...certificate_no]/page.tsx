@@ -36,5 +36,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CheckPage({ params }: Props) {
   const certificate = await getPublicCertificate(await identifierFrom(params));
   if (!certificate) notFound();
-  return <CertificateCheck certificate={certificate} />;
+  return <CertificateCheck certificate={certificate} checkedAt={new Date()} />;
 }

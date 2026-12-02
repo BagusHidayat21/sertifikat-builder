@@ -47,3 +47,34 @@ export function imageSrc(value: string | null | undefined): string | null {
   if (/^https?:\/\//i.test(value) || value.startsWith("/")) return value;
   return `/${value}`;
 }
+
+/** What the check page says about the validity period. */
+export type CertificateValidity =
+  { kind: "permanent" } | { kind: "valid"; until: string } | { kind: "expired"; since: string };
+
+/** Validity of a certificate on `today`: no end date, still valid until a date, or expired. */
+export function certificateValidity(
+  expiredDate: string | null | undefined,
+  today = new Date(),
+): CertificateValidity {
+  const end = expiredDate?.slice(0, 10);
+  if (!end || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return { kind: "permanent" };
+  return isCertificateExpired(end, today)
+    ? { kind: "expired", since: end }
+    : { kind: "valid", until: end };
+}
+
+/**
+ * When the page was checked, in Indonesian time ("3 Des 2026 14.05"), so a screenshot of the page
+ * shows when the check was made. The caller adds the zone name (WIB).
+ */
+export function formatCheckedAt(moment: Date, language: Language): string {
+  return new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
+  }).format(moment);
+}

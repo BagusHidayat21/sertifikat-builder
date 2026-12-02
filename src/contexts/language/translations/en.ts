@@ -906,6 +906,8 @@ export const en: Record<TranslationKey, string> = {
   "site.nav.main": "Main navigation",
   "site.nav.menu": "Menu",
   "site.nav.openMenu": "Open menu",
+  "site.nav.closeMenu": "Close menu",
+  "site.nav.preferences": "Language and theme",
   "site.nav.howItWorks": "How it works",
   "site.nav.verify": "Check a certificate",
   "site.nav.faq": "FAQ",

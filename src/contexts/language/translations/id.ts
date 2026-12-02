@@ -904,6 +904,8 @@ export const id = {
   "site.nav.main": "Navigasi utama",
   "site.nav.menu": "Menu",
   "site.nav.openMenu": "Buka menu",
+  "site.nav.closeMenu": "Tutup menu",
+  "site.nav.preferences": "Bahasa dan tema",
   "site.nav.howItWorks": "Cara kerja",
   "site.nav.verify": "Cek sertifikat",
   "site.nav.faq": "FAQ",

@@ -3,9 +3,10 @@ import { cva, type VariantProps } from "class-variance-authority";
 /**
  * Button look for the redesigned site. Works on <button> and on <Link>, so a link that looks like
  * a button stays a real link: `<Link href="/search" className={buttonStyles({ variant: "secondary" })}>`.
+ * Pressing shrinks it slightly, so a tap feels answered (not for visitors who prefer reduced motion).
  */
 export const buttonStyles = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] font-semibold transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {

@@ -11,17 +11,23 @@ const DASHBOARD_ROLES = new Set(["owner", "manager", "staff"]);
 interface AccountActionsProps {
   /** Stack the buttons full width (mobile menu) instead of side by side (header). */
   stacked?: boolean;
+  /** Called before the sign-in form opens, e.g. to close the mobile menu first. */
+  onOpenForm?: () => void;
 }
 
 /**
  * "Sign in" + "Try it free" for visitors, "Open dashboard" (or "Profile") once signed in.
  * The session lives in the browser, so the server always renders the visitor version first.
  */
-export function AccountActions({ stacked = false }: AccountActionsProps) {
+export function AccountActions({ stacked = false, onOpenForm }: AccountActionsProps) {
   const { t } = useLanguage();
   const { initialized, isAuthenticated, role, openAuthDialog } = useAuth();
   const layout = cn("flex gap-2", stacked ? "flex-col" : "items-center");
   const width = stacked ? "w-full" : undefined;
+  const openForm = (mode: "login" | "register") => {
+    onOpenForm?.();
+    openAuthDialog(mode);
+  };
 
   if (initialized && isAuthenticated) {
     const toDashboard = role !== null && DASHBOARD_ROLES.has(role);
@@ -41,7 +47,7 @@ export function AccountActions({ stacked = false }: AccountActionsProps) {
     <div className={layout}>
       <button
         type="button"
-        onClick={() => openAuthDialog("login")}
+        onClick={() => openForm("login")}
         className={buttonStyles({
           variant: stacked ? "secondary" : "ghost",
           size: "sm",
@@ -52,7 +58,7 @@ export function AccountActions({ stacked = false }: AccountActionsProps) {
       </button>
       <button
         type="button"
-        onClick={() => openAuthDialog("register")}
+        onClick={() => openForm("register")}
         className={buttonStyles({ size: "sm", className: width })}
       >
         {t("site.account.signUp")}

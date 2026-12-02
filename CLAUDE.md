@@ -2,7 +2,7 @@
 
 Platform e-certificate: tenant (organisasi) mengunggah template, mengatur layout (teks/foto/QR) di editor kanvas, generate sertifikat massal dari data peserta/Excel, kirim via email, dan publik memverifikasi di `/cek/[nomor]`. Gambaran fitur: [README.md](README.md). Onboarding: [CONTRIBUTING.md](CONTRIBUTING.md). Indeks dokumentasi: [docs/README.md](docs/README.md).
 
-Stack: Next.js 16 (App Router, `src/`, Turbopack), React 19, TypeScript strict, Tailwind 3 + shadcn/ui, Supabase **self-hosted** (Postgres + Auth + Storage), nodemailer, PM2. Test: Vitest + Playwright.
+Stack: Next.js 16 (App Router, `src/`, Turbopack), React 19, TypeScript strict, Tailwind 3 + shadcn/ui, Supabase **self-hosted** (Postgres + Auth + Storage), nodemailer, PM2. Test: Vitest + Playwright. Package manager: **pnpm 10** saja.
 
 @AGENTS.md
 
@@ -12,20 +12,22 @@ Stack: Next.js 16 (App Router, `src/`, Turbopack), React 19, TypeScript strict, 
 
 > Node tidak ada di PATH default mesin ini. Awali perintah dengan:
 > `export PATH=$HOME/.nvm/versions/node/v24.22.3/bin:$PATH`
+>
+> Pakai **pnpm**, bukan `npm`/`npx`/`yarn` (`pnpm add`, `pnpm exec`, `pnpm dlx`). Lockfile satu-satunya: `pnpm-lock.yaml`. Setting pnpm ada di `pnpm-workspace.yaml`, config Prettier di `package.json`. Jangan menambah file/folder baru di root tanpa alasan ([docs/ARCHITECTURE.md §2](docs/ARCHITECTURE.md#2-struktur-sekarang)).
 
 | Tujuan | Perintah |
 |---|---|
-| Dev server | `npm run dev` (http://localhost:3000) |
-| Pemeriksaan cepat | `npm run check` = typecheck + lint + test |
-| Typecheck | `npm run typecheck` (`next typegen` + `tsc`; tipe rute ikut dicek) |
-| Lint | `npm run lint` (0 error; ±80 warning lama adalah backlog) |
-| Unit test | `npm test` / `npm run test:watch` / `npm run test:coverage` |
-| E2E smoke | `npm run test:e2e` (lihat [docs/TESTING.md](docs/TESTING.md)) |
-| Build production | `npm run build` — **wajib lolos sebelum commit** |
-| Format | `npm run format` / `npm run format:check` |
-| File tak terpakai | `npm run find:unused` |
-| Audit dependency | `npm audit --omit=dev` |
-| Kelola role user | `npm run user:role -- <email> <role>` ([scripts/README.md](scripts/README.md)) |
+| Dev server | `pnpm dev` (http://localhost:3000) |
+| Pemeriksaan cepat | `pnpm check` = typecheck + lint + test |
+| Typecheck | `pnpm typecheck` (`next typegen` + `tsc`; tipe rute ikut dicek) |
+| Lint | `pnpm lint` (0 error; ±80 warning lama adalah backlog) |
+| Unit test | `pnpm test` / `pnpm test:watch` / `pnpm test:coverage` |
+| E2E smoke | `pnpm test:e2e` (lihat [docs/TESTING.md](docs/TESTING.md)) |
+| Build production | `pnpm build` — **wajib lolos sebelum commit** |
+| Format | `pnpm format` / `pnpm format:check` |
+| File tak terpakai | `pnpm find:unused` |
+| Audit dependency | `pnpm audit --prod` |
+| Kelola role user | `pnpm user:role <email> <role>` ([scripts/README.md](scripts/README.md)) |
 
 Langkah verifikasi lengkap: skill `/verify` ([.claude/skills/verify](.claude/skills/verify/SKILL.md)).
 
@@ -90,4 +92,4 @@ Aturan lengkap: [docs/SECURITY.md](docs/SECURITY.md).
 - `certificate_no` dan `check_number` dihitung di client → rawan bentrok bila generate bersamaan. Nomor sertifikat bisa mengandung `/` (rute `/cek/[...certificate_no]`).
 - `public/sw.js` (service worker) tidak melewati bundler: setelah mengubahnya naikkan `VERSION` di dalamnya. Jangan pernah meng-cache HTML, `/api/*`, atau origin lain di sana ([docs/PWA.md](docs/PWA.md)).
 - `.next/` menyimpan tipe lama setelah file dipindah; bila `tsc` mengeluh soal path lama, hapus `.next/`.
-- Saat mematikan `next start` di background, matikan proses `next-server` (cek port dengan `ss -ltnp`), bukan hanya `npx`.
+- Saat mematikan `next start` di background, matikan proses `next-server` (cek port dengan `ss -ltnp`), bukan hanya proses `pnpm` induknya.

@@ -6,12 +6,13 @@ Selamat datang. Dokumen ini cukup untuk mulai bekerja dalam ±30 menit. Detail a
 
 ```bash
 nvm use                      # Node 24 (.nvmrc)
-npm install
+corepack enable pnpm         # sekali per mesin; versi pnpm diambil dari "packageManager" di package.json
+pnpm install                 # JANGAN pakai npm/yarn: lockfile proyek hanya pnpm-lock.yaml
 cp .env.example .env.local   # minta nilai ke maintainer; JANGAN pernah commit file ini
 #   Untuk bekerja di project Supabase uji coba, pakai .env.development.local (menimpa .env.local
-#   hanya saat `npm run dev`). Cara membuat project test: docs/DATABASE.md bagian 0.
-npx playwright install chromium   # sekali, untuk test E2E
-npm run dev                  # http://localhost:3000
+#   hanya saat `pnpm dev`). Cara membuat project test: docs/DATABASE.md bagian 0.
+pnpm exec playwright install chromium   # sekali, untuk test E2E
+pnpm dev                     # http://localhost:3000
 git config blame.ignoreRevsFile .git-blame-ignore-revs   # agar git blame tidak tertutup commit format
 ```
 
@@ -41,10 +42,10 @@ Struktur singkat: halaman di `src/app/`, **logika di `src/features/<fitur>/`**, 
 2. Kerjakan. Ikuti file di sekitar kode yang Anda ubah.
 3. Sebelum commit, semuanya harus lolos:
    ```bash
-   npm run format      # Prettier
-   npm run check       # typecheck + lint (0 error) + unit test
-   npm run build
-   npm run test:e2e    # bila menyentuh halaman publik
+   pnpm format      # Prettier
+   pnpm check       # typecheck + lint (0 error) + unit test
+   pnpm build
+   pnpm test:e2e    # bila menyentuh halaman publik
    ```
 4. Commit kecil dengan format `tipe(scope): ringkasan` (contoh `fix(templates): cegah simpan layout kosong`).
 5. Push, buka Merge Request ke `main`, isi: apa & mengapa, cara menguji, dampak (migrasi? env baru?). Minta review minimal satu orang.
@@ -67,8 +68,8 @@ Struktur singkat: halaman di `src/app/`, **logika di `src/features/<fitur>/`**, 
 - Mengatur `document.title`. Pakai `metadata` / `generateMetadata`.
 - Memakai `fetch("/api/...")` biasa untuk endpoint yang butuh login. Pakai `authFetch`.
 - Mengambil `email`/`role`/`tenant_id` pemanggil dari body request di sisi server.
-- Menambah paket npm "karena praktis". Cek dulu apakah yang sudah ada cukup; jelaskan alasannya di MR.
+- Menambah dependency "karena praktis" (`pnpm add`). Menjalankan `npm install` (membuat `package-lock.json` yang tidak dipakai). Cek dulu apakah yang sudah ada cukup; jelaskan alasannya di MR.
 - Mengimpor file internal fitur lain. Impor dari `@/features/<fitur>`.
 - Lupa `rm -rf .next` saat `tsc` mengeluh soal file yang sudah dipindah.
 
-Mencari kode mati? `npm run find:unused`. Menemukan kerentanan? Jangan buat issue publik; hubungi maintainer langsung ([docs/SECURITY.md §5](docs/SECURITY.md#5-melaporkan-masalah-keamanan)).
+Mencari kode mati? `pnpm find:unused`. Menemukan kerentanan? Jangan buat issue publik; hubungi maintainer langsung ([docs/SECURITY.md §5](docs/SECURITY.md#5-melaporkan-masalah-keamanan)).

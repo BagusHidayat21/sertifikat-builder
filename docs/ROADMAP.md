@@ -80,7 +80,7 @@ Langkah:
 5. Buang `src/lib/cache/data-cache.ts` dan `request-deduplication.ts` setelah tidak ada pemakai.
 6. Kalau Next 16.x membawa skill resmi `next-cache-components-adoption`, skill itu bisa dipakai sebagai panduan, tetapi baca isinya dulu (lihat [ADR 0005](adr/0005-official-nextjs-skills-not-vendored.md)).
 
-Selesai bila: `npm run build` menunjukkan rute publik sebagai ◐ (partial prerender) atau ○, dan tidak ada lagi cache buatan sendiri di client.
+Selesai bila: `pnpm build` menunjukkan rute publik sebagai ◐ (partial prerender) atau ○, dan tidak ada lagi cache buatan sendiri di client.
 
 ---
 
@@ -101,7 +101,7 @@ Urut dari yang paling bermanfaat:
 | 5.9 | Tailwind 4 | Migrasi dengan `@tailwindcss/upgrade`, sekalian menutup advisory dev-dependency |
 | 5.10 | Validasi env saat start | `src/lib/env.ts` dengan zod: server gagal start dengan pesan jelas bila env wajib kosong |
 | 5.11 | Pre-commit hook ringan | `lint-staged` + Prettier pada file yang berubah (opsional, sepakati tim dulu) |
-| 5.12 | Dockerfile | Selaraskan port (3019 vs 3000), `npm ci`, image tanpa devDependencies, atau hapus bila tidak dipakai |
+| 5.12 | ~~Dockerfile~~ | Selesai: Dockerfile dihapus (tidak dipakai CI, port berbeda). Bila kelak butuh image, buat ulang dengan `output: "standalone"` + pnpm |
 | 5.13 | Nomor migrasi ganda | Rapikan nomor migrasi 006/008 yang ganda dan isi tabel riwayat ([DATABASE.md](DATABASE.md)) |
 
 ---

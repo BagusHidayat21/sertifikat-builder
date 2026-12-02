@@ -28,6 +28,11 @@ certify/
 ├── migrations/              # SQL skema database, bernomor, dijalankan manual
 ├── scripts/                 # alat bantu Node (admin, storage, migrations, dev, sql) + README
 ├── public/                  # aset statis: favicon, logo, icons/ (PWA), sw.js, offline.html
+├── package.json             # script, dependency, config Prettier (key "prettier")
+├── pnpm-lock.yaml  pnpm-workspace.yaml   # pnpm saja; jangan menambah package-lock.json/yarn.lock
+├── next.config.js  tsconfig.json  eslint.config.mjs  tailwind.config.mjs  postcss.config.js
+├── vitest.config.mts  playwright.config.ts  components.json (shadcn)  ecosystem.config.js (PM2)
+├── .gitlab-ci.yml  .mcp.json  .nvmrc  .editorconfig  .env.example
 └── src/
     ├── proxy.ts             # redirect /c/{xid} (bukan lapisan otorisasi)
     ├── app/
@@ -51,9 +56,11 @@ certify/
     │   ├── supabase/        # client.ts (satu-satunya client browser), server.ts (anon untuk Server Component, server-only)
     │   ├── render/          # engine render sertifikat ke canvas
     │   ├── utils/           # util murni: cn, variable-parser, excel-mapping, qr-code, xid, ...
-    │   ├── cache/  constants/  debug/
+    │   └── cache/  constants/  debug/
     └── types/               # tipe lintas fitur (template-layout, rich-text, ...)
 ```
+
+> **Aturan root.** Root hanya berisi config tool yang memang harus ada di sana dan dokumen utama. Jangan menambah folder baru di root. Data lokal (backup, dump SQL, template mentah) disimpan di luar repo atau di folder yang sudah di-gitignore (`/backups/`, `/Template/`). Config tool yang bisa ditaruh di `package.json` (Prettier) ditaruh di sana. Paket dikelola **hanya dengan pnpm**.
 
 > Route group `(public)` / `(dashboard)` **tidak muncul di URL**. Fungsinya hanya mengelompokkan folder. Cek akses tetap dilakukan di tiap halaman/hook dan di API + RLS, bukan oleh nama folder.
 
@@ -74,7 +81,7 @@ certify/
 | Komponen khusus satu fitur | `features/<fitur>/components/<Nama>.tsx` |
 | Komponen yang dipakai ≥2 fitur, tanpa logika bisnis | `components/shared/<Nama>.tsx` |
 | Bagian kerangka aplikasi (header, sidebar, menu) | `components/layout/<Nama>.tsx` |
-| Button/dialog/input generik | `components/ui/` (tambah lewat `npx shadcn@latest add <nama>`, jangan tulis tangan) |
+| Button/dialog/input generik | `components/ui/` (tambah lewat `pnpm dlx shadcn@latest add <nama>`, jangan tulis tangan) |
 | Hook state/efek/fetch milik satu fitur | `features/<fitur>/hooks/use<Nama>.ts` |
 | Hook generik (debounce, media query) | `src/hooks/use<Nama>.ts` |
 | Query baca ke Supabase dari browser | `features/<fitur>/queries.ts` |
@@ -152,7 +159,7 @@ Dijaga ESLint (`no-restricted-imports`):
 - `lib/` tidak boleh mengimpor `features`, `components`, atau `contexts` (kecuali dua modul murni di atas).
 - `@/lib/supabase/server` dan `@/features/*/server` tidak boleh diimpor dari `features/**` (kecuali `server.ts` lain), `components/`, `contexts/`, `hooks/`. Hanya dari `src/app/**` dan modul server.
 
-Cek lain: `npm run find:unused` menampilkan file `src/` yang tidak terjangkau dari halaman/route mana pun.
+Cek lain: `pnpm find:unused` menampilkan file `src/` yang tidak terjangkau dari halaman/route mana pun.
 
 ---
 
@@ -171,7 +178,7 @@ Cek lain: `npm run find:unused` menampilkan file `src/` yang tidak terjangkau da
 | Route API | kebab-case, kata benda | `api/tenants/[tenantId]/members` |
 | Migrasi | `NNN_snake_case.sql` | `009_security_rls_hardening.sql` |
 
-Formatting otomatis: `npm run format` (Prettier, [.prettierrc.json](../.prettierrc.json)). Editor mengikuti [.editorconfig](../.editorconfig).
+Formatting otomatis: `pnpm format` (Prettier; konfigurasinya di key `prettier` pada [package.json](../package.json)). Editor mengikuti [.editorconfig](../.editorconfig).
 
 ---
 

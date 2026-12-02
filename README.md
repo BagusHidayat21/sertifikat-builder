@@ -39,7 +39,7 @@ Kegunaan yang disebut di aplikasinya sendiri: sertifikat pelatihan, magang, MoU,
 9. [Database & Storage](#database--storage)
 10. [Konsep Penting](#konsep-penting)
 11. [Menjalankan di Lokal](#menjalankan-di-lokal)
-12. [Script npm](#script-npm)
+12. [Script pnpm](#script-pnpm)
 13. [Deployment](#deployment)
 14. [Status & Catatan](#status--catatan)
 
@@ -140,7 +140,9 @@ Pilihan format tanggal: `dd-mm-yyyy`, `mm-dd-yyyy`, `yyyy-mm-dd`, dan format Ind
 | Image processing (server) | `sharp` (thumbnail WebP) |
 | Email | `nodemailer` (SMTP, fallback ke akun test Ethereal) |
 | Validasi | `zod` |
-| Kualitas kode | ESLint (aturan arsitektur), Prettier, EditorConfig |
+| Kualitas kode | ESLint (aturan arsitektur), Prettier (config di `package.json`), EditorConfig |
+| Test | Vitest (unit), Playwright (E2E smoke) |
+| Package manager | **pnpm 10** (versi dikunci di `packageManager`) |
 | Process manager | PM2 (cluster mode) |
 
 ---
@@ -168,7 +170,7 @@ Nama role lama otomatis dipetakan ke yang baru:
 | `team`, `member` | `manager` |
 | `public` | `user` |
 
-Akun baru otomatis mendapat profil dengan role `user`, dibuat oleh trigger database saat akun terbentuk (tidak ada daftar putih email). Untuk menaikkan role, gunakan `npm run user:role -- <email> <role>`.
+Akun baru otomatis mendapat profil dengan role `user`, dibuat oleh trigger database saat akun terbentuk (tidak ada daftar putih email). Untuk menaikkan role, gunakan `pnpm user:role <email> <role>`.
 
 ### b. Peran di dalam tenant
 Disimpan di tabel `tenant_members.role`: `owner`, `manager`, atau `staff`. Peran ini yang menentukan apakah seseorang boleh mengubah sertifikat atau template **milik tenant tertentu**.
@@ -260,7 +262,7 @@ Semua ada di [src/app/api/](src/app/api/). Setiap route diklasifikasikan (lihat 
 | `/api/upload-to-storage` | POST | DASHBOARD | Upload PNG/WebP ke bucket `certificates` |
 | `/api/send-certificate` | POST | DASHBOARD | Kirim email dengan lampiran sertifikat |
 | `/api/generate-single-thumbnail` | POST | TENANT | Thumbnail untuk satu template |
-| `/api/regenerate-thumbnails` | POST | INTERNAL | Buat ulang thumbnail semua template (script `npm run thumbnails:regenerate`) |
+| `/api/regenerate-thumbnails` | POST | INTERNAL | Buat ulang thumbnail semua template (script `pnpm thumbnails:regenerate`) |
 | `/api/debug/check-table` | GET | INTERNAL | Debug; selalu 404 di production |
 
 ---
@@ -278,22 +280,28 @@ certify/
 │   │   ├── (dashboard)/      # halaman butuh login: tenants, templates, certificates, data, profile
 │   │   └── api/              # route handler
 │   ├── features/             # logika per fitur: auth, profile, tenants, members, templates,
-│   │                         #   certificates, search, verification
-│   │                         #   (types.ts, queries.ts, mutations.ts, service.ts, hooks/, components/)
+│   │                         #   certificates, search, verification, info
+│   │                         #   (types, queries, mutations, server.ts [DAL server-only], service, hooks/, components/)
 │   ├── components/           # ui/ (shadcn), layout/ (header, sidebar), shared/ (generik)
 │   ├── contexts/             # Auth, Theme, Modal, language (id/en)
 │   ├── hooks/                # hook generik
-│   ├── lib/                  # auth/ (guard API), security/, supabase/client.ts, render/, utils/
+│   ├── lib/                  # auth/ (guard API), security/, supabase/{client,server}.ts, render/, utils/
 │   └── types/                # tipe lintas fitur
+├── e2e/                      # Playwright smoke test (unit test ada di samping file: *.test.ts)
 ├── migrations/               # SQL skema (001–009), dijalankan manual di Supabase
 ├── scripts/                  # alat Node: admin/, storage/, migrations/, dev/, sql/  (lihat scripts/README.md)
-├── docs/  .claude/rules/     # dokumentasi pengembang dan aturan per area
+├── docs/                     # dokumentasi pengembang (indeks: docs/README.md), ADR di docs/adr/
+├── .claude/                  # rules/ per area, skills/ proyek, settings.json (izin agen)
 ├── public/                   # aset statis: ikon PWA (icons/), sw.js, offline.html, logo
+├── package.json              # script, dependency, config Prettier
+├── pnpm-lock.yaml            # lockfile (satu-satunya; npm/yarn tidak dipakai)
+├── pnpm-workspace.yaml       # setting pnpm (bukan monorepo)
 ├── next.config.js            # satu-satunya config Next
 ├── ecosystem.config.js       # PM2 (production)
-├── .gitlab-ci.yml            # pipeline deploy otomatis (push ke main = deploy)
-├── Dockerfile                # image Node 24 (port 3019)
+└── .gitlab-ci.yml            # CI: cek di semua branch; build + deploy di main
 ```
+
+Config tool lain di root: `tsconfig.json`, `eslint.config.mjs`, `tailwind.config.mjs`, `postcss.config.js`, `components.json` (shadcn), `vitest.config.mts`, `playwright.config.ts`, `.editorconfig`, `.nvmrc`.
 
 ---
 
@@ -338,7 +346,7 @@ Kondisi di database saat ini (migrasi 001 & 003), **sebelum** migrasi 009 dijala
 |---|---|
 | **`certificate_no`** | Nomor sertifikat otomatis berformat `YYMMDD` + 3 digit urut, misalnya `261023001`. Maksimal **999 sertifikat per hari**. Bisa juga diisi manual. |
 | **`check_number`** | Nomor urut alternatif (`001`, `002`, …) untuk template yang mengaktifkan `use_check_number`. Bisa dipakai di URL `/cek/001`. |
-| **`xid`** | ID pendek (16–20 karakter) untuk link ringkas `/c/{xid}`. Menggantikan UUID lama; ada script migrasinya (`npm run migrate:xid`). |
+| **`xid`** | ID pendek (16–20 karakter) untuk link ringkas `/c/{xid}`. Menggantikan UUID lama; ada script migrasinya (`pnpm migrate:xid`). |
 | **`public_id`** | ID publik (UUID) untuk akses tanpa login. Kolom `is_public` menentukan apakah sertifikat bisa dilihat publik. |
 | **Dual template** | Template dengan dua gambar: sisi sertifikat dan sisi lembar nilai. Masing-masing punya layer sendiri di `layout_config`. |
 | **`layout_config`** | JSON berisi semua layer (teks, foto, QR), setting font, dan ukuran kanvas. Template baru berstatus `ready` setelah layout-nya disimpan. |
@@ -351,6 +359,7 @@ Kondisi di database saat ini (migrasi 001 & 003), **sebelum** migrasi 009 dijala
 
 ### Prasyarat
 - Node.js 24 (`nvm use` membaca `.nvmrc`)
+- pnpm 10: `corepack enable pnpm` (versi otomatis mengikuti `packageManager` di `package.json`)
 - Akses ke project Supabase (URL, anon key, service role key)
 - (Opsional) Akun SMTP untuk mengirim email
 
@@ -358,14 +367,14 @@ Kondisi di database saat ini (migrasi 001 & 003), **sebelum** migrasi 009 dijala
 
 ```bash
 # 1. Install dependency
-npm install
+pnpm install
 
 # 2. Buat file environment
 cp .env.example .env.local
 #    lalu isi nilainya (lihat tabel di bawah)
 
 # 3. Jalankan dev server
-npm run dev            # atau: npm run dev:turbo
+pnpm dev            # Turbopack (default Next 16)
 # buka http://localhost:3000
 ```
 
@@ -391,41 +400,44 @@ Jika memakai project Supabase baru, skema dasar tabel harus dibuat dulu (tidak a
 
 ---
 
-## Script npm
+## Script pnpm
 
 Detail dan peta folder `scripts/`: [scripts/README.md](scripts/README.md).
 
 | Perintah | Fungsi |
 |---|---|
-| `npm run dev` / `dev:turbo` | Dev server (Webpack / Turbopack) |
-| `npm run build` / `start` | Build & jalankan mode production |
-| `npm run typecheck` | `tsc --noEmit` (build mengabaikan error tipe, jadi wajib dijalankan) |
-| `npm run lint` | ESLint (0 error; warning lama adalah backlog) |
-| `npm run format` / `format:check` | Prettier untuk `src/` |
-| `npm run find:unused` | File `src/` yang tidak terjangkau dari route manapun |
-| `npm run clean` / `fix:build` | Hapus cache `.next` / perbaiki error build umum |
-| `npm run user:role -- <email> <role>` · `user:status -- disable\|enable <email>` · `user:list` | **Kelola role user** (cara resmi menjadikan seseorang owner/manager/staff, atau menonaktifkan akun). Tambahkan `--dry-run` untuk melihat dulu |
-| `npm run check:storage` · `thumbnails:regenerate` | Cek Storage / buat ulang thumbnail template |
-| `npm run migrate:storage` (+ `:dry`, `:all`) · `migrate:xid` (+ `:verify`) | Migrasi data sekali jalan ([penjelasan](scripts/migrations/README.md)) |
+| `pnpm dev` | Dev server (Turbopack) |
+| `pnpm build` / `start` | Build & jalankan mode production |
+| `pnpm check` | Gabungan cepat: typecheck + lint + unit test (sama dengan CI) |
+| `pnpm typecheck` | `next typegen` + `tsc --noEmit` (tipe rute ikut dicek) |
+| `pnpm lint` | ESLint (0 error; warning lama adalah backlog) |
+| `pnpm test` / `test:watch` / `test:coverage` | Unit test Vitest |
+| `pnpm test:e2e` | Playwright smoke test ([docs/TESTING.md](docs/TESTING.md)) |
+| `pnpm format` / `format:check` | Prettier untuk `src/` dan `e2e/` |
+| `pnpm find:unused` | File `src/` yang tidak terjangkau dari route manapun |
+| `pnpm clean` | Hapus cache `.next` |
+| `pnpm user:role <email> <role>` · `user:status disable\|enable <email>` · `user:list` | **Kelola role user** (cara resmi menjadikan seseorang owner/manager/staff, atau menonaktifkan akun). Tambahkan `--dry-run` untuk melihat dulu |
+| `pnpm check:storage` · `thumbnails:regenerate` | Cek Storage / buat ulang thumbnail template |
+| `pnpm migrate:storage` (+ `:dry`, `:all`) · `migrate:xid` (+ `:verify`) | Migrasi data sekali jalan ([penjelasan](scripts/migrations/README.md)) |
 
 ---
 
 ## Deployment
 
-Ada dua konfigurasi deploy di repo. Yang benar-benar aktif adalah **GitLab CI + PM2**.
+Deploy aktif: **GitLab CI → server sendiri, dijalankan PM2**.
 
-### 1. GitLab CI → server sendiri (aktif)
-File [.gitlab-ci.yml](.gitlab-ci.yml). Setiap push ke branch `main`:
-1. Runner GitLab (tag `nodejs`) menjalankan `npm install` dan `npm run build`.
-2. Hasilnya di-`rsync` ke server internal (lihat alamatnya di `.gitlab-ci.yml`) di folder `/www/wwwroot/certify/`.
-3. Di server: `chown` ke user `www`, `npm install --production`, lalu `pm2 startOrReload ecosystem.config.js`.
+File [.gitlab-ci.yml](.gitlab-ci.yml):
+- **Setiap branch dan merge request:** `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+- **Push ke `main`:** ditambah `pnpm build`, lalu deploy:
+  1. Runner (shell, tag `nodejs`) menyalin `.next/`, `node_modules/`, `public/`, `package.json`, `pnpm-lock.yaml`, `next.config.js`, dan `ecosystem.config.js` ke folder `deploy/`.
+  2. Folder itu di-`rsync` ke server (alamat dan path dari variabel CI). Server **tidak** menjalankan `install` atau `build`.
+  3. Di server: `chown` ke user `www`, lalu `pm2 startOrReload ecosystem.config.js`.
 
-PM2 ([ecosystem.config.js](ecosystem.config.js)) menjalankan `next start -p 3000` dalam **cluster mode** (semua core CPU), dengan auto-restart jika memori melebihi 4 GB.
+PM2 ([ecosystem.config.js](ecosystem.config.js)) menjalankan `next start -p 3000` dalam **cluster mode** (2 instance), restart otomatis bila memori melebihi 1 GB.
+
+Runner butuh Node 24. pnpm diambil dari PATH; bila tidak ada, CI memasangnya lewat `corepack`.
 
 > **Artinya: push ke `main` = langsung deploy ke production.**
-
-### 2. Docker (alternatif)
-[Dockerfile](Dockerfile) membangun image Node 24 yang berjalan di **port 3019**.
 
 ---
 
@@ -438,8 +450,7 @@ PM2 ([ecosystem.config.js](ecosystem.config.js)) menjalankan `next start -p 3000
 **Masalah yang masih berlaku:**
 - `certificate_no` dan `check_number` dihitung di client (ambil nomor terakhir lalu +1), sehingga dua orang yang generate bersamaan bisa mendapat nomor sama. `check_number` diurutkan **per template**, sedangkan lookup `/cek/{nomor}` mencari tanpa filter template; jika dua template punya `001`, halaman verifikasi bisa gagal.
 - Skema database dasar tidak ada di repo (lihat [docs/DATABASE.md](docs/DATABASE.md)); migrasi `006` dan `008` masing-masing dipakai dua file.
-- `next.config.js` mengabaikan error TypeScript saat build. Jalankan `npm run typecheck`.
-- Belum ada test otomatis.
+- Test otomatis baru mencakup fungsi murni di `src/lib/` dan smoke test halaman publik. E2E belum jalan di CI ([docs/TESTING.md](docs/TESTING.md)).
 - Teks di About/FAQ masih menyebut peran "Admin, Tim, Publik", padahal kode memakai owner/manager/staff/user.
 
 ### Riwayat

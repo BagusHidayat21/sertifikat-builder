@@ -1,8 +1,8 @@
 # Pembersihan Kode: Hasil & Keputusan Terbuka
 
-Status per **23 Oktober 2026**, branch `refactor/project-structure` (sudah di-merge ke `main`; per 2 Des 2026 `npm run find:unused` bersih). Sisa pekerjaan juga tercatat di [ROADMAP.md](ROADMAP.md) fase 5. Dokumen ini dulunya daftar rencana; sebagian besar sudah dikerjakan. Yang tersisa ada di bagian "Keputusan terbuka".
+Status per **23 Oktober 2026**, branch `refactor/project-structure` (sudah di-merge ke `main`; per 2 Des 2026 `pnpm find:unused` bersih). Sisa pekerjaan juga tercatat di [ROADMAP.md](ROADMAP.md) fase 5. Dokumen ini dulunya daftar rencana; sebagian besar sudah dikerjakan. Yang tersisa ada di bagian "Keputusan terbuka".
 
-Alat deteksi: `npm run find:unused` ([scripts/dev/find-unused.js](../scripts/dev/find-unused.js)) menghitung file `src/` yang tidak terjangkau dari halaman/route manapun. Jalankan sebelum membuang atau menambah util "untuk jaga-jaga".
+Alat deteksi: `pnpm find:unused` ([scripts/dev/find-unused.js](../scripts/dev/find-unused.js)) menghitung file `src/` yang tidak terjangkau dari halaman/route manapun. Jalankan sebelum membuang atau menambah util "untuk jaga-jaga".
 
 ---
 
@@ -42,7 +42,7 @@ Alat deteksi: `npm run find:unused` ([scripts/dev/find-unused.js](../scripts/dev
 ## Cara membersihkan dengan aman (untuk kelak)
 
 1. Branch: `git switch -c chore/cleanup-<apa>`.
-2. `npm run find:unused`. Untuk tiap file, cari pemanggilan dinamis yang tidak terdeteksi: `grep -rn "<nama file>" src scripts`.
-3. `git rm` per kelompok, lalu `npm run typecheck && npm run lint && npm run build`.
-4. Satu kelompok = satu commit (`chore(cleanup): …`). Buang dependency yang jadi yatim dengan `npm uninstall`.
+2. `pnpm find:unused`. Untuk tiap file, cari pemanggilan dinamis yang tidak terdeteksi: `grep -rn "<nama file>" src scripts`.
+3. `git rm` per kelompok, lalu `pnpm typecheck && pnpm lint && pnpm build`.
+4. Satu kelompok = satu commit (`chore(cleanup): …`). Buang dependency yang jadi yatim dengan `pnpm remove`.
 5. Uji manual halaman utama dan satu alur generate sertifikat.

@@ -9,7 +9,7 @@ paths:
 
 ## Penempatan
 
-- Komponen milik satu fitur → `src/features/<fitur>/components/`. Komponen generik dipakai ≥2 fitur → `src/components/shared/`. Kerangka aplikasi (header, sidebar) → `src/components/layout/`. Primitive shadcn → `src/components/ui/` (tambah lewat `npx shadcn@latest add`, tanpa logika bisnis). ESLint melarang `ui/` dan `shared/` mengimpor `features/`.
+- Komponen milik satu fitur → `src/features/<fitur>/components/`. Komponen generik dipakai ≥2 fitur → `src/components/shared/`. Kerangka aplikasi (header, sidebar) → `src/components/layout/`. Primitive shadcn → `src/components/ui/` (tambah lewat `pnpm dlx shadcn@latest add`, tanpa logika bisnis). ESLint melarang `ui/` dan `shared/` mengimpor `features/`.
 - `src/app/**/page.tsx` hanya merakit. Halaman baru: Server Component yang mengambil data lewat `features/<x>/server.ts` lalu merender `<XxxView>` client (lihat `.claude/rules/app-router.md`). Halaman client lama: panggil hook halaman (`use<Nama>Page`) lalu render komponen. Target < 150 baris.
 - Hook halaman yang menerima data dari server (`useCekPage(certificate)`) hanya mengurus interaksi browser, bukan mengambil data lagi.
 - Logika state/efek/fetch → custom hook di `features/<fitur>/hooks/`. Komponen fokus ke tampilan.

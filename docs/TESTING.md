@@ -4,11 +4,11 @@ Tiga lapis pengujian, dari yang paling murah:
 
 | Lapis | Alat | Menguji | Jalan di CI |
 |---|---|---|---|
-| Unit | Vitest (`npm test`) | Fungsi murni: `lib/`, `features/*/service.ts`, parser, formatter, keamanan path/HTML | Ya, setiap branch/MR |
-| E2E smoke | Playwright (`npm run test:e2e`) | Halaman publik lewat build production: status HTTP, judul, 404, SSR sertifikat, robots/sitemap | Belum (butuh browser + DB) |
-| Keamanan DB | `npm run test:rls` | RLS, trigger, dan policy storage lewat REST dengan token sungguhan | Tidak (manual, lihat [DATABASE.md §6](DATABASE.md#6-menguji-rls)) |
+| Unit | Vitest (`pnpm test`) | Fungsi murni: `lib/`, `features/*/service.ts`, parser, formatter, keamanan path/HTML | Ya, setiap branch/MR |
+| E2E smoke | Playwright (`pnpm test:e2e`) | Halaman publik lewat build production: status HTTP, judul, 404, SSR sertifikat, robots/sitemap | Belum (butuh browser + DB) |
+| Keamanan DB | `pnpm test:rls` | RLS, trigger, dan policy storage lewat REST dengan token sungguhan | Tidak (manual, lihat [DATABASE.md §6](DATABASE.md#6-menguji-rls)) |
 
-Ditambah pemeriksaan statis: `npm run typecheck` dan `npm run lint`. Gabungan cepat: `npm run check`.
+Ditambah pemeriksaan statis: `pnpm typecheck` dan `pnpm lint`. Gabungan cepat: `pnpm check`.
 
 ---
 
@@ -19,9 +19,9 @@ Ditambah pemeriksaan statis: `npm run typecheck` dan `npm run lint`. Gabungan ce
 - Import eksplisit: `import { describe, expect, it } from "vitest";` (tanpa globals).
 - Perintah:
   ```bash
-  npm test               # sekali jalan (dipakai CI)
-  npm run test:watch     # mode watch saat mengembangkan
-  npm run test:coverage  # laporan coverage lib/ + service.ts di coverage/
+  pnpm test               # sekali jalan (dipakai CI)
+  pnpm test:watch     # mode watch saat mengembangkan
+  pnpm test:coverage  # laporan coverage lib/ + service.ts di coverage/
   ```
 
 **Wajib ditulis** saat:
@@ -36,20 +36,20 @@ Fake timer untuk kode berbasis waktu: `vi.useFakeTimers(); vi.setSystemTime(new 
 ## 2. E2E smoke (Playwright)
 
 - Config: [playwright.config.ts](../playwright.config.ts). Test: `e2e/*.spec.ts`. Browser: Chromium.
-- Pasang browser sekali per mesin: `npx playwright install chromium`.
+- Pasang browser sekali per mesin: `pnpm exec playwright install chromium`.
 
 Cara menjalankan:
 
 ```bash
 # A. Otomatis: build + start di port 3100 (butuh .env.local berisi Supabase)
-npm run test:e2e
+pnpm test:e2e
 
 # B. Ke server yang sudah jalan (lebih cepat saat iterasi)
-npm run build && npx next start -p 3123 &
-E2E_BASE_URL=http://localhost:3123 npm run test:e2e
+pnpm build && pnpm exec next start -p 3123 &
+E2E_BASE_URL=http://localhost:3123 pnpm test:e2e
 
 # C. Termasuk sertifikat sungguhan (SSR + noindex)
-E2E_BASE_URL=http://localhost:3123 E2E_CERT_NO="NOMOR/SERTIFIKAT/YANG/ADA" npm run test:e2e
+E2E_BASE_URL=http://localhost:3123 E2E_CERT_NO="NOMOR/SERTIFIKAT/YANG/ADA" pnpm test:e2e
 ```
 
 - `E2E_CERT_NO` harus nomor sertifikat yang ada di database tujuan. Tanpa variabel ini, test itu di-*skip*.
@@ -76,9 +76,9 @@ Untuk perubahan UI atau alur yang belum tercakup test:
 ## 4. Definisi "terverifikasi" sebelum minta review
 
 ```bash
-npm run check      # typecheck + lint + unit test
-npm run build      # cek output: rute yang berubah punya simbol ○/ƒ yang diharapkan
-npm run test:e2e   # bila menyentuh halaman publik
+pnpm check      # typecheck + lint + unit test
+pnpm build      # cek output: rute yang berubah punya simbol ○/ƒ yang diharapkan
+pnpm test:e2e   # bila menyentuh halaman publik
 ```
 
 Langkah lengkap dan cara membaca hasilnya ada di skill `/verify`.

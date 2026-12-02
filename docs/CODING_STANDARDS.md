@@ -54,11 +54,11 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 ## 5b. Testing
 
 - Fungsi murni baru atau yang diubah di `lib/` atau `service.ts` disertai `*.test.ts` (Vitest). Bug fix di fungsi murni dimulai dari test yang gagal.
-- Perubahan halaman publik: jalankan `npm run test:e2e`. Detail: [TESTING.md](TESTING.md).
+- Perubahan halaman publik: jalankan `pnpm test:e2e`. Detail: [TESTING.md](TESTING.md).
 
 ## 6. Styling & UI
 
-- Format kode otomatis dengan Prettier (`npm run format`); jangan mengatur gaya manual.
+- Format kode otomatis dengan Prettier (`pnpm format`); jangan mengatur gaya manual.
 - Tailwind utility + `cn()` dari `@/lib/utils` untuk class kondisional.
 - Warna lewat token tema (`bg-background`, `text-foreground`, `gradient-primary`), bukan hex hardcode.
 - Komponen dasar memakai shadcn di `components/ui/`. Jangan membuat button/dialog/select baru dari nol.
@@ -75,7 +75,7 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 ## 8. Dependency
 
 - Tambah paket baru hanya jika tidak bisa diselesaikan dengan yang sudah ada. Sebutkan alasannya di deskripsi PR.
-- Cek sebelum menambah: lisensi, tanggal rilis terakhir, `npm audit`, dan ukuran bundle.
+- Cek sebelum menambah: lisensi, tanggal rilis terakhir, `pnpm audit`, dan ukuran bundle.
 - Tipe (`@types/*`) masuk `devDependencies`.
 - Hapus paket yang tidak lagi diimpor (cek dengan `grep -rn "from '<pkg>'" src scripts`).
 - Upgrade Next.js / React / Supabase minimal sebulan sekali, atau segera bila ada advisory keamanan.
@@ -83,13 +83,13 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 ## 9. File & kode mati
 
 - Tidak ada file `*.bak`, `*_backup.*`, `*_new.*`, `*-fixed.*`, `test-*.ts` di `src/`. Gunakan branch git untuk eksperimen.
-- File yang tidak diimpor dari mana pun dihapus (deteksi dengan `npm run find:unused`; riwayat pembersihan di [CLEANUP_PLAN.md](CLEANUP_PLAN.md)).
+- File yang tidak diimpor dari mana pun dihapus (deteksi dengan `pnpm find:unused`; riwayat pembersihan di [CLEANUP_PLAN.md](CLEANUP_PLAN.md)).
 - Tidak ada folder `src/scripts/`. Script hanya ada di `scripts/<admin|storage|migrations|dev>/` (lihat [scripts/README.md](../scripts/README.md)).
 
 ## 10. Definition of Done (checklist PR)
 
 - [ ] Kerja di branch, bukan `main`.
-- [ ] `npm run format:check`, `npm run check` (typecheck + lint 0 error + unit test), dan `npm run build` lolos. Halaman publik disentuh: `npm run test:e2e` juga lolos.
+- [ ] `pnpm format:check`, `pnpm check` (typecheck + lint 0 error + unit test), dan `pnpm build` lolos. Halaman publik disentuh: `pnpm test:e2e` juga lolos.
 - [ ] Fungsi murni baru/diubah punya unit test.
 - [ ] Route API yang disentuh: ada cek auth dan validasi input, diuji tanpa token (401) dan dengan user tenant lain (403).
 - [ ] Teks UI baru ada di `id.ts` + `en.ts`.

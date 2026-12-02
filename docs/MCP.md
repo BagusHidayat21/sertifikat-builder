@@ -251,11 +251,11 @@ Terpisah dari MCP Supabase di atas. Sejak Next.js 16, `next dev` mengekspos endp
 Sudah terdaftar di [`.mcp.json`](../.mcp.json) (Claude Code akan meminta persetujuan saat pertama dipakai):
 
 ```json
-{ "mcpServers": { "next-devtools": { "command": "npx", "args": ["-y", "next-devtools-mcp@latest"] } } }
+{ "mcpServers": { "next-devtools": { "command": "pnpm", "args": ["dlx", "next-devtools-mcp@latest"] } } }
 ```
 
-Cara pakai: jalankan `npm run dev`, lalu agen bisa memanggil `get_errors` (error build/runtime dengan stack ter-source-map), `get_routes`, `get_logs`, `get_page_metadata`, dan `get_compilation_issues` (Turbopack; cek kompilasi semua rute tanpa `next build`).
+Cara pakai: jalankan `pnpm dev`, lalu agen bisa memanggil `get_errors` (error build/runtime dengan stack ter-source-map), `get_routes`, `get_logs`, `get_page_metadata`, dan `get_compilation_issues` (Turbopack; cek kompilasi semua rute tanpa `next build`).
 
 Catatan keamanan:
 - Endpoint hanya ada di dev server lokal, tidak ada di `next start` / production.
-- Skill resmi `next-dev-loop` (memakai `agent-browser` dan menyimpan sesi browser) sengaja **tidak** dipakai. Alasannya di [ADR 0005](adr/0005-official-nextjs-skills-not-vendored.md). Verifikasi browser memakai Playwright proyek (`npm run test:e2e`).
+- Skill resmi `next-dev-loop` (memakai `agent-browser` dan menyimpan sesi browser) sengaja **tidak** dipakai. Alasannya di [ADR 0005](adr/0005-official-nextjs-skills-not-vendored.md). Verifikasi browser memakai Playwright proyek (`pnpm test:e2e`).

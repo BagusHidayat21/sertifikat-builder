@@ -41,7 +41,7 @@ paths:
 - `raw_user_meta_data` dikirim client saat signUp: jangan pernah dipakai untuk role atau izin.
 - Tulis `GRANT` eksplisit untuk setiap tabel/fungsi baru (Supabase baru tidak lagi memberi izin otomatis; tanpa grant request gagal dengan `42501`).
 - **Trigger/fungsi yang memeriksa siapa pemanggilnya harus `SECURITY INVOKER`.** Pada `SECURITY DEFINER`, `current_user` adalah pemilik fungsi (postgres), sehingga pemeriksaan `current_user in ('postgres', ...)` selalu lolos. Bug ini sudah pernah terjadi.
-- Setiap aturan RLS/trigger baru diuji dengan **upaya serangan sungguhan** lewat REST (token user biasa, token tenant lain, anon), bukan hanya dibaca. Alatnya: `TEST_EMAIL=… TEST_PASSWORD=… npm run test:rls` ([scripts/dev/test-rls.sh](../../scripts/dev/test-rls.sh)); tambahkan pemeriksaan baru di sana.
+- Setiap aturan RLS/trigger baru diuji dengan **upaya serangan sungguhan** lewat REST (token user biasa, token tenant lain, anon), bukan hanya dibaca. Alatnya: `TEST_EMAIL=… TEST_PASSWORD=… pnpm test:rls` ([scripts/dev/test-rls.sh](../../scripts/dev/test-rls.sh)); tambahkan pemeriksaan baru di sana.
 
 ## Storage bucket
 

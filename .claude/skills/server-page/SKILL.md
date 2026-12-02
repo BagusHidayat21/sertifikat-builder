@@ -80,7 +80,7 @@ export default async function ThingPage({ params }: Props) {
 
 ## 4. Bersihkan
 
-- Komponen loading/not-found lama yang tidak terpakai → hapus (`npm run find:unused`).
+- Komponen loading/not-found lama yang tidak terpakai → hapus (`pnpm find:unused`).
 - Teks baru → `id.ts` + `en.ts`.
 - Bila halaman masuk sitemap publik → `src/app/sitemap.ts`.
 

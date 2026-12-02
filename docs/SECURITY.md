@@ -90,14 +90,14 @@ Output harus kosong.
 ### Dependency & runtime
 - Node.js **LTS yang masih didukung** (saat ini Node 24). Node 20 EOL sejak 30 April 2026.
 - Next.js selalu di patch terbaru dari major yang dipakai.
-- `npm audit --omit=dev` dicek setiap PR yang mengubah `package.json`, dan minimal sebulan sekali. Target: 0 critical/high di dependency runtime.
+- `pnpm audit --prod` dicek setiap PR yang mengubah `package.json`, dan minimal sebulan sekali. Target: 0 critical/high di dependency runtime.
 - Advisory yang diterima (risk accepted) dicatat beserta alasannya di [SECURITY_REMEDIATION_PLAN.md](SECURITY_REMEDIATION_PLAN.md).
 
 ---
 
 ## 4. Cara menguji
 
-Jalankan build production (`npm run build && npm start`), lalu `BASE=http://localhost:3000`.
+Jalankan build production (`pnpm build && pnpm start`), lalu `BASE=http://localhost:3000`.
 
 Ambil token login dari DevTools console browser yang sudah login:
 ```js
@@ -115,7 +115,7 @@ Tambahkan kasus jahat yang relevan: `fileName: "../../x.png"`, `imageUrl: "http:
 Checklist rilis keamanan:
 - [ ] Skrip "BELUM DIAMANKAN" di bagian 2 menghasilkan output kosong.
 - [ ] `git ls-files | grep -E '^\.env'` hanya menampilkan `.env.example` (bila ada).
-- [ ] `npm audit --omit=dev` → 0 critical/high.
+- [ ] `pnpm audit --prod` → 0 critical/high.
 - [ ] `curl -I $BASE/` menampilkan security header dan tidak ada `X-Powered-By`.
 - [ ] Uji lintas tenant (user B tidak bisa membaca/mengubah data tenant A) lulus.
 

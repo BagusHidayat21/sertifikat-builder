@@ -59,7 +59,7 @@ Aturan:
 
 ## 3. Uji serangan
 
-Tambah pemeriksaan ke `scripts/dev/test-rls.sh` untuk anon, user tenant A, dan user tenant B. Maintainer menjalankannya setelah migrasi diterapkan: `TEST_EMAIL=… TEST_PASSWORD=… npm run test:rls`.
+Tambah pemeriksaan ke `scripts/dev/test-rls.sh` untuk anon, user tenant A, dan user tenant B. Maintainer menjalankannya setelah migrasi diterapkan: `TEST_EMAIL=… TEST_PASSWORD=… pnpm test:rls`.
 
 ## 4. Docs & kode
 

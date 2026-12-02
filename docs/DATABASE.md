@@ -33,7 +33,7 @@ Lalu: buat `.env.development.local` dengan URL, anon key, dan **service role key
 
 ### Project test yang ada
 
-`certify-test` (ref `sizkerfuugstymsxxehs`, Singapura, paket Free) dibuat 23 Okt 2026 dengan langkah di atas, berisi akun owner dan tenant **PT Universal Big Data** (role `owner`, `subscription = true`). Diuji dengan `npm run test:rls` (25 pemeriksaan lulus) dan UI di Chrome: login, RLS (anon/owner), upaya eskalasi role (ditolak), upload storage. Catatan penerapan: pada MCP Supabase, migrasi yang berisi `drop ...` ditolak otomatis sebagai destruktif, jadi `011` (berisi `drop policy`) **belum diterapkan** di sana.
+`certify-test` (ref `sizkerfuugstymsxxehs`, Singapura, paket Free) dibuat 23 Okt 2026 dengan langkah di atas, berisi akun owner dan tenant **PT Universal Big Data** (role `owner`, `subscription = true`). Diuji dengan `pnpm test:rls` (25 pemeriksaan lulus) dan UI di Chrome: login, RLS (anon/owner), upaya eskalasi role (ditolak), upload storage. Catatan penerapan: pada MCP Supabase, migrasi yang berisi `drop ...` ditolak otomatis sebagai destruktif, jadi `011` (berisi `drop policy`) **belum diterapkan** di sana.
 
 Pelajaran dari pengujian itu: trigger pelindung kolom privileged semula `SECURITY DEFINER`, sehingga `current_user` selalu pemilik fungsi dan pemeriksaannya tidak pernah memblokir siapa pun. Sejak migrasi 015 pelindungnya bukan trigger lagi, melainkan grant (`authenticated` hanya `SELECT` di `profiles`). **Selalu uji aturan keamanan dengan upaya serangan sungguhan**, bukan hanya membaca kodenya.
 

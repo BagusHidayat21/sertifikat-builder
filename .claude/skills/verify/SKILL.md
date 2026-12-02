@@ -14,7 +14,7 @@ export PATH=$HOME/.nvm/versions/node/v24.22.3/bin:$PATH
 ## 1. Statis + unit (wajib, ±1 menit)
 
 ```bash
-npm run check        # next typegen + tsc, eslint, vitest
+pnpm check        # next typegen + tsc, eslint, vitest
 ```
 
 - `typecheck`: 0 error. Error `RouteImpl<string>` berarti `href` bukan rute yang ada (typedRoutes).
@@ -24,7 +24,7 @@ npm run check        # next typegen + tsc, eslint, vitest
 ## 2. Build production (wajib bila menyentuh `src/`, config, atau dependency)
 
 ```bash
-npm run build
+pnpm build
 ```
 
 Baca tabel rute di akhir output:
@@ -34,7 +34,7 @@ Baca tabel rute di akhir output:
 ## 3. Smoke HTTP (bila menyentuh halaman/route)
 
 ```bash
-npx next start -p 3123 &                 # pakai port selain 3000 agar tidak bentrok dengan dev
+pnpm exec next start -p 3123 &                 # pakai port selain 3000 agar tidak bentrok dengan dev
 curl -s -o /dev/null -w "%{http_code}\n" localhost:3123/<rute>
 ```
 
@@ -44,12 +44,12 @@ Yang dicek tergantung perubahan:
 - SSR → isi penting ada di HTML (`curl -s … | grep`), `<title>` benar, `noindex` untuk halaman berisi data orang;
 - API → tanpa token 401, user tenant lain 403, user sah 2xx (docs/SECURITY.md §4).
 
-Matikan server dengan menghentikan proses `next-server` di port itu (`ss -ltnp | grep :3123`). Mematikan `npx` saja tidak cukup, dan `pkill -f "next start"` bisa ikut membunuh shell sendiri.
+Matikan server dengan menghentikan proses `next-server` di port itu (`ss -ltnp | grep :3123`). Mematikan proses `pnpm` induknya saja tidak cukup, dan `pkill -f "next start"` bisa ikut membunuh shell sendiri.
 
 ## 4. E2E (bila menyentuh halaman publik)
 
 ```bash
-E2E_BASE_URL=http://localhost:3123 E2E_CERT_NO="<nomor yang ada>" npm run test:e2e
+E2E_BASE_URL=http://localhost:3123 E2E_CERT_NO="<nomor yang ada>" pnpm test:e2e
 ```
 
 Nomor sertifikat uji bisa diambil dengan query baca-saja (hanya kolom `certificate_no`, tanpa nama orang). Jangan mencetak data pribadi ke log/percakapan.

@@ -86,7 +86,7 @@ export default async function Page({ params, searchParams }: PageProps<"/tenants
 }
 ```
 
-- `PageProps<"…">`, `LayoutProps<"…">`, dan `RouteContext<"…">` adalah helper global hasil `next typegen` (dijalankan otomatis oleh `npm run typecheck`, `next dev`, `next build`).
+- `PageProps<"…">`, `LayoutProps<"…">`, dan `RouteContext<"…">` adalah helper global hasil `next typegen` (dijalankan otomatis oleh `pnpm typecheck`, `next dev`, `next build`).
 - Di client component, gunakan `useParams()` / `useSearchParams()`. Komponen yang memakai `useSearchParams()` dibungkus `<Suspense>`.
 
 ## 5. Metadata & SEO
@@ -129,7 +129,7 @@ Server Action baru layak dipakai setelah session pindah ke cookie (ROADMAP fase 
 
 ## 9. Caching
 
-- Belum memakai Cache Components (`cacheComponents: true`). Rute dengan data dinamis dirender per request (ƒ), sedangkan halaman tanpa data diprerender statis (○). Lihat output `npm run build`.
+- Belum memakai Cache Components (`cacheComponents: true`). Rute dengan data dinamis dirender per request (ƒ), sedangkan halaman tanpa data diprerender statis (○). Lihat output `pnpm build`.
 - Jangan menambah layer cache client baru (lihat CODING_STANDARDS §4). `lib/cache/*` adalah warisan dan akan dibuang di fase 4.
 - Saat mengadopsi Cache Components: `"use cache"` + `cacheLife` eksplisit + `cacheTag`. Invalidasi dengan `revalidateTag(tag, "max")` (dua argumen, wajib di 16) atau `updateTag()` di Server Action. Segment config `dynamic` / `revalidate` / `fetchCache` / `runtime` harus dihapus dulu (contoh: `api/send-certificate`, `api/generate-single-thumbnail`). Detail: ROADMAP fase 4.
 
@@ -158,5 +158,5 @@ Server Action baru layak dipakai setelah session pindah ke cookie (ROADMAP fase 
 ## 12. Alat bantu agen AI
 
 - `AGENTS.md` berisi blok yang dikelola `next dev` (menunjuk ke docs bawaan). Jangan dihapus; `CLAUDE.md` mengimpornya.
-- `.mcp.json` mendaftarkan `next-devtools-mcp`: saat `npm run dev` berjalan, agen bisa memanggil `get_errors`, `get_routes`, `get_compilation_issues`, dan `get_logs`. Lihat [MCP.md §9](MCP.md#9-nextjs-devtools-mcp-dev-server).
+- `.mcp.json` mendaftarkan `next-devtools-mcp`: saat `pnpm dev` berjalan, agen bisa memanggil `get_errors`, `get_routes`, `get_compilation_issues`, dan `get_logs`. Lihat [MCP.md §9](MCP.md#9-nextjs-devtools-mcp-dev-server).
 - Skill resmi Next.js (`next-dev-loop`, `next-cache-components-adoption`, dll.) **tidak** di-vendor ke repo. Alasannya di [ADR 0005](adr/0005-official-nextjs-skills-not-vendored.md).

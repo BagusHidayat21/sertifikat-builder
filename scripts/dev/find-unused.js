@@ -23,7 +23,12 @@ function walk(dir, out = []) {
     const full = path.join(dir, name);
     const stat = fs.statSync(full);
     if (stat.isDirectory()) walk(full, out);
-    else if (EXTS.includes(path.extname(name)) && !name.endsWith(".d.ts")) out.push(full);
+    else if (
+      EXTS.includes(path.extname(name)) &&
+      !name.endsWith(".d.ts") &&
+      !/\.(test|spec)\.(t|j)sx?$/.test(name) // unit tests are entry points of their own
+    )
+      out.push(full);
   }
   return out;
 }

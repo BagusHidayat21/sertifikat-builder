@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
-# Black-box security test of a Supabase project's RLS, triggers and storage policies, via the public REST API.
+# Black-box security test of a Supabase project's RLS, triggers and storage policies, through the
+# real REST, Auth and Storage APIs (complements the pgTAP tests in supabase/tests, which run in SQL).
 #
-#   TEST_EMAIL=owner@example.com TEST_PASSWORD='...' pnpm test:rls
+#   Local stack (pnpm db:start; seed account from supabase/seed.sql):
+#     NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=<publishable key from pnpm db:status> \
+#     TEST_EMAIL=owner@certify.local TEST_PASSWORD=certify-local-dev pnpm test:rls
+#   Hosted TEST project:
+#     TEST_EMAIL=owner@example.com TEST_PASSWORD='...' pnpm test:rls
 #
 # Reads NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY from the environment or from
-# .env.development.local. Use ONLY against a TEST project: it creates and deletes a few rows, and if a
-# protection is broken the privilege-escalation checks WILL change that account (restore it by hand).
-# The account must be an owner with a tenant (see scripts/sql/seed-test-owner.sql).
+# .env.development.local. Use ONLY against the local stack or a TEST project: it creates and deletes a
+# few rows, and if a protection is broken the privilege-escalation checks WILL change that account.
+# The account must be an owner with a tenant (local: the seed; hosted: scripts/sql/seed-test-owner.sql).
 set -u
 cd "$(dirname "$0")/../.."
 [ -f .env.development.local ] && { set -a; . ./.env.development.local; set +a; }
 URL="${NEXT_PUBLIC_SUPABASE_URL:-}"; ANON="${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}"
 EMAIL="${TEST_EMAIL:-}"; PASS="${TEST_PASSWORD:-}"
 [ -z "$URL$ANON$EMAIL$PASS" ] || [ -z "$URL" ] || [ -z "$ANON" ] || [ -z "$EMAIL" ] || [ -z "$PASS" ] && { echo "Set TEST_EMAIL and TEST_PASSWORD (and Supabase URL/anon key)."; exit 2; }
-case "$URL" in *sizkerfuugstymsxxehs*) ;; *) [ "${ALLOW_ANY_PROJECT:-}" = "1" ] || { echo "Refusing: $URL is not the known test project. Set ALLOW_ANY_PROJECT=1 if you are sure."; exit 2; } ;; esac
+case "$URL" in *sizkerfuugstymsxxehs*|http://127.0.0.1:54321*|http://localhost:54321*) ;; *) [ "${ALLOW_ANY_PROJECT:-}" = "1" ] || { echo "Refusing: $URL is not the known test project. Set ALLOW_ANY_PROJECT=1 if you are sure."; exit 2; } ;; esac
 
 pass=0; fail=0
 check() { # name, expected-substring, actual
@@ -27,7 +32,7 @@ R=(-H 'Prefer: return=representation')
 TID=$(curl -s "$URL/rest/v1/tenants?select=id&limit=1" "${A[@]}" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d[0]['id'] if d else '')")
 echo "== owner"
 check "own profile has role owner" '"role":"owner"' "$(curl -s "$URL/rest/v1/profiles?select=role" "${A[@]}")"
-check "user sees only their own profile" '"role"' "$(curl -s "$URL/rest/v1/profiles?select=id" "${A[@]}" | python3 -c "import sys,json;print('role' if len(json.load(sys.stdin))==1 else 'more-than-one')")"
+check "user sees only their own profile" 'exactly-one' "$(curl -s "$URL/rest/v1/profiles?select=id" "${A[@]}" | python3 -c "import sys,json;n=len(json.load(sys.stdin));print('exactly-one' if n==1 else f'{n}-profiles')")"
 check "owner sees own tenant" '"id"' "$(curl -s "$URL/rest/v1/tenants?select=id" "${A[@]}")"
 check "owner inserts member in own tenant (201)" 201 "$(code -X POST "$URL/rest/v1/members" "${A[@]}" -d "{\"tenant_id\":\"$TID\",\"name\":\"RLS Test\",\"email\":\"rls.test@example.com\"}")"
 check "owner inserts template in own tenant" '"status":"draft"' "$(curl -s -X POST "$URL/rest/v1/templates" "${A[@]}" "${R[@]}" -d "{\"tenant_id\":\"$TID\",\"name\":\"RLS Test\",\"category\":\"x\",\"orientation\":\"landscape\"}")"

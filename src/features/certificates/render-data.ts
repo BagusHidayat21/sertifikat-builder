@@ -2,7 +2,7 @@ import { supabaseClient } from "@/lib/supabase/client";
 import type { CertificateRenderData } from "./types";
 
 /**
- * Render data lives in its own table (migration 014) that only tenant members can read: unlike
+ * Render data lives in its own table (certificate_render_data) that only tenant members can read: unlike
  * `certificates`, it is not public. A missing table or row simply means "cannot re-render".
  */
 export async function getRenderData(certificateId: string): Promise<CertificateRenderData | null> {
@@ -29,8 +29,8 @@ export async function saveRenderData(
   if (error && !warned) {
     warned = true;
     console.warn(
-      `[render-data] Not saved (${error.message}). Run migrations/014_certificate_render_data.sql ` +
-        "to enable re-rendering after edits.",
+      `[render-data] Not saved (${error.message}). Re-rendering after edits needs the ` +
+        "certificate_render_data table (supabase/migrations).",
     );
   }
 }

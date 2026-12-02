@@ -46,6 +46,29 @@ Langkah verifikasi lengkap: skill `/verify` ([.claude/skills/verify](.claude/ski
 
 **Mau menaruh kode baru?** [docs/ARCHITECTURE.md §3](docs/ARCHITECTURE.md#3-mau-menaruh-kode-baru-lihat-tabel-ini). Batas lapisan dijaga ESLint (`no-restricted-imports`).
 
+## Frontend baru: aturan yang berlaku
+
+Frontend sedang dibangun ulang dari nol. **Aturan di bagian ini dan di [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) mengalahkan pola apa pun dari kode lama atau branch lama.** Bila ada yang bertentangan, ikuti aturan baru.
+
+- Halaman baru dan halaman yang didesain ulang ada di `src/app/(site)/`. Kode di `src/app/(legacy)/` dan komponen yang hanya dipakai di sana **dibekukan**: boleh dibaca dan diperbaiki bugnya, tetapi bukan contoh, dan tidak diberi fitur baru. Semuanya dihapus di fase R6 ([ROADMAP](docs/ROADMAP.md)).
+- **Dilarang di kode baru** (semua ini ada di kode lama, jangan ditiru):
+  - CSS global dengan `!important`, selector atribut (`[class*=…]`), atau aturan untuk tag (`header`, `*`);
+  - mengubah `html { font-size }`;
+  - `document.title`;
+  - fetch data halaman di `useEffect`;
+  - `"use client"` di `page.tsx` atau `layout.tsx`;
+  - trik `mounted` / `safeT(key, fallback)`;
+  - warna mentah Tailwind (`bg-gray-800`, `text-blue-500`, `dark:bg-…`) alih-alih token;
+  - framer-motion untuk animasi dekoratif;
+  - komponen lebih dari 300 baris.
+- **Wajib di kode baru:**
+  - Server Component default; island client sekecil mungkin dan diberi nama jelas;
+  - warna, font, radius hanya dari token ([DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)), dan mode gelap lewat token, bukan `dark:` per elemen;
+  - teks lewat `getT()` (server) atau `useLanguage().t` (client) dengan key bertipe, di kedua file terjemahan;
+  - satu section = satu file; data berulang (daftar langkah, fitur, FAQ) di `content.ts`, bukan di JSX;
+  - aksesibilitas: HTML semantik, fokus keyboard terlihat, `prefers-reduced-motion`, kontras AA;
+  - tidak ada angka, logo pelanggan, atau testimoni karangan.
+
 ## Server vs Client (Next.js 16)
 
 1. **Server Component adalah default.** `"use client"` hanya di *client island* yang butuh state/efek/event. Pola: `page.tsx` server → ambil data → render `<XxxView data={...} />` client. Resep: skill `/server-page`.

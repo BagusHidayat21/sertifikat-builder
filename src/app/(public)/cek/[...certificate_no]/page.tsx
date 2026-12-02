@@ -1,80 +1,37 @@
-"use client";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getPublicCertificate } from "@/features/verification/server";
+import { CekView } from "@/features/verification/components/CekView";
 
-import { motion } from "framer-motion";
-import { CheckCircle2 } from "lucide-react";
-import { Toaster } from "sonner";
-import { useLanguage } from "@/contexts/language";
-import ModernHeader from "@/components/layout/ModernHeader";
-import { useCekPage } from "@/features/verification/hooks/useCekPage";
-import { CekLoading } from "@/features/verification/components/CekLoading";
-import { CekNotFound } from "@/features/verification/components/CekNotFound";
-import { CekImages } from "@/features/verification/components/CekImages";
-import { CekDetails } from "@/features/verification/components/CekDetails";
+type Props = PageProps<"/cek/[...certificate_no]">;
 
-export default function PublicCertificatePage() {
-  const { language } = useLanguage();
-  const {
-    certificate,
-    loading,
-    notFound,
-    isExpired,
-    expiredOverlayUrl,
-    copyPublicLink,
-    shareCertificate,
-    exportToPDF,
-    exportToPNG,
-    router,
-  } = useCekPage();
+/** Certificate numbers may contain "/" (e.g. CERT/2025/001), hence the catch-all segment. */
+async function identifierFrom(params: Props["params"]): Promise<string> {
+  const { certificate_no } = await params;
+  return certificate_no.join("/");
+}
 
-  if (loading) return <CekLoading />;
-  if (notFound || !certificate) return <CekNotFound router={router} />;
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const certificate = await getPublicCertificate(await identifierFrom(params));
+  if (!certificate) return { title: "Certificate Not Found", robots: { index: false } };
 
-  return (
-    <div style={{ margin: 0, padding: 0 }}>
-      {/* Header - Use ModernHeader without auth and mobile sidebar */}
-      <ModernHeader hideAuth={true} hideMobileSidebar={true} />
+  const title = certificate.name ? `Certificate - ${certificate.name}` : "Certificate Verification";
+  return {
+    title,
+    description: `Verified certificate ${certificate.certificate_no}`,
+    // Certificates carry people's names: reachable by link, never indexed.
+    robots: { index: false, follow: false },
+    openGraph: {
+      title,
+      type: "website",
+      url: `/cek/${certificate.certificate_no}`,
+      images: certificate.certificate_image_url ? [certificate.certificate_image_url] : undefined,
+    },
+  };
+}
 
-      {/* Main Content - Add padding-top for fixed header plus extra gap for status badge */}
-      <main
-        className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-8 md:py-12"
-        style={{ paddingTop: "calc(var(--header-height-mobile, 72px) + 24px)" }}
-      >
-        <div className="w-full max-w-6xl">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            {/* Certificate Status Badge */}
-            <div className="flex items-center justify-center mb-6">
-              <div className="inline-flex items-center space-x-2 bg-green-100 text-green-800 px-4 py-2 rounded-full">
-                <CheckCircle2 className="w-5 h-5" />
-                <span className="font-semibold">Verified Certificate</span>
-              </div>
-            </div>
-
-            {/* Certificate Card */}
-            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-200 dark:border-gray-700">
-              <CekImages
-                certificate={certificate}
-                isExpired={isExpired}
-                expiredOverlayUrl={expiredOverlayUrl}
-              />
-
-              <CekDetails
-                certificate={certificate}
-                language={language}
-                exportToPDF={exportToPDF}
-                exportToPNG={exportToPNG}
-                copyPublicLink={copyPublicLink}
-                shareCertificate={shareCertificate}
-              />
-            </div>
-          </motion.div>
-        </div>
-      </main>
-
-      <Toaster position="top-right" richColors />
-    </div>
-  );
+export default async function CekPage({ params }: Props) {
+  const certificate = await getPublicCertificate(await identifierFrom(params));
+  if (!certificate) notFound();
+  return <CekView certificate={certificate} />;
 }

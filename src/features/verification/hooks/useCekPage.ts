@@ -1,28 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useEffect, useMemo } from "react";
 import { toast } from "sonner";
-import { getCertificateByNumber, Certificate } from "@/features/certificates";
+import type { Certificate } from "@/features/certificates";
 import { supabaseClient } from "@/lib/supabase/client";
 import { downloadFile } from "@/lib/utils/download-file";
 
-export function useCekPage() {
-  const params = useParams();
-  const router = useRouter();
-
-  const rawCertParam = params?.certificate_no as string | string[] | undefined;
-  const certificate_no = Array.isArray(rawCertParam) ? rawCertParam.join("/") : rawCertParam || "";
-
-  const [certificate, setCertificate] = useState<Certificate | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-
+/**
+ * Client behaviour of /cek/[...certificate_no]. The certificate is loaded on the server
+ * (features/verification/server.ts) and passed in; this hook only adds browser actions.
+ */
+export function useCekPage(certificate: Certificate) {
   // Detect expiration
+  const expiredDateValue = certificate.expired_date;
   const isExpired = useMemo(() => {
-    if (!certificate?.expired_date) return false;
+    if (!expiredDateValue) return false;
     try {
-      const expiredDate = new Date(certificate.expired_date);
+      const expiredDate = new Date(expiredDateValue);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       expiredDate.setHours(0, 0, 0, 0);
@@ -30,7 +24,7 @@ export function useCekPage() {
     } catch {
       return false;
     }
-  }, [certificate?.expired_date]);
+  }, [expiredDateValue]);
 
   // Expired overlay URL
   const expiredOverlayUrl = useMemo(() => {
@@ -61,59 +55,6 @@ export function useCekPage() {
       htmlStyle.removeProperty("padding");
     };
   }, []);
-
-  // Load certificate
-  useEffect(() => {
-    async function loadCertificate() {
-      if (!certificate_no) {
-        setNotFound(true);
-        setLoading(false);
-        return;
-      }
-      try {
-        setLoading(true);
-        const cert = await getCertificateByNumber(certificate_no);
-        if (!cert) {
-          setNotFound(true);
-        } else {
-          setCertificate(cert);
-        }
-      } catch (error) {
-        console.error("Error loading certificate:", error);
-        setNotFound(true);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadCertificate();
-  }, [certificate_no]);
-
-  // Set document title dynamically
-  useEffect(() => {
-    const setTitle = (title: string) => {
-      if (typeof document !== "undefined") {
-        document.title = title;
-      }
-    };
-
-    let titleToSet = "Certificate Verification | Certify - Certificate Platform";
-    if (certificate?.name) {
-      titleToSet = `Certificate - ${certificate.name} | Certify - Certificate Platform`;
-    } else if (loading) {
-      titleToSet = "Loading Certificate | Certify - Certificate Platform";
-    } else if (notFound) {
-      titleToSet = "Certificate Not Found | Certify - Certificate Platform";
-    }
-
-    setTitle(titleToSet);
-    const timeouts = [
-      setTimeout(() => setTitle(titleToSet), 50),
-      setTimeout(() => setTitle(titleToSet), 200),
-      setTimeout(() => setTitle(titleToSet), 500),
-    ];
-
-    return () => timeouts.forEach(clearTimeout);
-  }, [certificate, loading, notFound]);
 
   // Link actions
   const copyPublicLink = async () => {
@@ -319,15 +260,11 @@ export function useCekPage() {
   };
 
   return {
-    certificate,
-    loading,
-    notFound,
     isExpired,
     expiredOverlayUrl,
     copyPublicLink,
     shareCertificate,
     exportToPDF,
     exportToPNG,
-    router,
   };
 }

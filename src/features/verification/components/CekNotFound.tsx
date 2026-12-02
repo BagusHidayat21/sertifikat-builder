@@ -3,9 +3,10 @@
 import { motion } from "framer-motion";
 import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { useRouter } from "next/navigation";
 
-export function CekNotFound({ router }: { router: AppRouterInstance }) {
+export function CekNotFound() {
+  const router = useRouter();
   return (
     <div
       className="min-h-screen w-full bg-white flex items-center justify-center p-4"

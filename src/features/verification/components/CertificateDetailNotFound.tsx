@@ -3,15 +3,13 @@
 import ModernLayout from "@/components/layout/ModernLayout";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Eye } from "lucide-react";
-import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { useParams, useRouter } from "next/navigation";
 
-export function CertificateDetailNotFound({
-  router,
-  certificateNo,
-}: {
-  router: AppRouterInstance;
-  certificateNo: string;
-}) {
+export function CertificateDetailNotFound() {
+  const router = useRouter();
+  // not-found.tsx receives no props, so read the number from the URL.
+  const params = useParams<{ certificate_no?: string }>();
+  const certificateNo = params?.certificate_no ?? "";
   return (
     <ModernLayout>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20">

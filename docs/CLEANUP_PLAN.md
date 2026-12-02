@@ -1,6 +1,6 @@
 # Pembersihan Kode: Hasil & Keputusan Terbuka
 
-Status per **23 Oktober 2026**, branch `refactor/project-structure`. Dokumen ini dulunya daftar rencana; sebagian besar sudah dikerjakan. Yang tersisa ada di bagian "Keputusan terbuka".
+Status per **23 Oktober 2026**, branch `refactor/project-structure` (sudah di-merge ke `main`; per 2 Des 2026 `npm run find:unused` bersih). Sisa pekerjaan juga tercatat di [ROADMAP.md](ROADMAP.md) fase 5. Dokumen ini dulunya daftar rencana; sebagian besar sudah dikerjakan. Yang tersisa ada di bagian "Keputusan terbuka".
 
 Alat deteksi: `npm run find:unused` ([scripts/dev/find-unused.js](../scripts/dev/find-unused.js)) menghitung file `src/` yang tidak terjangkau dari halaman/route manapun. Jalankan sebelum membuang atau menambah util "untuk jaga-jaga".
 

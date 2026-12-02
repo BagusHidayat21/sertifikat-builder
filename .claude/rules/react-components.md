@@ -10,7 +10,8 @@ paths:
 ## Penempatan
 
 - Komponen milik satu fitur → `src/features/<fitur>/components/`. Komponen generik dipakai ≥2 fitur → `src/components/shared/`. Kerangka aplikasi (header, sidebar) → `src/components/layout/`. Primitive shadcn → `src/components/ui/` (tambah lewat `npx shadcn@latest add`, tanpa logika bisnis). ESLint melarang `ui/` dan `shared/` mengimpor `features/`.
-- `src/app/**/page.tsx` hanya merakit: panggil hook halaman (`use<Nama>Page`) lalu render komponen. Target < 150 baris.
+- `src/app/**/page.tsx` hanya merakit. Halaman baru: Server Component yang mengambil data lewat `features/<x>/server.ts` lalu merender `<XxxView>` client (lihat `.claude/rules/app-router.md`). Halaman client lama: panggil hook halaman (`use<Nama>Page`) lalu render komponen. Target < 150 baris.
+- Hook halaman yang menerima data dari server (`useCekPage(certificate)`) hanya mengurus interaksi browser, bukan mengambil data lagi.
 - Logika state/efek/fetch → custom hook di `features/<fitur>/hooks/`. Komponen fokus ke tampilan.
 - Batas ukuran: komponen > 300 baris atau hook > 250 baris → pecah.
 
@@ -22,13 +23,14 @@ paths:
 
 ## Pola wajib
 
-- `"use client"` hanya di file yang memang butuh state/efek/event browser.
+- `"use client"` hanya di file yang memang butuh state/efek/event browser. Komponen tanpa state/efek/event dibiarkan tanpa direktif, sehingga bisa dipakai di server maupun client.
+- Kode client **tidak** boleh mengimpor `@/lib/supabase/server`, `@/features/*/server`, atau `@/lib/auth/server-auth` (ESLint + `server-only` menolaknya).
 - Teks UI: `const { t } = useLanguage()` lalu `t("section.key")`. Key baru ditambahkan ke `translations/id.ts` **dan** `en.ts`.
 - Notifikasi: `toast` dari `sonner`. Jangan pakai `alert()`.
 - Panggilan ke `/api/*` yang butuh login: `authFetch` dari `@/lib/api/auth-fetch`.
 - Gambar: `next/image` dengan `width/height` atau `fill` + `sizes`. Jangan `<img>` untuk gambar besar.
 - Efek: setiap `useEffect` yang memasang listener/timer wajib mengembalikan cleanup. Request async di efek wajib dibatalkan (`AbortController` atau flag `cancelled`).
-- Jangan set `document.title` berulang dengan `setTimeout`. Pakai `export const metadata` / `generateMetadata` di layout/page server, atau satu kali di efek.
+- Jangan set `document.title`. Pakai `export const metadata` / `generateMetadata` di layout/page server.
 - Jangan manipulasi `document.body.style` secara global dari halaman. Gunakan class/layout.
 
 ## Larangan

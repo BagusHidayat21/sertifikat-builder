@@ -34,9 +34,12 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 
 ## 4. React & Next.js
 
-- Ikuti `.claude/rules/react-components.md`.
-- Server Component adalah default. Gunakan `"use client"` hanya bila butuh state, efek, atau event browser.
-- Metadata halaman lewat `export const metadata` / `generateMetadata`, bukan `document.title` di `setTimeout`.
+- Ikuti `.claude/rules/react-components.md` dan `.claude/rules/app-router.md`. Pedoman lengkap: [NEXTJS_BEST_PRACTICES.md](NEXTJS_BEST_PRACTICES.md).
+- Server Component adalah default. Gunakan `"use client"` hanya bila butuh state, efek, atau event browser, dan taruh di komponen daun (*client island*).
+- Data untuk Server Component diambil lewat `features/<x>/server.ts` (`server-only` + `cache()`), bukan `supabaseClient`.
+- `params` / `searchParams` / `cookies()` / `headers()` selalu di-`await`. Ketik halaman dengan `PageProps<"/rute">`.
+- Metadata halaman lewat `export const metadata` / `generateMetadata`, bukan `document.title`.
+- 404 lewat `notFound()`, redirect lewat `redirect()`.
 - **Optimasi butuh bukti.** Jangan menambah `memo`, `useMemo`, `useCallback`, prefetch agresif, atau cache custom tanpa masalah performa yang terukur (React DevTools Profiler / Lighthouse). Kode lama punya banyak optimasi spekulatif. Jangan menirunya.
 - Jangan membuat layer cache sendiri. Gunakan cache bawaan Next/browser atau satu solusi yang disepakati.
 - Komponen > 300 baris atau hook > 250 baris dipecah.
@@ -47,6 +50,11 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 - Baca/tulis dari client hanya lewat fungsi di `features/<x>/queries.ts` / `mutations.ts`, bukan `supabaseClient.from(...)` langsung di komponen.
 - Pilih kolom secara eksplisit di query yang hasilnya ditampilkan publik.
 - Operasi multi-langkah yang harus atomik (generate nomor + insert) sebaiknya menjadi fungsi Postgres (RPC), bukan beberapa query dari client.
+
+## 5b. Testing
+
+- Fungsi murni baru atau yang diubah di `lib/` atau `service.ts` disertai `*.test.ts` (Vitest). Bug fix di fungsi murni dimulai dari test yang gagal.
+- Perubahan halaman publik: jalankan `npm run test:e2e`. Detail: [TESTING.md](TESTING.md).
 
 ## 6. Styling & UI
 
@@ -81,7 +89,8 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 ## 10. Definition of Done (checklist PR)
 
 - [ ] Kerja di branch, bukan `main`.
-- [ ] `npm run format:check`, `npm run typecheck`, `npm run lint` (0 error), dan `npm run build` lolos.
+- [ ] `npm run format:check`, `npm run check` (typecheck + lint 0 error + unit test), dan `npm run build` lolos. Halaman publik disentuh: `npm run test:e2e` juga lolos.
+- [ ] Fungsi murni baru/diubah punya unit test.
 - [ ] Route API yang disentuh: ada cek auth dan validasi input, diuji tanpa token (401) dan dengan user tenant lain (403).
 - [ ] Teks UI baru ada di `id.ts` + `en.ts`.
 - [ ] File baru ada di folder yang benar ([ARCHITECTURE.md §3](ARCHITECTURE.md#3-mau-menaruh-kode-baru-lihat-tabel-ini)) dengan nama sesuai konvensi.

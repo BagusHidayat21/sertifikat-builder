@@ -2,7 +2,9 @@
 
 ## ⚠️ Fakta paling penting
 
-**Setiap push ke `main` langsung deploy ke production.** Pipeline [`.gitlab-ci.yml`](../.gitlab-ci.yml) menjalankan `npm run build`, rsync ke server, lalu `pm2 startOrReload`. Tidak ada staging dan tidak ada tombol approve.
+**Setiap push ke `main` langsung deploy ke production.** Pipeline [`.gitlab-ci.yml`](../.gitlab-ci.yml) di `main` menjalankan install → lint → typecheck → test → build → deploy (rsync ke server, lalu `pm2 reload`, atau `start` bila belum jalan) → notifikasi Telegram. Tidak ada staging dan tidak ada tombol approve.
+
+Di **branch lain dan Merge Request**, pipeline hanya menjalankan install, lint, typecheck, dan test (tanpa build dan deploy). Pipeline merah di MR berarti jangan di-merge.
 
 Karena itu:
 - Jangan pernah commit atau push langsung ke `main`.
@@ -40,6 +42,7 @@ docs: add CLAUDE.md and architecture guide
 ```
 
 - Tipe: `feat`, `fix`, `security`, `refactor`, `perf`, `chore`, `docs`, `test`, `build`, `ci`.
+- Akhiri dengan baris `Co-Authored-By:` bila commit ditulis bersama agen AI.
 - Scope mengikuti nama fitur/folder: `api`, `auth`, `certificates`, `templates`, `tenants`, `members`, `db`, `deps`, `ci`.
 - Satu commit = satu perubahan logis. Pindah file (`git mv`) dan ubah isi file sebaiknya dipisah ke commit berbeda agar diff mudah direview.
 - Body commit (opsional) menjelaskan **mengapa**, bukan apa.
@@ -55,6 +58,7 @@ docs: add CLAUDE.md and architecture guide
    - **Cara menguji** (langkah manual / perintah curl).
    - **Dampak**: migrasi DB? env baru? perubahan perilaku untuk user?
    - Checklist *Definition of Done* dari [CODING_STANDARDS.md](CODING_STANDARDS.md#10-definition-of-done-checklist-pr).
+   - Keputusan arsitektur baru? Tautkan ADR-nya ([adr/](adr/)).
 3. Minimal 1 reviewer selain penulis. Jika kode ditulis AI, manusia tetap wajib mereview.
 4. Strategi merge: **squash merge** untuk branch kecil, sehingga riwayat `main` berisi satu commit per MR.
 5. Setelah merge, pantau deploy: buka situs dan cek `pm2 logs Sertifikat` di server bila ada error.

@@ -14,7 +14,8 @@ paths:
 
 | Client | Lokasi | Key | Boleh dipakai di |
 |---|---|---|---|
-| `supabaseClient` | `@/lib/supabase/client` | anon | Komponen/hook client. Dibatasi RLS |
+| `supabaseClient` | `@/lib/supabase/client` | anon + session browser | Komponen/hook client. Dibatasi RLS |
+| `createPublicServerClient()` | `@/lib/supabase/server` | anon, tanpa session | Server Component / DAL `features/*/server.ts`. Dibatasi RLS (sebagai `anon`) |
 | `getSupabaseAdmin()` | `@/lib/auth/server-auth` | service role (bypass RLS) | **Hanya** `src/app/api/**` dan `scripts/**` |
 
 - Query dari client **bergantung penuh pada RLS**. Jangan menulis query client yang hanya aman "karena UI menyembunyikan tombolnya".

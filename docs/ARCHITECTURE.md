@@ -2,16 +2,16 @@
 
 Dokumen ini menjelaskan **struktur yang berlaku sekarang**, di mana menaruh kode baru, dan aturan dependensi antar lapisan. Sebagian aturan dijaga otomatis oleh ESLint ([eslint.config.mjs](../eslint.config.mjs)).
 
-Rujukan: [Next.js — Project Structure](https://nextjs.org/docs/app/getting-started/project-structure) (route groups, colocation) dan [Next.js — Data Security](https://nextjs.org/docs/app/guides/data-security).
+Rujukan: [Next.js — Project Structure](https://nextjs.org/docs/app/getting-started/project-structure) (route groups, colocation) dan [Next.js — Data Security](https://nextjs.org/docs/app/guides/data-security). Pedoman server/client dan DAL: [NEXTJS_BEST_PRACTICES.md](NEXTJS_BEST_PRACTICES.md).
 
 ---
 
 ## 1. Prinsip
 
-1. **`app/` hanya untuk routing.** Folder di `app/` menentukan URL. File `page.tsx` tipis: memanggil satu hook halaman dan merakit komponen dari `features/`.
+1. **`app/` hanya untuk routing.** Folder di `app/` menentukan URL. File `page.tsx` tipis. Halaman baru adalah **Server Component**: ambil data lewat DAL `features/<x>/server.ts`, ekspor `metadata`, lalu render view client dari `features/`. Halaman lama yang masih client memanggil satu hook halaman.
 2. **Kode dikelompokkan per fitur (domain)**, bukan per jenis file. Semua yang dibutuhkan fitur "templates" ada di `src/features/templates/`.
 3. **Ketergantungan satu arah:** `app → features → components/lib`. Lapisan bawah tidak mengenal lapisan atas.
-4. **Server dan client dipisah tegas.** Service role key hanya hidup di `src/app/api/**`, `src/lib/auth/server-auth.ts`, dan `scripts/`.
+4. **Server dan client dipisah tegas.** Modul server diawali `import "server-only"`. Service role key hanya hidup di `src/app/api/**`, `src/lib/auth/server-auth.ts`, dan `scripts/`.
 5. **Satu cara untuk satu hal.** Satu client Supabase browser, satu helper auth server, satu engine render sertifikat, satu file config Next.
 
 ---
@@ -21,24 +21,26 @@ Rujukan: [Next.js — Project Structure](https://nextjs.org/docs/app/getting-sta
 ```
 certify/
 ├── CLAUDE.md  README.md  CONTRIBUTING.md
-├── docs/                    # dokumentasi pengembang
+├── docs/                    # dokumentasi pengembang (indeks: docs/README.md, keputusan: docs/adr/)
 ├── .claude/rules/           # aturan per-area untuk AI assistant (dan bacaan bagus untuk manusia)
+├── .claude/skills/          # alur kerja yang bisa dipanggil agen: /verify, /server-page, ...
+├── e2e/                     # test Playwright (smoke halaman publik)
 ├── migrations/              # SQL skema database, bernomor, dijalankan manual
 ├── scripts/                 # alat bantu Node (admin, storage, migrations, dev, sql) + README
 ├── public/                  # aset statis: favicon, logo, icons/ (PWA), sw.js, offline.html
 └── src/
     ├── proxy.ts             # redirect /c/{xid} (bukan lapisan otorisasi)
     ├── app/
-    │   ├── layout.tsx  globals.css
-    │   ├── (public)/        # tanpa login: /, search, cek, certificate, c, about, faq, categories, invite, auth
-    │   ├── (dashboard)/     # butuh login: tenants, templates, certificates, data, profile
+    │   ├── layout.tsx  globals.css  not-found.tsx  global-error.tsx  robots.ts  sitemap.ts  manifest.ts
+    │   ├── (public)/        # tanpa login: /, search, cek, certificate, c, about, faq, categories, invite, auth (+ error.tsx)
+    │   ├── (dashboard)/     # butuh login: tenants, templates, certificates, data, profile (+ error.tsx)
     │   └── api/             # route handler (endpoint publik di internet)
     ├── features/            # logika per fitur (lihat bagian 4)
     │   ├── auth/  profile/  tenants/  members/  templates/
-    │   └── certificates/  search/  verification/
+    │   └── certificates/  search/  verification/  info/
     ├── components/
     │   ├── ui/              # primitive shadcn (button, dialog, ...), tanpa logika bisnis
-    │   ├── layout/          # kerangka aplikasi: header, sidebar, avatar, switcher tema/bahasa
+    │   ├── layout/          # kerangka aplikasi: header, sidebar, avatar, switcher tema/bahasa, StatusScreen
     │   └── shared/          # komponen generik: ErrorBoundary, ConfirmToast
     ├── contexts/            # AuthContext, ThemeContext, ModalContext, language/ (+ terjemahan id/en)
     ├── hooks/               # hook generik lintas fitur (useDebounce)
@@ -46,7 +48,7 @@ certify/
     │   ├── auth/            # server-auth.ts (guard API; SERVER ONLY)
     │   ├── api/             # authFetch (client)
     │   ├── security/        # safe-path, escapeHtml
-    │   ├── supabase/        # client.ts (satu-satunya client browser)
+    │   ├── supabase/        # client.ts (satu-satunya client browser), server.ts (anon untuk Server Component, server-only)
     │   ├── render/          # engine render sertifikat ke canvas
     │   ├── utils/           # util murni: cn, variable-parser, excel-mapping, qr-code, xid, ...
     │   ├── cache/  constants/  debug/
@@ -61,7 +63,13 @@ certify/
 
 | Saya menulis… | Taruh di |
 |---|---|
-| Halaman baru | `src/app/(public)/<url>/page.tsx` atau `(dashboard)/<url>/page.tsx`. Logikanya di `features/<fitur>/hooks/use<Nama>Page.ts` |
+| Halaman baru | `src/app/(public)/<url>/page.tsx` atau `(dashboard)/<url>/page.tsx` sebagai Server Component (skill `/server-page`). Interaksinya di `features/<fitur>/components/<Nama>View.tsx` + `hooks/use<Nama>Page.ts` |
+| Baca data di server (Server Component, `generateMetadata`) | `features/<fitur>/server.ts` (`import "server-only"`, `cache()`); jangan diekspor dari `index.ts` |
+| Judul/SEO halaman | `export const metadata` / `generateMetadata` di `page.tsx` |
+| Halaman 404 / error khusus segmen | `not-found.tsx` / `error.tsx` di folder segmen itu |
+| Unit test | `<nama>.test.ts` di samping file yang diuji ([TESTING.md](TESTING.md)) |
+| E2E test | `e2e/<alur>.spec.ts` |
+| Keputusan arsitektur | `docs/adr/NNNN-judul.md` |
 | Endpoint API | `src/app/api/<kata-benda>/route.ts` (ikuti [.claude/rules/api-routes.md](../.claude/rules/api-routes.md)) |
 | Komponen khusus satu fitur | `features/<fitur>/components/<Nama>.tsx` |
 | Komponen yang dipakai ≥2 fitur, tanpa logika bisnis | `components/shared/<Nama>.tsx` |
@@ -89,7 +97,8 @@ certify/
 features/<fitur>/
 ├── index.ts          # API publik: tipe + fungsi data yang boleh dipakai fitur lain
 ├── types.ts          # tipe domain
-├── queries.ts        # baca data (supabaseClient, tunduk RLS)
+├── queries.ts        # baca data dari browser (supabaseClient, tunduk RLS)
+├── server.ts         # baca data di server (server-only, cache()); TIDAK diekspor dari index
 ├── mutations.ts      # tulis data
 ├── service.ts        # logika domain / helper
 ├── hooks/            # useXxxPage (untuk page.tsx), useXxx (pemakaian ulang)
@@ -107,7 +116,8 @@ Tidak semua fitur punya semua file. `search` dan `verification` hanya berisi hoo
 | `templates` | CRUD template, editor layout (`configure/`), editor rich text (`editor/`) |
 | `certificates` | daftar sertifikat, generate (Quick & Wizard di `components/generate/`), ekspor, email |
 | `search` | pencarian publik di beranda (`HeroSection`) dan halaman `/search` |
-| `verification` | halaman publik `/cek/...` dan `/certificate/...` |
+| `verification` | halaman publik `/cek/...`, `/certificate/...`, short link `/c/...`; punya `server.ts` (DAL publik) |
+| `info` | view halaman informasi publik `/about`, `/faq`, `/categories` |
 
 **Mengimpor dari fitur lain:** lewat `@/features/<fitur>` (index). Contoh: `import type { Tenant } from "@/features/tenants"`. Pengecualian yang diterima: hook/komponen fitur lain boleh diimpor dengan path langsung bila memang dipakai bersama (saat ini hanya `useCertificateExport` dan `useCertificateEmail`, dipakai `search`). Jika ada ≥3 tempat, pindahkan ke `components/shared` atau `hooks/`.
 
@@ -133,13 +143,14 @@ flowchart TD
 | `components/ui`, `components/shared` | `lib/`, `components/ui` |
 | `components/layout`, `contexts/` | di atas + `features/auth`, `features/profile` (kerangka aplikasi memang butuh data user) |
 | `features/<x>` | `lib/`, `components/*`, `contexts/`, `hooks/`, dan fitur lain **lewat index** |
-| `app/**/page.tsx` | semuanya (pakai hook + komponen fitur langsung) |
+| `app/**/page.tsx` | semuanya (pakai hook + komponen fitur langsung, dan `features/<x>/server`) |
 | `app/api/**` | `lib/auth`, `lib/security`, `features/*/types|roles` yang murni |
 
 Dijaga ESLint (`no-restricted-imports`):
 - `@/lib/auth/server-auth` hanya boleh diimpor dari `src/app/api/**` (ia memegang service role key).
 - `components/ui` dan `components/shared` tidak boleh mengimpor `features`.
 - `lib/` tidak boleh mengimpor `features`, `components`, atau `contexts` (kecuali dua modul murni di atas).
+- `@/lib/supabase/server` dan `@/features/*/server` tidak boleh diimpor dari `features/**` (kecuali `server.ts` lain), `components/`, `contexts/`, `hooks/`. Hanya dari `src/app/**` dan modul server.
 
 Cek lain: `npm run find:unused` menampilkan file `src/` yang tidak terjangkau dari halaman/route mana pun.
 
@@ -166,12 +177,14 @@ Formatting otomatis: `npm run format` (Prettier, [.prettierrc.json](../.prettier
 
 ## 7. Hutang struktur yang diketahui
 
-Belum dikerjakan, urut dari yang paling bermanfaat:
+Daftar lengkap, urutan, dan rencananya ada di [ROADMAP.md](ROADMAP.md) (fase 2–5). Ringkasan:
 
-1. **File besar** (pecah bila disentuh): `certificates/hooks/useCertificateGenerate.ts` (862 baris), `templates/components/configure/CanvasEditor.tsx` (771), `search/hooks/useSearchCore.ts` (624), `templates/hooks/useConfigurePage.ts` (621), `lib/render/utils/text-render.ts` (520). Batas yang disepakati: komponen ≤300 baris, hook ≤250.
-2. **Peringatan lint** (86): hook yang memanggil `setState` di dalam efek, `any`, variabel tak terpakai. Perbaiki bertahap, lalu naikkan aturannya kembali ke `error` di `eslint.config.mjs`.
-3. **Session di `localStorage`**, bukan cookie, sehingga server tidak tahu siapa user di Server Component. Pindah ke `@supabase/ssr` bila ingin otorisasi di server component.
-4. **Nomor sertifikat dihitung di client** (`certificates/service.ts`), rawan bentrok saat generate bersamaan. Pindahkan ke fungsi database.
-5. **`lib/debug/positioning-debug.ts`** dipanggil dari `CanvasEditor`. Sebaiknya dibuang atau dibungkus `process.env.NODE_ENV === "development"`.
-6. **Thumbnail template masih ditulis ke disk lokal** (`public/template/thumbnails`) oleh `generate-single-thumbnail` dan `regenerate-thumbnails`. Keputusan proyek: semua file di Supabase Storage. Pindahkan ke bucket `templates`. Sampai itu selesai, hasilnya hilang setiap deploy (rsync `--delete`) dan tidak dibagi antar instance PM2 cluster.
-7. **Tailwind 3 dipakai, Tailwind 4 sudah tersedia.** Blok `@theme inline` (sintaks Tailwind 4) sudah dibuang dari `globals.css` karena diabaikan Tailwind 3 dan membanjiri terminal dengan peringatan. Migrasi ke Tailwind 4 bisa dikerjakan terpisah dan sekaligus menutup advisory dev-dependency.
+1. **Sebagian besar halaman masih client component** dengan data di `useEffect` (semua dashboard, `/`, `/search`). Fase 2–3.
+2. **Session di `localStorage`**, bukan cookie, sehingga server tidak tahu siapa user ([ADR 0004](adr/0004-session-localstorage-until-phase-3.md)). Fase 3.
+3. **Bahasa dipilih di client**, sehingga metadata dan `<html lang>` belum dilokalkan. Fase 2.
+4. **Nomor sertifikat dihitung di client** (`certificates/service.ts`), rawan bentrok. ROADMAP 5.1.
+5. **Peringatan lint** (80) dan **file besar** (`useCertificateGenerate`, `CanvasEditor`, `useConfigurePage`, `useSearchCore`, `text-render`). Batas: komponen ≤300 baris, hook ≤250. ROADMAP 5.2–5.3.
+6. **Cache client buatan sendiri** (`lib/cache/*`). Fase 4.
+7. **Thumbnail template masih ditulis ke disk lokal** (`public/template/thumbnails`), hilang setiap deploy (rsync `--delete`) dan tidak dibagi antar instance PM2. ROADMAP 5.5.
+8. **`lib/debug/positioning-debug.ts`** dipanggil dari `CanvasEditor`. Buang, atau bungkus `process.env.NODE_ENV === "development"`.
+9. **Tailwind 3**. Tailwind 4 sudah tersedia. ROADMAP 5.9.

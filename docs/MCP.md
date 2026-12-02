@@ -239,4 +239,23 @@ curl -sS -X POST https://supabase-certify.ubig.web.id/api/mcp  # 403 Access is f
 
 | Tanggal | Perubahan |
 |---|---|
+| 2026-12-02 | `next-devtools-mcp` didaftarkan di `.mcp.json` (bagian 9). |
 | 2026-12-02 | MCP Studio dipublish ke `192.168.1.173:8300`; proxy host NPM `mcp-spbs-certify.ubig.web.id` + Access List MCP + Let's Encrypt. Percobaan membuka `/mcp` di Envoy dibatalkan karena membuka akses tanpa autentikasi. |
+
+---
+
+## 9. Next.js DevTools MCP (dev server)
+
+Terpisah dari MCP Supabase di atas. Sejak Next.js 16, `next dev` mengekspos endpoint MCP di `/_next/mcp`. Paket [`next-devtools-mcp`](https://www.npmjs.com/package/next-devtools-mcp) menghubungkan agen ke endpoint itu. Docs bawaan: `node_modules/next/dist/docs/01-app/02-guides/mcp.md`.
+
+Sudah terdaftar di [`.mcp.json`](../.mcp.json) (Claude Code akan meminta persetujuan saat pertama dipakai):
+
+```json
+{ "mcpServers": { "next-devtools": { "command": "npx", "args": ["-y", "next-devtools-mcp@latest"] } } }
+```
+
+Cara pakai: jalankan `npm run dev`, lalu agen bisa memanggil `get_errors` (error build/runtime dengan stack ter-source-map), `get_routes`, `get_logs`, `get_page_metadata`, dan `get_compilation_issues` (Turbopack; cek kompilasi semua rute tanpa `next build`).
+
+Catatan keamanan:
+- Endpoint hanya ada di dev server lokal, tidak ada di `next start` / production.
+- Skill resmi `next-dev-loop` (memakai `agent-browser` dan menyimpan sesi browser) sengaja **tidak** dipakai. Alasannya di [ADR 0005](adr/0005-official-nextjs-skills-not-vendored.md). Verifikasi browser memakai Playwright proyek (`npm run test:e2e`).

@@ -80,6 +80,11 @@ Output harus kosong.
 - `images.remotePatterns` mengisi `protocol`, `hostname`, dan `pathname` selengkap mungkin. `localhost` hanya di development.
 - Security header wajib (X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, HSTS) dan `poweredByHeader: false`.
 - `proxy.ts`/`middleware.ts` **bukan** lapisan otorisasi (rujukan: CVE-2025-29927).
+- Modul yang memegang secret atau akses server diawali `import "server-only"` (`server-auth.ts`, `lib/supabase/server.ts`, `features/*/server.ts`).
+- Server Component membaca data publik dengan `createPublicServerClient()` (anon, RLS). Service role tidak dipakai di Server Component.
+- Server Action (bila dipakai) adalah endpoint POST publik: cek auth + zod + keanggotaan tenant di dalam action itu sendiri.
+- Halaman yang menampilkan data orang (`/cek`, `/certificate`) diberi `robots: noindex`.
+- Type error menggagalkan build (`ignoreBuildErrors` tidak boleh dipakai lagi).
 - Jangan aktifkan `images.dangerouslyAllowSVG` atau `dangerouslyAllowLocalIP`.
 
 ### Dependency & runtime

@@ -26,23 +26,25 @@ A=(-H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "Content-Type: applic
 R=(-H 'Prefer: return=representation')
 TID=$(curl -s "$URL/rest/v1/tenants?select=id&limit=1" "${A[@]}" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d[0]['id'] if d else '')")
 echo "== owner"
-check "own whitelist role is owner" '"role":"owner"' "$(curl -s "$URL/rest/v1/email_whitelist?select=role" "${A[@]}")"
+check "own profile has role owner" '"role":"owner"' "$(curl -s "$URL/rest/v1/profiles?select=role" "${A[@]}")"
+check "user sees only their own profile" '"role"' "$(curl -s "$URL/rest/v1/profiles?select=id" "${A[@]}" | python3 -c "import sys,json;print('role' if len(json.load(sys.stdin))==1 else 'more-than-one')")"
 check "owner sees own tenant" '"id"' "$(curl -s "$URL/rest/v1/tenants?select=id" "${A[@]}")"
 check "owner inserts member in own tenant (201)" 201 "$(code -X POST "$URL/rest/v1/members" "${A[@]}" -d "{\"tenant_id\":\"$TID\",\"name\":\"RLS Test\",\"email\":\"rls.test@example.com\"}")"
 check "owner inserts template in own tenant" '"status":"draft"' "$(curl -s -X POST "$URL/rest/v1/templates" "${A[@]}" "${R[@]}" -d "{\"tenant_id\":\"$TID\",\"name\":\"RLS Test\",\"category\":\"x\",\"orientation\":\"landscape\"}")"
 check "owner cannot create a tenant owned by someone else" 403 "$(code -X POST "$URL/rest/v1/tenants" "${A[@]}" -d '{"name":"Evil","owner_user_id":"00000000-0000-0000-0000-000000000001"}')"
 echo "== privilege escalation (must be refused)"
-for body in '{"role":"staff"}' '{"subscription":false}' '{"is_active":false}' '{"email":"other@example.com"}'; do
-  check "whitelist update $body refused" 'privileged columns are read-only' "$(curl -s -X PATCH "$URL/rest/v1/email_whitelist?email=eq.$EMAIL" "${A[@]}" "${R[@]}" -d "$body")"
+for body in '{"role":"staff"}' '{"subscription":false}' '{"is_active":false}' '{"email":"other@example.com"}' '{"full_name":"Changed"}'; do
+  check "profile update $body refused (writes are server-only)" 'permission denied' "$(curl -s -X PATCH "$URL/rest/v1/profiles?email=eq.$EMAIL" "${A[@]}" "${R[@]}" -d "$body")"
 done
-check "inserting a whitelist row for another email refused" 'row-level security' "$(curl -s -X POST "$URL/rest/v1/email_whitelist" "${A[@]}" -d '{"email":"victim@example.com","role":"owner"}')"
-check "writing the users table is refused (403)" 403 "$(code -X POST "$URL/rest/v1/users" "${A[@]}" -d '{"id":"00000000-0000-0000-0000-000000000001","email":"x@example.com","role":"owner"}')"
-check "harmless profile update still allowed" '"full_name"' "$(curl -s -X PATCH "$URL/rest/v1/email_whitelist?email=eq.$EMAIL" "${A[@]}" "${R[@]}" -d '{"organization":"PT Universal Big Data"}')"
+check "inserting a profile for another account refused" 'permission denied' "$(curl -s -X POST "$URL/rest/v1/profiles" "${A[@]}" -d '{"id":"00000000-0000-0000-0000-000000000001","email":"victim@example.com","role":"owner"}')"
+check "deleting a profile refused" 'permission denied' "$(curl -s -X DELETE "$URL/rest/v1/profiles?email=eq.$EMAIL" "${A[@]}")"
 echo "== anonymous"
 check "anon reads members(name, organization)" '"name"' "$(curl -s "$URL/rest/v1/members?select=name,organization" "${N[@]}")"
 check "anon cannot read members.email" 'permission denied' "$(curl -s "$URL/rest/v1/members?select=email" "${N[@]}")"
-for t in email_whitelist tenants users tenant_members tenant_invites; do
-  check "anon sees no rows in $t" '[]' "$(curl -s "$URL/rest/v1/$t?select=*" "${N[@]}")"
+for t in profiles tenants tenant_members tenant_invites certificate_render_data; do
+  out="$(curl -s "$URL/rest/v1/$t?select=*" "${N[@]}")"
+  # either no rows (RLS) or no table privilege at all; both mean anon sees nothing
+  case "$out" in "[]"|*"permission denied"*) check "anon sees no rows in $t" "$out" "$out" ;; *) check "anon sees no rows in $t" "[]" "$out" ;; esac
 done
 check "anon cannot insert certificates (401)" 401 "$(code -X POST "$URL/rest/v1/certificates" "${N[@]}" -d '{"certificate_no":"X","name":"X","issue_date":"2026-01-01","public_id":"x"}')"
 echo "== storage"

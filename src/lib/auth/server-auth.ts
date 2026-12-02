@@ -58,7 +58,49 @@ function deny(status: 401 | 403 | 404 | 503, error: string): { ok: false; respon
   return { ok: false, response: NextResponse.json({ error }, { status }) };
 }
 
-/** Validates `Authorization: Bearer <supabase access token>` and loads the global role. */
+/**
+ * Loads the caller's profile, creating the default one when it is missing. The database trigger
+ * on auth.users normally creates it at sign-up; this covers accounts that predate the trigger
+ * or a trigger that failed. A new profile is always role "user" and never reads the role from
+ * anything the client sent.
+ */
+async function loadProfile(
+  sb: SupabaseClient,
+  user: User,
+): Promise<{ role: unknown; is_active: boolean } | null> {
+  const read = () => sb.from("profiles").select("role, is_active").eq("id", user.id).maybeSingle();
+
+  const { data, error } = await read();
+  if (error) {
+    console.error("[auth] profile lookup failed:", error.message);
+    return null;
+  }
+  if (data) return data;
+
+  const meta = (user.user_metadata ?? {}) as { full_name?: unknown; name?: unknown };
+  const name = [meta.full_name, meta.name].find(
+    (v): v is string => typeof v === "string" && !!v.trim(),
+  );
+  const email = (user.email ?? "").toLowerCase().trim();
+  const { error: insertError } = await sb
+    .from("profiles")
+    .upsert(
+      { id: user.id, email, full_name: (name ?? email.split("@")[0]).trim().slice(0, 100) },
+      { onConflict: "id", ignoreDuplicates: true },
+    );
+  if (insertError) {
+    console.error("[auth] profile create failed:", insertError.message);
+    return null;
+  }
+  const { data: created } = await read();
+  return created;
+}
+
+/**
+ * Validates `Authorization: Bearer <supabase access token>` and loads the global role from
+ * `profiles`, keyed by the account id (never by an email the client could influence).
+ * Disabled accounts (`profiles.is_active = false`) are refused.
+ */
 export async function requireUser(req: Request): Promise<AuthResult> {
   const header = req.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
@@ -82,17 +124,11 @@ export async function requireUser(req: Request): Promise<AuthResult> {
   if (error || !data.user?.email) return deny(401, "Unauthorized");
 
   const email = data.user.email.toLowerCase().trim();
-  const { data: wl } = await sb
-    .from("email_whitelist")
-    .select("role")
-    .eq("email", email)
-    .maybeSingle();
+  const profile = await loadProfile(sb, data.user);
+  if (!profile) return deny(503, "Profile unavailable");
+  if (!profile.is_active) return deny(403, "Account disabled");
 
-  let role = normalizeRole(wl?.role);
-  if (!role) {
-    const { data: u } = await sb.from("users").select("role").eq("id", data.user.id).maybeSingle();
-    role = normalizeRole(u?.role) ?? "user";
-  }
+  const role = normalizeRole(profile.role) ?? "user";
   return { ok: true, ctx: { user: data.user, email, role } };
 }
 

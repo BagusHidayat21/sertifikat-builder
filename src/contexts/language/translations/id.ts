@@ -729,6 +729,7 @@ export const id: Record<string, string> = {
   "error.search.tryDifferent": "Coba sesuaikan istilah pencarian atau filter Anda",
   "error.login.invalidEmail": "Silakan masukkan alamat email yang valid.",
   "error.login.invalidPassword": "Kata sandi Anda harus minimal 6 karakter.",
+  "login.registerSuccessLogin": "Pendaftaran berhasil. Silakan masuk sekarang.",
   "error.login.invalidPasswordRegister": "Kata sandi Anda harus minimal 8 karakter.",
   "error.login.invalidCredentials": "Email atau kata sandi salah.",
   "error.emailNotFound": "Email pengguna tidak ditemukan. Silakan login ulang.",

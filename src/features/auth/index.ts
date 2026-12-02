@@ -6,9 +6,6 @@ export {
   signInWithEmailPassword,
   signInWithGoogle,
   signInWithGitHub,
-  checkEmailWhitelist,
-  createOrUpdateUserFromOAuth,
-  getUserRoleByEmail,
-  getUserSubscriptionStatus,
-  getUserRoleAndSubscription,
+  getUserAccess,
+  getUserRole,
 } from "./service";

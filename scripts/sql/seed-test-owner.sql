@@ -1,8 +1,9 @@
 -- ============================================================
 -- Seed an owner account + tenant in a TEST Supabase project (SQL Editor)
 -- ============================================================
--- Creates: an email-confirmed auth user, its users/email_whitelist rows (role owner, subscription on),
--- one tenant and the owner membership. Run it AFTER migrations 000, 009, 010.
+-- Creates: an email-confirmed auth user (its `profiles` row comes from the database trigger, then is
+-- promoted to role owner with subscription on), one tenant and the owner membership.
+-- Run it AFTER full_schema.sql (or migrations 000, 009, 010, 015).
 -- Replace the four values in the "settings" CTE below. NEVER commit a real password.
 -- ============================================================
 do $$
@@ -32,11 +33,8 @@ begin
           jsonb_build_object('sub', uid::text, 'email', mail, 'email_verified', true, 'phone_verified', false),
           'email', now(), now(), now());
 
-  insert into public.users (id, email, full_name, role, auth_provider)
-  values (uid, mail, full_name, 'owner', 'email');
-
-  insert into public.email_whitelist (email, full_name, role, subscription, auth_provider, is_active, is_verified)
-  values (mail, full_name, 'owner', true, 'email', true, true);
+  -- The profile row was created by the trigger on auth.users; promote it (server-side privilege).
+  update public.profiles set role = 'owner', subscription = true where id = uid;
 
   insert into public.tenants (id, name, slug, owner_user_id, status, tenant_type)
   values (tid, tenant_name, trim(both '-' from regexp_replace(lower(tenant_name), '[^a-z0-9]+', '-', 'g')), uid, 'active', 'company');

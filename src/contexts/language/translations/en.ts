@@ -726,6 +726,7 @@ export const en: Record<string, string> = {
   "error.search.tryDifferent": "Try adjusting your search terms or filters",
   "error.login.invalidEmail": "Please enter a valid email address.",
   "error.login.invalidPassword": "Your password must be at least 6 characters long.",
+  "login.registerSuccessLogin": "Registration successful. You can log in now.",
   "error.login.invalidPasswordRegister": "Your password must be at least 8 characters long.",
   "error.login.invalidCredentials": "Invalid email or password.",
   "error.emailNotFound": "User email not found. Please login again.",

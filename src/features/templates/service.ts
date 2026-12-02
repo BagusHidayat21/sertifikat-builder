@@ -34,6 +34,23 @@ export async function uploadOriginalImage(
 
 // ─── URL helpers ──────────────────────────────────────────────────────────────
 
+/**
+ * True for a public-object URL on our Supabase: the configured NEXT_PUBLIC_SUPABASE_URL (self-hosted
+ * or cloud) or any *.supabase.co project. The canvas needs CORS headers that a self-hosted storage
+ * gateway often does not send, so such URLs are served through /api/template-image instead.
+ */
+function isOwnPublicStorageUrl(raw: string): boolean {
+  try {
+    const url = new URL(raw);
+    if (!url.pathname.includes("/storage/v1/object/public/")) return false;
+    const own = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (own && url.origin === new URL(own).origin) return true;
+    return url.hostname.endsWith(".supabase.co");
+  } catch {
+    return false;
+  }
+}
+
 export function getTemplateImageUrl(template: Partial<Template>): string | null {
   if (template.image_path) {
     // Route through server proxy to handle private buckets
@@ -42,8 +59,12 @@ export function getTemplateImageUrl(template: Partial<Template>): string | null 
   const rawUrl = template.certificate_image_url ?? null;
   if (!rawUrl) return null;
 
-  // If it's a full Supabase storage URL, extract the path and proxy it
-  if (rawUrl.includes("supabase.co/storage/v1/object/public/")) {
+  return proxiedStorageUrl(rawUrl);
+}
+
+/** Maps a public storage URL of our Supabase to the same-origin proxy; any other URL is returned unchanged. */
+function proxiedStorageUrl(rawUrl: string): string {
+  if (isOwnPublicStorageUrl(rawUrl)) {
     try {
       const url = new URL(rawUrl);
       // pathname: /storage/v1/object/public/<bucket>/<path>
@@ -58,6 +79,13 @@ export function getTemplateImageUrl(template: Partial<Template>): string | null 
     }
   }
   return rawUrl;
+}
+
+/** Back (score) image of a dual template, routed like the front image so the canvas can read it. */
+export function getTemplateScoreImageUrl(template: Partial<Template>): string | null {
+  const raw = template.score_image_url ?? null;
+  if (!raw) return null;
+  return proxiedStorageUrl(raw);
 }
 
 export function getTemplateImageUrlStatic(template: Partial<Template>): string | null {

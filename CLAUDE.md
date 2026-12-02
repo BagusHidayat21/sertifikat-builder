@@ -18,7 +18,7 @@ Stack: Next.js 16 (App Router, `src/`), React 19, TypeScript, Tailwind 3 + shadc
 | Format | `npm run format` / `npm run format:check` |
 | File tak terpakai | `npm run find:unused` |
 | Audit dependency | `npm audit --omit=dev` |
-| Kelola role user | `npm run whitelist:add -- <email> <role>` (lihat [scripts/README.md](scripts/README.md)) |
+| Kelola role user | `npm run user:role -- <email> <role>` (lihat [scripts/README.md](scripts/README.md)) |
 
 Belum ada test otomatis. Verifikasi = typecheck + lint + build + uji manual/curl (lihat [docs/SECURITY.md](docs/SECURITY.md#4-cara-menguji)).
 

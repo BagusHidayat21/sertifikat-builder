@@ -8,11 +8,7 @@
  *  - signInWithEmailPassword
  *  - signInWithGoogle
  *  - signInWithGitHub
- *  - checkEmailWhitelist
- *  - createOrUpdateUserFromOAuth
- *  - getUserRoleByEmail
- *  - getUserSubscriptionStatus
- *  - getUserRoleAndSubscription
+ *  - getUserAccess, getUserRole (role + subscription from `profiles`)
  */
 
 import { supabaseClient } from "@/lib/supabase/client";
@@ -120,127 +116,32 @@ export async function signInWithGitHub() {
   }
 }
 
-export async function checkEmailWhitelist(email: string): Promise<Role> {
-  try {
-    const normalizedEmail = email.toLowerCase().trim();
-    const { data, error } = await supabaseClient
-      .from("email_whitelist")
-      .select("role")
-      .eq("email", normalizedEmail)
+export type AccountAccess = { role: Role; hasSubscription: boolean };
+
+/**
+ * Reads the caller's role and subscription from `profiles` (RLS: a user can read only their own
+ * row). The row is created by a database trigger at sign-up; if it is missing (older account, failed
+ * trigger) /api/profile creates it, then we read again. A disabled account has no access.
+ */
+export async function getUserAccess(userId: string): Promise<AccountAccess> {
+  const read = () =>
+    supabaseClient
+      .from("profiles")
+      .select("role, subscription, is_active")
+      .eq("id", userId)
       .maybeSingle();
-    if (error) {
-      console.error("Whitelist check error:", error);
-      return null;
-    }
-    return normalizeRole(data?.role);
-  } catch (err) {
-    console.error("Error checking whitelist:", err);
-    return null;
-  }
-}
 
-export async function createOrUpdateUserFromOAuth(
-  user: { id: string; email?: string; user_metadata?: Record<string, unknown> },
-  provider: "google" | "github",
-): Promise<void> {
-  try {
-    if (!user.email) throw new Error("User email is required");
-    const normalizedEmail = user.email.toLowerCase().trim();
-    const meta = user.user_metadata || {};
-    const fullName =
-      (typeof meta.full_name === "string" && meta.full_name) ||
-      (typeof meta.name === "string" && meta.name) ||
-      (typeof meta.preferred_username === "string" && meta.preferred_username) ||
-      normalizedEmail.split("@")[0];
-    const avatarUrl =
-      (typeof meta.avatar_url === "string" && meta.avatar_url) ||
-      (typeof meta.picture === "string" && meta.picture) ||
-      null;
-
-    // Identity and role are derived server-side from the bearer token and the whitelist.
-    const response = await authFetch("/api/users/upsert", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        full_name: fullName,
-        avatar_url: avatarUrl,
-        auth_provider: provider,
-      }),
-    });
-
-    if (!response.ok) {
-      const errorBody = await response.json().catch(() => ({}));
-      console.error("Error upserting user via API:", errorBody);
-      throw new Error(errorBody.error || "Failed to upsert user");
-    }
-  } catch (err) {
-    console.error("Error in createOrUpdateUserFromOAuth:", err);
-    if (err instanceof Error) throw err;
-    throw new Error("Failed to create or update user from OAuth.");
-  }
-}
-
-export async function getUserRoleByEmail(email: string): Promise<Role> {
-  const normalizedEmail = email.toLowerCase().trim();
-  try {
-    const whitelistRole = await checkEmailWhitelist(normalizedEmail);
-    if (whitelistRole) return whitelistRole;
-  } catch (err) {
-    console.error("Error checking whitelist in getUserRoleByEmail:", err);
-  }
-  const { data, error } = await supabaseClient
-    .from("users")
-    .select("role")
-    .eq("email", normalizedEmail)
-    .maybeSingle();
+  let { data, error } = await read();
   if (error) throw new Error(error.message);
-  if (!data) return null;
-  return normalizeRole(data.role);
+  if (!data) {
+    await authFetch("/api/profile").catch(() => null);
+    ({ data, error } = await read());
+    if (error) throw new Error(error.message);
+  }
+  if (!data || data.is_active === false) return { role: null, hasSubscription: false };
+  return { role: normalizeRole(data.role), hasSubscription: data.subscription === true };
 }
 
-export async function getUserSubscriptionStatus(email: string): Promise<boolean> {
-  try {
-    const normalizedEmail = email.toLowerCase().trim();
-    const { data, error } = await supabaseClient
-      .from("email_whitelist")
-      .select("subscription")
-      .eq("email", normalizedEmail)
-      .maybeSingle();
-    if (error) {
-      console.error("Subscription status check error:", error);
-      return false;
-    }
-    return data?.subscription === true;
-  } catch (err) {
-    console.error("Error checking subscription status:", err);
-    return false;
-  }
-}
-
-export async function getUserRoleAndSubscription(
-  email: string,
-): Promise<{ role: Role; hasSubscription: boolean }> {
-  const normalizedEmail = email.toLowerCase().trim();
-  console.log("🔍 [AUTH] Getting role and subscription for:", normalizedEmail);
-  try {
-    const { data, error } = await supabaseClient
-      .from("email_whitelist")
-      .select("role, subscription")
-      .eq("email", normalizedEmail)
-      .maybeSingle();
-    console.log("🔍 [AUTH] Whitelist query result:", { data, error });
-    if (!error && data) {
-      const hasSubscription = data.subscription === true;
-      const mappedRole: Role = normalizeRole(data.role);
-      console.log("🔍 [AUTH] Final result from whitelist:", { role: mappedRole, hasSubscription });
-      return { role: mappedRole, hasSubscription };
-    }
-    console.log("🔍 [AUTH] No data found in whitelist or error occurred, error:", error);
-  } catch (err) {
-    console.error("Error checking whitelist in getUserRoleAndSubscription:", err);
-  }
-  console.log("🔍 [AUTH] Falling back to users table");
-  const role = await getUserRoleByEmail(normalizedEmail);
-  console.log("🔍 [AUTH] Fallback result:", { role, hasSubscription: false });
-  return { role, hasSubscription: false };
+export async function getUserRole(userId: string): Promise<Role> {
+  return (await getUserAccess(userId)).role;
 }

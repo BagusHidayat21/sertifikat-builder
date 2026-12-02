@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   getTemplate,
   getTemplateImageUrl,
+  getTemplateScoreImageUrl,
   saveTemplateLayout,
   getTemplateLayout,
 } from "@/features/templates";
@@ -205,7 +206,7 @@ export function useConfigurePage() {
         }
         existingLayoutRef.current = existingLayout;
 
-        const certImgUrl = (tpl.certificate_image_url || tpl.image_path) as string;
+        const certImgUrl = (imgUrl || tpl.certificate_image_url || tpl.image_path) as string;
         if (certImgUrl) {
           const certImg = new window.Image();
           certImg.crossOrigin = "anonymous";
@@ -291,7 +292,7 @@ export function useConfigurePage() {
               setScoreTextLayers(buildDefaultScoreLayers(dims.width, dims.height) as TextLayer[]);
             }
           };
-          scoreImg.src = tpl.score_image_url;
+          scoreImg.src = getTemplateScoreImageUrl(tpl) ?? tpl.score_image_url;
           if (scoreImg.complete) scoreImg.onload!(new Event("load"));
         }
       } catch {
@@ -313,9 +314,11 @@ export function useConfigurePage() {
       img.onerror = () => setImagesLoaded((p) => ({ ...p, [type]: true }));
       img.src = src;
     };
-    if (template.certificate_image_url) preload(template.certificate_image_url, "certificate");
+    if (template.certificate_image_url)
+      preload(getTemplateImageUrl(template) ?? template.certificate_image_url, "certificate");
     else setImagesLoaded((p) => ({ ...p, certificate: true }));
-    if (template.score_image_url) preload(template.score_image_url, "score");
+    if (template.score_image_url)
+      preload(getTemplateScoreImageUrl(template) ?? template.score_image_url, "score");
     else setImagesLoaded((p) => ({ ...p, score: true }));
   }, [template, setImagesLoaded]);
 

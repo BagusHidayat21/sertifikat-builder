@@ -77,6 +77,18 @@ test.describe("landing page", () => {
     await expect(page.locator("#cara-kerja")).toBeInViewport();
   });
 
+  test("closing the phone menu keeps the scroll position", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await page.evaluate(() => window.scrollTo({ top: 2000, behavior: "instant" }));
+    for (let round = 0; round < 2; round++) {
+      await page.getByRole("button", { name: id["site.nav.openMenu"] }).click();
+      await page.getByRole("button", { name: id["site.nav.closeMenu"] }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      expect(await page.evaluate(() => window.scrollY)).toBe(2000);
+    }
+  });
+
   test("the sign-up form opened from the phone menu replaces the menu and holds focus", async ({
     page,
   }) => {

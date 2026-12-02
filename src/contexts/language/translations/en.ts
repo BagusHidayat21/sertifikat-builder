@@ -358,6 +358,14 @@ export const en: Record<string, string> = {
   "common.preview": "Preview",
   "common.loading": "Loading...",
   "common.tryAgain": "Try Again",
+
+  // Route status screens (not-found.tsx, error.tsx)
+  "status.notFound.title": "Page not found",
+  "status.notFound.description":
+    "The page you are looking for does not exist, has moved, or is no longer public.",
+  "status.error.title": "Something went wrong",
+  "status.error.description": "We could not load this page. Please try again in a moment.",
+  "status.goHome": "Go to Home",
   "common.saving": "Saving...",
 
   // Language

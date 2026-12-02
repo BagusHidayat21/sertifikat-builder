@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
+import { getSiteUrl } from "@/lib/utils/site-url";
 import { LanguageProvider } from "@/contexts/language";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -31,6 +32,7 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
   title: {
     template: "%s | Certify - Certificate Platform",
     default: "Certify - Certificate Platform",
@@ -91,8 +93,6 @@ export default function RootLayout({
             <LanguageProvider>
               <AuthProvider>
                 <ModalProvider>
-                  {/* <LayoutStability /> */}
-                  {/* <ScrollbarVisibility /> */}
                   {children}
                   <LoginModal />
                   <Toaster position="top-right" richColors duration={2000} />

@@ -359,6 +359,14 @@ export const id: Record<string, string> = {
   "common.preview": "Pratinjau",
   "common.loading": "Memuat...",
   "common.tryAgain": "Coba Lagi",
+
+  // Route status screens (not-found.tsx, error.tsx)
+  "status.notFound.title": "Halaman tidak ditemukan",
+  "status.notFound.description":
+    "Halaman yang Anda cari tidak ada, sudah dipindah, atau tidak lagi publik.",
+  "status.error.title": "Terjadi kesalahan",
+  "status.error.description": "Halaman ini gagal dimuat. Silakan coba lagi sebentar lagi.",
+  "status.goHome": "Ke Beranda",
   "common.saving": "Menyimpan...",
 
   // Language

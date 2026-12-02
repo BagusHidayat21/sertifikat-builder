@@ -30,7 +30,7 @@ Setiap `src/app/api/**/route.ts` wajib masuk salah satu kelas berikut. Kelasnya 
 | Kelas | Guard | Contoh |
 |---|---|---|
 | **PUBLIC** | Tidak ada, dengan komentar `// PUBLIC: <alasan>`. Wajib validasi input ketat + batas ukuran | `auth/register`, `template-image` (hanya bucket `templates`) |
-| **AUTHENTICATED** | `requireUser` | `profile`, `users/upsert`, `email-whitelist/*`, `tenants/invites/accept`, `subscription/demo` |
+| **AUTHENTICATED** | `requireUser` | `profile`, `tenants/invites/accept`, `subscription/demo` |
 | **DASHBOARD** | `requireRole(DASHBOARD_ROLES)` | `send-certificate`, `upload-to-storage` |
 | **TENANT** | `requireTenantAccess(req, tenantId)` dengan `tenantId` diambil dari DB untuk objek yang sudah ada | `templates/*`, `tenants/[tenantId]/members` |
 | **INTERNAL** | `internalOnly(req)` (header `x-internal-secret`) | `regenerate-thumbnails`, `debug/*` (+ 404 di production) |

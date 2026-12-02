@@ -1,4 +1,5 @@
 import { supabaseClient } from "@/lib/supabase/client";
+import { authFetch } from "@/lib/api/auth-fetch";
 import type { Tenant, TenantMember, TenantInvite, TenantRole } from "./types";
 
 // ─── Tenant queries ───────────────────────────────────────────────────────────
@@ -11,12 +12,12 @@ export async function getTenantsForCurrentUser(): Promise<Tenant[]> {
 
   const userId = session.user.id;
 
-  // Check if user is a global owner/manager via users table
+  // Global role of the caller (profiles is readable for the caller's own row only)
   const { data: userData } = await supabaseClient
-    .from("users")
+    .from("profiles")
     .select("role")
     .eq("id", userId)
-    .single();
+    .maybeSingle();
 
   const globalRole = (userData?.role as string | null)?.toLowerCase();
 
@@ -84,41 +85,12 @@ export async function getTenantById(id: string): Promise<Tenant | null> {
 }
 
 export async function getTenantMembers(tenantId: string): Promise<TenantMember[]> {
-  // Step 1: fetch tenant_members rows (no join — avoids schema cache error)
-  const { data, error } = await supabaseClient
-    .from("tenant_members")
-    .select("*")
-    .eq("tenant_id", tenantId)
-    .order("created_at", { ascending: false });
-  if (error) throw new Error(`Failed to fetch tenant members: ${error.message}`);
-  if (!data || data.length === 0) return [];
-
-  // Step 2: fetch user profiles from email_whitelist for each member
-  const userIds = [...new Set(data.map((m) => m.user_id as string).filter(Boolean))];
-
-  // Get session to look up profiles — use email_whitelist table
-  const { data: profilesData } = await supabaseClient
-    .from("email_whitelist")
-    .select("id, email, full_name, username, avatar_url")
-    .in("id", userIds);
-
-  const profilesMap = new Map((profilesData || []).map((p) => [p.id as string, p]));
-
-  return data.map((m) => {
-    const profile = profilesMap.get(m.user_id as string) ?? null;
-    return {
-      ...m,
-      user: profile
-        ? {
-            id: profile.id as string,
-            email: profile.email as string,
-            full_name: profile.full_name as string | null,
-            username: profile.username as string | null,
-            avatar_url: profile.avatar_url as string | null,
-          }
-        : null,
-    } as TenantMember;
-  });
+  // Other members' profiles are readable by the server only (profiles RLS = own row), so this goes
+  // through the API route, which checks tenant access and joins the profiles.
+  const res = await authFetch(`/api/tenants/${tenantId}/members`);
+  if (!res.ok) throw new Error(`Failed to fetch tenant members: ${res.status}`);
+  const body = (await res.json()) as { members?: TenantMember[] };
+  return body.members ?? [];
 }
 
 export async function getCurrentUserTenantRole(tenantId: string): Promise<TenantRole | null> {

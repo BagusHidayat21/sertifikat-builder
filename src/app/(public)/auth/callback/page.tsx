@@ -3,8 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabaseClient } from "@/lib/supabase/client";
-import { createOrUpdateUserFromOAuth, getUserRoleByEmail } from "@/features/auth";
-import { authFetch } from "@/lib/api/auth-fetch";
+import { getUserRole } from "@/features/auth";
 import { useLanguage } from "@/contexts/language";
 
 function AuthCallbackContent() {
@@ -64,8 +63,7 @@ function AuthCallbackContent() {
         if (session?.user?.email) {
           // Check if role is available (user exists in users table)
           try {
-            const normalized = session.user.email.toLowerCase().trim();
-            const role = await getUserRoleByEmail(normalized);
+            const role = await getUserRole(session.user.id);
             if (role !== null) {
               // Auth is ready!
               return true;
@@ -157,33 +155,12 @@ function AuthCallbackContent() {
           try {
             setStatus(t("auth.callback.settingUpAccount"));
 
-            // Check if OAuth or email user
-            const identity = user.identities?.[0];
-            const authProvider = identity?.provider as "google" | "github" | "email" | undefined;
-
-            if (authProvider === "google" || authProvider === "github") {
-              // Create/update user in background (don't block on this)
-              createOrUpdateUserFromOAuth(user, authProvider).catch((err) => {
-                console.error("Error creating/updating OAuth user:", err);
-                // Continue anyway - might already exist
-              });
-            }
-
-            // If this is an email-based confirmation (no OAuth provider or provider is 'email'),
-            // set a flag so the auth context can later show a one-time success toast.
+            // Email confirmation (no OAuth provider): let the auth context show a one-time toast.
+            // The profile itself already exists: a database trigger creates it with the account.
+            const authProvider = user.identities?.[0]?.provider;
             if (!authProvider || authProvider === "email") {
               try {
-                if (typeof window !== "undefined") {
-                  window.localStorage.setItem("auth_registration_confirmed", "1");
-                }
-
-                // CRITICAL FIX: Mark user as verified in email_whitelist after email confirmation
-                await authFetch("/api/email-whitelist/verify", {
-                  method: "POST",
-                }).catch((err) => {
-                  console.error("Failed to mark user as verified:", err);
-                  // Continue anyway - user can still login
-                });
+                window.localStorage.setItem("auth_registration_confirmed", "1");
               } catch {
                 // Ignore storage errors, confirmation will still succeed without toast
               }

@@ -1,7 +1,7 @@
 /**
  * Profile feature – domain types
  *
- * The profile is stored in `email_whitelist` and read/written through /api/profile.
+ * The profile is stored in `profiles` (one row per Supabase Auth account) and read/written through /api/profile.
  */
 
 export type Gender = "male" | "female" | "other" | "prefer_not_to_say";

@@ -122,7 +122,7 @@ Pilihan format tanggal: `dd-mm-yyyy`, `mm-dd-yyyy`, `yyyy-mm-dd`, dan format Ind
 - **Dark / light mode**.
 - Halaman profil dengan upload & crop avatar dan username unik.
 - Login dengan **email+password, Google, atau GitHub** (Supabase Auth).
-- Tombol "Subscription" untuk user biasa yang belum berlangganan. Flag-nya ada di kolom `email_whitelist.subscription`.
+- Tombol "Subscription" untuk user biasa yang belum berlangganan. Flag-nya ada di kolom `profiles.subscription`.
 
 ---
 
@@ -149,7 +149,7 @@ Pilihan format tanggal: `dd-mm-yyyy`, `mm-dd-yyyy`, `yyyy-mm-dd`, dan format Ind
 Ada **dua lapis peran**.
 
 ### a. Peran global
-Disimpan di tabel `email_whitelist.role` (dengan fallback ke `users.role`) dan dibaca di [src/features/auth/service.ts](src/features/auth/service.ts).
+Disimpan di tabel `profiles.role` (satu baris per akun Supabase Auth, kuncinya ID akun) dan dibaca di [src/features/auth/service.ts](src/features/auth/service.ts). Browser hanya boleh **membaca** baris miliknya sendiri; mengubah role hanya bisa lewat server (service role).
 
 | Role | Akses |
 |---|---|
@@ -167,7 +167,7 @@ Nama role lama otomatis dipetakan ke yang baru:
 | `team`, `member` | `manager` |
 | `public` | `user` |
 
-User baru yang login pertama kali otomatis mendapat role `user`. Untuk menaikkan role, gunakan script `npm run whitelist:add`.
+Akun baru otomatis mendapat profil dengan role `user`, dibuat oleh trigger database saat akun terbentuk (tidak ada daftar putih email). Untuk menaikkan role, gunakan `npm run user:role -- <email> <role>`.
 
 ### b. Peran di dalam tenant
 Disimpan di tabel `tenant_members.role`: `owner`, `manager`, atau `staff`. Peran ini yang menentukan apakah seseorang boleh mengubah sertifikat atau template **milik tenant tertentu**.
@@ -212,8 +212,8 @@ sequenceDiagram
 
 ### Login
 1. User login (email, Google, atau GitHub) → Supabase Auth.
-2. OAuth kembali ke `/auth/callback`. Data user di-upsert lewat `/api/users/upsert` dan disinkronkan ke `email_whitelist` lewat `/api/email-whitelist/sync`.
-3. Role dibaca dari `email_whitelist` dan disimpan di `AuthContext` ([src/contexts/AuthContext.tsx](src/contexts/AuthContext.tsx)).
+2. OAuth kembali ke `/auth/callback`. Profil sudah dibuat oleh trigger database saat akun terbentuk (nama dan avatar dari penyedia login), jadi tidak ada langkah sinkronisasi dari browser.
+3. Role dan subscription dibaca dari `profiles` (baris sendiri) dan disimpan di `AuthContext` ([src/contexts/AuthContext.tsx](src/contexts/AuthContext.tsx)).
 
 ---
 
@@ -247,10 +247,7 @@ Semua ada di [src/app/api/](src/app/api/). Setiap route diklasifikasikan (lihat 
 
 | Endpoint | Method | Akses | Fungsi |
 |---|---|---|---|
-| `/api/auth/register` | POST | PUBLIC | Registrasi email+password, buat baris `email_whitelist` (role selalu `user`) |
-| `/api/users/upsert` | POST | LOGIN | Buat/perbarui baris `users` milik pemanggil (role ditentukan server) |
-| `/api/email-whitelist/sync` | POST | LOGIN | Sinkronkan profil pemanggil ke `email_whitelist` setelah login |
-| `/api/email-whitelist/verify` | POST | LOGIN | Tandai email pemanggil terverifikasi |
+| `/api/auth/register` | POST | PUBLIC | Registrasi email+password lewat Supabase Auth saja; profil (role `user`) dibuat trigger database |
 | `/api/profile` | GET, PATCH | LOGIN | Baca/ubah profil **milik sendiri** |
 | `/api/profile/username-check` | GET | PUBLIC | Cek ketersediaan username |
 | `/api/subscription/demo` | POST | LOGIN | Demo upgrade ke owner (Rp0) |
@@ -314,8 +311,7 @@ Database memakai **Supabase (PostgreSQL)**. Folder `migrations/` **hanya berisi 
 | `tenants` | Organisasi: nama, slug, `owner_user_id`, tipe, deskripsi, logo, cover, status (`active`/`archived`) |
 | `tenant_members` | Relasi user ↔ tenant beserta role (`owner`/`manager`/`staff`) dan status |
 | `tenant_invites` | Token undangan ke tenant (dengan `expires_at`) |
-| `users` | Data user aplikasi (id = id Supabase Auth) |
-| `email_whitelist` | **Sumber utama profil & role**: email, nama, username, gender, avatar, role, provider, `subscription`, dll |
+| `profiles` | **Sumber utama profil & role**, satu baris per akun (id = id Supabase Auth): nama, username, gender, avatar, `role`, `subscription`, `is_active`, provider. Dibuat trigger database; hanya server yang bisa menulis |
 
 ### Storage bucket
 
@@ -407,8 +403,7 @@ Detail dan peta folder `scripts/`: [scripts/README.md](scripts/README.md).
 | `npm run format` / `format:check` | Prettier untuk `src/` |
 | `npm run find:unused` | File `src/` yang tidak terjangkau dari route manapun |
 | `npm run clean` / `fix:build` | Hapus cache `.next` / perbaiki error build umum |
-| `npm run whitelist:add -- <email> <role>` · `whitelist:list` · `whitelist:remove` | **Kelola role user** (cara resmi menjadikan seseorang owner/manager/staff) |
-| `npm run sync:auth-whitelist` (+ `:dry`, `:verify`) | Sinkronkan user Supabase Auth ke `email_whitelist` |
+| `npm run user:role -- <email> <role>` · `user:status -- disable\|enable <email>` · `user:list` | **Kelola role user** (cara resmi menjadikan seseorang owner/manager/staff, atau menonaktifkan akun). Tambahkan `--dry-run` untuk melihat dulu |
 | `npm run check:storage` · `thumbnails:regenerate` | Cek Storage / buat ulang thumbnail template |
 | `npm run migrate:storage` (+ `:dry`, `:all`) · `migrate:xid` (+ `:verify`) | Migrasi data sekali jalan ([penjelasan](scripts/migrations/README.md)) |
 

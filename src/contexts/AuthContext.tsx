@@ -3,13 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseClient } from "@/lib/supabase/client";
-import { authFetch } from "@/lib/api/auth-fetch";
 import {
-  getUserRoleAndSubscription,
+  getUserAccess,
   signInWithEmailPassword,
   signInWithGoogle,
   signInWithGitHub,
-  createOrUpdateUserFromOAuth,
 } from "@/features/auth/service";
 import type { Role, AuthState } from "@/features/auth/types";
 
@@ -86,16 +84,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const normalized = session.user.email.toLowerCase().trim();
           setEmail(normalized);
           try {
-            const { role: fetchedRole, hasSubscription: fetchedSub } =
-              await getUserRoleAndSubscription(normalized);
+            const { role: fetchedRole, hasSubscription: fetchedSub } = await getUserAccess(
+              session.user.id,
+            );
             setRole(fetchedRole);
             setHasSubscription(fetchedSub);
             setError(null);
-            console.log("🔍 [AUTH INIT] Restored from session:", {
-              email: normalized,
-              role: fetchedRole,
-              hasSubscription: fetchedSub,
-            });
           } catch (err) {
             console.error("Error fetching user role on init:", err);
             setRole(null);
@@ -136,62 +130,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         void (async () => {
           try {
-            const identity = session.user.identities?.[0];
-            const authProvider = identity?.provider as "google" | "github" | "email" | undefined;
-
-            if (authProvider === "google" || authProvider === "github") {
-              createOrUpdateUserFromOAuth(session.user, authProvider)
-                .then(() => console.log(`OAuth user processed: ${normalized} via ${authProvider}`))
-                .catch((err) => console.error("Error creating/updating OAuth user:", err));
-            }
-
-            // Ensure user record exists for email/password logins
-            try {
-              const { data: existingUser } = await supabaseClient
-                .from("users")
-                .select("id")
-                .eq("id", session.user.id)
-                .maybeSingle();
-              if (!existingUser) {
-                const meta = (session.user.user_metadata || {}) as { full_name?: string };
-                // Identity and role are derived server-side from the bearer token.
-                await authFetch("/api/users/upsert", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    full_name: meta.full_name || normalized.split("@")[0],
-                    avatar_url: null,
-                    auth_provider: "email",
-                  }),
-                }).catch(() => {});
-              }
-            } catch (err) {
-              console.error("Error ensuring user record:", err);
-            }
-
-            // Ensure whitelist row exists
-            try {
-              const { data: existingWl } = await supabaseClient
-                .from("email_whitelist")
-                .select("role")
-                .eq("email", normalized)
-                .maybeSingle();
-              if (!existingWl) {
-                await supabaseClient
-                  .from("email_whitelist")
-                  .insert({ email: normalized, role: "user" });
-              }
-            } catch (err) {
-              console.error("Error ensuring whitelist record:", err);
-            }
-
+            // The profile row is created by a database trigger when the account is created
+            // (and by the API on first use if it is missing); nothing to sync from the browser.
             // Fetch role with retry
             let fetchedRole: Role = null;
             let retries = 3;
             while (retries > 0 && fetchedRole === null) {
               try {
-                const { role: r, hasSubscription: sub } =
-                  await getUserRoleAndSubscription(normalized);
+                const { role: r, hasSubscription: sub } = await getUserAccess(session.user.id);
                 fetchedRole = r;
                 setHasSubscription(sub);
                 if (fetchedRole === null && retries > 1)
@@ -245,22 +191,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error("Supabase is not configured. Please check your environment variables.");
       }
       const normalized = rawEmail.toLowerCase().trim();
-      const { user } = await signInWithEmailPassword(normalized, password);
-      console.log("Auth success", user?.id);
-
-      if (user?.email) {
-        try {
-          await authFetch("/api/email-whitelist/sync", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              full_name: (user.user_metadata as { full_name?: string } | null)?.full_name,
-            }),
-          });
-        } catch (err) {
-          console.error("Failed to sync whitelist after login:", err);
-        }
-      }
+      await signInWithEmailPassword(normalized, password);
 
       await new Promise((res) => setTimeout(res, 100));
       setLoading(false);
@@ -339,9 +270,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshRole = useCallback(async () => {
     if (!email) return;
     try {
-      const normalized = email.toLowerCase().trim();
-      const { role: fetchedRole, hasSubscription: fetchedSub } =
-        await getUserRoleAndSubscription(normalized);
+      const {
+        data: { session },
+      } = await supabaseClient.auth.getSession();
+      if (!session?.user) return;
+      const { role: fetchedRole, hasSubscription: fetchedSub } = await getUserAccess(
+        session.user.id,
+      );
       setRole(fetchedRole);
       setHasSubscription(fetchedSub);
       try {
@@ -349,11 +284,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch {
         /* ignore */
       }
-      console.log("🔄 [REFRESH] Role refreshed:", {
-        email: normalized,
-        role: fetchedRole,
-        hasSubscription: fetchedSub,
-      });
     } catch (err) {
       console.error("Error refreshing user role:", err);
     }

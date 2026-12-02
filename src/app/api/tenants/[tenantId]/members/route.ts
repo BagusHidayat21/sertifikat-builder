@@ -29,45 +29,28 @@ export async function GET(
       return NextResponse.json({ members: [] });
     }
 
-    // Resolve each member's email from auth (bounded by tenant size; listUsers() only returns page 1).
+    // Profiles are keyed by account id, the same id as tenant_members.user_id (one query, no per-user auth calls).
     const userIds = [...new Set(membersData.map((m) => m.user_id as string).filter(Boolean))];
-    const authUsers = await Promise.all(
-      userIds.map(async (id) => {
-        const { data } = await supabaseAdmin.auth.admin.getUserById(id);
-        return { id, email: data?.user?.email ?? null };
-      }),
-    );
-    const emailByUserId = new Map<string, string>();
-    authUsers.forEach((u) => {
-      if (u.email) emailByUserId.set(u.id, u.email);
-    });
-
-    const emails = Array.from(emailByUserId.values());
-    if (emails.length === 0) {
-      return NextResponse.json({ members: membersData.map((m) => ({ ...m, user: null })) });
-    }
-
     const { data: profilesData, error: profilesError } = await supabaseAdmin
-      .from("email_whitelist")
-      .select("id, email, full_name, username, gender, avatar_url")
-      .in("email", emails);
+      .from("profiles")
+      .select("id, email, full_name, username, avatar_url")
+      .in("id", userIds);
     if (profilesError) {
       console.error("[API] Failed to fetch profiles:", profilesError);
-      // Continue with email-only data
     }
+    const profileById = new Map((profilesData ?? []).map((p) => [p.id as string, p]));
 
     const members = membersData.map((member) => {
-      const email = emailByUserId.get(member.user_id as string);
-      if (!email) return { ...member, user: null };
-      const profile = profilesData?.find((p) => p.email === email);
+      const profile = profileById.get(member.user_id as string);
+      if (!profile) return { ...member, user: null };
       return {
         ...member,
         user: {
           id: member.user_id,
-          email,
-          full_name: profile?.full_name ?? null,
-          username: profile?.username ?? null,
-          avatar_url: profile?.avatar_url ?? null,
+          email: profile.email,
+          full_name: profile.full_name ?? null,
+          username: profile.username ?? null,
+          avatar_url: profile.avatar_url ?? null,
         },
       };
     });

@@ -5,7 +5,7 @@ import { getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
  * POST /api/subscription/demo
  *
  * Demo subscription (Rp0): upgrades the CALLER to owner. The target is always the
- * authenticated user's own email, never a value from the request.
+ * authenticated user's own account id, never a value from the request.
  */
 export async function POST(request: NextRequest) {
   const auth = await requireUser(request);
@@ -13,8 +13,9 @@ export async function POST(request: NextRequest) {
 
   // TODO: verify payment here before granting owner when real billing exists.
   const { error } = await getSupabaseAdmin()
-    .from("email_whitelist")
-    .upsert({ email: auth.ctx.email, role: "owner", subscription: true }, { onConflict: "email" });
+    .from("profiles")
+    .update({ role: "owner", subscription: true })
+    .eq("id", auth.ctx.user.id);
 
   if (error) {
     console.error("Demo subscription failed:", error);

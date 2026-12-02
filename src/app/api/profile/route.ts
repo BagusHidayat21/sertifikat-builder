@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
 
-// The profile always belongs to the caller: the email comes from the verified token,
+// The profile always belongs to the caller: the account id comes from the verified token,
 // never from the query string or body (prevents reading/editing other users' profiles).
+// requireUser guarantees the profile row exists (it is created on first use if missing).
 
 const PROFILE_COLUMNS =
-  "id, email, full_name, username, gender, avatar_url, role, created_at, updated_at";
+  "id, email, full_name, username, gender, avatar_url, role, auth_provider, created_at, updated_at";
 
 const patchSchema = z.object({
   full_name: z
@@ -33,9 +34,9 @@ export async function GET(request: NextRequest) {
 
   try {
     const { data: profile, error } = await getSupabaseAdmin()
-      .from("email_whitelist")
+      .from("profiles")
       .select(PROFILE_COLUMNS)
-      .eq("email", auth.ctx.email)
+      .eq("id", auth.ctx.user.id)
       .maybeSingle();
 
     if (error) {
@@ -76,9 +77,9 @@ export async function PATCH(request: NextRequest) {
     if (avatar_url !== undefined) updates.avatar_url = avatar_url || null;
 
     const { data: currentProfile, error: profileError } = await supabase
-      .from("email_whitelist")
+      .from("profiles")
       .select("id, username")
-      .eq("email", auth.ctx.email)
+      .eq("id", auth.ctx.user.id)
       .maybeSingle();
 
     if (profileError) {
@@ -92,9 +93,9 @@ export async function PATCH(request: NextRequest) {
     // Check username availability if changing username
     if (updates.username && updates.username !== currentProfile.username) {
       const { data: existingUser } = await supabase
-        .from("email_whitelist")
+        .from("profiles")
         .select("id")
-        .eq("username", updates.username)
+        .ilike("username", String(updates.username))
         .neq("id", currentProfile.id)
         .maybeSingle();
 
@@ -104,13 +105,17 @@ export async function PATCH(request: NextRequest) {
     }
 
     const { data: updatedProfile, error: updateError } = await supabase
-      .from("email_whitelist")
+      .from("profiles")
       .update(updates)
       .eq("id", currentProfile.id)
       .select(PROFILE_COLUMNS)
       .single();
 
     if (updateError) {
+      // 23505 = unique_violation: someone took the username between the check and the update.
+      if (updateError.code === "23505") {
+        return NextResponse.json({ error: "Username is already taken" }, { status: 409 });
+      }
       console.error("Profile update failed:", updateError);
       return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
     }

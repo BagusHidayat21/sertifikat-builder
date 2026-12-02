@@ -11,7 +11,7 @@ Syarat umum:
 | Folder | Untuk apa | Script (perintah npm) |
 |---|---|---|
 | [`dev/`](dev/) | Alat bantu developer, tidak menyentuh database | `npm run clean`, `npm run fix:build`, `npm run find:unused`, `npm run pwa:icons`, `npm run test:rls` |
-| [`admin/`](admin/) | Mengelola user & role di tabel `email_whitelist` | `npm run whitelist:add`, `whitelist:list`, `whitelist:remove`, `sync:auth-whitelist` |
+| [`admin/`](admin/) | Mengelola role, subscription, dan status aktif akun di tabel `profiles` | `npm run user:role`, `user:status`, `user:list` |
 | [`storage/`](storage/) | Memeriksa/memperbaiki Supabase Storage dan thumbnail | `npm run check:storage`, `npm run thumbnails:regenerate` |
 | [`migrations/`](migrations/) | Migrasi **data sekali jalan** (bukan migrasi skema) | `npm run migrate:storage`, `npm run migrate:xid` |
 | [`sql/`](sql/) | Query SQL lepas untuk SQL Editor Supabase (audit/perbaikan) | tidak ada, dijalankan manual |
@@ -22,8 +22,11 @@ Perubahan **skema** database ada di [`../migrations/`](../migrations/), bukan di
 
 ```bash
 # Menjadikan seseorang owner/manager/staff (satu-satunya cara resmi mengubah role global)
-npm run whitelist:add -- user@contoh.com owner
-npm run whitelist:list
+# (orangnya harus sudah mendaftar; profil dibuat otomatis oleh database)
+npm run user:role -- user@contoh.com owner --dry-run   # lihat dulu
+npm run user:role -- user@contoh.com owner --subscription=on
+npm run user:status -- disable user@contoh.com         # nonaktifkan akun (API menjawab 403)
+npm run user:list
 
 # Bersihkan cache Next.js bila build/dev aneh
 npm run clean
@@ -36,7 +39,7 @@ npm run find:unused
 
 ## Menguji keamanan database
 
-`TEST_EMAIL=owner@contoh.com TEST_PASSWORD='…' npm run test:rls` menjalankan 25 pemeriksaan hitam-kotak lewat REST API Supabase (RLS, upaya eskalasi role, akses anonim, storage). Hanya mau berjalan terhadap project test yang dikenal (atau `ALLOW_ANY_PROJECT=1`), karena ia menulis dan menghapus beberapa baris. Untuk membuat akun owner di project test: [sql/seed-test-owner.sql](sql/seed-test-owner.sql).
+`TEST_EMAIL=owner@contoh.com TEST_PASSWORD='…' npm run test:rls` menjalankan puluhan pemeriksaan hitam-kotak lewat REST API Supabase (RLS, upaya eskalasi role, akses anonim, storage). Hanya mau berjalan terhadap project test yang dikenal (atau `ALLOW_ANY_PROJECT=1`), karena ia menulis dan menghapus beberapa baris. Untuk membuat akun owner di project test: [sql/seed-test-owner.sql](sql/seed-test-owner.sql).
 
 ## Catatan
 

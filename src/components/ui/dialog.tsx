@@ -74,8 +74,11 @@ function DialogContent({
         // Explicitly opt out of having a description to avoid Radix console warning
         aria-describedby={undefined}
         onOpenAutoFocus={(e) => {
-          // Prevent auto-focus on first focusable element when modal opens
+          // Do not focus the first field (on phones that pops the keyboard over the form), but do
+          // move focus into the dialog: without it the focus trap has nothing to hold on to, and
+          // Tab walks through the page behind the dialog.
           e.preventDefault();
+          (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
         }}
         {...props}
       >

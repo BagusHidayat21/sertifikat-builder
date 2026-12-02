@@ -1049,11 +1049,11 @@ export const id = {
   "searchPage.metaTitle": "Cek keaslian sertifikat",
   "searchPage.title": "Cek keaslian sertifikat",
   "searchPage.lead":
-    "Ketik nomor sertifikat atau nama lengkap penerima. Tautan dari email atau QR juga bisa ditempel.",
+    "Ketik nomor sertifikat atau nama penerima. Tautan dari email atau QR juga bisa ditempel.",
   "searchPage.hint":
-    "Huruf besar dan kecil tidak berpengaruh. Tulis nomor lengkap, termasuk garis miring.",
+    "Huruf besar dan kecil tidak berpengaruh. Sebagian nama juga bisa, misalnya nama depan atau nama belakang.",
   "searchPage.trust":
-    "Hasil dibaca langsung dari catatan penerbit, bukan dari file yang bisa diubah.",
+    "Hasil yang ditampilkan dalam halaman ini adalah data resmi yang tercatat pada sistem Certify dan sah digunakan sebagai bukti keaslian sertifikat.",
   "searchPage.guide.title": "Di mana nomornya?",
   "searchPage.guide.lead":
     "Setiap sertifikat dari Certify memuat nomor sertifikat dan kode QR. Letaknya mengikuti desain penerbit; contohnya seperti ini.",
@@ -1068,17 +1068,17 @@ export const id = {
     "Penerima bisa mendapat tautan sertifikat lewat email. Tempel tautan itu di kotak di atas.",
   "searchPage.guide.name.title": "Nama penerima",
   "searchPage.guide.name.text":
-    "Tulis nama lengkap persis seperti di sertifikat. Sebagian nama tidak bisa dipakai, agar daftar penerima tidak bisa ditelusuri sembarang orang.",
+    "Ketik nama penerima, lengkap atau sebagian (paling sedikit 3 huruf). Semua sertifikat yang namanya cocok akan ditampilkan.",
   "searchPage.answer.searched": "Yang Anda cari:",
   "searchPage.tooShort.text":
-    "Ketik nomor sertifikat lengkap, atau nama lengkap penerima (paling sedikit 3 huruf).",
+    "Ketik nomor sertifikat lengkap, atau nama penerima (paling sedikit 3 huruf).",
   "searchPage.noExact.text":
     "Periksa lagi penulisannya, termasuk garis miring dan tanda hubung. Contoh letak nomor ada di bawah.",
-  "searchPage.noResults.title": "Tidak ada sertifikat atas nama “{term}”",
+  "searchPage.noResults.title": "Tidak ada sertifikat untuk “{term}”",
   "searchPage.noResults.text":
-    "Pencarian nama hanya cocok dengan nama lengkap yang ditulis persis seperti di sertifikat. Coba nama lengkapnya, atau cari dengan nomor sertifikat.",
-  "searchPage.results.countOne": "{count} sertifikat atas nama “{term}”",
-  "searchPage.results.countMany": "{count} sertifikat atas nama “{term}”",
+    "Periksa lagi ejaannya, coba sebagian nama saja, atau cari dengan nomor sertifikat.",
+  "searchPage.results.countOne": "{count} sertifikat untuk “{term}”",
+  "searchPage.results.countMany": "{count} sertifikat untuk “{term}”",
   "searchPage.results.lead": "Buka sertifikat untuk melihat detail dan bukti keasliannya.",
   "searchPage.results.valid": "Sah",
   "searchPage.results.expired": "Masa berlaku habis",

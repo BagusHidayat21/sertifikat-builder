@@ -34,7 +34,12 @@ export async function FaqContent() {
 
         <div className="space-y-14 lg:space-y-20">
           {faqGroups.map((group) => (
-            <section key={group.id} id={group.id} aria-labelledby={`${group.id}-title`}>
+            <section
+              key={group.id}
+              id={group.id}
+              aria-labelledby={`${group.id}-title`}
+              className="scroll-mt-8"
+            >
               <h2 id={`${group.id}-title`} className="font-display text-2xl font-bold text-ink">
                 {t(group.title)}
               </h2>

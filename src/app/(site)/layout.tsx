@@ -41,8 +41,10 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
   const language = await getLanguage();
   const t = await getT();
 
+  // data-scroll-behavior: Next.js turns smooth scrolling off while it moves to a new page, so the
+  // new page opens at the top at once instead of gliding up from where the old one was.
   return (
-    <html lang={language} suppressHydrationWarning>
+    <html lang={language} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <ThemeInitScript />
       </head>

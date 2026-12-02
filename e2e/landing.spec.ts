@@ -89,6 +89,19 @@ test.describe("landing page", () => {
     }
   });
 
+  test("a header link opens the next page at its top", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }),
+    );
+    await page
+      .getByRole("banner")
+      .getByRole("link", { name: id["site.nav.faq"], exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/faq$/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   test("'Try it free' in the phone menu closes the menu and opens the sign-up page", async ({
     page,
   }) => {

@@ -129,7 +129,7 @@ Tidak semua fitur punya semua file. `search` dan `verification` tidak punya `que
 | `members` | data peserta + import Excel |
 | `templates` | CRUD template, editor layout (`configure/`), editor rich text (`editor/`) |
 | `certificates` | daftar sertifikat, generate (Quick & Wizard di `components/generate/`), ekspor, email |
-| `search` | pencarian publik `/search`: dirender di server dari `searchParams`, `server.ts` (DAL), `service.ts` (membaca kueri, diuji). Nama dicocokkan persis (`ilike` tanpa wildcard), bukan sebagian |
+| `search` | pencarian publik `/search`: dirender di server dari `searchParams`, `server.ts` (DAL), `service.ts` (membaca kueri, diuji). Nama dan nomor dicocokkan sebagian (`or` + `ilike` dengan nilai dikutip; wildcard dari pengguna dibuang) |
 | `marketing` | landing `/`, `/faq`, `/about`, panel `AuthShowcase` (Server Component, data di `content.ts`) |
 | `verification` | halaman publik `/cek/...`, `/certificate/...`, short link `/c/...`; punya `server.ts` (DAL publik) |
 

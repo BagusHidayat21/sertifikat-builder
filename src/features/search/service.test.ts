@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nameFilterValue, parsePage, parseSearchQuery } from "./service";
+import { cleanSearchTerm, containsFilter, parsePage, parseSearchQuery } from "./service";
 
 describe("parseSearchQuery", () => {
   it("is empty for blank input", () => {
@@ -29,20 +29,20 @@ describe("parseSearchQuery", () => {
     });
   });
 
-  it("treats text with three letters or more as a name", () => {
+  it("allows a partial search for text with three letters or more", () => {
     expect(parseSearchQuery("Rina  Wulandari")).toEqual({
       kind: "text",
       term: "Rina Wulandari",
-      nameAllowed: true,
+      partialAllowed: true,
     });
-    expect(parseSearchQuery("Ña é")).toMatchObject({ nameAllowed: true });
+    expect(parseSearchQuery("Ña é")).toMatchObject({ partialAllowed: true });
   });
 
   it("keeps something that looks like a number for an exact match only", () => {
     expect(parseSearchQuery("2026/01")).toEqual({
       kind: "text",
       term: "2026/01",
-      nameAllowed: false,
+      partialAllowed: false,
     });
   });
 
@@ -51,18 +51,34 @@ describe("parseSearchQuery", () => {
   });
 });
 
-describe("nameFilterValue", () => {
-  it("removes wildcards so a name search is always an exact match", () => {
-    expect(nameFilterValue("%a%")).toBe("a");
-    expect(nameFilterValue("Rin_ Wul*ndari\\")).toBe("Rin Wulndari");
+describe("cleanSearchTerm", () => {
+  it("removes wildcards so they cannot widen the search", () => {
+    expect(cleanSearchTerm("%a%")).toBe("a");
+    expect(cleanSearchTerm("Rin_ Wul*ndari\\")).toBe("Rin Wulndari");
+  });
+
+  it("removes quotes that would end the quoted filter value", () => {
+    expect(cleanSearchTerm('an"dika')).toBe("andika");
   });
 
   it("keeps the characters real names use", () => {
-    expect(nameFilterValue("  D'Angelo,  Maria-José ")).toBe("D'Angelo, Maria-José");
+    expect(cleanSearchTerm("  D'Angelo,  Maria-José ")).toBe("D'Angelo, Maria-José");
   });
 
   it("caps the length", () => {
-    expect(nameFilterValue("x".repeat(200))).toHaveLength(100);
+    expect(cleanSearchTerm("x".repeat(200))).toHaveLength(100);
+  });
+});
+
+describe("containsFilter", () => {
+  it("matches a part of the name or the number", () => {
+    expect(containsFilter("andika")).toBe('certificate_no.ilike."%andika%",name.ilike."%andika%"');
+  });
+
+  it("keeps commas and brackets inside the quoted value", () => {
+    expect(containsFilter("Putri, S.Kom (2)")).toBe(
+      'certificate_no.ilike."%Putri, S.Kom (2)%",name.ilike."%Putri, S.Kom (2)%"',
+    );
   });
 });
 

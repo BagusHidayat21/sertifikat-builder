@@ -67,7 +67,9 @@
   }
 
   html {
-    scroll-padding-top: calc(var(--site-header-height) + 1rem);
+    /* Exactly the header height, no more: Next.js treats a page whose top sits above this line as
+       out of view and scrolls it "into view" after a link click, which opened pages halfway down. */
+    scroll-padding-top: var(--site-header-height);
     -webkit-text-size-adjust: 100%;
   }
 

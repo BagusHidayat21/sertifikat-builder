@@ -1051,10 +1051,11 @@ export const en: Record<TranslationKey, string> = {
   "searchPage.metaTitle": "Check a certificate",
   "searchPage.title": "Check if a certificate is genuine",
   "searchPage.lead":
-    "Type the certificate number or the recipient's full name. You can also paste a link from an email or QR code.",
-  "searchPage.hint": "Letter case does not matter. Type the whole number, including slashes.",
+    "Type the certificate number or the recipient's name. You can also paste a link from an email or QR code.",
+  "searchPage.hint":
+    "Letter case does not matter. Part of a name works too, such as a first or last name.",
   "searchPage.trust":
-    "Results come straight from the issuer's records, not from a file that could be edited.",
+    "The results on this page are official records held in the Certify system and can be used as proof that a certificate is genuine.",
   "searchPage.guide.title": "Where is the number?",
   "searchPage.guide.lead":
     "Every certificate from Certify carries a certificate number and a QR code. Where they sit depends on the issuer's design; here is an example.",
@@ -1069,15 +1070,15 @@ export const en: Record<TranslationKey, string> = {
     "Recipients may get a link to their certificate by email. Paste that link into the box above.",
   "searchPage.guide.name.title": "Recipient's name",
   "searchPage.guide.name.text":
-    "Type the full name exactly as on the certificate. Part of a name does not work, so nobody can browse the list of recipients.",
+    "Type the recipient's name, in full or in part (at least 3 letters). Every certificate with a matching name is listed.",
   "searchPage.answer.searched": "You searched for:",
   "searchPage.tooShort.text":
-    "Type the full certificate number, or the recipient's full name (at least 3 letters).",
+    "Type the full certificate number, or the recipient's name (at least 3 letters).",
   "searchPage.noExact.text":
     "Check how it is written, including slashes and hyphens. An example of where the number sits is below.",
   "searchPage.noResults.title": "No certificate for “{term}”",
   "searchPage.noResults.text":
-    "A name search only matches the full name written exactly as on the certificate. Try the full name, or search by certificate number.",
+    "Check the spelling, try part of the name, or search by certificate number.",
   "searchPage.results.countOne": "{count} certificate for “{term}”",
   "searchPage.results.countMany": "{count} certificates for “{term}”",
   "searchPage.results.lead": "Open a certificate to see its details and proof.",

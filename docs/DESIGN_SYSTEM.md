@@ -46,6 +46,7 @@ Semua warna lewat token. Kelas Tailwind mentah (`bg-gray-800`, `text-blue-500`) 
 - Variabel shadcn (`--primary`, `--border`, ...) dipetakan ke token ini, jadi `src/components/ui/*` ikut tampil benar.
 - `className="theme-light"` membuat satu bagian tetap terang di mode gelap. Dipakai untuk benda "kertas" seperti sertifikat contoh.
 - **Tema:** pilihan disimpan di `localStorage["ecert-theme"]`, sama dengan halaman lama. Tanpa pilihan, tampilan terang. `ThemeInitScript` memasang kelas `dark` sebelum halaman tampil, sehingga tidak ada kedip putih. Halaman yang memanggil `notFound()` datang sebagai *error shell* lalu `<html>`-nya diganti React; `ThemeRestore` memasang kelas itu lagi sebelum paint.
+- **Scroll saat pindah halaman:** `scroll-padding-top` di `site.css` sama persis dengan tinggi header. Jangan ditambah: Next.js menganggap halaman yang bagian atasnya di atas garis itu "tidak terlihat" lalu menggulirnya, sehingga halaman baru terbuka di tengah. Jarak ekstra untuk tautan `#section` diberi per elemen (`scroll-mt-8`). `<html data-scroll-behavior="smooth">` membuat Next mematikan smooth scroll saat pindah halaman (Next 16 tidak lagi melakukannya sendiri).
 
 ## 3. Tipografi
 

@@ -12,7 +12,7 @@ import {
   type SearchQuery,
   SearchResults,
 } from "@/features/search";
-import { searchPublicCertificatesByName } from "@/features/search/server";
+import { searchPublicCertificates } from "@/features/search/server";
 import { checkPath } from "@/features/verification";
 import {
   getPublicCertificate,
@@ -87,14 +87,14 @@ async function SearchBody({ query, page }: { query: SearchQuery; page: number })
     case "shortLink":
       return miss(t("searchPage.linkNotFound.title"), t("searchPage.linkNotFound.text"), query.id);
     case "text": {
-      if (!query.nameAllowed) {
+      if (!query.partialAllowed) {
         return miss(
           t("searchPage.noExact.title", { term: query.term }),
           t("searchPage.noExact.text"),
           query.term,
         );
       }
-      const { results, total } = await searchPublicCertificatesByName(query.term, page);
+      const { results, total } = await searchPublicCertificates(query.term, page);
       if (results.length === 0) {
         return miss(
           t("searchPage.noResults.title", { term: query.term }),

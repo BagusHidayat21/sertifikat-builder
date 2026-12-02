@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { createPublicServerClient } from "@/lib/supabase/server";
-import { SEARCH_PAGE_SIZE, nameFilterValue } from "./service";
+import { SEARCH_PAGE_SIZE, cleanSearchTerm, containsFilter } from "./service";
 import type { SearchResult } from "./types";
 
 /**
@@ -31,20 +31,19 @@ export interface SearchPage {
 }
 
 /**
- * Public certificates issued to exactly this name (letter case ignored), newest first.
- * Exact on purpose: a part of a name ("Putri") must not list everyone who has it.
+ * Public certificates whose recipient name or number contains `term` (letter case ignored),
+ * newest first, one page at a time.
  */
-export const searchPublicCertificatesByName = cache(
-  async (name: string, page: number): Promise<SearchPage> => {
-    const value = nameFilterValue(name);
-    if (!value) return { results: [], total: 0 };
+export const searchPublicCertificates = cache(
+  async (term: string, page: number): Promise<SearchPage> => {
+    if (!cleanSearchTerm(term)) return { results: [], total: 0 };
 
     const from = (page - 1) * SEARCH_PAGE_SIZE;
     const { data, error, count } = await createPublicServerClient()
       .from("certificates")
       .select(RESULT_SELECT, { count: "exact" })
       .eq("is_public", true)
-      .ilike("name", value)
+      .or(containsFilter(term))
       .order("issue_date", { ascending: false })
       .order("id", { ascending: true })
       .range(from, from + SEARCH_PAGE_SIZE - 1)

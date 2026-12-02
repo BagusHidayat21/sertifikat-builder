@@ -1,12 +1,13 @@
 # Testing
 
-Tiga lapis pengujian, dari yang paling murah:
+Empat lapis pengujian, dari yang paling murah:
 
 | Lapis | Alat | Menguji | Jalan di CI |
 |---|---|---|---|
 | Unit | Vitest (`pnpm test`) | Fungsi murni: `lib/`, `features/*/service.ts`, parser, formatter, keamanan path/HTML | Ya, setiap branch/MR |
 | E2E smoke | Playwright (`pnpm test:e2e`) | Halaman publik lewat build production: status HTTP, judul, 404, SSR sertifikat, robots/sitemap | Belum (butuh browser + DB) |
-| Keamanan DB | `pnpm test:rls` | RLS, trigger, dan policy storage lewat REST dengan token sungguhan | Tidak (manual, lihat [DATABASE.md §6](DATABASE.md#6-menguji-rls)) |
+| Database (pgTAP) | `pnpm db:test` | Konvensi skema, isolasi tenant, akses publik, trigger akun, policy storage. Berjalan di Supabase lokal (Docker), selalu di-rollback | Belum (runner butuh Docker) |
+| Keamanan lewat API | `pnpm test:rls` | RLS, eskalasi role, dan storage lewat REST dengan token sungguhan, terhadap stack lokal atau project uji | Tidak (manual, lihat [DATABASE.md §7](DATABASE.md#7-menguji-keamanan)) |
 
 Ditambah pemeriksaan statis: `pnpm typecheck` dan `pnpm lint`. Gabungan cepat: `pnpm check`.
 
@@ -65,7 +66,27 @@ Yang sudah dicakup:
 
 Rencana berikutnya (ROADMAP fase 5): alur login dengan akun uji, generate sertifikat di project Supabase uji, dan menjalankan E2E di CI terhadap project uji.
 
-## 3. Uji manual yang tetap wajib
+## 3. Database (pgTAP)
+
+- Letak: `supabase/tests/database/NN_<topik>.test.sql`. Jalankan dengan `pnpm db:start` (sekali) lalu `pnpm db:test`.
+- Setiap file: `begin; … select plan(n); … select * from finish(); rollback;`. Data uji dibuat di dalam transaksi, jadi tidak tersisa.
+- Meniru user: `select set_config('request.jwt.claims', '{"sub":"<uuid>","role":"authenticated"}', true); set local role authenticated;`. Meniru pengunjung: `set local role anon;`.
+- Pola serangan: `throws_ok($$<sql>$$, '42501', null, '<deskripsi>')` untuk yang harus ditolak, `lives_ok` untuk yang boleh.
+- Setiap migrasi yang menyentuh RLS, grant, fungsi, atau storage wajib menambah test di sini (skill `/db-migration`).
+
+E2E terhadap stack lokal (tanpa menyentuh database server): build dengan env lokal, lalu pakai sertifikat dari seed:
+
+```bash
+pnpm db:start
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=<publishable> \
+SUPABASE_SERVICE_ROLE_KEY=<secret> pnpm build    # key dari pnpm db:status
+pnpm exec next start -p 3123 &
+E2E_BASE_URL=http://localhost:3123 E2E_CERT_NO="DEV/0001/2026" pnpm test:e2e
+```
+
+Build ulang dengan env normal sesudahnya, karena URL Supabase ikut tertanam di bundle client.
+
+## 4. Uji manual yang tetap wajib
 
 Untuk perubahan UI atau alur yang belum tercakup test:
 - light + dark mode, layar mobile;
@@ -73,12 +94,13 @@ Untuk perubahan UI atau alur yang belum tercakup test:
 - route API: tanpa token → 401, user tenant lain → 403, user sah → 2xx ([SECURITY.md §4](SECURITY.md#4-cara-menguji));
 - halaman verifikasi: tombol unduh PDF/PNG, bagikan, dan salin tautan.
 
-## 4. Definisi "terverifikasi" sebelum minta review
+## 5. Definisi "terverifikasi" sebelum minta review
 
 ```bash
 pnpm check      # typecheck + lint + unit test
 pnpm build      # cek output: rute yang berubah punya simbol ○/ƒ yang diharapkan
 pnpm test:e2e   # bila menyentuh halaman publik
+pnpm db:reset && pnpm db:test && pnpm db:lint   # bila menyentuh supabase/
 ```
 
 Langkah lengkap dan cara membaca hasilnya ada di skill `/verify`.

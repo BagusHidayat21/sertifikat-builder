@@ -57,7 +57,7 @@ Struktur singkat: halaman di `src/app/`, **logika di `src/features/<fitur>/`**, 
 - [ ] Teks UI baru ada di **kedua** file terjemahan `id.ts` dan `en.ts`.
 - [ ] Tidak ada `console.log` berisi data pengguna, kode yang dikomentari, file `*.bak`, atau secret.
 - [ ] File baru berada di folder yang benar (tabel di ARCHITECTURE §3); nama file mengikuti konvensi.
-- [ ] Perubahan database: file `migrations/NNN_*.sql` baru **dengan bagian rollback**, dan tabel di `docs/DATABASE.md` diperbarui.
+- [ ] Perubahan database: migrasi baru dari `pnpm db:new`, test pgTAP yang mencoba menembusnya, `pnpm db:reset && pnpm db:test && pnpm db:lint` lolos, dan urutan penerapan ditulis di MR ([docs/DATABASE.md](docs/DATABASE.md)).
 - [ ] Dokumentasi ikut diperbarui bila perintah, struktur, atau perilaku berubah.
 
 ## 5. Hal yang sering salah

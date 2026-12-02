@@ -1,68 +1,117 @@
 ---
 name: db-migration
-description: Write a new Certify database migration (migrations/NNN_*.sql) for self-hosted Supabase — next free number, idempotent DDL, RLS policies with explicit roles and grants, a ROLLBACK section, RLS attack tests, and DATABASE.md updates. Use for any schema, policy, trigger, function, grant or storage bucket change. Never executes SQL against the database.
+description: Write and test a new Certify database migration with the Supabase CLI (supabase/migrations) — create the file with `pnpm db:new`, follow the schema conventions (RLS, explicit grants, private helpers, naming), add pgTAP attack tests, verify on the local stack with db:reset/db:test/db:lint, and update docs and types. Use for any schema, policy, trigger, function, grant or storage bucket change. Never applies anything to a hosted/self-hosted server.
 ---
 
 # /db-migration — migrasi database
 
-Wajib dibaca: `.claude/rules/supabase-and-database.md` dan `docs/DATABASE.md` §4–6.
+Wajib dibaca: `.claude/rules/supabase-and-database.md` dan `docs/DATABASE.md` §3–4. Untuk perintah CLI yang belum pasti, jalankan `pnpm exec supabase skill display migrations` (panduan resmi sesuai versi CLI terpasang) atau `pnpm exec supabase <cmd> --help`.
 
-**Agen tidak menjalankan SQL ke database** (baik lewat MCP `apply_migration`/`execute_sql` maupun skrip). Agen menulis file; maintainer menjalankannya di SQL Editor setelah backup. MCP hanya boleh dipakai untuk **membaca** skema/kebijakan sebagai referensi.
+**Batas agen:**
+- Stack lokal boleh di-reset dan diuji bebas.
+- Server (production atau project uji) **tidak pernah** diubah: tidak `db push`, tidak `migration repair`, tidak `db query` tanpa `--read-only`, tidak MCP `apply_migration` atau `execute_sql` yang menulis.
+- Membaca skema server boleh, untuk referensi.
+- Maintainer yang menerapkan, mengikuti `docs/DATABASE.md` §5.
 
-## 1. Nomor
+## 0. Stack lokal hidup
 
 ```bash
-ls migrations | grep -E '^[0-9]{3}_' | sort | tail -3
+export PATH=$HOME/.nvm/versions/node/v24.22.3/bin:$PATH
+pnpm db:status || pnpm db:start     # butuh Docker; jangan restart berulang kalau gagal, baca errornya
 ```
 
-Ambil nomor berikutnya (`NNN` tiga digit). Nomor 006 dan 008 sudah ganda; jangan menambah duplikat.
+## 1. Buat file
 
-## 2. Isi file `migrations/NNN_deskripsi_snake_case.sql`
+```bash
+pnpm db:new <nama_snake_case> < /dev/null   # stdin kosong: tanpa itu CLI menunggu SQL dari stdin
+```
+
+Jangan membuat atau mengganti nama file migrasi dengan tangan. Jangan mengubah migrasi yang sudah ada, karena bisa jadi sudah diterapkan di server. Perbaikan selalu lewat file baru.
+
+## 2. Tulis SQL
+
+Kerangka tabel milik tenant:
 
 ```sql
--- NNN_deskripsi: <apa & mengapa, 1-3 baris>
--- Jalankan per blok di SQL Editor setelah backup. Idempotent.
+-- <tabel>: <apa & mengapa, 1-2 baris>
 
-begin;
-
-create table if not exists public.things (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.tenants(id) on delete cascade,
-  created_at timestamptz not null default now()
+create table public.things (
+  id         uuid primary key default gen_random_uuid(),
+  tenant_id  uuid not null references public.tenants (id) on delete cascade,
+  name       text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
-create index if not exists things_tenant_id_idx on public.things (tenant_id);
+comment on table public.things is '<satu kalimat>';
+
+create index things_tenant_id_idx on public.things (tenant_id);
+
+create trigger things_set_updated_at
+  before update on public.things
+  for each row execute function private.set_updated_at();
 
 alter table public.things enable row level security;
 
-drop policy if exists things_select_member on public.things;
-create policy things_select_member on public.things
-  for select to authenticated
-  using (public.is_tenant_member(tenant_id));
+grant select, insert, update, delete on public.things to authenticated, service_role;
 
-grant select on public.things to authenticated;
-
-commit;
-
--- ROLLBACK
--- begin;
--- drop table if exists public.things;
--- commit;
+create policy things_all_tenant_member on public.things
+  for all to authenticated
+  using (private.is_tenant_member(tenant_id))
+  with check (private.is_tenant_member(tenant_id));
 ```
 
-Aturan:
-- Idempotent: `if not exists`, `drop … if exists` lalu `create`, `create or replace function`.
-- Policy selalu `to authenticated` / `to anon`; `(select auth.uid())`; keanggotaan via `public.is_tenant_member()`.
-- `GRANT` eksplisit untuk setiap tabel/fungsi baru (tanpa grant → error `42501`).
-- Fungsi/trigger yang memeriksa pemanggil → `security invoker`.
+Checklist:
+- Tanpa `begin`/`commit` dan tanpa `if not exists`.
+- Tabel baru:
+  - primary key, RLS, `GRANT` eksplisit (default privileges sudah dicabut, jadi tanpa grant hasilnya `42501`);
+  - policy dengan `to <role>`, `comment on table`;
+  - index untuk setiap foreign key dan kolom yang dipakai policy.
+- `auth.uid()` ditulis `(select auth.uid())`. Keanggotaan dicek lewat `private.is_tenant_member(...)`.
+- Fungsi baru:
+  - helper/trigger di `private`, RPC client di `public`;
+  - `set search_path = ''` dan nama lengkap;
+  - `revoke all … from public` lalu `grant execute` seperlunya;
+  - fungsi yang memeriksa pemanggil wajib `security invoker`.
+- Akses `anon` baru hanya lewat migrasi "public access" yang eksplisit.
 - Jangan pernah memberi grant tulis pada `profiles` ke `authenticated`.
-- Index kolom yang dipakai policy.
+- Drop/rename kolom yang masih dipakai kode: dua langkah (kode dulu, migrasi di rilis berikutnya).
 
-## 3. Uji serangan
+## 3. Test pgTAP yang mencoba menembus
 
-Tambah pemeriksaan ke `scripts/dev/test-rls.sh` untuk anon, user tenant A, dan user tenant B. Maintainer menjalankannya setelah migrasi diterapkan: `TEST_EMAIL=… TEST_PASSWORD=… pnpm test:rls`.
+Tambahkan ke `supabase/tests/database/` (file baru `NN_<topik>.test.sql` atau perluas yang ada). Polanya:
 
-## 4. Docs & kode
+```sql
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(2);
+-- setup sebagai postgres: auth.users → profile otomatis; tenants → owner member otomatis
+select set_config('request.jwt.claims', '{"sub":"<uuid>","role":"authenticated"}', true);
+set local role authenticated;
+select throws_ok($$insert into public.things (tenant_id, name) values ('<tenant lain>', 'x')$$,
+  '42501', null, 'cannot write into another tenant');
+reset role;
+select * from finish();
+rollback;
+```
 
-- `docs/DATABASE.md`: baris baru di §3 (riwayat, status "belum diterapkan") dan §7 (peta tabel) bila ada tabel baru.
+Uji minimal tiga identitas: anon, user tenant A, user tenant B. Untuk perubahan izin, perbarui juga ekspektasi di `00_conventions.test.sql`.
+
+## 4. Verifikasi lokal
+
+```bash
+pnpm db:reset          # migrasi + seed dari nol; gagal → perbaiki file, ulangi
+pnpm db:test           # semua pgTAP lolos
+pnpm db:lint           # tanpa error
+pnpm exec supabase db advisors   # tanpa temuan baru
+```
+
+Bila menyentuh akses lewat API, jalankan juga `pnpm test:rls` terhadap stack lokal (perintahnya ada di header `scripts/dev/test-rls.sh`).
+
+## 5. Docs dan kode
+
+- `docs/DATABASE.md`:
+  - §1 (daftar file) bila menambah migrasi penting;
+  - §3 (tabel dan akses) bila ada tabel atau akses baru;
+  - §7 bila ada file test baru.
 - Tipe di `features/<x>/types.ts`; kolom select di `selects.ts`.
-- Kode yang bergantung pada migrasi di-merge **setelah** migrasi dijalankan. Tulis urutannya di deskripsi MR.
+- Deskripsi MR: urutan penerapan (migrasi sebelum atau sesudah deploy kode) dan perintah `db push --dry-run` untuk maintainer.

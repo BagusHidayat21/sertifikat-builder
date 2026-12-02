@@ -288,7 +288,7 @@ certify/
 │   ├── lib/                  # auth/ (guard API), security/, supabase/{client,server}.ts, render/, utils/
 │   └── types/                # tipe lintas fitur
 ├── e2e/                      # Playwright smoke test (unit test ada di samping file: *.test.ts)
-├── migrations/               # SQL skema (001–009), dijalankan manual di Supabase
+├── supabase/                 # skema sebagai kode (Supabase CLI): migrations/, seed.sql, tests/database/ (pgTAP)
 ├── scripts/                  # alat Node: admin/, storage/, migrations/, dev/, sql/  (lihat scripts/README.md)
 ├── docs/                     # dokumentasi pengembang (indeks: docs/README.md), ADR di docs/adr/
 ├── .claude/                  # rules/ per area, skills/ proyek, settings.json (izin agen)
@@ -307,19 +307,20 @@ Config tool lain di root: `tsconfig.json`, `eslint.config.mjs`, `tailwind.config
 
 ## Database & Storage
 
-Database memakai **Supabase (PostgreSQL)**. Folder `migrations/` **hanya berisi perubahan tambahan**. Skema dasar tabel-tabel utama (`certificates`, `templates`, `members`, `users`, `tenants`, dan lainnya) **tidak ada di repo** dan dibuat langsung di dashboard Supabase. Untuk melihat skema lengkap, buka dashboard Supabase project-nya.
+Database memakai **Supabase self-hosted (PostgreSQL 17)**. Seluruh skema ada di repo sebagai migrasi Supabase CLI di [`supabase/migrations/`](supabase/migrations), diuji dengan pgTAP di stack lokal (Docker), lalu diterapkan ke server dengan `supabase db push`. Panduan lengkap: [docs/DATABASE.md](docs/DATABASE.md).
 
 ### Tabel
 
 | Tabel | Isi |
 |---|---|
 | `certificates` | Sertifikat yang sudah di-generate: `certificate_no`, `check_number`, `xid`, `public_id`, `is_public`, nama, tanggal terbit/kedaluwarsa, kategori, `template_id`, `member_id`, `tenant_id`, URL gambar (PNG + thumbnail WebP, sertifikat + nilai), `text_layers` |
-| `templates` | Desain sertifikat: nama, kategori, orientasi, path gambar & thumbnail, dukungan dual template, `layout_config` (JSONB), `status` (draft/ready), `use_check_number`, `tenant_id` |
+| `templates` | Desain sertifikat: nama, kategori, orientasi, path gambar & thumbnail, dukungan dual template, `layout_config` (JSONB), `status` (draft/ready), `tenant_id` |
 | `members` | Data peserta per tenant |
-| `scores` | Tabel nilai terpisah (migrasi 003). Saat ini nilai lebih banyak disimpan lewat `certificates.score_image_url` |
 | `tenants` | Organisasi: nama, slug, `owner_user_id`, tipe, deskripsi, logo, cover, status (`active`/`archived`) |
 | `tenant_members` | Relasi user ↔ tenant beserta role (`owner`/`manager`/`staff`) dan status |
 | `tenant_invites` | Token undangan ke tenant (dengan `expires_at`) |
+| `certificate_counters` | Counter nomor sertifikat, hanya diubah lewat fungsi `next_certificate_seq()` |
+| `certificate_render_data` | Bahan render sertifikat (untuk render ulang setelah edit), hanya untuk anggota tenant |
 | `profiles` | **Sumber utama profil & role**, satu baris per akun (id = id Supabase Auth): nama, username, gender, avatar, `role`, `subscription`, `is_active`, provider. Dibuat trigger database; hanya server yang bisa menulis |
 
 ### Storage bucket
@@ -327,16 +328,14 @@ Database memakai **Supabase (PostgreSQL)**. Folder `migrations/` **hanya berisi 
 | Bucket | Isi |
 |---|---|
 | `templates` | Gambar desain & thumbnail template, termasuk `expired.png` untuk overlay sertifikat kedaluwarsa |
-| `certificates` | Hasil generate (PNG + WebP) |
+| `certificates` | Hasil generate (PNG + WebP + PDF) |
 | `profile` | Foto profil user |
 | `tenants` | Logo & cover tenant |
 
-### RLS (Row Level Security)
-Kondisi di database saat ini (migrasi 001 & 003), **sebelum** migrasi 009 dijalankan:
-- Publik (`anon`) boleh **membaca** sertifikat/score yang `is_public = true`, serta **semua** template dan **semua** member.
-- Semua user yang login boleh baca/tulis/hapus **semua** sertifikat dan score, tanpa cek tenant.
-
-[`migrations/009_security_rls_hardening.sql`](migrations/009_security_rls_hardening.sql) memperbaikinya (akses per tenant, data peserta tidak publik). File itu **belum dijalankan**; ikuti panduannya dan [docs/DATABASE.md](docs/DATABASE.md).
+### Akses (RLS + grant)
+- Batas keamanan = **keanggotaan tenant**: setiap tabel milik tenant hanya bisa dibaca/ditulis anggota tenant itu.
+- Pengunjung tanpa login hanya bisa membaca sertifikat `is_public`, template, dan `id/name/organization` peserta yang punya sertifikat publik. Semua akses publik ada di satu migrasi (`*_public_access.sql`).
+- Tidak ada izin otomatis: setiap tabel diberi `GRANT` eksplisit; helper RLS ada di schema `private` yang tidak terekspos API.
 
 ---
 
@@ -395,8 +394,8 @@ Daftar lengkap dengan komentar ada di [.env.example](.env.example). **Jangan per
 | `EMAIL_FROM` | ⚪ | Alamat pengirim email (selalu dari server, tidak dari request) |
 | `ETHEREAL` | ⚪ | `true` = kirim ke inbox tes Ethereal (dev saja) |
 
-### Setup database baru
-Jika memakai project Supabase baru, skema dasar tabel harus dibuat dulu (tidak ada di repo), lalu jalankan file di `migrations/` secara berurutan lewat SQL Editor Supabase. Terakhir, buat bucket storage: `templates`, `certificates`, `profile`, `tenants`.
+### Database lokal
+Dengan Docker: `pnpm db:start` menjalankan Supabase lokal, menerapkan semua migrasi, dan mengisi data contoh (login `owner@certify.local` / `certify-local-dev`). Arahkan aplikasi ke sana lewat `.env.development.local` (URL dan key dari `pnpm db:status`). Database server baru cukup `supabase db push`; lihat [docs/DATABASE.md](docs/DATABASE.md).
 
 ---
 
@@ -416,6 +415,10 @@ Detail dan peta folder `scripts/`: [scripts/README.md](scripts/README.md).
 | `pnpm format` / `format:check` | Prettier untuk `src/` dan `e2e/` |
 | `pnpm find:unused` | File `src/` yang tidak terjangkau dari route manapun |
 | `pnpm clean` | Hapus cache `.next` |
+| `pnpm db:start` / `db:stop` / `db:status` | Supabase lokal di Docker (migrasi + seed otomatis) |
+| `pnpm db:reset` · `db:test` · `db:lint` | Bangun ulang DB lokal · test pgTAP · cek fungsi SQL |
+| `pnpm db:new <nama>` · `db:diff` | Buat file migrasi baru · lihat selisih skema |
+| `pnpm test:rls` | Uji RLS lewat REST dengan token sungguhan (lokal / project uji) |
 | `pnpm user:role <email> <role>` · `user:status disable\|enable <email>` · `user:list` | **Kelola role user** (cara resmi menjadikan seseorang owner/manager/staff, atau menonaktifkan akun). Tambahkan `--dry-run` untuk melihat dulu |
 | `pnpm check:storage` · `thumbnails:regenerate` | Cek Storage / buat ulang thumbnail template |
 | `pnpm migrate:storage` (+ `:dry`, `:all`) · `migrate:xid` (+ `:verify`) | Migrasi data sekali jalan ([penjelasan](scripts/migrations/README.md)) |
@@ -443,13 +446,13 @@ Runner butuh Node 24. pnpm diambil dari PATH; bila tidak ada, CI memasangnya lew
 
 ## Status & Catatan
 
-**Keamanan.** Audit dan perbaikan (autentikasi semua route API, SSRF, path traversal, upgrade dependency, Node 24, header keamanan) sudah dikerjakan; lihat [docs/SECURITY_REMEDIATION_PLAN.md](docs/SECURITY_REMEDIATION_PLAN.md) untuk status dan **langkah manual yang masih tersisa** (rotasi kunci, upgrade Node di server, migrasi RLS 009).
+**Keamanan.** Audit dan perbaikan (autentikasi semua route API, SSRF, path traversal, upgrade dependency, Node 24, header keamanan) sudah dikerjakan; lihat [docs/SECURITY_REMEDIATION_PLAN.md](docs/SECURITY_REMEDIATION_PLAN.md) untuk status dan **langkah manual yang masih tersisa** (rotasi kunci, upgrade Node di server, adopsi baseline database).
 
 **Kualitas kode & struktur.** Daftar hutang teknis yang diketahui (file besar, warning lint, thumbnail masih lokal, session di `localStorage`): [docs/ARCHITECTURE.md §7](docs/ARCHITECTURE.md#7-hutang-struktur-yang-diketahui).
 
 **Masalah yang masih berlaku:**
 - `certificate_no` dan `check_number` dihitung di client (ambil nomor terakhir lalu +1), sehingga dua orang yang generate bersamaan bisa mendapat nomor sama. `check_number` diurutkan **per template**, sedangkan lookup `/cek/{nomor}` mencari tanpa filter template; jika dua template punya `001`, halaman verifikasi bisa gagal.
-- Skema database dasar tidak ada di repo (lihat [docs/DATABASE.md](docs/DATABASE.md)); migrasi `006` dan `008` masing-masing dipakai dua file.
+- Production belum mengadopsi baseline migrasi baru; langkahnya di [docs/DATABASE.md §5.2](docs/DATABASE.md#52-sekali-saja-adopsi-baseline-di-database-yang-sudah-ada).
 - Test otomatis baru mencakup fungsi murni di `src/lib/` dan smoke test halaman publik. E2E belum jalan di CI ([docs/TESTING.md](docs/TESTING.md)).
 - Teks di About/FAQ masih menyebut peran "Admin, Tim, Publik", padahal kode memakai owner/manager/staff/user.
 

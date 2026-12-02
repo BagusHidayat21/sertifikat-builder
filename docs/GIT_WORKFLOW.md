@@ -69,7 +69,7 @@ docs: add CLAUDE.md and architecture guide
 
 | Perubahan | Langkah tambahan |
 |---|---|
-| Migrasi database (`migrations/NNN_*.sql`) | Backup DB → jalankan SQL manual **sebelum** merge kode yang bergantung padanya → catat di [DATABASE.md](DATABASE.md) |
+| Migrasi database (`supabase/migrations/*.sql`) | Backup DB → `supabase db push --remote` **sebelum** merge kode yang bergantung padanya (migrasi yang menghapus: sesudahnya) → catat di [DATABASE.md §6](DATABASE.md#6-riwayat-penerapan) |
 | Env variable baru | Tambahkan ke `.env.example`, lalu isi di `.env.local` server **sebelum** merge |
 | Upgrade Node | Upgrade Node di server + runner CI dulu |
 | Upgrade dependency major | Uji semua alur terdampak secara manual. Sebutkan di MR |

@@ -54,7 +54,16 @@ E2E_BASE_URL=http://localhost:3123 E2E_CERT_NO="<nomor yang ada>" pnpm test:e2e
 
 Nomor sertifikat uji bisa diambil dengan query baca-saja (hanya kolom `certificate_no`, tanpa nama orang). Jangan mencetak data pribadi ke log/percakapan.
 
-## 5. Uji manual singkat (UI)
+## 5. Database (bila menyentuh `supabase/`)
+
+```bash
+pnpm db:status || pnpm db:start   # butuh Docker
+pnpm db:reset && pnpm db:test && pnpm db:lint
+```
+
+Semua pgTAP harus `ok`. Bila menyentuh akses lewat API, jalankan juga `pnpm test:rls` ke stack lokal (perintah di header `scripts/dev/test-rls.sh`). Jangan pernah menjalankan `db push`/`migration repair` ke server.
+
+## 6. Uji manual singkat (UI)
 
 Light/dark, mobile, ganti bahasa id/en, dan aksi utama halaman (contoh `/cek`: unduh PDF/PNG, bagikan, salin tautan).
 

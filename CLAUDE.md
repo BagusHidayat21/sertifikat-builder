@@ -28,6 +28,9 @@ Stack: Next.js 16 (App Router, `src/`, Turbopack), React 19, TypeScript strict, 
 | File tak terpakai | `pnpm find:unused` |
 | Audit dependency | `pnpm audit --prod` |
 | Kelola role user | `pnpm user:role <email> <role>` ([scripts/README.md](scripts/README.md)) |
+| DB lokal (Docker) | `pnpm db:start` / `db:status` / `db:stop`; seed login `owner@certify.local` / `certify-local-dev` |
+| Migrasi baru | `pnpm db:new <nama> < /dev/null` lalu `pnpm db:reset && pnpm db:test && pnpm db:lint` |
+| Uji RLS lewat REST | `pnpm test:rls` (lokal atau project uji; perintah di header skripnya) |
 
 Langkah verifikasi lengkap: skill `/verify` ([.claude/skills/verify](.claude/skills/verify/SKILL.md)).
 
@@ -39,7 +42,7 @@ Langkah verifikasi lengkap: skill `/verify` ([.claude/skills/verify](.claude/ski
 - `src/lib/` — `auth/server-auth.ts` (guard API, server-only), `supabase/client.ts` (client browser), `supabase/server.ts` (client server anon, server-only), `api/auth-fetch.ts`, `security/`, `render/`, `utils/`.
 - `src/contexts/` — Auth, Theme, Modal, language (id/en). `src/hooks/` — hook generik. `src/proxy.ts` — redirect `/c/{xid}`.
 - `e2e/` — Playwright. Unit test di samping file: `*.test.ts`.
-- `migrations/` — SQL skema, dijalankan manual. `scripts/` — alat Node.
+- `supabase/` — skema sebagai kode (Supabase CLI): `migrations/`, `seed.sql` (data dev lokal), `tests/database/` (pgTAP), `config.jsonc` (stack lokal). `scripts/` — alat Node.
 
 **Mau menaruh kode baru?** [docs/ARCHITECTURE.md §3](docs/ARCHITECTURE.md#3-mau-menaruh-kode-baru-lihat-tabel-ini). Batas lapisan dijaga ESLint (`no-restricted-imports`).
 
@@ -80,7 +83,7 @@ Aturan lengkap: [docs/SECURITY.md](docs/SECURITY.md).
 
 - **Push ke `main` = deploy production otomatis** (`.gitlab-ci.yml` → rsync → PM2 reload). Selalu kerja di branch (`feat/…`, `fix/…`, `security/…`, `refactor/…`, `chore/…`). CI menjalankan lint, typecheck, dan test di setiap branch/MR; build & deploy hanya di `main`.
 - Commit kecil, Conventional Commits. Detail: [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
-- Perubahan database = file baru `migrations/NNN_deskripsi.sql` + bagian rollback (skill `/db-migration`). Detail: [docs/DATABASE.md](docs/DATABASE.md).
+- Perubahan database = migrasi baru lewat `pnpm db:new <nama>` + test pgTAP, diuji di stack lokal (`pnpm db:reset && pnpm db:test`). Agen tidak pernah menerapkan ke server. Skill `/db-migration`, detail [docs/DATABASE.md](docs/DATABASE.md).
 - Keputusan arsitektur dicatat sebagai ADR di [docs/adr/](docs/adr/). Arah ke depan: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Jebakan yang sudah diketahui

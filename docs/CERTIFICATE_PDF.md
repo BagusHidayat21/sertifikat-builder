@@ -9,7 +9,7 @@ Template yang punya **latar PDF** juga menghasilkan PDF vektor saat generate:
 - QR code digambar sebagai bentuk vektor.
 - Ukuran halaman mengikuti PDF latar (misalnya A4 penuh, tanpa margin).
 
-PDF disimpan di bucket `certificates` (`<xid>.pdf`), dan URL-nya di `certificates.pdf_url` ([migrasi 013](../migrations/013_certificate_pdf.sql)). Tombol Download PDF di dashboard dan di `/cek` memakai file ini bila ada. Bila tidak ada, tombol itu memakai cara lama.
+PDF disimpan di bucket `certificates` (`<xid>.pdf`), dan URL-nya di `certificates.pdf_url` ([migrasi certificates](../supabase/migrations/20261202102034_certificates.sql)). Tombol Download PDF di dashboard dan di `/cek` memakai file ini bila ada. Bila tidak ada, tombol itu memakai cara lama.
 
 ## Cara kerja
 

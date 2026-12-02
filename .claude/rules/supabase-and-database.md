@@ -1,7 +1,8 @@
 ---
 paths:
-  - "migrations/**/*.sql"
+  - "supabase/**"
   - "scripts/**/*.sql"
+  - "src/features/**/server.ts"
   - "src/lib/supabase/**/*.ts"
   - "src/features/**/queries.ts"
   - "src/features/**/mutations.ts"
@@ -22,27 +23,37 @@ paths:
 - Query publik (halaman `/cek`, `/search`, `/certificate`) tidak boleh `select('*')` pada tabel berisi data pribadi. Sebutkan kolomnya (contoh: `members(id, name, organization)`).
 - Selalu filter `tenant_id` untuk data tenant, walaupun RLS sudah membatasi (defense in depth + performa).
 
-## Migrasi
+## Migrasi (Supabase CLI, folder `supabase/`)
 
-- File baru: `migrations/NNN_deskripsi_snake_case.sql`. Nomor melanjutkan yang terakhir; jangan pakai nomor yang sudah ada (`006` dan `008` sudah ganda).
-- Harus idempotent (`if not exists`, `drop policy if exists`, `create or replace`).
-- Wajib ada bagian `-- ROLLBACK` di akhir file (dalam komentar).
-- Eksekutor/Claude **tidak menjalankan SQL** ke database. User menjalankannya di SQL Editor setelah backup.
-- Postgres tidak mendukung `CREATE TRIGGER IF NOT EXISTS`. Pakai `drop trigger if exists …; create trigger …`.
+- Skema hanya berubah lewat migrasi di `supabase/migrations/`. File baru **dibuat dengan** `pnpm db:new <nama_snake_case>`; jangan membuat atau mengganti nama file migrasi dengan tangan.
+- **Maju saja**: jangan mengubah migrasi yang sudah ada (mungkin sudah diterapkan di server). Perbaikan = migrasi baru.
+- Tanpa `begin;`/`commit;` (CLI membungkus tiap file dalam transaksi) dan tanpa `if not exists` (riwayat menjamin sekali jalan).
+- Setiap migrasi diuji lokal: `pnpm db:reset && pnpm db:test && pnpm db:lint`. Aturan RLS baru wajib punya test pgTAP di `supabase/tests/database/` yang mencoba menembusnya.
+- **Agen tidak menerapkan apa pun ke server** (tidak `db push`, `migration repair`, `db query` tulis, atau MCP `apply_migration`/`execute_sql` yang menulis). Stack lokal boleh di-reset bebas. Server hanya dibaca (MCP / `--read-only`). Penerapan oleh maintainer sesuai [docs/DATABASE.md §5](../../docs/DATABASE.md#5-menerapkan-ke-server).
+- Postgres tidak mendukung `CREATE TRIGGER IF NOT EXISTS`.
+
+## Konvensi skema
+
+- Tabel baru di `public`: primary key, `enable row level security`, `GRANT` eksplisit, policy, `comment on table`, index untuk setiap foreign key dan kolom yang dipakai policy.
+- **Tidak ada izin otomatis**: default privileges sudah dicabut. Tanpa `GRANT`, request gagal `42501`. `anon` hanya diberi akses di migrasi "public access" (semua akses publik terkumpul di sana).
+- Fungsi internal (helper RLS, trigger) di schema `private` (tidak terekspos API). Hanya RPC yang memang dipanggil client yang ada di `public`. Setiap fungsi: `revoke all … from public` lalu `grant execute` ke role yang perlu.
+- `SECURITY DEFINER` selalu `set search_path = ''` dan memakai nama lengkap (`public.tabel`).
+- Penamaan:
+  - policy `<tabel>_<operasi>_<siapa>`;
+  - index `<tabel>_<kolom>_idx` / unik `_key`;
+  - trigger `<tabel>_set_updated_at`.
 
 ## RLS
 
 - Setiap tabel di schema `public` wajib `enable row level security`.
 - Policy selalu menyebut role: `to authenticated` / `to anon`.
 - Pakai `(select auth.uid())`, bukan `auth.uid()` langsung, supaya dievaluasi sekali per query.
-- Cek keanggotaan tenant lewat fungsi `public.is_tenant_member(tenant_id)` (lihat `migrations/009_*`). Jangan menyalin subquery di banyak policy.
-- Index kolom yang dipakai policy (`tenant_id`, `user_id`).
-- Role/izin global ada di `profiles` (kunci = ID akun `auth.users`, bukan email). Kolom privileged (`role`, `subscription`, `is_active`) hanya boleh diubah service role. Ini dijaga **dengan grant**: `authenticated` hanya punya `SELECT` (baris sendiri) pada `profiles`, tanpa `INSERT/UPDATE/DELETE`. Jangan menambah grant tulis ke tabel itu.
+- Cek keanggotaan tenant lewat `private.is_tenant_member(tenant_id [, array['owner','manager']])`. Jangan menyalin subquery di banyak policy.
+- Role/izin global ada di `profiles` (kunci = ID akun `auth.users`, bukan email). Kolom privileged (`role`, `subscription`, `is_active`) hanya boleh diubah service role. Ini dijaga **dengan grant**: `authenticated` hanya punya `SELECT` (baris sendiri) pada `profiles`. Jangan menambah grant tulis ke tabel itu.
 - `raw_user_meta_data` dikirim client saat signUp: jangan pernah dipakai untuk role atau izin.
-- Tulis `GRANT` eksplisit untuk setiap tabel/fungsi baru (Supabase baru tidak lagi memberi izin otomatis; tanpa grant request gagal dengan `42501`).
 - **Trigger/fungsi yang memeriksa siapa pemanggilnya harus `SECURITY INVOKER`.** Pada `SECURITY DEFINER`, `current_user` adalah pemilik fungsi (postgres), sehingga pemeriksaan `current_user in ('postgres', ...)` selalu lolos. Bug ini sudah pernah terjadi.
-- Setiap aturan RLS/trigger baru diuji dengan **upaya serangan sungguhan** lewat REST (token user biasa, token tenant lain, anon), bukan hanya dibaca. Alatnya: `TEST_EMAIL=… TEST_PASSWORD=… pnpm test:rls` ([scripts/dev/test-rls.sh](../../scripts/dev/test-rls.sh)); tambahkan pemeriksaan baru di sana.
+- Selain pgTAP, uji black-box lewat REST dengan token sungguhan: `pnpm test:rls` ([scripts/dev/test-rls.sh](../../scripts/dev/test-rls.sh)) terhadap stack lokal atau project uji.
 
 ## Storage bucket
 
-Semua bucket publik untuk dibaca lewat URL (tanpa daftar file). Tulis: `templates` dan `tenants` hanya user dashboard, `certificates` hanya lewat API (service role), `profile` semua user login. Lihat `migrations/010_storage_buckets.sql`. Nama file baru memakai `generateXIDFilename()` dari `@/lib/utils/generate-xid`, bukan input user.
+Semua bucket publik untuk dibaca lewat URL (tanpa daftar file). Tulis: `templates` dan `tenants` hanya user dashboard, `certificates` hanya lewat API (service role), `profile` semua user login. Lihat `supabase/migrations/*_storage.sql`. Nama file baru memakai `generateXIDFilename()` dari `@/lib/utils/generate-xid`, bukan input user.

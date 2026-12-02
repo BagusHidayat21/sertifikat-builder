@@ -25,7 +25,7 @@ certify/
 ├── .claude/rules/           # aturan per-area untuk AI assistant (dan bacaan bagus untuk manusia)
 ├── .claude/skills/          # alur kerja yang bisa dipanggil agen: /verify, /server-page, ...
 ├── e2e/                     # test Playwright (smoke halaman publik)
-├── migrations/              # SQL skema database, bernomor, dijalankan manual
+├── supabase/               # skema sebagai kode (Supabase CLI): migrations/, seed.sql, tests/database/ (pgTAP), config.jsonc
 ├── scripts/                 # alat bantu Node (admin, storage, migrations, dev, sql) + README
 ├── public/                  # aset statis: favicon, logo, icons/ (PWA), sw.js, offline.html
 ├── package.json             # script, dependency, config Prettier (key "prettier")
@@ -93,7 +93,7 @@ certify/
 | Tipe yang dipakai banyak fitur (layout template, rich text) | `src/types/<nama>.ts` |
 | Teks UI | `contexts/language/translations/id.ts` **dan** `en.ts` |
 | Script maintenance | `scripts/<admin|storage|migrations|dev>/` (lihat [scripts/README.md](../scripts/README.md)) |
-| Perubahan skema database | `migrations/NNN_deskripsi.sql` (lihat [DATABASE.md](DATABASE.md)) |
+| Perubahan skema database | `pnpm db:new <nama>` → `supabase/migrations/<timestamp>_<nama>.sql`, plus test di `supabase/tests/database/` (skill `/db-migration`, [DATABASE.md](DATABASE.md)) |
 | Fitur baru yang besar | folder baru `features/<nama>/` dengan anatomi bagian 4 |
 
 ---
@@ -176,7 +176,7 @@ Cek lain: `pnpm find:unused` menampilkan file `src/` yang tidak terjangkau dari 
 | Tipe/interface | `PascalCase` | `TemplateLayoutConfig` |
 | Konstanta | `UPPER_SNAKE_CASE` | `DASHBOARD_ROLES` |
 | Route API | kebab-case, kata benda | `api/tenants/[tenantId]/members` |
-| Migrasi | `NNN_snake_case.sql` | `009_security_rls_hardening.sql` |
+| Migrasi | `<timestamp>_snake_case.sql` (dibuat CLI) | `20261202102034_certificates.sql` |
 
 Formatting otomatis: `pnpm format` (Prettier; konfigurasinya di key `prettier` pada [package.json](../package.json)). Editor mengikuti [.editorconfig](../.editorconfig).
 

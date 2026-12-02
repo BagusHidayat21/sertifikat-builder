@@ -1,6 +1,6 @@
 # Penomoran Sertifikat & Cek Keaslian
 
-Template bisa mencetak nomor sertifikat otomatis, beserta QR code dan link ke halaman publik `/cek/<kode>` untuk memeriksa keaslian. Aturannya disimpan di `templates.layout_config.numbering`, dan nomor urutnya diambil dari database secara atomik ([migrasi 012](../migrations/012_certificate_numbering.sql)).
+Template bisa mencetak nomor sertifikat otomatis, beserta QR code dan link ke halaman publik `/cek/<kode>` untuk memeriksa keaslian. Aturannya disimpan di `templates.layout_config.numbering`, dan nomor urutnya diambil dari database secara atomik (fungsi `next_certificate_seq()` di [migrasi certificates](../supabase/migrations/20261202102034_certificates.sql)).
 
 ## Konfigurasi
 

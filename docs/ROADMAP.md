@@ -102,7 +102,7 @@ Urut dari yang paling bermanfaat:
 | 5.10 | Validasi env saat start | `src/lib/env.ts` dengan zod: server gagal start dengan pesan jelas bila env wajib kosong |
 | 5.11 | Pre-commit hook ringan | `lint-staged` + Prettier pada file yang berubah (opsional, sepakati tim dulu) |
 | 5.12 | ~~Dockerfile~~ | Selesai: Dockerfile dihapus (tidak dipakai CI, port berbeda). Bila kelak butuh image, buat ulang dengan `output: "standalone"` + pnpm |
-| 5.13 | Nomor migrasi ganda | Rapikan nomor migrasi 006/008 yang ganda dan isi tabel riwayat ([DATABASE.md](DATABASE.md)) |
+| 5.13 | ~~Nomor migrasi ganda~~ | Selesai: migrasi diganti baseline Supabase CLI di `supabase/` + pgTAP. Sisa: adopsi di production ([DATABASE.md §5.2](DATABASE.md#52-sekali-saja-adopsi-baseline-di-database-yang-sudah-ada)), lalu hapus `scripts/sql/adopt-supabase-baseline.sql`; jalankan `pnpm db:test` di CI bila runner punya Docker; tipe DB dari `supabase gen types` |
 
 ---
 

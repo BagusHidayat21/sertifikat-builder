@@ -58,11 +58,20 @@ E2E_BASE_URL=http://localhost:3123 E2E_CERT_NO="NOMOR/SERTIFIKAT/YANG/ADA" pnpm 
 - Laporan gagal: `playwright-report/` dan `test-results/` (di-gitignore). Trace aktif saat retry pertama.
 
 Yang sudah dicakup:
-- `/`, `/faq`, `/about`, `/categories`: status 200 dan `<title>` benar.
-- URL tak dikenal → 404 dengan `StatusScreen`.
+- `/` (`e2e/landing.spec.ts`):
+  - teks dirender di server dalam bahasa Indonesia, plus JSON-LD;
+  - cookie `ecert-language=en` → bahasa Inggris, dan tombol ganti bahasa menyimpan cookie;
+  - form cek sertifikat → `/search?q=…`;
+  - "Coba gratis" membuka form daftar;
+  - tidak ada scroll horizontal di 375 px, menu ponsel berfungsi;
+  - **axe** (`@axe-core/playwright`, WCAG 2 A/AA): tidak ada pelanggaran `serious`/`critical`, di mode terang dan gelap.
+- `/faq`, `/about`, `/categories`: status 200 dan `<title>` benar.
+- URL tak dikenal → 404 dari `global-not-found.tsx`.
 - `robots.txt`, `sitemap.xml`.
 - `/cek/<tidak-ada>` → 404 + `noindex`. `/c/redirect/<tidak-ada>` → 404.
 - `/cek/<ada>` → 200, nomor sertifikat ada di HTML sebelum JavaScript jalan (bukti SSR), `noindex`.
+
+Halaman yang pindah ke `(site)` (redesign) wajib punya spec sendiri dengan pola yang sama, termasuk axe di dua tema. Teks diambil dari kamus (`import { id } from "../src/contexts/language/translations/id"`), bukan ditulis ulang di test.
 
 Rencana berikutnya (ROADMAP fase 5): alur login dengan akun uji, generate sertifikat di project Supabase uji, dan menjalankan E2E di CI terhadap project uji.
 
@@ -89,7 +98,7 @@ Build ulang dengan env normal sesudahnya, karena URL Supabase ikut tertanam di b
 ## 4. Uji manual yang tetap wajib
 
 Untuk perubahan UI atau alur yang belum tercakup test:
-- light + dark mode, layar mobile;
+- light + dark mode, layar 375 px / 768 px / 1440 px (screenshot, lalu periksa dengan mata), keyboard Tab di semua tombol;
 - ganti bahasa id/en;
 - route API: tanpa token → 401, user tenant lain → 403, user sah → 2xx ([SECURITY.md §4](SECURITY.md#4-cara-menguji));
 - halaman verifikasi: tombol unduh PDF/PNG, bagikan, dan salin tautan.

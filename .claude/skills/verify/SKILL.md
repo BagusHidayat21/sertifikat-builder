@@ -67,6 +67,8 @@ Semua pgTAP harus `ok`. Bila menyentuh akses lewat API, jalankan juga `pnpm test
 
 Light/dark, mobile, ganti bahasa id/en, dan aksi utama halaman (contoh `/cek`: unduh PDF/PNG, bagikan, salin tautan).
 
+Untuk halaman `(site)` (desain baru): ambil screenshot Playwright di 1440, 820, dan 375 px, terang dan gelap, lalu **lihat gambarnya**. Cek: tidak ada scroll horizontal, tidak ada elemen yang saling menutupi, teks tidak terpotong, dan semua warna dari token ([docs/DESIGN_SYSTEM.md](../../../docs/DESIGN_SYSTEM.md)). Simpan screenshot di folder scratchpad, jangan di repo. Spec E2E halaman itu wajib lolos axe.
+
 ## Laporan
 
 Tulis hasil apa adanya: perintah yang dijalankan, lolos/gagal (dengan potongan output bila gagal), dan langkah yang dilewati beserta alasannya.

@@ -1,0 +1,124 @@
+# Design System Certify
+
+Aturan tampilan untuk frontend baru (`src/app/(site)/`). Bila kode lama mengajarkan hal lain, ikuti dokumen ini ([CLAUDE.md](../CLAUDE.md#frontend-baru-aturan-yang-berlaku)).
+
+Arah visual: **biru Certify + cetak resmi**. Logo dan biru tetap. Ciri khasnya diambil dari dunia sertifikat: pola garis guilloché seperti di uang dan ijazah, QR, dan nomor seri. Ciri khas itu dipakai di **satu tempat saja**, yaitu sertifikat contoh di hero. Bagian lain tenang dan rapi.
+
+## 1. Dua root layout
+
+| Folder | Isi | Stylesheet |
+|---|---|---|
+| `src/app/(site)/` | Halaman yang sudah didesain ulang. Saat ini: `/` | `(site)/site.css` (token, tanpa `!important`) |
+| `src/app/(legacy)/` | Semua halaman lama, dibekukan sampai dipindah | `(legacy)/globals.css` |
+
+- URL tidak terpengaruh nama folder dalam kurung.
+- Pindah antar kedua root = full page load. Itu yang membuat CSS lama tidak bocor ke halaman baru ([ADR 0006](adr/0006-two-root-layouts-for-redesign.md)).
+- `src/app/global-not-found.tsx` menangani URL yang tidak ada (dengan tampilan baru).
+
+**Memindah halaman ke desain baru:**
+1. `git mv src/app/(legacy)/(public)/<rute> src/app/(site)/<rute>`.
+2. Tulis ulang tampilannya dengan token dan komponen di bawah, sebagai Server Component (skill `/server-page`).
+3. Jalankan `pnpm find:unused`, lalu hapus komponen lama yang tidak terpakai lagi.
+
+## 2. Warna
+
+Semua warna lewat token. Kelas Tailwind mentah (`bg-gray-800`, `text-blue-500`) dan `dark:` untuk warna **dilarang**: mode gelap sudah ditangani token.
+
+| Kelas Tailwind | Terang | Gelap | Untuk |
+|---|---|---|---|
+| `bg-paper` | `#FFFFFF` | `#0B1626` | Latar halaman |
+| `bg-surface` | `#F4F7FB` | `#11223A` | Pita section, panel, footer |
+| `text-ink` | `#0E2A47` | `#E6EEF8` | Judul dan teks utama |
+| `text-ink-soft` | `#4A6580` | `#9FB3C8` | Teks pendukung (kontras ≥ 5,6:1) |
+| `border-line` | `#D9E2EC` | `#22364F` | Garis dan border |
+| `text-brand`, `bg-brand/10` | `#127FE8` | `#4DA3FF` | Aksen, bentuk besar, ornamen. **Bukan** untuk teks kecil di atas putih (4,0:1) |
+| `bg-brand-strong` + `text-brand-on` | `#0F6FD1` + putih | `#4DA3FF` + navy | Tombol utama, tautan (≥ 5:1) |
+| `text-verified`, `bg-verified/10` | `#0B7A54` | `#34C38F` | Status "sertifikat sah" |
+
+- Token disimpan sebagai kanal RGB di `site.css`, sehingga modifier opasitas berlaku (`bg-brand/10`, `text-ink/60`).
+- Variabel shadcn (`--primary`, `--border`, ...) dipetakan ke token ini, jadi `src/components/ui/*` ikut tampil benar.
+- `className="theme-light"` membuat satu bagian tetap terang di mode gelap. Dipakai untuk benda "kertas" seperti sertifikat contoh.
+- **Tema:** pilihan disimpan di `localStorage["ecert-theme"]`, sama dengan halaman lama. Tanpa pilihan, tampilan terang. `ThemeInitScript` memasang kelas `dark` sebelum halaman tampil, sehingga tidak ada kedip putih.
+
+## 3. Tipografi
+
+| Peran | Font | Kelas |
+|---|---|---|
+| Teks | Plus Jakarta Sans, dari foundry Indonesia untuk identitas kota Jakarta | `font-sans` (default `body`) |
+| Judul | Domine, serif tebal yang senada dengan huruf "C" di logo | `font-display` |
+
+Skala (rem, basis 16 px; **jangan** mengubah `html { font-size }`):
+
+| Elemen | Kelas |
+|---|---|
+| H1 hero | `font-display font-bold text-[clamp(2.4rem,1.6rem+2.6vw,3.6rem)] leading-[1.06] tracking-[-0.02em]` |
+| H2 section | komponen `SectionHeading` (`clamp(1.75rem → 2.5rem)`, `leading-[1.15]`) |
+| H3 | `text-lg font-semibold` |
+| Lead | `text-lg leading-relaxed text-ink-soft` |
+| Isi | default (`1rem`, `leading-relaxed` untuk paragraf) |
+| Kecil | `text-sm` |
+
+- Panjang baris teks maksimal ±60–75 karakter (`max-w-[52ch]`, `max-w-2xl`).
+- Huruf kapital semua, judul dengan satu kata berwarna lain, dan label kecil di atas judul **tidak dipakai**.
+
+## 4. Layout & bentuk
+
+- Lebar konten: `<Container>` (`max-w-6xl`, gutter `px-5 sm:px-8`).
+- Section: `py-20 lg:py-28`. Pemisah antar section: `border-t border-line` atau pita `bg-surface`. Tidak memakai bayangan.
+- Radius berjenjang, bukan satu radius untuk semua:
+
+  | Radius | Untuk |
+  |---|---|
+  | 3 px | kertas (sertifikat) |
+  | 10 px | tombol, input |
+  | 16 px (`rounded-2xl`) | panel |
+  | 24 px (`rounded-3xl`) | panel ajakan besar |
+
+- Daftar fitur/langkah berupa list dengan garis (`border-t`), bukan deretan kartu identik ber-bayangan.
+- Penomoran (1, 2, 3) hanya untuk isi yang memang berurutan, seperti "Cara kerja".
+
+## 5. Komponen
+
+| Komponen | Lokasi | Catatan |
+|---|---|---|
+| `buttonStyles({ variant, size })` | `components/site/button-styles.ts` | Untuk `<button>` dan `<Link>`. Variant: `primary`, `secondary`, `ghost` |
+| `Container` | `components/site/Container.tsx` | Lebar + gutter |
+| `SiteHeader`, `SiteFooter` | `components/site/` | Menu diatur di `components/site/nav.ts` |
+| `AccountActions`, `SignUpButton` | `components/site/` | Masuk / Coba gratis / Buka dashboard |
+| `LanguageToggle`, `ThemeToggle`, `MobileNav` | `components/site/` | Island client kecil |
+| `StatusMessage` | `components/site/StatusMessage.tsx` | 404 dan halaman error |
+| `SectionHeading` | `features/marketing/components/landing/` | Judul + lead setiap section landing |
+| Guilloché | `lib/render/guilloche.ts` | Fungsi murni pembuat path SVG (diuji) |
+| shadcn (`components/ui/*`) | | Boleh dipakai (dialog, sheet, select, ...); warnanya otomatis dari token |
+
+## 6. Gerak
+
+- Satu animasi yang berjalan sendiri: nama di sertifikat contoh berganti mengikuti baris file peserta.
+- Animasi lain hanya sebagai respons aksi (hover, buka/tutup).
+- Tanpa fade-in per section, tanpa framer-motion untuk dekorasi.
+- Selalu hormati `prefers-reduced-motion` (`motion-reduce:` atau cek `matchMedia`).
+
+## 7. Aksesibilitas (wajib)
+
+- HTML semantik: satu `h1` per halaman, `section` + `aria-labelledby`, `nav` dengan `aria-label`.
+- Fokus keyboard terlihat (sudah global lewat `:focus-visible` di `site.css`). Jangan `outline-none` tanpa pengganti.
+- Kontras AA: pakai pasangan token di §2.
+- Tombol ikon wajib `aria-label`. Ikon dekoratif `aria-hidden`.
+- Form tetap jalan tanpa JavaScript bila bisa (contoh: form cek sertifikat = GET `/search`).
+- E2E `e2e/landing.spec.ts` menjalankan axe di mode terang dan gelap. Halaman baru menambah test serupa.
+
+## 8. Teks
+
+- Bahasa Indonesia baku yang ramah ("Anda"). Bahasa Inggris memakai sentence case.
+- Semua teks lewat `getT()` / `t()` dengan key di kedua file terjemahan ([.claude/rules/i18n.md](../.claude/rules/i18n.md)).
+- Nama aksi konsisten di seluruh situs: **Coba gratis** (daftar), **Masuk**, **Cek sertifikat**, **Buka dashboard**.
+- Tidak ada angka, logo pelanggan, atau testimoni karangan. Setiap klaim fitur dicek dulu ke kode.
+- Data berulang (langkah, fitur, FAQ, contoh peserta) ada di `features/<fitur>/content.ts`, bukan di JSX.
+
+## 9. Resep: menambah section di landing
+
+1. Buat `src/features/marketing/components/landing/<Nama>.tsx` sebagai Server Component (`async`, `const t = await getT()`).
+2. Bungkus dengan `<section aria-labelledby="…">` + `<Container>` + `<SectionHeading>`.
+3. Data berulang taruh di `content.ts`, teks di `landing.<nama>.*` (id dan en).
+4. Export dari `features/marketing/index.ts`, lalu tempatkan di `src/app/(site)/page.tsx`.
+5. Cek: `pnpm check`, `pnpm build`, `pnpm test:e2e`, lalu lihat di layar 375 px dan mode gelap.

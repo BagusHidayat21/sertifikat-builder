@@ -5,10 +5,19 @@ description: Convert a Certify page from a client component that fetches in useE
 
 # /server-page — halaman server-first
 
-Contoh yang sudah jadi (salin polanya):
-- `src/app/(public)/cek/[...certificate_no]/page.tsx` + `features/verification/components/CekView.tsx` + `hooks/useCekPage.ts`
-- `src/app/(public)/c/redirect/[id]/page.tsx` (redirect server)
-- `src/app/(public)/faq/page.tsx` + `features/info/components/FaqContent.tsx` (metadata statis saja)
+**Halaman baru dan halaman yang didesain ulang tinggal di `src/app/(site)/`** dan mengikuti `docs/DESIGN_SYSTEM.md` + `.claude/rules/site-design.md`. Halaman di `(legacy)` hanya contoh pola data, **bukan** contoh tampilan.
+
+Contoh yang sudah jadi:
+- Desain baru (tampilan + teks server): `src/app/(site)/page.tsx` + `features/marketing/components/landing/*` (section Server Component dengan `getT()`, island kecil `SpecimenShowcase`, data di `content.ts`).
+- Pola data (masih tampilan lama): `src/app/(legacy)/(public)/cek/[...certificate_no]/page.tsx` + `features/verification/components/CekView.tsx` + `hooks/useCekPage.ts`; `src/app/(legacy)/(public)/c/redirect/[id]/page.tsx` (redirect server).
+
+## Memindah halaman dari `(legacy)` ke `(site)`
+
+1. `git mv "src/app/(legacy)/(public)/<rute>" "src/app/(site)/<rute>"` (URL tetap).
+2. Ganti tampilan dengan token dan komponen `components/site/*`. Jangan membawa kelas `bg-gray-*`, `dark:`, `gradient-primary`, framer-motion, atau `safeT`.
+3. Teks lewat `getT()` di server. Island client menerima teks sebagai props atau memakai `useLanguage().t`.
+4. `pnpm find:unused`, lalu hapus komponen lama yang tidak terpakai lagi.
+5. Tambah `e2e/<halaman>.spec.ts` dengan axe di mode terang dan gelap.
 
 Sebelum mulai, baca `node_modules/next/dist/docs/01-app/01-getting-started/05-server-and-client-components.md` dan `docs/NEXTJS_BEST_PRACTICES.md` §2–6.
 
@@ -17,7 +26,7 @@ Sebelum mulai, baca `node_modules/next/dist/docs/01-app/01-getting-started/05-se
 | Halaman butuh… | Bisa server sekarang? |
 |---|---|
 | Data publik (anon + RLS) | Ya |
-| Hanya teks/terjemahan statis | Ya, tetapi teks tetap dirender client island (`t()` belum ada di server) |
+| Hanya teks/terjemahan statis | Ya. Di `(site)`: `const t = await getT()` (halaman jadi dinamis karena membaca cookie bahasa) |
 | Data milik user login / session | **Belum**, session masih di localStorage (ADR 0004). Cukup tambah `metadata` lewat page server tipis |
 
 ## 1. DAL server

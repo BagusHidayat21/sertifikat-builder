@@ -8,6 +8,8 @@ import nextTs from "eslint-config-next/typescript";
  *  - components/ui and components/shared are generic -> no feature imports
  *  - lib/ is the base layer -> no imports from features/components/contexts
  *    (except the pure auth role/type modules)
+ *  - the redesigned site ((site), components/site, features/marketing) must not reuse the frozen
+ *    legacy shell, theme/modal contexts or framer-motion (docs/DESIGN_SYSTEM.md)
  */
 const serverOnly = {
   group: ["@/lib/auth/server-auth"],
@@ -20,6 +22,13 @@ const serverDataOnly = {
   regex: "^@/(lib/supabase/server|features/[^/]+/server)$",
   message:
     "Server-only data module. Import it from Server Components (src/app/**/page.tsx, layout.tsx), route handlers or other server modules, never from client code.",
+};
+
+// Legacy UI that new code must not build on (it is deleted in roadmap phase R6).
+const legacyUi = {
+  regex: "^(@/components/layout/|@/contexts/(ThemeContext|ModalContext)$|framer-motion$)",
+  message:
+    "Legacy UI: the redesigned site uses components/site, the theme in components/site/theme.ts and CSS motion. See docs/DESIGN_SYSTEM.md.",
 };
 
 const archRules = defineConfig([
@@ -62,6 +71,17 @@ const archRules = defineConfig([
     files: ["src/features/**", "src/components/layout/**", "src/contexts/**", "src/hooks/**"],
     ignores: ["src/features/*/server.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: [serverOnly, serverDataOnly] }] },
+  },
+  {
+    files: ["src/components/site/**", "src/features/marketing/**"],
+    ignores: ["src/features/*/server.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [serverOnly, serverDataOnly, legacyUi] }],
+    },
+  },
+  {
+    files: ["src/app/(site)/**", "src/app/global-not-found.tsx"],
+    rules: { "no-restricted-imports": ["error", { patterns: [serverOnly, legacyUi] }] },
   },
   {
     // Feature DAL files may use the server Supabase client, but never the service role key.

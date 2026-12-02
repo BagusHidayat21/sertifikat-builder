@@ -12,7 +12,7 @@ Mengikuti [panduan PWA Next.js](https://nextjs.org/docs/app/guides/progressive-w
 | [`public/icons/`](../public/icons/) | Ikon: `icon-192.png`, `icon-512.png` (purpose `any`), `icon-maskable-512.png`, `apple-touch-icon.png` (180px, iOS) |
 | [`public/sw.js`](../public/sw.js) | Service worker (JavaScript biasa, tidak lewat bundler) |
 | [`public/offline.html`](../public/offline.html) | Halaman mandiri (HTML + CSS inline, dua bahasa) yang ditampilkan saat navigasi gagal karena offline |
-| [`src/components/shared/ServiceWorkerRegister.tsx`](../src/components/shared/ServiceWorkerRegister.tsx) | Mendaftarkan `/sw.js` (hanya di production), dipasang di `src/app/layout.tsx` |
+| [`src/components/shared/ServiceWorkerRegister.tsx`](../src/components/shared/ServiceWorkerRegister.tsx) | Mendaftarkan `/sw.js` (hanya di production), dipasang di kedua root layout (`src/app/(site)/layout.tsx` dan `src/app/(legacy)/layout.tsx`) |
 | [`next.config.js`](../next.config.js) | Header khusus `/sw.js`: `Cache-Control: no-cache`, CSP `script-src 'self'` |
 | [`scripts/dev/generate-pwa-icons.js`](../scripts/dev/generate-pwa-icons.js) | Membuat ulang semua ikon dari `public/favicon.png` (`pnpm pwa:icons`) |
 
@@ -39,12 +39,12 @@ Service worker tidak didaftarkan saat `pnpm dev` agar hot reload tidak membingun
 4. Application → Service workers → centang **Offline** (atau matikan server), muat ulang halaman mana saja: halaman "Anda sedang offline" tampil.
 5. (Opsional) Lighthouse → kategori *Progressive Web App*.
 
-**iOS:** Safari → Bagikan → *Add to Home Screen*. iOS memakai `apple-touch-icon.png` dan meta `apple-mobile-web-app-*` yang diatur di `src/app/layout.tsx`.
+**iOS:** Safari → Bagikan → *Add to Home Screen*. iOS memakai `apple-touch-icon.png` dan meta `apple-mobile-web-app-*` yang diatur di root layout (`src/app/(site)/layout.tsx`, `src/app/(legacy)/layout.tsx`).
 
 ## Mengganti logo / nama
 
 1. Ganti `public/favicon.png` (logo bundar persegi, ≥512px, latar transparan/putih) lalu `pnpm pwa:icons`, atau taruh ikon sendiri dengan nama yang sama di `public/icons/`.
-2. Nama, warna, dan deskripsi ada di `src/app/manifest.ts`. `theme_color` harus sama dengan `themeColor` di `src/app/layout.tsx`.
+2. Nama, warna, dan deskripsi ada di `src/app/manifest.ts`. `theme_color` harus sama dengan `themeColor` di root layout (`#127FE8` di `(site)`).
 3. Teks halaman offline ada langsung di `public/offline.html`.
 
 ## Pengembangan lanjutan (belum dikerjakan)

@@ -7,12 +7,32 @@ Status per **2 Desember 2026**.
 | Fase | Tema | Status |
 |---|---|---|
 | 1 | Fondasi: config, DAL server, file konvensi, SSR halaman verifikasi, test | **Selesai** (branch `refactor/nextjs16-foundation`) |
-| 2 | i18n di server + SSR halaman publik lain | Rencana |
+| R | **Redesign frontend** dari nol, halaman demi halaman (R1–R6, lihat di bawah) | **R1 selesai** (branch `feat/redesign-landing`) |
+| 2 | i18n di server + SSR halaman publik lain | Sebagian: cookie + `getT()` selesai, sisanya ikut fase R |
 | 3 | Session di cookie (`@supabase/ssr`), guard dashboard di server, Server Actions | Rencana |
 | 4 | Cache Components & buang cache client | Rencana |
 | 5 | Kualitas berkelanjutan (lint, compiler, CSP, observability, data) | Berjalan paralel |
 
 Keputusan yang mendasari: [docs/adr/](adr/). Pedoman teknis: [NEXTJS_BEST_PRACTICES.md](NEXTJS_BEST_PRACTICES.md).
+
+---
+
+## Redesign frontend (R1–R6)
+
+**Tujuan:** seluruh tampilan dibangun ulang dengan design system baru ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)), server-first, dan mudah dirawat. Halaman baru tinggal di root layout `(site)`, halaman lama di `(legacy)` sampai dipindah ([ADR 0006](adr/0006-two-root-layouts-for-redesign.md)). Aturan baru mengalahkan pola lama ([CLAUDE.md](../CLAUDE.md#frontend-baru-aturan-yang-berlaku)).
+
+| Fase | Isi | Status |
+|---|---|---|
+| R1 | Fondasi: root `(site)`, token warna, font, shell (header/footer), bahasa dari cookie, landing `/`, OG image, E2E + axe | **Selesai** |
+| R2 | `/about`, `/faq`, `/categories` pindah ke `(site)`. Statistik `/about` dihitung di server. `features/info` digabung ke `features/marketing` | Rencana |
+| R3 | `/search`, `/cek`, `/certificate`, `/c/redirect` (halaman publik paling sering dibuka). Hasil `/search` awal dirender dari `searchParams` | Rencana |
+| R4 | Halaman `/masuk` dan `/daftar` menggantikan `LoginModal`, ditambah onboarding organisasi pertama. Sebaiknya bersamaan dengan fase 3 (session di cookie) | Rencana |
+| R5 | Shell dashboard baru (sidebar, header), lalu halaman dashboard satu per satu: tenants, templates (+ editor), certificates, data, profile | Rencana |
+| R6 | Hapus `(legacy)`, `globals.css`, `components/layout/`, `ThemeContext`, `ModalContext`; satu root layout lagi; migrasi Tailwind 4 | Rencana |
+
+Setiap fase: halaman dipindah dengan `git mv` ke `(site)`, ditulis ulang sesuai design system, diberi E2E + axe, lalu komponen lama yang tidak terpakai dihapus (`pnpm find:unused`).
+
+Selesai bila: `(legacy)` tidak ada lagi, axe bersih di semua halaman publik, dan `pnpm build` tanpa CSS lama.
 
 ---
 
@@ -32,6 +52,8 @@ Keputusan yang mendasari: [docs/adr/](adr/). Pedoman teknis: [NEXTJS_BEST_PRACTI
 
 **Tujuan:** server tahu bahasa pengguna, sehingga `<html lang>`, judul, dan konten publik bisa dirender di server dalam bahasa yang benar.
 
+> **Status:** langkah 1–3 selesai di R1, untuk halaman `(site)`. Cookie `ecert-language` (default `id`, tanpa `Accept-Language`, karena banyak pengguna Indonesia memakai browser berbahasa Inggris), `getLanguage()`/`getT()`, kamus bertipe. Langkah 4–6 dikerjakan saat halamannya pindah ke `(site)` (R2, R3, R5).
+
 Langkah:
 1. Simpan pilihan bahasa di **cookie** `ecert-language` (tetap tulis localStorage untuk kompatibilitas selama satu rilis). `LanguageProvider` menerima `initialLanguage` dari server.
 2. `src/contexts/language/server.ts` (`server-only`): `getLanguage()` membaca `cookies()`, lalu fallback ke `Accept-Language`, lalu `id`. `getT()` mengembalikan `t()` server dari kamus `id.ts` / `en.ts` yang sudah ada.
@@ -39,7 +61,7 @@ Langkah:
 4. Judul yang dilokalkan: `generateMetadata` memakai `getT()` untuk `/about`, `/faq`, `/categories`, `/cek`.
 5. SSR halaman publik lain:
    - `/about`: statistik dihitung di server lewat `features/info/server.ts` (anon). Animasi framer-motion tetap di island.
-   - `/`: kerangka server, `HeroSection` client.
+   - `/`: selesai di R1.
    - `/search`: hasil awal dirender dari `searchParams`; filter dan dialog tetap client.
 6. Hapus sisa `document.title` di halaman dashboard (7 file): pindah ke `metadata` di `page.tsx` server tipis.
 
@@ -91,14 +113,14 @@ Urut dari yang paling bermanfaat:
 | # | Pekerjaan | Catatan |
 |---|---|---|
 | 5.1 | **Nomor sertifikat di database** | Fungsi Postgres (RPC) yang mengunci dan menghasilkan `certificate_no` + `check_number` secara atomik. Menutup risiko bentrok saat generate bersamaan ([CERTIFICATE_NUMBERING.md](CERTIFICATE_NUMBERING.md)) |
-| 5.2 | Lint warning → 0, lalu aturan `react-hooks/*` dan `no-explicit-any` naik ke `error` | Baseline: 80 warning |
+| 5.2 | Lint warning → 0, lalu aturan `react-hooks/*` dan `no-explicit-any` naik ke `error` | Baseline: 71 warning (semua di kode lama) |
 | 5.3 | Pecah file besar | `useCertificateGenerate` (700), `CanvasEditor` (771), `useConfigurePage` (631), `useSearchCore` (624), `text-render` (570). Batas: komponen ≤300, hook ≤250 baris |
 | 5.4 | React Compiler (`reactCompiler: true` + `babel-plugin-react-compiler`) | Setelah 5.2, karena warning `react-hooks` adalah pelanggaran aturan compiler. Lalu buang `useMemo`/`useCallback` spekulatif |
 | 5.5 | Thumbnail template ke Supabase Storage | Sekarang ditulis ke `public/template/` dan hilang setiap deploy |
 | 5.6 | CSP dengan nonce di `proxy.ts` | Mulai dengan `Content-Security-Policy-Report-Only`. Perlu menangani skrip tema inline |
 | 5.7 | Observability | `instrumentation.ts` dengan `onRequestError` → log terstruktur atau Sentry. `after()` untuk kirim email/log tanpa menahan respons |
 | 5.8 | E2E di CI | Job manual (`when: manual`) terhadap project Supabase uji. Tambah alur login dan generate |
-| 5.9 | Tailwind 4 | Migrasi dengan `@tailwindcss/upgrade`, sekalian menutup advisory dev-dependency |
+| 5.9 | Tailwind 4 | Dikerjakan di fase R6, setelah `globals.css` lama dihapus. Migrasi dengan `@tailwindcss/upgrade`, sekalian menutup advisory dev-dependency |
 | 5.10 | Validasi env saat start | `src/lib/env.ts` dengan zod: server gagal start dengan pesan jelas bila env wajib kosong |
 | 5.11 | Pre-commit hook ringan | `lint-staged` + Prettier pada file yang berubah (opsional, sepakati tim dulu) |
 | 5.12 | ~~Dockerfile~~ | Selesai: Dockerfile dihapus (tidak dipakai CI, port berbeda). Bila kelak butuh image, buat ulang dengan `output: "standalone"` + pnpm |

@@ -36,11 +36,15 @@ Langkah verifikasi lengkap: skill `/verify` ([.claude/skills/verify](.claude/ski
 
 ## Peta kode
 
-- `src/app/` — **routing saja**. `(public)/` tanpa login, `(dashboard)/` butuh login; `api/**/route.ts` = endpoint publik di internet. `page.tsx` tipis. File konvensi: `not-found.tsx`, `global-error.tsx`, `(public|dashboard)/error.tsx`, `robots.ts`, `sitemap.ts`, `manifest.ts`.
-- `src/features/<domain>/` — logika per domain: `types.ts`, `queries.ts`, `mutations.ts` (client, anon + RLS), `server.ts` (**server-only** DAL), `service.ts`, `hooks/`, `components/`, `index.ts`. Domain: auth, profile, tenants, members, templates, certificates, search, verification, info.
-- `src/components/` — `ui/` (shadcn), `layout/` (header, sidebar, StatusScreen), `shared/` (generik). Tanpa logika bisnis.
+- `src/app/` — **routing saja**, dengan dua root layout ([ADR 0006](docs/adr/0006-two-root-layouts-for-redesign.md)):
+  - `(site)/` = desain baru (`site.css`, header/footer baru). Halaman baru di sini.
+  - `(legacy)/` = halaman lama yang dibekukan: `(legacy)/(public)/` tanpa login, `(legacy)/(dashboard)/` butuh login.
+  - `api/**/route.ts` = endpoint publik di internet. `page.tsx` tipis.
+  - File konvensi: `global-not-found.tsx`, `global-error.tsx`, `not-found.tsx`/`error.tsx` per grup, `robots.ts`, `sitemap.ts`, `manifest.ts`, `(site)/opengraph-image.tsx`.
+- `src/features/<domain>/` — logika per domain: `types.ts`, `queries.ts`, `mutations.ts` (client, anon + RLS), `server.ts` (**server-only** DAL), `service.ts`, `hooks/`, `components/`, `index.ts`. Domain: auth, profile, tenants, members, templates, certificates, search, verification, info, marketing (landing).
+- `src/components/` — `site/` (shell desain baru: header, footer, `buttonStyles`, toggle), `ui/` (shadcn), `layout/` (shell lama, dibekukan), `shared/` (generik). Tanpa logika bisnis.
 - `src/lib/` — `auth/server-auth.ts` (guard API, server-only), `supabase/client.ts` (client browser), `supabase/server.ts` (client server anon, server-only), `api/auth-fetch.ts`, `security/`, `render/`, `utils/`.
-- `src/contexts/` — Auth, Theme, Modal, language (id/en). `src/hooks/` — hook generik. `src/proxy.ts` — redirect `/c/{xid}`.
+- `src/contexts/` — Auth, Theme (lama), Modal, language (id/en; `server.ts` = `getLanguage()`/`getT()` dari cookie). `src/hooks/` — hook generik. `src/proxy.ts` — redirect `/c/{xid}`.
 - `e2e/` — Playwright. Unit test di samping file: `*.test.ts`.
 - `supabase/` — skema sebagai kode (Supabase CLI): `migrations/`, `seed.sql` (data dev lokal), `tests/database/` (pgTAP), `config.jsonc` (stack lokal). `scripts/` — alat Node.
 
@@ -114,7 +118,8 @@ Aturan lengkap: [docs/SECURITY.md](docs/SECURITY.md).
 - Satu-satunya config Next: `next.config.js` (tetap `.js` karena pipeline deploy menyalinnya dengan nama itu). Error tipe sekarang menggagalkan build.
 - `proxy.ts` (ex-middleware) **harus di `src/`** agar terdeteksi. Ia bukan lapisan otorisasi.
 - Session Supabase ada di `localStorage`, bukan cookie → server tidak tahu siapa user. Server Component hanya bisa membaca data publik (anon). Auth server untuk API lewat `Authorization: Bearer`. Rencana migrasi: ROADMAP fase 3.
-- Bahasa UI dipilih di client (localStorage) → `metadata` belum dilokalkan. Rencana: ROADMAP fase 2.
+- Bahasa disimpan di cookie `ecert-language` (default `id`). Halaman `(site)` membacanya di server lewat `getT()`, sehingga dirender per request. Halaman `(legacy)` masih memilih bahasa di client setelah hydration.
+- Pindah antara halaman `(site)` dan `(legacy)` selalu full page load. Itu disengaja (ADR 0006); jangan "memperbaikinya" dengan satu root layout.
 - `certificate_no` dan `check_number` dihitung di client → rawan bentrok bila generate bersamaan. Nomor sertifikat bisa mengandung `/` (rute `/cek/[...certificate_no]`).
 - `public/sw.js` (service worker) tidak melewati bundler: setelah mengubahnya naikkan `VERSION` di dalamnya. Jangan pernah meng-cache HTML, `/api/*`, atau origin lain di sana ([docs/PWA.md](docs/PWA.md)).
 - `.next/` menyimpan tipe lama setelah file dipindah; bila `tsc` mengeluh soal path lama, hapus `.next/`.

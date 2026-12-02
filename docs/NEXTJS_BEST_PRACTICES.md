@@ -37,7 +37,7 @@ Langkah berikutnya: [ROADMAP.md](ROADMAP.md).
 Pola standar halaman yang menampilkan data:
 
 ```tsx
-// src/app/(public)/cek/[...certificate_no]/page.tsx — Server Component
+// src/app/(legacy)/(public)/cek/[...certificate_no]/page.tsx — Server Component
 import { notFound } from "next/navigation";
 import { getPublicCertificate } from "@/features/verification/server";
 import { CekView } from "@/features/verification/components/CekView";
@@ -91,7 +91,7 @@ export default async function Page({ params, searchParams }: PageProps<"/tenants
 
 ## 5. Metadata & SEO
 
-- Judul halaman: `export const metadata` (statis) atau `generateMetadata` (dinamis). Template judul (`%s | Certify - Certificate Platform`) dan `metadataBase` ada di `src/app/layout.tsx`. `metadataBase` berasal dari `NEXT_PUBLIC_APP_URL` lewat `getSiteUrl()`.
+- Judul halaman: `export const metadata` (statis) atau `generateMetadata` (dinamis). Template judul dan `metadataBase` ada di root layout masing-masing (`src/app/(site)/layout.tsx`: `%s | Certify`, teks lewat `getT()`). `metadataBase` berasal dari `NEXT_PUBLIC_APP_URL` lewat `getSiteUrl()`.
 - **Dilarang** mengatur `document.title` (apalagi berulang dengan `setTimeout`). Sisa kode lama di halaman dashboard dibersihkan bertahap.
 - Halaman yang menampilkan data orang (`/cek`, `/certificate`): `robots: { index: false, follow: false }`. Jangan masukkan ke `robots.txt` Disallow, karena URL yang di-*disallow* masih bisa terindeks dari tautan luar dan crawler tidak pernah melihat `noindex`.
 - `src/app/robots.ts` dan `src/app/sitemap.ts` hanya memuat halaman publik statis.
@@ -101,9 +101,10 @@ export default async function Page({ params, searchParams }: PageProps<"/tenants
 
 | File | Kapan dipakai | Catatan |
 |---|---|---|
-| `app/not-found.tsx` | URL tidak ada, atau `notFound()` tanpa `not-found.tsx` yang lebih dekat | Pakai `StatusScreen` |
+| `app/global-not-found.tsx` | URL yang tidak cocok dengan rute mana pun (wajib karena ada dua root layout) | Membawa `<html>`, font, dan `site.css` sendiri |
+| `(site)/not-found.tsx`, `(legacy)/not-found.tsx` | `notFound()` di dalam grup itu | `StatusMessage` (baru) / `StatusScreen` (lama) |
 | `app/<segmen>/not-found.tsx` | 404 khusus segmen | Contoh: `cek/[...certificate_no]/not-found.tsx` |
-| `app/(public)/error.tsx`, `app/(dashboard)/error.tsx` | Error runtime di segmen | Wajib `"use client"`; props `{ error, retry }`. Gunakan `retry()` (bukan `reset()`) |
+| `(site)/error.tsx`, `(legacy)/(public)/error.tsx`, `(legacy)/(dashboard)/error.tsx` | Error runtime di segmen | Wajib `"use client"`; props `{ error, retry }`. Gunakan `retry()` (bukan `reset()`) |
 | `app/global-error.tsx` | Root layout gagal | Merender `<html>`/`<body>` sendiri, tanpa provider/CSS global |
 | `loading.tsx` | Rute lambat yang **tidak** perlu status 404 asli | Membuat Suspense boundary, sehingga respons langsung 200 dan `notFound()` setelahnya tetap 200 (+ `noindex`) |
 

@@ -60,10 +60,11 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 
 - Format kode otomatis dengan Prettier (`pnpm format`); jangan mengatur gaya manual.
 - Tailwind utility + `cn()` dari `@/lib/utils` untuk class kondisional.
-- Warna lewat token tema (`bg-background`, `text-foreground`, `gradient-primary`), bukan hex hardcode.
-- Komponen dasar memakai shadcn di `components/ui/`. Jangan membuat button/dialog/select baru dari nol.
+- **Halaman baru (`src/app/(site)/`) mengikuti [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)**: hanya token (`bg-paper`, `text-ink`, `border-line`, `bg-brand-strong`, ...), tombol lewat `buttonStyles()`, tanpa `dark:` untuk warna, tanpa `gradient-primary`, tanpa CSS global baru.
+- Kode di `(legacy)` dibekukan: perbaiki bug seperlunya, jangan ditiru.
+- Komponen dasar memakai shadcn di `components/ui/` (dialog, sheet, select, ...). Warnanya otomatis mengikuti token di halaman baru. Jangan membuat dialog/select baru dari nol.
 - Semua teks lewat i18n (`t("key")`). Key baru wajib ada di `id.ts` **dan** `en.ts`, dengan format `section.subKey`.
-- Aksesibilitas minimum: tombol ikon punya `aria-label`, input punya `<Label>`, dan kontras cukup di light + dark mode.
+- Aksesibilitas: tombol ikon punya `aria-label`, input punya label, fokus keyboard terlihat, `prefers-reduced-motion` dihormati, kontras AA di terang + gelap. Halaman baru diuji axe di E2E ([DESIGN_SYSTEM.md §7](DESIGN_SYSTEM.md#7-aksesibilitas-wajib)).
 
 ## 7. Komentar & dokumentasi
 

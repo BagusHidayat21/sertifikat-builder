@@ -7,9 +7,11 @@ paths:
 
 # Aturan Komponen React & Hook
 
+> Komponen untuk halaman baru (`(site)`) juga tunduk pada `.claude/rules/site-design.md` dan `docs/DESIGN_SYSTEM.md`. Bila bertentangan dengan pola di kode lama, aturan baru yang berlaku.
+
 ## Penempatan
 
-- Komponen milik satu fitur → `src/features/<fitur>/components/`. Komponen generik dipakai ≥2 fitur → `src/components/shared/`. Kerangka aplikasi (header, sidebar) → `src/components/layout/`. Primitive shadcn → `src/components/ui/` (tambah lewat `pnpm dlx shadcn@latest add`, tanpa logika bisnis). ESLint melarang `ui/` dan `shared/` mengimpor `features/`.
+- Komponen milik satu fitur → `src/features/<fitur>/components/`. Komponen generik dipakai ≥2 fitur → `src/components/shared/`. Kerangka situs baru (header, footer, tombol) → `src/components/site/`. Kerangka lama (header, sidebar dashboard) → `src/components/layout/`, dibekukan. Primitive shadcn → `src/components/ui/` (tambah lewat `pnpm dlx shadcn@latest add`, tanpa logika bisnis). ESLint melarang `ui/` dan `shared/` mengimpor `features/`.
 - `src/app/**/page.tsx` hanya merakit. Halaman baru: Server Component yang mengambil data lewat `features/<x>/server.ts` lalu merender `<XxxView>` client (lihat `.claude/rules/app-router.md`). Halaman client lama: panggil hook halaman (`use<Nama>Page`) lalu render komponen. Target < 150 baris.
 - Hook halaman yang menerima data dari server (`useCekPage(certificate)`) hanya mengurus interaksi browser, bukan mengambil data lagi.
 - Logika state/efek/fetch → custom hook di `features/<fitur>/hooks/`. Komponen fokus ke tampilan.
@@ -25,7 +27,7 @@ paths:
 
 - `"use client"` hanya di file yang memang butuh state/efek/event browser. Komponen tanpa state/efek/event dibiarkan tanpa direktif, sehingga bisa dipakai di server maupun client.
 - Kode client **tidak** boleh mengimpor `@/lib/supabase/server`, `@/features/*/server`, atau `@/lib/auth/server-auth` (ESLint + `server-only` menolaknya).
-- Teks UI: `const { t } = useLanguage()` lalu `t("section.key")`. Key baru ditambahkan ke `translations/id.ts` **dan** `en.ts`.
+- Teks UI: di Server Component `const t = await getT()`, di client `const { t } = useLanguage()`, lalu `t("section.key")`. Key baru ditambahkan ke `translations/id.ts` **dan** `en.ts`.
 - Notifikasi: `toast` dari `sonner`. Jangan pakai `alert()`.
 - Panggilan ke `/api/*` yang butuh login: `authFetch` dari `@/lib/api/auth-fetch`.
 - Gambar: `next/image` dengan `width/height` atau `fill` + `sizes`. Jangan `<img>` untuk gambar besar.

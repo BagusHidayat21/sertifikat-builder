@@ -14,6 +14,12 @@ paths:
 
 Next.js 16 berbeda dari data latih. Sebelum memakai API Next, baca bagiannya di `node_modules/next/dist/docs/`. Pedoman proyek: `docs/NEXTJS_BEST_PRACTICES.md`.
 
+## Dua root layout
+
+- `(site)/` = desain baru (root layout + `site.css`). **Halaman baru selalu di sini**, aturan tampilan: `.claude/rules/site-design.md`.
+- `(legacy)/` = halaman lama, dibekukan sampai dipindah ke `(site)` (ADR 0006). Jangan menambah halaman baru di sana.
+- `app/global-not-found.tsx` menangani URL yang tidak ada; `notFound()` di dalam grup memakai `not-found.tsx` grup itu.
+
 ## page.tsx & layout.tsx
 
 - **Server Component secara default.** Jangan menaruh `"use client"` di `page.tsx` atau `layout.tsx` baru. Bagian interaktif → komponen `XxxView` (`"use client"`) di `features/<fitur>/components/`.
@@ -27,13 +33,13 @@ Next.js 16 berbeda dari data latih. Sebelum memakai API Next, baca bagiannya di 
 - Setiap halaman publik mengekspor `metadata` atau `generateMetadata`. **Dilarang** `document.title`.
 - `generateMetadata` memakai fungsi DAL yang sama dengan halaman (sudah di-`cache()`, jadi query tidak dobel).
 - Data orang (sertifikat, peserta) → `robots: { index: false, follow: false }`. Jangan menambah path itu ke Disallow `robots.ts`.
-- Judul cukup bagian khususnya; template `%s | Certify - Certificate Platform` ada di root layout.
+- Judul cukup bagian khususnya; template judul ada di root layout masing-masing (`%s | Certify` di `(site)`). Teks metadata di `(site)` lewat `getT()`.
 
 ## Status & navigasi
 
 - Tidak ditemukan → `notFound()` (dari `next/navigation`). Redirect server → `redirect()`.
 - Jangan menambah `loading.tsx` di rute yang harus mengembalikan 404 asli (streaming memulai respons dengan 200).
-- `error.tsx` wajib `"use client"`, menerima `{ error: unknown; retry: () => void }`, memakai `StatusScreen`, dan memanggil `retry()` (bukan `reset()`).
+- `error.tsx` wajib `"use client"`, menerima `{ error: unknown; retry: () => void }`, dan memanggil `retry()` (bukan `reset()`). Di `(site)` memakai `StatusMessage`, di `(legacy)` `StatusScreen`.
 - `typedRoutes` aktif: `href` harus rute yang ada. String dinamis yang sudah divalidasi → `as Route` + komentar.
 
 ## proxy.ts

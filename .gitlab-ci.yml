@@ -2,6 +2,7 @@ stages:
   - install
   - lint
   - typecheck
+  - test
   - build
   - deploy
   - notify
@@ -16,6 +17,14 @@ variables:
 default:
   tags:
     - nodejs
+
+# Checks (install, lint, typecheck, test) run on main, on merge requests, and on branches without
+# an open merge request (to avoid duplicate pipelines). Build and deploy stay main-only.
+.check_rules:
+  rules: &check_rules
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS == null'
 
 cache:
   key:
@@ -47,8 +56,7 @@ install:
     paths:
       - node_modules/
     expire_in: 1 hour
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+  rules: *check_rules
 
 # ─────────────────────────────────────────────
 # LINT
@@ -64,8 +72,7 @@ lint:
     - command -v npm >/dev/null || { echo "npm is required on the shell runner"; exit 1; }
   script:
     - npm run lint
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+  rules: *check_rules
 
 # ─────────────────────────────────────────────
 # TYPECHECK
@@ -81,8 +88,23 @@ typecheck:
     - command -v npm >/dev/null || { echo "npm is required on the shell runner"; exit 1; }
   script:
     - npm run typecheck
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+  rules: *check_rules
+
+# ─────────────────────────────────────────────
+# TEST (unit tests, Vitest; E2E runs locally, see docs/TESTING.md)
+# ─────────────────────────────────────────────
+
+test:
+  stage: test
+  needs:
+    - job: install
+      artifacts: true
+  before_script:
+    - command -v node >/dev/null || { echo "node is required on the shell runner"; exit 1; }
+    - command -v npm >/dev/null || { echo "npm is required on the shell runner"; exit 1; }
+  script:
+    - npm test
+  rules: *check_rules
 
 # ─────────────────────────────────────────────
 # BUILD
@@ -95,6 +117,7 @@ build:
       artifacts: true
     - job: lint
     - job: typecheck
+    - job: test
   before_script:
     - command -v node >/dev/null || { echo "node is required on the shell runner"; exit 1; }
     - command -v npm >/dev/null || { echo "npm is required on the shell runner"; exit 1; }

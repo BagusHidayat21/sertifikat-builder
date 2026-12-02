@@ -1,3 +1,5 @@
+import "server-only";
+
 /**
  * Server-side auth guards for API routes (src/app/api/**).
  *

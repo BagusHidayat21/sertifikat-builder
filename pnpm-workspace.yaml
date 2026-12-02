@@ -1,4 +1,6 @@
 # pnpm settings (single package, not a monorepo).
-# core-js only prints a donation banner in postinstall; nothing else needs install scripts.
+# Install scripts are blocked by default; allow only the ones that are needed.
+onlyBuiltDependencies:
+  - supabase # downloads the Supabase CLI binary
 ignoredBuiltDependencies:
-  - core-js
+  - core-js # postinstall only prints a donation banner

@@ -28,5 +28,8 @@
     "source.fixAll.eslint": "explicit"
   },
   "typescript.preferences.importModuleSpecifier": "non-relative",
-  "npm.packageManager": "pnpm"
+  "npm.packageManager": "pnpm",
+  "json.schemaDownload.trustedDomains": {
+    "https://supabase.com/schemas/": true
+  }
 }

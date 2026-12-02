@@ -912,6 +912,7 @@ export const en: Record<TranslationKey, string> = {
   "landing.meta.title": "Certify: issue and verify e-certificates",
   "landing.meta.description":
     "Upload a certificate design, import participants from Excel, then issue, send and verify hundreds of certificates at once.",
+  "landing.og.subtitle": "Issue, send and verify e-certificates",
   "landing.hero.title": "Certificates for every participant, made in one go.",
   "landing.hero.lead":
     "Upload your certificate design, place the name and QR code, then import your participant list from Excel. Certify creates every certificate, emails it, and gives each one a page where anyone can check it is genuine.",

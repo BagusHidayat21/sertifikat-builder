@@ -910,6 +910,7 @@ export const id = {
   "landing.meta.title": "Certify: terbitkan dan verifikasi e-sertifikat",
   "landing.meta.description":
     "Unggah desain sertifikat, impor peserta dari Excel, lalu terbitkan, kirim, dan verifikasi ratusan sertifikat sekaligus.",
+  "landing.og.subtitle": "Terbitkan, kirim, dan verifikasi e-sertifikat",
   "landing.hero.title": "Sertifikat untuk semua peserta, dibuat sekaligus.",
   "landing.hero.lead":
     "Unggah desain sertifikat Anda, tentukan letak nama dan QR, lalu impor daftar peserta dari Excel. Certify membuat semua sertifikatnya, mengirimkannya lewat email, dan memberi setiap sertifikat halaman cek keaslian.",

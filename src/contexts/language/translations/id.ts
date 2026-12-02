@@ -881,6 +881,122 @@ export const id = {
 
   // Success Messages
   "success.ownerUpgrade": "Akun kamu sekarang menjadi Owner. Semua fitur telah dibuka.",
+  // Site shell (redesigned pages: src/components/site)
+  "site.skipToContent": "Lompat ke konten",
+  "site.logo.home": "Certify, ke beranda",
+  "site.nav.main": "Navigasi utama",
+  "site.nav.menu": "Menu",
+  "site.nav.openMenu": "Buka menu",
+  "site.nav.howItWorks": "Cara kerja",
+  "site.nav.verify": "Cek sertifikat",
+  "site.nav.faq": "FAQ",
+  "site.nav.about": "Tentang",
+  "site.account.signIn": "Masuk",
+  "site.account.signUp": "Coba gratis",
+  "site.account.dashboard": "Buka dashboard",
+  "site.account.profile": "Profil",
+  "site.language.switch": "Switch to English",
+  "site.theme.toggle": "Ganti tema terang atau gelap",
+  "site.footer.tagline":
+    "Platform e-sertifikat untuk menerbitkan, mengirim, dan memverifikasi sertifikat digital.",
+  "site.footer.product": "Produk",
+  "site.footer.features": "Fitur",
+  "site.footer.recipients": "Untuk penerima",
+  "site.footer.categories": "Kategori sertifikat",
+  "site.footer.about": "Tentang Certify",
+  "site.footer.copyright": "© {year} Certify. Hak cipta dilindungi.",
+
+  // Landing page (src/features/marketing)
+  "landing.meta.title": "Certify: terbitkan dan verifikasi e-sertifikat",
+  "landing.meta.description":
+    "Unggah desain sertifikat, impor peserta dari Excel, lalu terbitkan, kirim, dan verifikasi ratusan sertifikat sekaligus.",
+  "landing.hero.title": "Sertifikat untuk semua peserta, dibuat sekaligus.",
+  "landing.hero.lead":
+    "Unggah desain sertifikat Anda, tentukan letak nama dan QR, lalu impor daftar peserta dari Excel. Certify membuat semua sertifikatnya, mengirimkannya lewat email, dan memberi setiap sertifikat halaman cek keaslian.",
+  "landing.hero.secondary": "Lihat cara kerjanya",
+  "landing.verify.label": "Sudah menerima sertifikat? Cek keasliannya.",
+  "landing.verify.placeholder": "Nomor sertifikat atau nama",
+  "landing.verify.submit": "Cek",
+  "landing.specimen.caption":
+    "Contoh: satu desain sertifikat, dan nama penerimanya berganti mengikuti setiap baris file peserta.",
+  "landing.specimen.issuer": "Lembaga Pelatihan Contoh",
+  "landing.specimen.title": "Sertifikat Pelatihan",
+  "landing.specimen.awardedTo": "diberikan kepada",
+  "landing.specimen.reason":
+    "atas partisipasinya dalam Pelatihan Dasar Keselamatan Kerja, 12 sampai 13 Agustus 2026.",
+  "landing.specimen.signatory": "Kepala Lembaga",
+  "landing.specimen.number": "No.",
+  "landing.specimen.scan": "Pindai QR untuk cek keaslian",
+  "landing.specimen.file": "peserta.xlsx",
+  "landing.specimen.columnName": "Nama",
+  "landing.specimen.columnEmail": "Email",
+  "landing.how.title": "Dari desain sampai sertifikat terkirim, dalam empat langkah",
+  "landing.how.lead": "Tidak perlu lagi menyunting sertifikat satu per satu di aplikasi desain.",
+  "landing.how.upload.title": "Unggah desain",
+  "landing.how.upload.body":
+    "Pakai desain sertifikat Anda sendiri dalam bentuk gambar, lanskap atau potret.",
+  "landing.how.layout.title": "Atur letak isian",
+  "landing.how.layout.body":
+    "Tempatkan teks, foto, dan QR di atas desain. Isian seperti nama diganti otomatis dengan data tiap peserta.",
+  "landing.how.import.title": "Masukkan peserta",
+  "landing.how.import.body":
+    "Ketik data peserta, atau impor dari file Excel dan cocokkan kolomnya dengan isian sertifikat.",
+  "landing.how.issue.title": "Terbitkan dan kirim",
+  "landing.how.issue.body":
+    "Buat semua sertifikat sekaligus, kirim lewat email, atau unduh sebagai PDF dan PNG.",
+  "landing.check.title": "Setiap sertifikat bisa dicek keasliannya",
+  "landing.check.lead":
+    "Penerima, HRD, atau panitia cukup mengetik nomornya atau memindai QR. Tidak perlu membuat akun.",
+  "landing.check.byNumber": "Ketik nomor sertifikat atau nama penerima di halaman cek sertifikat.",
+  "landing.check.byQr": "Pindai QR yang tercetak di sertifikat dengan kamera ponsel.",
+  "landing.check.byLink":
+    "Buka tautan pendek yang dibagikan penerima, misalnya di profil kerjanya.",
+  "landing.check.result.valid": "Sertifikat sah",
+  "landing.check.result.recipient": "Penerima",
+  "landing.check.result.issuer": "Diterbitkan oleh",
+  "landing.check.result.issued": "Tanggal terbit",
+  "landing.check.result.issuedValue": "13 Agustus 2026",
+  "landing.check.result.number": "Nomor",
+  "landing.check.result.caption": "Contoh tampilan halaman cek sertifikat",
+  "landing.features.title": "Untuk tim yang rutin menerbitkan sertifikat",
+  "landing.features.lead":
+    "Dipakai untuk sertifikat pelatihan, magang, kunjungan industri, hingga kerja sama.",
+  "landing.features.tenants.title": "Beberapa organisasi, satu akun",
+  "landing.features.tenants.body":
+    "Kelola beberapa lembaga atau unit. Template, peserta, dan sertifikat masing-masing tidak tercampur.",
+  "landing.features.team.title": "Kerja bersama tim",
+  "landing.features.team.body":
+    "Undang rekan lewat tautan sebagai pemilik, manajer, atau staf, sesuai tanggung jawabnya.",
+  "landing.features.editor.title": "Editor tata letak",
+  "landing.features.editor.body":
+    "Atur huruf, ukuran, warna, dan perataan teks, lalu tambahkan foto, logo, atau tanda tangan.",
+  "landing.features.bulk.title": "Generate massal",
+  "landing.features.bulk.body":
+    "Buat sertifikat untuk seluruh daftar peserta dalam satu proses, cepat atau dengan panduan langkah demi langkah.",
+  "landing.features.email.title": "Kirim lewat email",
+  "landing.features.email.body": "Kirim sertifikat ke email penerima langsung dari dashboard.",
+  "landing.features.export.title": "Unduh PDF dan PNG",
+  "landing.features.export.body":
+    "Setiap sertifikat bisa diunduh untuk dicetak atau diunggah ke tempat lain.",
+  "landing.faq.title": "Pertanyaan yang sering diajukan",
+  "landing.faq.more": "Lihat semua pertanyaan",
+  "landing.faq.account.q": "Apakah penerima perlu akun untuk mengecek sertifikat?",
+  "landing.faq.account.a":
+    "Tidak. Halaman cek sertifikat terbuka untuk siapa saja yang punya nomor, QR, atau tautan sertifikatnya.",
+  "landing.faq.design.q": "Bisakah saya memakai desain sertifikat sendiri?",
+  "landing.faq.design.a":
+    "Bisa. Unggah desain dalam bentuk gambar, lalu atur letak nama, foto, dan QR di atasnya.",
+  "landing.faq.import.q": "Bagaimana cara memasukkan ratusan peserta?",
+  "landing.faq.import.a":
+    "Impor dari file Excel. Kolom di file dicocokkan dengan isian sertifikat sebelum sertifikat dibuat.",
+  "landing.faq.download.q": "Apakah sertifikat bisa diunduh?",
+  "landing.faq.download.a":
+    "Bisa. Sertifikat dapat diunduh sebagai PDF atau PNG dari dashboard maupun dari halaman cek sertifikat.",
+  "landing.faq.orgs.q": "Bisakah satu akun mengelola beberapa organisasi?",
+  "landing.faq.orgs.a":
+    "Bisa. Setiap organisasi punya template, peserta, sertifikat, dan anggota tim sendiri.",
+  "landing.cta.title": "Terbitkan sertifikat pertama Anda hari ini.",
+  "landing.cta.lead": "Buat akun, unggah desain, dan lihat hasilnya untuk peserta pertama Anda.",
 } satisfies Record<string, string>;
 
 /** Every translation key. The Indonesian dictionary is the source of truth; `en` must match it. */

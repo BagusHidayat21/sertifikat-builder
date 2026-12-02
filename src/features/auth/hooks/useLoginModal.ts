@@ -3,7 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/language";
 
 export function useLoginModal() {
-  const { openLogin, setOpenLogin, signIn, signInWithOAuth, loading } = useAuth();
+  const { openLogin, loginMode, setOpenLogin, signIn, signInWithOAuth, loading } = useAuth();
   const { t } = useLanguage();
 
   const safeT = (key: string, fallback: string) => {
@@ -38,21 +38,25 @@ export function useLoginModal() {
 
   // Reset form and errors when modal opens/closes
   useEffect(() => {
-    if (!openLogin) {
-      setMode("login");
-      setEmail("");
-      setPassword("");
-      setFullName("");
-      setConfirmPassword("");
-      setShowPassword(false);
-      setEmailError("");
-      setPasswordError("");
-      setFullNameError("");
-      setConfirmPasswordError("");
-      setSubmitLoading(false);
-      setInfoMessage("");
+    if (openLogin) {
+      // Intentional: the dialog opens on the form the caller asked for (sign in or sign up).
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMode(loginMode);
+      return;
     }
-  }, [openLogin]);
+    setMode("login");
+    setEmail("");
+    setPassword("");
+    setFullName("");
+    setConfirmPassword("");
+    setShowPassword(false);
+    setEmailError("");
+    setPasswordError("");
+    setFullNameError("");
+    setConfirmPasswordError("");
+    setSubmitLoading(false);
+    setInfoMessage("");
+  }, [openLogin, loginMode]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

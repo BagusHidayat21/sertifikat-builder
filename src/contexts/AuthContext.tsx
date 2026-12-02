@@ -9,7 +9,7 @@ import {
   signInWithGoogle,
   signInWithGitHub,
 } from "@/features/auth/service";
-import type { Role, AuthState } from "@/features/auth/types";
+import type { Role, AuthState, LoginMode } from "@/features/auth/types";
 
 // ── 1. Context ────────────────────────────────────────────────────────────────
 const AuthContext = createContext<AuthState | undefined>(undefined);
@@ -41,7 +41,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [hasSubscription, setHasSubscription] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [openLogin, setOpenLogin] = useState(false);
+  const [openLogin, setOpenLoginState] = useState(false);
+  const [loginMode, setLoginMode] = useState<LoginMode>("login");
+  const openAuthDialog = useCallback((mode: LoginMode) => {
+    setLoginMode(mode);
+    setOpenLoginState(true);
+  }, []);
+  // Older callers only open or close the dialog: they always get the sign-in form.
+  const setOpenLogin = useCallback((open: boolean) => {
+    if (open) setLoginMode("login");
+    setOpenLoginState(open);
+  }, []);
   const [isInitialized, setIsInitialized] = useState(false);
 
   // ── Auth initialization + listener ─────────────────────────────────────────
@@ -183,60 +193,66 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // ── signIn ──────────────────────────────────────────────────────────────────
-  const signIn = useCallback(async (rawEmail: string, password: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-        throw new Error("Supabase is not configured. Please check your environment variables.");
-      }
-      const normalized = rawEmail.toLowerCase().trim();
-      await signInWithEmailPassword(normalized, password);
+  const signIn = useCallback(
+    async (rawEmail: string, password: string) => {
+      setLoading(true);
+      setError(null);
+      try {
+        if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+          throw new Error("Supabase is not configured. Please check your environment variables.");
+        }
+        const normalized = rawEmail.toLowerCase().trim();
+        await signInWithEmailPassword(normalized, password);
 
-      await new Promise((res) => setTimeout(res, 100));
-      setLoading(false);
-      setOpenLogin(false);
-    } catch (err: unknown) {
-      console.error("Sign in error:", err);
-      let message = "An unexpected error occurred";
-      if (typeof err === "object" && err && "message" in err) {
-        const msg = String((err as { message?: string }).message);
-        if (msg.includes("Invalid login credentials")) message = "Invalid email or password";
-        else if (msg.includes("Email not confirmed"))
-          message = "Please check your email and confirm your account";
-        else if (msg.includes("Too many requests"))
-          message = "Too many login attempts. Please try again later";
-        else if (msg.includes("Supabase is not configured"))
-          message = "Authentication service is not configured. Please contact support";
-        else message = msg;
+        await new Promise((res) => setTimeout(res, 100));
+        setLoading(false);
+        setOpenLogin(false);
+      } catch (err: unknown) {
+        console.error("Sign in error:", err);
+        let message = "An unexpected error occurred";
+        if (typeof err === "object" && err && "message" in err) {
+          const msg = String((err as { message?: string }).message);
+          if (msg.includes("Invalid login credentials")) message = "Invalid email or password";
+          else if (msg.includes("Email not confirmed"))
+            message = "Please check your email and confirm your account";
+          else if (msg.includes("Too many requests"))
+            message = "Too many login attempts. Please try again later";
+          else if (msg.includes("Supabase is not configured"))
+            message = "Authentication service is not configured. Please contact support";
+          else message = msg;
+        }
+        setError(message);
+        setLoading(false);
+        throw new Error(message);
       }
-      setError(message);
-      setLoading(false);
-      throw new Error(message);
-    }
-  }, []);
+    },
+    [setOpenLogin],
+  );
 
   // ── signInWithOAuth ─────────────────────────────────────────────────────────
-  const signInWithOAuth = useCallback(async (provider: "google" | "github") => {
-    setLoading(true);
-    setError(null);
-    try {
-      setOpenLogin(false);
-      if (provider === "google") await signInWithGoogle();
-      else await signInWithGitHub();
-      // Loading stays true — OAuth redirects away
-    } catch (err: unknown) {
-      console.error("OAuth sign in error:", err);
-      let message = "Failed to initiate OAuth login";
-      if (typeof err === "object" && err && "message" in err) {
-        message = String((err as { message?: string }).message);
+  const signInWithOAuth = useCallback(
+    async (provider: "google" | "github") => {
+      setLoading(true);
+      setError(null);
+      try {
+        setOpenLogin(false);
+        if (provider === "google") await signInWithGoogle();
+        else await signInWithGitHub();
+        // Loading stays true — OAuth redirects away
+      } catch (err: unknown) {
+        console.error("OAuth sign in error:", err);
+        let message = "Failed to initiate OAuth login";
+        if (typeof err === "object" && err && "message" in err) {
+          message = String((err as { message?: string }).message);
+        }
+        setError(message);
+        setLoading(false);
+        setOpenLogin(true);
+        throw new Error(message);
       }
-      setError(message);
-      setLoading(false);
-      setOpenLogin(true);
-      throw new Error(message);
-    }
-  }, []);
+    },
+    [setOpenLogin],
+  );
 
   // ── signOut / localSignOut (identical behaviour, kept for API compat) ────────
   const performSignOut = useCallback(async () => {
@@ -299,8 +315,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       error,
       openLogin,
+      loginMode,
       initialized: isInitialized,
       setOpenLogin,
+      openAuthDialog,
       signIn,
       signInWithOAuth,
       signOut,
@@ -314,7 +332,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       error,
       openLogin,
+      loginMode,
       isInitialized,
+      openAuthDialog,
+      setOpenLogin,
       signIn,
       signInWithOAuth,
       signOut,

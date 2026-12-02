@@ -24,7 +24,7 @@ const inter = Inter({
 const poppins = Poppins({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-poppins",
+  variable: "--font-sans",
   display: "swap", // ✅ FIXED: Use swap to ensure Poppins loads and displays
   preload: true, // ✅ FIXED: Preload Poppins as it's the primary font
   adjustFontFallback: true, // Better font fallback

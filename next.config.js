@@ -16,6 +16,10 @@ const nextConfig = {
   // Route strings in <Link href> and router.push are checked at compile time.
   typedRoutes: true,
   poweredByHeader: false,
+  experimental: {
+    // Two root layouts ((site) and (legacy)) need app/global-not-found.tsx for unknown URLs.
+    globalNotFound: true,
+  },
   images: {
     remotePatterns: [
       {

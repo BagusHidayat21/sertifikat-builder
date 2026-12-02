@@ -59,7 +59,7 @@ const files = walk(SRC);
 const isEntry = (f) => {
   const rel = path.relative(SRC, f).split(path.sep).join("/");
   return (
-    /^app\/(?:.*\/)?(page|layout|route|loading|error|global-error|not-found|template|default|manifest|sitemap|robots|opengraph-image|twitter-image|icon|apple-icon)\.(t|j)sx?$/.test(rel) ||
+    /^app\/(?:.*\/)?(page|layout|route|loading|error|global-error|not-found|global-not-found|template|default|manifest|sitemap|robots|opengraph-image|twitter-image|icon|apple-icon)\.(t|j)sx?$/.test(rel) ||
     /^(proxy|middleware|instrumentation)\.(t|j)s$/.test(rel)
   );
 };

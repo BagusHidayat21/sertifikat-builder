@@ -883,4 +883,121 @@ export const en: Record<TranslationKey, string> = {
 
   // Success Messages
   "success.ownerUpgrade": "Your account is now Owner. All features have been unlocked.",
+  // Site shell (redesigned pages: src/components/site)
+  "site.skipToContent": "Skip to content",
+  "site.logo.home": "Certify, home",
+  "site.nav.main": "Main navigation",
+  "site.nav.menu": "Menu",
+  "site.nav.openMenu": "Open menu",
+  "site.nav.howItWorks": "How it works",
+  "site.nav.verify": "Check a certificate",
+  "site.nav.faq": "FAQ",
+  "site.nav.about": "About",
+  "site.account.signIn": "Sign in",
+  "site.account.signUp": "Try it free",
+  "site.account.dashboard": "Open dashboard",
+  "site.account.profile": "Profile",
+  "site.language.switch": "Ganti ke Bahasa Indonesia",
+  "site.theme.toggle": "Switch between light and dark theme",
+  "site.footer.tagline":
+    "The e-certificate platform for issuing, sending and verifying digital certificates.",
+  "site.footer.product": "Product",
+  "site.footer.features": "Features",
+  "site.footer.recipients": "For recipients",
+  "site.footer.categories": "Certificate categories",
+  "site.footer.about": "About Certify",
+  "site.footer.copyright": "© {year} Certify. All rights reserved.",
+
+  // Landing page (src/features/marketing)
+  "landing.meta.title": "Certify: issue and verify e-certificates",
+  "landing.meta.description":
+    "Upload a certificate design, import participants from Excel, then issue, send and verify hundreds of certificates at once.",
+  "landing.hero.title": "Certificates for every participant, made in one go.",
+  "landing.hero.lead":
+    "Upload your certificate design, place the name and QR code, then import your participant list from Excel. Certify creates every certificate, emails it, and gives each one a page where anyone can check it is genuine.",
+  "landing.hero.secondary": "See how it works",
+  "landing.verify.label": "Received a certificate? Check that it is genuine.",
+  "landing.verify.placeholder": "Certificate number or name",
+  "landing.verify.submit": "Check",
+  "landing.specimen.caption":
+    "Example: one certificate design, with the recipient's name taken from each row of the participant file.",
+  "landing.specimen.issuer": "Example Training Institute",
+  "landing.specimen.title": "Certificate of Training",
+  "landing.specimen.awardedTo": "is awarded to",
+  "landing.specimen.reason":
+    "for taking part in the Basic Workplace Safety Training, 12 to 13 August 2026.",
+  "landing.specimen.signatory": "Head of Institute",
+  "landing.specimen.number": "No.",
+  "landing.specimen.scan": "Scan the QR code to verify",
+  "landing.specimen.file": "participants.xlsx",
+  "landing.specimen.columnName": "Name",
+  "landing.specimen.columnEmail": "Email",
+  "landing.how.title": "From design to delivered certificates in four steps",
+  "landing.how.lead": "No more editing certificates one by one in a design app.",
+  "landing.how.upload.title": "Upload your design",
+  "landing.how.upload.body": "Use your own certificate design as an image, landscape or portrait.",
+  "landing.how.layout.title": "Place the fields",
+  "landing.how.layout.body":
+    "Put text, photos and the QR code on the design. Fields such as the name are filled in from each participant's data.",
+  "landing.how.import.title": "Add participants",
+  "landing.how.import.body":
+    "Type participants in, or import an Excel file and match its columns to the certificate fields.",
+  "landing.how.issue.title": "Issue and send",
+  "landing.how.issue.body":
+    "Create every certificate at once, send them by email, or download them as PDF and PNG.",
+  "landing.check.title": "Every certificate can be checked",
+  "landing.check.lead":
+    "Recipients, employers or organisers just type the number or scan the QR code. No account needed.",
+  "landing.check.byNumber":
+    "Type the certificate number or the recipient's name on the check page.",
+  "landing.check.byQr": "Scan the QR code printed on the certificate with a phone camera.",
+  "landing.check.byLink": "Open the short link the recipient shares, for example on their CV.",
+  "landing.check.result.valid": "Valid certificate",
+  "landing.check.result.recipient": "Recipient",
+  "landing.check.result.issuer": "Issued by",
+  "landing.check.result.issued": "Issue date",
+  "landing.check.result.issuedValue": "13 August 2026",
+  "landing.check.result.number": "Number",
+  "landing.check.result.caption": "Example of the certificate check page",
+  "landing.features.title": "For teams that issue certificates regularly",
+  "landing.features.lead":
+    "Used for training, internship, industry visit and partnership certificates.",
+  "landing.features.tenants.title": "Several organisations, one account",
+  "landing.features.tenants.body":
+    "Manage several institutions or units. Their templates, participants and certificates stay separate.",
+  "landing.features.team.title": "Work as a team",
+  "landing.features.team.body":
+    "Invite colleagues by link as owner, manager or staff, depending on what they look after.",
+  "landing.features.editor.title": "Layout editor",
+  "landing.features.editor.body":
+    "Set the font, size, colour and alignment of text, then add photos, logos or signatures.",
+  "landing.features.bulk.title": "Bulk generation",
+  "landing.features.bulk.body":
+    "Create certificates for a whole participant list in one run, quickly or with a step-by-step guide.",
+  "landing.features.email.title": "Send by email",
+  "landing.features.email.body":
+    "Send certificates to recipients' inboxes straight from the dashboard.",
+  "landing.features.export.title": "Download PDF and PNG",
+  "landing.features.export.body":
+    "Every certificate can be downloaded to print or upload elsewhere.",
+  "landing.faq.title": "Frequently asked questions",
+  "landing.faq.more": "See all questions",
+  "landing.faq.account.q": "Do recipients need an account to check a certificate?",
+  "landing.faq.account.a":
+    "No. The check page is open to anyone who has the certificate's number, QR code or link.",
+  "landing.faq.design.q": "Can I use my own certificate design?",
+  "landing.faq.design.a":
+    "Yes. Upload the design as an image, then place the name, photos and QR code on it.",
+  "landing.faq.import.q": "How do I add hundreds of participants?",
+  "landing.faq.import.a":
+    "Import an Excel file. Its columns are matched to the certificate fields before the certificates are created.",
+  "landing.faq.download.q": "Can certificates be downloaded?",
+  "landing.faq.download.a":
+    "Yes. Certificates can be downloaded as PDF or PNG from the dashboard and from the check page.",
+  "landing.faq.orgs.q": "Can one account manage several organisations?",
+  "landing.faq.orgs.a":
+    "Yes. Each organisation has its own templates, participants, certificates and team members.",
+  "landing.cta.title": "Issue your first certificates today.",
+  "landing.cta.lead":
+    "Create an account, upload a design and see the result for your first participants.",
 };

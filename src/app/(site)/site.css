@@ -1,0 +1,94 @@
+/*
+ * Stylesheet of the redesigned site (root layout src/app/(site)/layout.tsx).
+ * Rules: docs/DESIGN_SYSTEM.md. Tokens only, no !important, no attribute or tag hacks.
+ * Components style themselves with Tailwind classes; this file holds tokens and a small base.
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /*
+   * Colour tokens as RGB channels, used by tailwind.config.mjs (bg-brand, text-ink-soft, ...).
+   * `.theme-light` keeps a part of the page light in dark mode (e.g. a sheet of paper).
+   */
+  :root,
+  .theme-light {
+    --c-paper: 255 255 255; /* #FFFFFF page */
+    --c-surface: 244 247 251; /* #F4F7FB bands and panels */
+    --c-ink: 14 42 71; /* #0E2A47 headings and text */
+    --c-ink-soft: 74 101 128; /* #4A6580 secondary text (6:1 on paper) */
+    --c-line: 217 226 236; /* #D9E2EC borders and rules */
+    --c-brand: 18 127 232; /* #127FE8 logo blue: accents, large shapes */
+    --c-brand-strong: 15 111 209; /* #0F6FD1 buttons and links (5:1 with white text) */
+    --c-on-brand: 255 255 255; /* text on brand-strong */
+    --c-verified: 11 122 84; /* #0B7A54 "valid certificate" */
+
+    /* The same palette under the names shadcn/ui components (src/components/ui) expect. */
+    --background: rgb(var(--c-paper));
+    --foreground: rgb(var(--c-ink));
+    --card: rgb(var(--c-paper));
+    --card-foreground: rgb(var(--c-ink));
+    --popover: rgb(var(--c-paper));
+    --popover-foreground: rgb(var(--c-ink));
+    --primary: rgb(var(--c-brand-strong));
+    --primary-foreground: rgb(var(--c-on-brand));
+    --secondary: rgb(var(--c-surface));
+    --secondary-foreground: rgb(var(--c-ink));
+    --muted: rgb(var(--c-surface));
+    --muted-foreground: rgb(var(--c-ink-soft));
+    --accent: rgb(var(--c-surface));
+    --accent-foreground: rgb(var(--c-ink));
+    --destructive: rgb(196 50 39);
+    --border: rgb(var(--c-line));
+    --input: rgb(var(--c-line));
+    --ring: rgb(var(--c-brand));
+    --radius: 0.625rem;
+
+    /* Height of the sticky site header, so #anchors are not hidden under it. */
+    --site-header-height: 4rem;
+
+    color-scheme: light;
+  }
+
+  .dark {
+    --c-paper: 11 22 38; /* #0B1626 */
+    --c-surface: 17 34 58; /* #11223A */
+    --c-ink: 230 238 248; /* #E6EEF8 */
+    --c-ink-soft: 159 179 200; /* #9FB3C8 */
+    --c-line: 34 54 79; /* #22364F */
+    --c-brand: 77 163 255; /* #4DA3FF */
+    --c-brand-strong: 77 163 255;
+    --c-on-brand: 11 22 38; /* dark text on the light blue button (6.9:1) */
+    --c-verified: 52 195 143; /* #34C38F */
+    --destructive: rgb(255 122 107);
+
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-padding-top: calc(var(--site-header-height) + 1rem);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    /* Plus Jakarta Sans has very narrow word spaces; open them up a little for reading. */
+    word-spacing: 0.08em;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-brand));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: rgb(var(--c-brand) / 0.2);
+  }
+}

@@ -56,7 +56,11 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       // Details stay in the server log; the client gets a short, actionable message.
-      console.error("Supabase signUp error:", { code: error.code, status: error.status });
+      console.error("Supabase signUp error:", {
+        code: error.code,
+        status: error.status,
+        message: error.message,
+      });
       const code = error.code ?? "";
       if (code === "user_already_exists" || /already registered/i.test(error.message)) {
         return fail("This email is already registered. Please login instead.", 409);
@@ -82,7 +86,9 @@ export async function POST(req: NextRequest) {
 
     if (!data.user) return fail("Registration failed.", 500);
 
-    return NextResponse.json({ success: true });
+    // `confirmed` is true when the server confirms accounts without an email (autoconfirm), so the
+    // UI can say "log in now" instead of "check your email".
+    return NextResponse.json({ success: true, confirmed: Boolean(data.user.email_confirmed_at) });
   } catch (err) {
     console.error("Unexpected error in /api/auth/register:", err);
     return fail("Internal server error", 500);

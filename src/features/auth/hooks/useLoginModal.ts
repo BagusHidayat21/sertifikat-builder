@@ -114,11 +114,14 @@ export function useLoginModal() {
         }
 
         // Registration successful: show info message and switch to login mode
+        const { confirmed } = (await res.json().catch(() => ({}))) as { confirmed?: boolean };
         setInfoMessage(
-          safeT(
-            "login.registerCheckEmail",
-            "Registration successful. Please check your email and confirm your account before logging in.",
-          ),
+          confirmed
+            ? safeT("login.registerSuccessLogin", "Registration successful. You can log in now.")
+            : safeT(
+                "login.registerCheckEmail",
+                "Registration successful. Please check your email and confirm your account before logging in.",
+              ),
         );
         setMode("login");
         setFullNameError("");

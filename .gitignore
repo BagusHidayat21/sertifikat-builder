@@ -1,59 +1,49 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# ── Dependencies (pnpm) ───────────────────────────────────────────
+/node_modules/
+/.pnpm-store/
+# Only pnpm-lock.yaml is committed.
+package-lock.json
+yarn.lock
+bun.lock*
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
-/playwright-report/
-/test-results/
-/playwright/.cache/
-.qodo
-
-# next.js
+# ── Next.js & build output ────────────────────────────────────────
 /.next/
 /out/
+/build/
+next-env.d.ts
+*.tsbuildinfo
 
-# production
-/build
+# ── Tests ─────────────────────────────────────────────────────────
+/coverage/
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
 
-# misc
-.DS_Store
-*.pem
-/others/
-src/legacy/
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files: never commit real values; .env.example documents the variables
+# ── Environment: never commit real values (.env.example documents them) ──
 .env*
 !.env.example
-.migrations
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# ── Logs & OS/editor noise ────────────────────────────────────────
+*.log
+.DS_Store
+Thumbs.db
+*.pem
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 
-# Database
-/db-backup
-# Claude Code (personal)
+# ── Claude Code (personal) ────────────────────────────────────────
 CLAUDE.local.md
 .claude/settings.local.json
 
-# Data backups and external tool output (keep outside git; they can contain tenant data)
+# ── Local data (can contain tenant / personal data) ───────────────
 /backups/
-/testsprite_tests/
+/db-backup/
+/Template/
+*.sql.gz
+*.dump
 
-# Thumbnails written at runtime by /api/regenerate-thumbnails (legacy local storage)
+# ── Runtime output written by the app (legacy local thumbnails) ───
 /public/template/

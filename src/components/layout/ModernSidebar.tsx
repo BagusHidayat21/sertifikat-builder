@@ -2,6 +2,7 @@
 
 import { useState, memo, useMemo, useCallback, useEffect } from "react";
 import Link from "next/link";
+import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import { Home, FileText, Layout, Users, Info, HelpCircle, Building2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,7 +11,7 @@ import { useLanguage } from "@/contexts/language";
 interface NavItem {
   icon: React.ReactNode;
   label: string;
-  href: string;
+  href: Route;
   roles?: ("owner" | "manager" | "staff")[];
 }
 
@@ -97,7 +98,7 @@ const ModernSidebar = memo(function ModernSidebar() {
   // 🚀 PERFORMANCE: Aggressive prefetching for instant navigation
   useEffect(() => {
     // Prefetch common routes immediately after sidebar loads
-    const commonRoutes = ["/templates", "/certificates", "/data"];
+    const commonRoutes: Route[] = ["/templates", "/certificates", "/data"];
     const timeout = setTimeout(() => {
       commonRoutes.forEach((route) => {
         if (route !== pathname) {
@@ -111,7 +112,7 @@ const ModernSidebar = memo(function ModernSidebar() {
 
   // 🚀 PERFORMANCE: Prefetch on hover for immediate navigation
   const handleMouseEnterWithPrefetch = useCallback(
-    (href: string) => {
+    (href: Route) => {
       setHoveredItem(href);
 
       // Prefetch route on hover for instant navigation

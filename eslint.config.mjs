@@ -14,6 +14,14 @@ const serverOnly = {
   message: "Server only (uses SUPABASE_SERVICE_ROLE_KEY). Import it from src/app/api/** only.",
 };
 
+// Server-only data modules (DAL). They are also guarded at build time by `import "server-only"`;
+// this rule reports the mistake earlier, in the editor.
+const serverDataOnly = {
+  regex: "^@/(lib/supabase/server|features/[^/]+/server)$",
+  message:
+    "Server-only data module. Import it from Server Components (src/app/**/page.tsx, layout.tsx), route handlers or other server modules, never from client code.",
+};
+
 const archRules = defineConfig([
   {
     files: ["src/components/ui/**", "src/components/shared/**"],
@@ -52,6 +60,12 @@ const archRules = defineConfig([
   },
   {
     files: ["src/features/**", "src/components/layout/**", "src/contexts/**", "src/hooks/**"],
+    ignores: ["src/features/*/server.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: [serverOnly, serverDataOnly] }] },
+  },
+  {
+    // Feature DAL files may use the server Supabase client, but never the service role key.
+    files: ["src/features/*/server.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: [serverOnly] }] },
   },
 ]);
@@ -73,7 +87,17 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-empty-object-type": "warn",
     },
   },
-  globalIgnores(["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "scripts/**"]),
+  globalIgnores([
+    "node_modules/**",
+    ".next/**",
+    "out/**",
+    "build/**",
+    "coverage/**",
+    "playwright-report/**",
+    "test-results/**",
+    "next-env.d.ts",
+    "scripts/**",
+  ]),
 ]);
 
 export default eslintConfig;

@@ -12,9 +12,9 @@ const supabaseHostname = (() => {
 })();
 
 const nextConfig = {
-  typescript: {
-    ignoreBuildErrors: true, // ⛔ Ignore TypeScript errors during build
-  },
+  // Type errors fail the build (no ignoreBuildErrors). `npm run typecheck` gives faster feedback.
+  // Route strings in <Link href> and router.push are checked at compile time.
+  typedRoutes: true,
   poweredByHeader: false,
   images: {
     remotePatterns: [

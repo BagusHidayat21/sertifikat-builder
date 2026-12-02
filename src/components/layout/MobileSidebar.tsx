@@ -3,6 +3,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect } from "react";
 import Link from "next/link";
+import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { X, Home, FileText, Layout, Users, Info, HelpCircle, ChevronRight } from "lucide-react";
@@ -19,7 +20,7 @@ interface MobileSidebarProps {
 interface NavItem {
   icon: React.ReactNode;
   label: string;
-  href: string;
+  href: Route;
   roles?: ("owner" | "manager" | "staff")[];
 }
 

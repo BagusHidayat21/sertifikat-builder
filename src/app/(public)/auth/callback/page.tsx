@@ -2,6 +2,7 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import type { Route } from "next";
 import { supabaseClient } from "@/lib/supabase/client";
 import { getUserRole } from "@/features/auth";
 import { useLanguage } from "@/contexts/language";
@@ -48,7 +49,8 @@ function AuthCallbackContent() {
         const raw = searchParams.get("next");
         const next =
           raw && raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\") ? raw : "/";
-        router.replace(next);
+        // `next` is validated above as a same-origin relative path; typed routes cannot know it.
+        router.replace(next as Route);
       }
     };
 

@@ -18,6 +18,8 @@ Syarat umum:
 
 Perubahan **skema** database ada di [`../migrations/`](../migrations/), bukan di sini.
 
+**SQL reset:** [sql/reset-app-schema.sql](sql/reset-app-schema.sql) mengosongkan skema Certify di database yang boleh dibuang, lalu pasang ulang dengan `migrations/full_schema.sql`. Jangan dipakai di database berisi data.
+
 ## Yang paling sering dipakai
 
 ```bash

@@ -3,10 +3,11 @@
 -- ============================================================
 -- Accounts live in Supabase Auth; each one gets a row in public.profiles from a database trigger.
 -- Paste the whole file into the SQL Editor and run it once. It is the final state of
--- migrations 000 + 009..015 (001..008 are already part of 000; the policy shapes from 011
+-- migrations 000 + 009..017 (001..008 are already part of 000; the policy shapes from 011
 -- are written directly, so no policy is created and then replaced).
 --
 -- NOT for an existing database: it aborts if public.certificates already exists.
+-- Empty database that still has an older Certify schema: run scripts/sql/reset-app-schema.sql first.
 -- Runs in one transaction: on any error nothing is applied.
 -- The only rows inserted are the four storage bucket definitions (configuration, not data).
 --
@@ -343,6 +344,21 @@ create trigger on_auth_user_email_changed after update of email on auth.users
   for each row when (old.email is distinct from new.email)
   execute function public.handle_user_email_change();
 
+-- The creator of a tenant becomes its owner member (the UI reads the tenant role from tenant_members)
+create or replace function public.handle_new_tenant() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.tenant_members (tenant_id, user_id, role, status)
+  values (new.id, new.owner_user_id, 'owner', 'active')
+  on conflict (tenant_id, user_id) do nothing;
+  return new;
+end $$;
+
+revoke all on function public.handle_new_tenant() from public, anon, authenticated;
+
+create trigger on_tenant_created after insert on public.tenants
+  for each row execute function public.handle_new_tenant();
+
 -- Atomic certificate numbering
 create or replace function public.next_certificate_seq(p_scope text) returns integer
 language plpgsql security definer set search_path = public as $$
@@ -544,6 +560,8 @@ commit;
 -- drop table if exists public.profiles cascade;
 -- drop trigger if exists on_auth_user_created on auth.users;
 -- drop trigger if exists on_auth_user_email_changed on auth.users;
+-- drop trigger if exists on_tenant_created on public.tenants;
+-- drop function if exists public.handle_new_tenant();
 -- drop function if exists public.handle_new_user();
 -- drop function if exists public.handle_user_email_change();
 -- drop function if exists public.next_certificate_seq(text);

@@ -23,6 +23,7 @@ Alternatif, atau untuk database lama: jalankan berurutan di SQL Editor (atau lew
 | 6 | [`013_certificate_pdf.sql`](../migrations/013_certificate_pdf.sql) | `certificates.pdf_url` + izin PDF di bucket `templates`/`certificates`. Lihat [CERTIFICATE_PDF.md](CERTIFICATE_PDF.md) |
 | 7 | [`014_certificate_render_data.sql`](../migrations/014_certificate_render_data.sql) | Tabel `certificate_render_data` (bahan render sertifikat) agar edit nama/tanggal merender ulang gambar dan PDF. Tabel terpisah dengan RLS khusus anggota tenant, karena `certificates` bisa dibaca publik. Jalankan **sebelum** deploy kode yang memakainya |
 | 8 | [`015_profiles_replace_whitelist.sql`](../migrations/015_profiles_replace_whitelist.sql) | Tabel `profiles` (menggantikan `email_whitelist` dan `users`) + trigger pembuat profil di `auth.users`. Hanya untuk database yang sudah menjalankan 000–014; instalasi baru cukup `full_schema.sql` |
+| 9 | [`017_tenant_owner_membership.sql`](../migrations/017_tenant_owner_membership.sql) | Trigger: pembuat tenant otomatis menjadi anggota `owner` (UI membaca peran tenant dari `tenant_members`, tanpa baris itu tombol Generate nonaktif) + isi ulang tenant lama. Instalasi baru sudah termasuk di `full_schema.sql` |
 
 Lalu: buat `.env.development.local` dengan URL, anon key, dan **service role key** project itu (lihat [.env.example](../.env.example)), dan atur *Site URL* serta *Redirect URL* (`http://localhost:3000`, `http://localhost:3000/auth/callback`) di Authentication → URL Configuration. Login Google/GitHub perlu Client ID/Secret di Authentication → Providers.
 
@@ -83,6 +84,7 @@ Pelajaran dari pengujian itu: trigger pelindung kolom privileged semula `SECURIT
 | `014_certificate_render_data.sql` | Tabel `certificate_render_data` + RLS anggota tenant (render ulang setelah edit) | Belum | | |
 | `015_profiles_replace_whitelist.sql` | `profiles` + trigger pembuat profil; memindahkan data `email_whitelist` dan `users`; `is_dashboard_user()` membaca `profiles` | Belum | | |
 | `016_drop_email_whitelist_and_users.sql` | Hapus tabel lama (setelah 015 + deploy + verifikasi) | Belum | | |
+| `017_tenant_owner_membership.sql` | Trigger `on_tenant_created`: pembuat tenant otomatis jadi anggota `owner`; mengisi tenant lama yang belum punya baris | Belum | | |
 
 Setiap kali menjalankan migrasi, **perbarui tabel ini dalam MR yang sama**.
 

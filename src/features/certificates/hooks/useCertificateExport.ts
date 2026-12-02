@@ -83,7 +83,7 @@ export function useCertificateExport({ t }: UseCertificateExportOptions) {
         const mod = (await import("jspdf").catch(() => null)) as null | typeof import("jspdf");
         if (!mod || !("jsPDF" in mod)) {
           toast.error(t("hero.pdfLibraryMissing"));
-          console.error("jspdf not found. Run: npm i jspdf");
+          console.error("jspdf not found. Run: pnpm add jspdf");
           return;
         }
         const { jsPDF } = mod;

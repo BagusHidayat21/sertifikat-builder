@@ -70,7 +70,7 @@ async function main() {
   if (!serverRunning) {
     console.error('❌ Development server is not running!');
     console.log('💡 Please start the server first:');
-    console.log('   npm run dev');
+    console.log('   pnpm dev');
     console.log('   Then run this script again.');
     process.exit(1);
   }

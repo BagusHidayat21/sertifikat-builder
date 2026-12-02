@@ -147,9 +147,9 @@ async function checkStorageStatus() {
         console.log(`  [${item.cert_no}] ${item.type}: ${item.url}`);
       });
       console.log('\n💡 Tip: Run migration script to move Data URLs to Storage:');
-      console.log('   npm run migrate:storage:dry  (test first)');
-      console.log('   npm run migrate:storage      (migrate 10)');
-      console.log('   npm run migrate:storage:all  (migrate all)');
+      console.log('   pnpm migrate:storage:dry  (test first)');
+      console.log('   pnpm migrate:storage      (migrate 10)');
+      console.log('   pnpm migrate:storage:all  (migrate all)');
     }
 
     // Check bucket status

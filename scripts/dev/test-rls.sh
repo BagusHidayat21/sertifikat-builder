@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Black-box security test of a Supabase project's RLS, triggers and storage policies, via the public REST API.
 #
-#   TEST_EMAIL=owner@example.com TEST_PASSWORD='...' npm run test:rls
+#   TEST_EMAIL=owner@example.com TEST_PASSWORD='...' pnpm test:rls
 #
 # Reads NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY from the environment or from
 # .env.development.local. Use ONLY against a TEST project: it creates and deletes a few rows, and if a

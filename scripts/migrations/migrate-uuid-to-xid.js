@@ -117,7 +117,7 @@ async function migrateUUIDToXID() {
     } else {
       console.log('\n🎉 Migration completed successfully!');
       console.log('\n📝 Next steps:');
-      console.log('   1. Verify migration: npm run migrate:xid:verify');
+      console.log('   1. Verify migration: pnpm migrate:xid:verify');
       console.log('   2. Test old URLs (/c/{uuid}) still work');
       console.log('   3. Test new URLs (/c/{xid}) work correctly');
       console.log('   4. Update share links to use XID (optional)');
@@ -170,7 +170,7 @@ async function verifyMigration() {
       console.log('   Migration is complete.');
     } else {
       console.log(`\n⚠️  ${withoutXID} certificates still need XID`);
-      console.log('   Run: npm run migrate:xid');
+      console.log('   Run: pnpm migrate:xid');
     }
 
     // Show sample XID
@@ -213,8 +213,8 @@ async function main() {
     await verifyMigration();
   } else {
     console.log('Usage:');
-    console.log('  npm run migrate:xid          - Run migration');
-    console.log('  npm run migrate:xid:verify   - Verify migration results');
+    console.log('  pnpm migrate:xid          - Run migration');
+    console.log('  pnpm migrate:xid:verify   - Verify migration results');
     console.log('\nDescription:');
     console.log('  This script adds XID (short identifier) to certificates');
     console.log('  that currently only have UUID (long identifier).');

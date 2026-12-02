@@ -12,7 +12,7 @@ const supabaseHostname = (() => {
 })();
 
 const nextConfig = {
-  // Type errors fail the build (no ignoreBuildErrors). `npm run typecheck` gives faster feedback.
+  // Type errors fail the build (no ignoreBuildErrors). `pnpm typecheck` gives faster feedback.
   // Route strings in <Link href> and router.push are checked at compile time.
   typedRoutes: true,
   poweredByHeader: false,

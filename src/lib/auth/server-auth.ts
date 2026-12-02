@@ -117,7 +117,7 @@ export async function requireUser(req: Request): Promise<AuthResult> {
       misconfigLogged = true;
       console.error(
         `[auth] ${err instanceof Error ? err.message : err}. Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY ` +
-          "(in .env.development.local for `npm run dev`). API routes answer 503 until then.",
+          "(in .env.development.local for `pnpm dev`). API routes answer 503 until then.",
       );
     }
     return deny(503, "Server misconfigured");

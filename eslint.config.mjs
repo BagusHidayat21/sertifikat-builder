@@ -76,7 +76,7 @@ const eslintConfig = defineConfig([
   ...archRules,
   {
     // Existing code predates the React Compiler rules / strict typing. They are reported as warnings
-    // so `npm run lint` passes today; fix them gradually and then promote them back to "error".
+    // so `pnpm lint` passes today; fix them gradually and then promote them back to "error".
     rules: {
       "react-hooks/set-state-in-effect": "warn",
       "react-hooks/refs": "warn",
@@ -89,6 +89,7 @@ const eslintConfig = defineConfig([
   },
   globalIgnores([
     "node_modules/**",
+    ".pnpm-store/**",
     ".next/**",
     "out/**",
     "build/**",

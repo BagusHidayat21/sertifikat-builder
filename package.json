@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": ">=24"
+    "node": ">=24",
+    "pnpm": ">=10"
   },
   "scripts": {
     "dev": "next dev",
@@ -11,10 +12,9 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "format": "prettier --write \"src/**/*.{ts,tsx}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
+    "format": "prettier --write \"{src,e2e}/**/*.{ts,tsx}\"",
+    "format:check": "prettier --check \"{src,e2e}/**/*.{ts,tsx}\"",
     "clean": "node scripts/dev/clear-cache.js",
-    "fix:build": "node scripts/dev/fix-build-errors.js",
     "find:unused": "node scripts/dev/find-unused.js",
     "pwa:icons": "node scripts/dev/generate-pwa-icons.js",
     "test:rls": "bash scripts/dev/test-rls.sh",
@@ -32,7 +32,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "check": "pnpm typecheck && pnpm lint && pnpm test"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
@@ -82,5 +82,14 @@
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^5",
     "vitest": "^5.1.2"
-  }
+  },
+  "prettier": {
+    "semi": true,
+    "singleQuote": false,
+    "tabWidth": 2,
+    "printWidth": 100,
+    "trailingComma": "all",
+    "endOfLine": "lf"
+  },
+  "packageManager": "pnpm@10.34.5"
 }

@@ -6,13 +6,13 @@ Migrate old certificates from UUID to XID for shorter URLs:
 
 ```bash
 # 1. Check status
-npm run migrate:xid:verify
+pnpm migrate:xid:verify
 
 # 2. Run migration
-npm run migrate:xid
+pnpm migrate:xid
 
 # 3. Verify success
-npm run migrate:xid:verify
+pnpm migrate:xid:verify
 ```
 
 ## What Changes?
@@ -46,8 +46,8 @@ See MIGRATION_UUID_TO_XID.md for complete guide.
 
 | Command | Description |
 |---------|-------------|
-| `npm run migrate:xid` | Run migration |
-| `npm run migrate:xid:verify` | Check status |
+| `pnpm migrate:xid` | Run migration |
+| `pnpm migrate:xid:verify` | Check status |
 
 ## Need Help?
 

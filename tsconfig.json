@@ -32,7 +32,8 @@
       "@/*": [
         "./src/*"
       ]
-    }
+    },
+    "tsBuildInfoFile": "node_modules/.cache/tsconfig.tsbuildinfo"
   },
   "include": [
     "next-env.d.ts",
@@ -43,8 +44,7 @@
   ],
   "exclude": [
     "node_modules",
-    "scripts",
-    "src.example",
-    "src/legacy"
+    ".pnpm-store",
+    "scripts"
   ]
 }

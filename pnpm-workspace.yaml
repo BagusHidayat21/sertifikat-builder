@@ -1,0 +1,4 @@
+# pnpm settings (single package, not a monorepo).
+# core-js only prints a donation banner in postinstall; nothing else needs install scripts.
+ignoredBuiltDependencies:
+  - core-js

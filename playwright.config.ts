@@ -24,7 +24,7 @@ export default defineConfig({
   webServer: externalBaseUrl
     ? undefined
     : {
-        command: `npm run build && npm run start -- -p ${PORT}`,
+        command: `pnpm build && pnpm start -p ${PORT}`,
         url: `http://localhost:${PORT}`,
         reuseExistingServer: !process.env.CI,
         timeout: 300_000,

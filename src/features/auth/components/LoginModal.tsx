@@ -54,7 +54,7 @@ export function LoginModal() {
         >
           {/* Enhanced header with gradient */}
           <motion.div
-            className="gradient-primary text-white px-4 py-5 sm:px-6 sm:py-6 relative overflow-hidden z-0"
+            className="theme-light gradient-primary bg-primary text-white px-4 py-5 sm:px-6 sm:py-6 relative overflow-hidden z-0"
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
@@ -249,9 +249,15 @@ export function LoginModal() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={t(showPassword ? "login.hidePassword" : "login.showPassword")}
+                    aria-pressed={showPassword}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors"
                   >
-                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    {showPassword ? (
+                      <EyeOff className="w-5 h-5" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-5 h-5" aria-hidden="true" />
+                    )}
                   </button>
                 </div>
                 {passwordError && (
@@ -312,7 +318,7 @@ export function LoginModal() {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-11 sm:h-12 rounded-lg gradient-primary text-white font-semibold shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 text-sm sm:text-base"
+                  className="w-full h-11 sm:h-12 rounded-lg gradient-primary bg-primary text-primary-foreground font-semibold shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 text-sm sm:text-base"
                 >
                   {loading
                     ? mode === "login"

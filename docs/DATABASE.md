@@ -8,7 +8,9 @@ Aturan menulis query & RLS: `.claude/rules/supabase-and-database.md`. Kebijakan 
 
 ## 0. Database baru / project test (fresh install)
 
-Untuk project Supabase **kosong** (mis. project uji coba), jalankan berurutan di SQL Editor (atau lewat MCP/CLI):
+**Cara cepat:** tempel seluruh isi [`full_schema.sql`](../migrations/full_schema.sql) ke SQL Editor dan jalankan sekali. Isinya hasil akhir 000 + 009–014 tanpa data (hanya definisi 4 bucket storage), dan berhenti sendiri bila tabel `certificates` sudah ada. Setelah itu lanjut ke `seed-test-owner.sql`. Setiap migrasi baru juga harus dimasukkan ke file ini.
+
+Alternatif, atau untuk database lama: jalankan berurutan di SQL Editor (atau lewat MCP/CLI):
 
 | Urutan | File | Isi |
 |---|---|---|
@@ -20,6 +22,7 @@ Untuk project Supabase **kosong** (mis. project uji coba), jalankan berurutan di
 | 5 | [`012_certificate_numbering.sql`](../migrations/012_certificate_numbering.sql) | Counter nomor sertifikat atomik + index unik `check_number`. Lihat [CERTIFICATE_NUMBERING.md](CERTIFICATE_NUMBERING.md) |
 | 6 | [`013_certificate_pdf.sql`](../migrations/013_certificate_pdf.sql) | `certificates.pdf_url` + izin PDF di bucket `templates`/`certificates`. Lihat [CERTIFICATE_PDF.md](CERTIFICATE_PDF.md) |
 | 7 | [`014_certificate_render_data.sql`](../migrations/014_certificate_render_data.sql) | Tabel `certificate_render_data` (bahan render sertifikat) agar edit nama/tanggal merender ulang gambar dan PDF. Tabel terpisah dengan RLS khusus anggota tenant, karena `certificates` bisa dibaca publik. Jalankan **sebelum** deploy kode yang memakainya |
+| 8 | [`015_profiles_replace_whitelist.sql`](../migrations/015_profiles_replace_whitelist.sql) | Tabel `profiles` (menggantikan `email_whitelist` dan `users`) + trigger pembuat profil di `auth.users`. Hanya untuk database yang sudah menjalankan 000–014; instalasi baru cukup `full_schema.sql` |
 
 Lalu: buat `.env.development.local` dengan URL, anon key, dan **service role key** project itu (lihat [.env.example](../.env.example)), dan atur *Site URL* serta *Redirect URL* (`http://localhost:3000`, `http://localhost:3000/auth/callback`) di Authentication → URL Configuration. Login Google/GitHub perlu Client ID/Secret di Authentication → Providers.
 
@@ -29,7 +32,7 @@ Lalu: buat `.env.development.local` dengan URL, anon key, dan **service role key
 
 `certify-test` (ref `sizkerfuugstymsxxehs`, Singapura, paket Free) dibuat 23 Okt 2026 dengan langkah di atas, berisi akun owner dan tenant **PT Universal Big Data** (role `owner`, `subscription = true`). Diuji dengan `npm run test:rls` (25 pemeriksaan lulus) dan UI di Chrome: login, RLS (anon/owner), upaya eskalasi role (ditolak), upload storage. Catatan penerapan: pada MCP Supabase, migrasi yang berisi `drop ...` ditolak otomatis sebagai destruktif, jadi `011` (berisi `drop policy`) **belum diterapkan** di sana.
 
-Pelajaran dari pengujian itu: trigger `protect_whitelist_privileged` semula `SECURITY DEFINER`, sehingga `current_user` selalu pemilik fungsi dan pemeriksaannya tidak pernah memblokir siapa pun. Kini `SECURITY INVOKER`. **Selalu uji aturan keamanan dengan upaya serangan sungguhan**, bukan hanya membaca kodenya.
+Pelajaran dari pengujian itu: trigger pelindung kolom privileged semula `SECURITY DEFINER`, sehingga `current_user` selalu pemilik fungsi dan pemeriksaannya tidak pernah memblokir siapa pun. Sejak migrasi 015 pelindungnya bukan trigger lagi, melainkan grant (`authenticated` hanya `SELECT` di `profiles`). **Selalu uji aturan keamanan dengan upaya serangan sungguhan**, bukan hanya membaca kodenya.
 
 ---
 
@@ -78,6 +81,8 @@ Pelajaran dari pengujian itu: trigger `protect_whitelist_privileged` semula `SEC
 | `012_certificate_numbering.sql` | Tabel `certificate_counters`, fungsi `next_certificate_seq()`, index unik `check_number` | Production: belum. Test: sudah | 23 Okt 2026 (test) | |
 | `013_certificate_pdf.sql` | Kolom `certificates.pdf_url`, MIME `application/pdf` di bucket `templates` & `certificates` | Production: belum. Test: sudah | 23 Okt 2026 (test) | |
 | `014_certificate_render_data.sql` | Tabel `certificate_render_data` + RLS anggota tenant (render ulang setelah edit) | Belum | | |
+| `015_profiles_replace_whitelist.sql` | `profiles` + trigger pembuat profil; memindahkan data `email_whitelist` dan `users`; `is_dashboard_user()` membaca `profiles` | Belum | | |
+| `016_drop_email_whitelist_and_users.sql` | Hapus tabel lama (setelah 015 + deploy + verifikasi) | Belum | | |
 
 Setiap kali menjalankan migrasi, **perbarui tabel ini dalam MR yang sama**.
 
@@ -151,6 +156,5 @@ rollback;
 | `members` | `tenant_id` | Hanya `id, name, organization` | Anggota tenant |
 | `certificates` | `tenant_id` | Ya, jika `is_public = true` | Anggota tenant |
 | `scores` | via `template_id` | Ya, jika `is_public = true` | Anggota tenant |
-| `email_whitelist` | `email` | Tidak | User sendiri (kolom non-privileged) / service role |
-| `users` | `id` = `auth.users.id` | Tidak | Server (`/api/users/upsert`) |
+| `profiles` | `id` = `auth.users.id` | Tidak (user hanya membaca barisnya sendiri) | Trigger `on_auth_user_created` (insert) dan server/service role (update) |
 | `certificate_counters` | `scope` (nama counter) | Tidak | Hanya lewat fungsi `next_certificate_seq()` (user dashboard) |

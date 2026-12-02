@@ -20,7 +20,7 @@ order by c.relname;
 select table_name, column_name, data_type
 from information_schema.columns
 where table_schema = 'public'
-  and table_name in ('tenant_members','tenants','tenant_invites','certificates','members','templates','scores','email_whitelist','users')
+  and table_name in ('tenant_members','tenants','tenant_invites','certificates','members','templates','scores','profiles')
   and column_name in ('id','tenant_id','user_id','owner_user_id','status','role','subscription','is_active','email','is_public','template_id')
 order by table_name, column_name;
 
@@ -31,8 +31,8 @@ select 'members', count(*) filter (where tenant_id is null), count(*) from membe
 union all
 select 'templates', count(*) filter (where tenant_id is null), count(*) from templates;
 
--- 5. Role distribution (sanity check before locking down email_whitelist.role)
-select role, subscription, count(*) from email_whitelist group by 1, 2 order by 3 desc;
+-- 5. Role distribution
+select role, subscription, count(*) from profiles group by 1, 2 order by 3 desc;
 
 -- 6. Storage buckets
 select id, name, public from storage.buckets order by name;

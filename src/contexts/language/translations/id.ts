@@ -993,39 +993,15 @@ export const id = {
   "checkPage.notFound.lead":
     "Nomor ini tidak ditemukan di Certify. Paling sering karena salah ketik, jadi periksa lagi sebelum menyimpulkan apa pun.",
   "checkPage.notFound.help": "Kenapa sertifikat tidak ditemukan?",
-  "searchPage.metaTitle": "Cek sertifikat",
   "searchPage.metaDescription":
     "Cari sertifikat berdasarkan nomor atau nama penerima, lalu lihat apakah sertifikat itu sah.",
-  "searchPage.title": "Cek sertifikat",
-  "searchPage.lead":
-    "Ketik nomor sertifikat atau nama penerima. Tautan dari email atau QR juga bisa ditempel di sini.",
   "searchPage.formLabel": "Nomor, nama, atau tautan sertifikat",
   "searchPage.placeholder": "Contoh: LPC/K3/2026/0141",
-  "searchPage.tips.heading": "Cara menemukan sertifikat",
-  "searchPage.tips.number.title": "Nomor sertifikat",
-  "searchPage.tips.number.text":
-    "Nomor yang cocok persis langsung membuka halaman sertifikatnya. Tulis lengkap, termasuk garis miring dan tanda hubung.",
-  "searchPage.tips.link.title": "Tautan atau QR",
-  "searchPage.tips.link.text":
-    "Pindai QR di sertifikat, atau tempel tautan dari email di kotak pencarian.",
-  "searchPage.tips.name.title": "Nama penerima",
-  "searchPage.tips.name.text":
-    "Ketik paling sedikit 3 huruf. Hasilnya hanya sertifikat yang dibuka untuk publik oleh penerbitnya.",
-  "searchPage.help": "Kenapa sertifikat tidak ditemukan?",
   "searchPage.tooShort.title": "Kata kunci terlalu pendek",
-  "searchPage.tooShort.text":
-    "Ketik paling sedikit 3 huruf dari nama penerima, atau nomor sertifikat lengkap.",
   "searchPage.linkNotFound.title": "Sertifikat dari tautan ini tidak ditemukan",
   "searchPage.linkNotFound.text":
     "Tautannya mungkin terpotong, atau penerbit belum membuka sertifikatnya untuk publik. Salin ulang tautan dari email atau pindai QR-nya.",
   "searchPage.noExact.title": "Tidak ada sertifikat bernomor “{term}”",
-  "searchPage.noExact.text":
-    "Periksa lagi penulisannya, termasuk garis miring dan tanda hubung. Untuk mencari dengan nama, ketik paling sedikit 3 huruf.",
-  "searchPage.noResults.title": "Tidak ada hasil untuk “{term}”",
-  "searchPage.noResults.text":
-    "Coba nomor sertifikat lengkap atau ejaan nama yang lain. Hanya sertifikat yang dibuka untuk publik yang bisa dicari.",
-  "searchPage.results.countOne": "{count} sertifikat untuk “{term}”",
-  "searchPage.results.countMany": "{count} sertifikat untuk “{term}”",
   "searchPage.results.issued": "Terbit {date}",
   "searchPage.pagination.label": "Halaman hasil",
   "searchPage.pagination.previous": "Sebelumnya",
@@ -1070,6 +1046,43 @@ export const id = {
   "checkPage.notFound.doubt.title": "Masih ragu?",
   "checkPage.notFound.doubt.text":
     "Hubungi lembaga yang namanya tercetak di sertifikat. Hanya penerbit yang bisa memastikan apakah sertifikat itu pernah mereka terbitkan.",
+  "searchPage.metaTitle": "Cek keaslian sertifikat",
+  "searchPage.title": "Cek keaslian sertifikat",
+  "searchPage.lead":
+    "Ketik nomor sertifikat atau nama lengkap penerima. Tautan dari email atau QR juga bisa ditempel.",
+  "searchPage.hint":
+    "Huruf besar dan kecil tidak berpengaruh. Tulis nomor lengkap, termasuk garis miring.",
+  "searchPage.trust":
+    "Hasil dibaca langsung dari catatan penerbit, bukan dari file yang bisa diubah.",
+  "searchPage.guide.title": "Di mana nomornya?",
+  "searchPage.guide.lead":
+    "Setiap sertifikat dari Certify memuat nomor sertifikat dan kode QR. Letaknya mengikuti desain penerbit; contohnya seperti ini.",
+  "searchPage.guide.number.title": "Nomor sertifikat",
+  "searchPage.guide.number.text":
+    "Ketik lengkap di kotak di atas. Nomor yang cocok langsung membuka halaman sertifikatnya.",
+  "searchPage.guide.qr.title": "Kode QR",
+  "searchPage.guide.qr.text":
+    "Pindai dengan kamera ponsel. Kode QR membuka halaman cek tanpa perlu mengetik apa pun.",
+  "searchPage.guide.link.title": "Tautan dari email",
+  "searchPage.guide.link.text":
+    "Penerima bisa mendapat tautan sertifikat lewat email. Tempel tautan itu di kotak di atas.",
+  "searchPage.guide.name.title": "Nama penerima",
+  "searchPage.guide.name.text":
+    "Tulis nama lengkap persis seperti di sertifikat. Sebagian nama tidak bisa dipakai, agar daftar penerima tidak bisa ditelusuri sembarang orang.",
+  "searchPage.answer.searched": "Yang Anda cari:",
+  "searchPage.tooShort.text":
+    "Ketik nomor sertifikat lengkap, atau nama lengkap penerima (paling sedikit 3 huruf).",
+  "searchPage.noExact.text":
+    "Periksa lagi penulisannya, termasuk garis miring dan tanda hubung. Contoh letak nomor ada di bawah.",
+  "searchPage.noResults.title": "Tidak ada sertifikat atas nama “{term}”",
+  "searchPage.noResults.text":
+    "Pencarian nama hanya cocok dengan nama lengkap yang ditulis persis seperti di sertifikat. Coba nama lengkapnya, atau cari dengan nomor sertifikat.",
+  "searchPage.results.countOne": "{count} sertifikat atas nama “{term}”",
+  "searchPage.results.countMany": "{count} sertifikat atas nama “{term}”",
+  "searchPage.results.lead": "Buka sertifikat untuk melihat detail dan bukti keasliannya.",
+  "searchPage.results.valid": "Sah",
+  "searchPage.results.expired": "Masa berlaku habis",
+  "searchPage.results.open": "Lihat sertifikat",
 } satisfies Record<string, string>;
 
 /** Every translation key. The Indonesian dictionary is the source of truth; `en` must match it. */

@@ -8,26 +8,31 @@ export const SEARCH_PAGE_SIZE = 12;
 /** Longest search text we accept; longer input is cut. */
 const MAX_LENGTH = 100;
 
-/** Letters needed for a partial search, so a few digits cannot list everyone's certificates. */
-const MIN_LETTERS = 3;
+/** Letters needed before text is treated as a recipient's name. */
+const MIN_NAME_LETTERS = 3;
 
 export type SearchQuery =
   | { kind: "empty" }
-  /** Too short or too few letters for a partial search (an exact number still works). */
+  /** Too few letters for a name and no digits for a number. */
   | { kind: "tooShort"; term: string }
   /** A pasted check link: /cek/<number>. */
   | { kind: "checkLink"; certificateNo: string }
   /** A pasted short link: /c/<id>. */
   | { kind: "shortLink"; id: string }
-  | { kind: "text"; term: string; partialAllowed: boolean };
+  /**
+   * Typed text. It is always tried as an exact certificate number; when it has enough letters it is
+   * also looked up as a recipient's full name.
+   */
+  | { kind: "text"; term: string; nameAllowed: boolean };
 
 /**
- * Cleans text for a PostgREST `or=(…ilike…)` filter: drops the characters that have a meaning
- * there (`,` `(` `)` `"` `\`) and the LIKE wildcards (`%` `_` `*`), collapses spaces.
+ * Value for an exact, case-insensitive name match (PostgREST `ilike` without wildcards). Drops the
+ * LIKE wildcards (`%` `_`, and `*` which PostgREST reads as `%`) and backslashes, so a search can
+ * never turn into "everyone whose name contains…", and collapses spaces.
  */
-export function sanitizeSearchTerm(raw: string): string {
+export function nameFilterValue(raw: string): string {
   return raw
-    .replace(/[%_*,()"'\\]/g, " ")
+    .replace(/[%_*\\]/g, "")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, MAX_LENGTH);
@@ -47,10 +52,10 @@ export function parseSearchQuery(raw: string | null | undefined): SearchQuery {
 
   const term = input.replace(/\s+/g, " ").slice(0, MAX_LENGTH);
   const letters = (term.match(/\p{L}/gu) ?? []).length;
-  const partialAllowed = term.length >= 3 && letters >= MIN_LETTERS;
+  const nameAllowed = letters >= MIN_NAME_LETTERS;
   // Something like a certificate number (has a digit) may still match exactly.
-  if (!partialAllowed && !/\d/.test(term)) return { kind: "tooShort", term };
-  return { kind: "text", term, partialAllowed };
+  if (!nameAllowed && !/\d/.test(term)) return { kind: "tooShort", term };
+  return { kind: "text", term, nameAllowed };
 }
 
 function safeDecode(value: string): string {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePage, parseSearchQuery, sanitizeSearchTerm } from "./service";
+import { nameFilterValue, parsePage, parseSearchQuery } from "./service";
 
 describe("parseSearchQuery", () => {
   it("is empty for blank input", () => {
@@ -29,16 +29,20 @@ describe("parseSearchQuery", () => {
     });
   });
 
-  it("allows a partial search from three letters", () => {
-    expect(parseSearchQuery("Rina")).toEqual({ kind: "text", term: "Rina", partialAllowed: true });
-    expect(parseSearchQuery("Ña é")).toMatchObject({ partialAllowed: true });
+  it("treats text with three letters or more as a name", () => {
+    expect(parseSearchQuery("Rina  Wulandari")).toEqual({
+      kind: "text",
+      term: "Rina Wulandari",
+      nameAllowed: true,
+    });
+    expect(parseSearchQuery("Ña é")).toMatchObject({ nameAllowed: true });
   });
 
   it("keeps something that looks like a number for an exact match only", () => {
     expect(parseSearchQuery("2026/01")).toEqual({
       kind: "text",
       term: "2026/01",
-      partialAllowed: false,
+      nameAllowed: false,
     });
   });
 
@@ -47,14 +51,18 @@ describe("parseSearchQuery", () => {
   });
 });
 
-describe("sanitizeSearchTerm", () => {
-  it("removes filter syntax and wildcards", () => {
-    expect(sanitizeSearchTerm("a%b_c*d,e(f)g\"h'i\\j")).toBe("a b c d e f g h i j");
+describe("nameFilterValue", () => {
+  it("removes wildcards so a name search is always an exact match", () => {
+    expect(nameFilterValue("%a%")).toBe("a");
+    expect(nameFilterValue("Rin_ Wul*ndari\\")).toBe("Rin Wulndari");
   });
 
-  it("collapses spaces and caps the length", () => {
-    expect(sanitizeSearchTerm("  Rina   Wulandari ")).toBe("Rina Wulandari");
-    expect(sanitizeSearchTerm("x".repeat(200))).toHaveLength(100);
+  it("keeps the characters real names use", () => {
+    expect(nameFilterValue("  D'Angelo,  Maria-José ")).toBe("D'Angelo, Maria-José");
+  });
+
+  it("caps the length", () => {
+    expect(nameFilterValue("x".repeat(200))).toHaveLength(100);
   });
 });
 

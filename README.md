@@ -225,7 +225,7 @@ sequenceDiagram
 | Route | Akses | Fungsi |
 |---|---|---|
 | `/` | Publik | Landing page + kotak cek sertifikat |
-| `/search` | Publik | Cari sertifikat publik berdasarkan nomor, nama penerima, atau tautan. Nomor persis langsung membuka `/cek` |
+| `/search` | Publik | Cek sertifikat publik berdasarkan nomor, nama lengkap penerima (harus persis, huruf besar/kecil diabaikan; sebagian nama tidak didukung agar daftar penerima tidak bisa ditelusuri), atau tautan. Nomor persis langsung membuka `/cek` |
 | `/cek/[...certificate_no]` | Publik | **Halaman verifikasi** sertifikat (lookup via `certificate_no` atau `check_number`) |
 | `/c/[xid]` → `/c/redirect/[id]` | Publik | Link pendek, di-redirect ke `/cek/...` |
 | `/about`, `/faq` | Publik | Halaman informasi |

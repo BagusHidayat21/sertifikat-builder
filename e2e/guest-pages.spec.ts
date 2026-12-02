@@ -111,14 +111,15 @@ test.describe("public search", () => {
     ).toBeVisible();
   });
 
-  test("a name with no match shows the tips", async ({ page }) => {
+  test("a name with no match echoes the search and shows where the number is", async ({ page }) => {
     await page.goto("/search?q=Zzqxjvw");
     await expect(
       page.getByRole("heading", {
         name: id["searchPage.noResults.title"].replace("{term}", "Zzqxjvw"),
       }),
     ).toBeVisible();
-    await expect(page.getByRole("heading", { name: id["searchPage.tips.heading"] })).toBeVisible();
+    await expect(page.getByText("Zzqxjvw", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: id["searchPage.guide.title"] })).toBeVisible();
   });
 
   test("the form searches without JavaScript", async ({ browser, baseURL }) => {

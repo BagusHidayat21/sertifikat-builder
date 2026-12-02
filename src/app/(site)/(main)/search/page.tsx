@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/site/Container";
-import { PageHeader } from "@/components/site/PageHeader";
 import { getT } from "@/contexts/language/server";
-import { VerifyForm } from "@/features/marketing";
 import {
+  FindNumberGuide,
   parsePage,
   parseSearchQuery,
   SEARCH_PAGE_SIZE,
-  SearchResultList,
-  SearchTips,
+  SearchAnswer,
+  SearchHero,
+  type SearchQuery,
+  SearchResults,
 } from "@/features/search";
-import { searchPublicCertificates } from "@/features/search/server";
+import { searchPublicCertificatesByName } from "@/features/search/server";
 import { checkPath } from "@/features/verification";
 import {
   getPublicCertificate,
@@ -31,13 +32,12 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     title: t("searchPage.metaTitle"),
     description: t("searchPage.metaDescription"),
     alternates: { canonical: "/search" },
-    // Result pages list people's names: only the empty search page may be indexed.
+    // Result pages show people's names: only the empty search page may be indexed.
     robots: firstValue(q) ? { index: false, follow: false } : undefined,
   };
 }
 
 export default async function SearchPage({ searchParams }: Props) {
-  const t = await getT();
   const params = await searchParams;
   const raw = firstValue(params.q);
   const query = parseSearchQuery(raw);
@@ -53,71 +53,57 @@ export default async function SearchPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader title={t("searchPage.title")} lead={t("searchPage.lead")}>
-        <div className="mt-8 max-w-xl">
-          <VerifyForm
-            defaultValue={raw.trim()}
-            labels={{
-              label: t("searchPage.formLabel"),
-              placeholder: t("searchPage.placeholder"),
-              submit: t("landing.verify.submit"),
-            }}
-          />
-        </div>
-      </PageHeader>
-      <Container className="py-12 lg:py-16">
+      <SearchHero defaultValue={raw.trim()} />
+      <Container className="py-14 lg:py-20">
         <SearchBody query={query} page={parsePage(params.page)} />
       </Container>
     </>
   );
 }
 
-async function SearchBody({
-  query,
-  page,
-}: {
-  query: ReturnType<typeof parseSearchQuery>;
-  page: number;
-}) {
+/** Below the search field: the guide, an answer for a miss, or the results. */
+async function SearchBody({ query, page }: { query: SearchQuery; page: number }) {
   const t = await getT();
+  const miss = (title: string, text: string, term: string) => (
+    <>
+      <SearchAnswer title={title} text={text} term={term} />
+      <div className="mt-16 border-t border-line pt-14 lg:mt-20 lg:pt-20">
+        <FindNumberGuide />
+      </div>
+    </>
+  );
+
   switch (query.kind) {
     case "empty":
-      return <SearchTips />;
+      return <FindNumberGuide />;
     case "tooShort":
-      return (
-        <SearchTips
-          title={t("searchPage.tooShort.title")}
-          description={t("searchPage.tooShort.text")}
-        />
-      );
+      return miss(t("searchPage.tooShort.title"), t("searchPage.tooShort.text"), query.term);
     case "checkLink":
-    case "shortLink":
-      return (
-        <SearchTips
-          title={t("searchPage.linkNotFound.title")}
-          description={t("searchPage.linkNotFound.text")}
-        />
+      return miss(
+        t("searchPage.linkNotFound.title"),
+        t("searchPage.linkNotFound.text"),
+        query.certificateNo,
       );
+    case "shortLink":
+      return miss(t("searchPage.linkNotFound.title"), t("searchPage.linkNotFound.text"), query.id);
     case "text": {
-      if (!query.partialAllowed) {
-        return (
-          <SearchTips
-            title={t("searchPage.noExact.title", { term: query.term })}
-            description={t("searchPage.noExact.text")}
-          />
+      if (!query.nameAllowed) {
+        return miss(
+          t("searchPage.noExact.title", { term: query.term }),
+          t("searchPage.noExact.text"),
+          query.term,
         );
       }
-      const { results, total } = await searchPublicCertificates(query.term, page);
+      const { results, total } = await searchPublicCertificatesByName(query.term, page);
       if (results.length === 0) {
-        return (
-          <SearchTips
-            title={t("searchPage.noResults.title", { term: query.term })}
-            description={t("searchPage.noResults.text")}
-          />
+        return miss(
+          t("searchPage.noResults.title", { term: query.term }),
+          t("searchPage.noResults.text"),
+          query.term,
         );
       }
       return (
-        <SearchResultList
+        <SearchResults
           term={query.term}
           results={results}
           total={total}

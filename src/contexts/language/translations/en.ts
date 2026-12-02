@@ -995,39 +995,15 @@ export const en: Record<TranslationKey, string> = {
   "checkPage.notFound.lead":
     "This number was not found in Certify. Most often it is a typo, so check it again before drawing any conclusion.",
   "checkPage.notFound.help": "Why can't a certificate be found?",
-  "searchPage.metaTitle": "Check a certificate",
   "searchPage.metaDescription":
     "Find a certificate by its number or the recipient's name, then see whether it is valid.",
-  "searchPage.title": "Check a certificate",
-  "searchPage.lead":
-    "Type the certificate number or the recipient's name. You can also paste a link from an email or QR code here.",
   "searchPage.formLabel": "Number, name or certificate link",
   "searchPage.placeholder": "For example: LPC/K3/2026/0141",
-  "searchPage.tips.heading": "How to find a certificate",
-  "searchPage.tips.number.title": "Certificate number",
-  "searchPage.tips.number.text":
-    "A number that matches exactly opens the certificate right away. Type all of it, including slashes and hyphens.",
-  "searchPage.tips.link.title": "Link or QR code",
-  "searchPage.tips.link.text":
-    "Scan the QR code on the certificate, or paste the link from the email into the search box.",
-  "searchPage.tips.name.title": "Recipient's name",
-  "searchPage.tips.name.text":
-    "Type at least 3 letters. Results only include certificates the issuer has made public.",
-  "searchPage.help": "Why can't I find a certificate?",
   "searchPage.tooShort.title": "Search is too short",
-  "searchPage.tooShort.text":
-    "Type at least 3 letters of the recipient's name, or the full certificate number.",
   "searchPage.linkNotFound.title": "No certificate found for this link",
   "searchPage.linkNotFound.text":
     "The link may be cut off, or the issuer has not made the certificate public. Copy the link from the email again or scan the QR code.",
   "searchPage.noExact.title": "No certificate numbered “{term}”",
-  "searchPage.noExact.text":
-    "Check how it is written, including slashes and hyphens. To search by name, type at least 3 letters.",
-  "searchPage.noResults.title": "No results for “{term}”",
-  "searchPage.noResults.text":
-    "Try the full certificate number or another spelling of the name. Only certificates made public can be found.",
-  "searchPage.results.countOne": "{count} certificate for “{term}”",
-  "searchPage.results.countMany": "{count} certificates for “{term}”",
   "searchPage.results.issued": "Issued {date}",
   "searchPage.pagination.label": "Result pages",
   "searchPage.pagination.previous": "Previous",
@@ -1072,4 +1048,40 @@ export const en: Record<TranslationKey, string> = {
   "checkPage.notFound.doubt.title": "Still unsure?",
   "checkPage.notFound.doubt.text":
     "Contact the organization named on the certificate. Only the issuer can confirm whether they issued it.",
+  "searchPage.metaTitle": "Check a certificate",
+  "searchPage.title": "Check if a certificate is genuine",
+  "searchPage.lead":
+    "Type the certificate number or the recipient's full name. You can also paste a link from an email or QR code.",
+  "searchPage.hint": "Letter case does not matter. Type the whole number, including slashes.",
+  "searchPage.trust":
+    "Results come straight from the issuer's records, not from a file that could be edited.",
+  "searchPage.guide.title": "Where is the number?",
+  "searchPage.guide.lead":
+    "Every certificate from Certify carries a certificate number and a QR code. Where they sit depends on the issuer's design; here is an example.",
+  "searchPage.guide.number.title": "Certificate number",
+  "searchPage.guide.number.text":
+    "Type all of it in the box above. A matching number opens the certificate right away.",
+  "searchPage.guide.qr.title": "QR code",
+  "searchPage.guide.qr.text":
+    "Scan it with a phone camera. The QR code opens the check page without typing anything.",
+  "searchPage.guide.link.title": "Link from an email",
+  "searchPage.guide.link.text":
+    "Recipients may get a link to their certificate by email. Paste that link into the box above.",
+  "searchPage.guide.name.title": "Recipient's name",
+  "searchPage.guide.name.text":
+    "Type the full name exactly as on the certificate. Part of a name does not work, so nobody can browse the list of recipients.",
+  "searchPage.answer.searched": "You searched for:",
+  "searchPage.tooShort.text":
+    "Type the full certificate number, or the recipient's full name (at least 3 letters).",
+  "searchPage.noExact.text":
+    "Check how it is written, including slashes and hyphens. An example of where the number sits is below.",
+  "searchPage.noResults.title": "No certificate for “{term}”",
+  "searchPage.noResults.text":
+    "A name search only matches the full name written exactly as on the certificate. Try the full name, or search by certificate number.",
+  "searchPage.results.countOne": "{count} certificate for “{term}”",
+  "searchPage.results.countMany": "{count} certificates for “{term}”",
+  "searchPage.results.lead": "Open a certificate to see its details and proof.",
+  "searchPage.results.valid": "Valid",
+  "searchPage.results.expired": "Expired",
+  "searchPage.results.open": "View certificate",
 };

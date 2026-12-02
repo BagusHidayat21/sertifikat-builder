@@ -1,3 +1,4 @@
+import { NumberWithBreaks } from "@/components/site/NumberWithBreaks";
 import type { DownloadableCertificate } from "../hooks/useCertificateDownloads";
 import { CertificateDownloads } from "./CertificateDownloads";
 
@@ -40,24 +41,5 @@ export function CertificateRecord({ heading, rows, download }: CertificateRecord
         </div>
       )}
     </section>
-  );
-}
-
-/** Lets a long number like SERKOM/UBIG/JWP/024/2026 wrap after a slash, never inside a part. */
-function NumberWithBreaks({ value }: { value: string }) {
-  const parts = value.split("/");
-  return (
-    <span className="tabular-nums">
-      {parts.map((part, index) => (
-        <span key={index}>
-          {index > 0 && (
-            <>
-              /<wbr />
-            </>
-          )}
-          {part}
-        </span>
-      ))}
-    </span>
   );
 }

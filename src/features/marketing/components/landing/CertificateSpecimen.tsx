@@ -18,6 +18,20 @@ interface CertificateSpecimenProps {
   qrSvg: string;
   /** Changes whenever the row changes, so the name and number fade in again. */
   revision: number;
+  /** Numbered markers on the certificate number (1) and the QR code (2), for "where is it?" guides. */
+  callouts?: boolean;
+}
+
+/** Small numbered pin placed on a part of the specimen. Decorative: the legend next to it is the text. */
+function Callout({ n, className }: { n: number; className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`absolute grid size-[clamp(1rem,2.2vw,1.35rem)] place-items-center rounded-full bg-brand-strong font-sans text-[clamp(0.55rem,1.1vw,0.72rem)] font-bold text-brand-on ring-2 ring-paper ${className}`}
+    >
+      {n}
+    </span>
+  );
 }
 
 /**
@@ -30,6 +44,7 @@ export function CertificateSpecimen({
   number,
   qrSvg,
   revision,
+  callouts = false,
 }: CertificateSpecimenProps) {
   return (
     <div className="theme-light relative aspect-[297/210] w-full overflow-hidden rounded-[3px] bg-paper text-ink shadow-[0_1px_2px_rgb(14_42_71/0.08),0_24px_48px_-12px_rgb(14_42_71/0.28)] ring-1 ring-line">
@@ -68,15 +83,19 @@ export function CertificateSpecimen({
               <p className="text-[clamp(0.42rem,0.85vw,0.58rem)] text-ink-soft">{labels.scan}</p>
               <p
                 key={revision}
-                className="font-mono text-[clamp(0.45rem,0.9vw,0.62rem)] tabular-nums text-ink animate-in fade-in duration-500 motion-reduce:animate-none"
+                className={`relative font-mono text-[clamp(0.45rem,0.9vw,0.62rem)] tabular-nums text-ink animate-in fade-in duration-500 motion-reduce:animate-none ${callouts ? "mt-[0.6em] rounded-sm outline outline-2 outline-offset-2 outline-brand" : ""}`}
               >
                 {labels.number} {number}
+                {callouts && <Callout n={1} className="-left-[1.9em] top-1/2 -translate-y-1/2" />}
               </p>
             </div>
-            <div
-              className="aspect-square w-[clamp(2rem,6vw,3.6rem)] shrink-0 [&>svg]:h-full [&>svg]:w-full"
-              dangerouslySetInnerHTML={{ __html: qrSvg }}
-            />
+            <div className="relative shrink-0">
+              <div
+                className={`aspect-square w-[clamp(2rem,6vw,3.6rem)] [&>svg]:h-full [&>svg]:w-full ${callouts ? "rounded-sm outline outline-2 outline-offset-2 outline-brand" : ""}`}
+                dangerouslySetInnerHTML={{ __html: qrSvg }}
+              />
+              {callouts && <Callout n={2} className="-right-2.5 -top-2.5" />}
+            </div>
           </div>
         </div>
       </div>

@@ -2,7 +2,7 @@
 
 Aturan tampilan untuk frontend baru (`src/app/(site)/`). Bila kode lama mengajarkan hal lain, ikuti dokumen ini ([CLAUDE.md](../CLAUDE.md#frontend-baru-aturan-yang-berlaku)).
 
-Arah visual: **biru Certify + cetak resmi**. Logo dan biru tetap. Ciri khasnya diambil dari dunia sertifikat: pola garis guilloché seperti di uang dan ijazah, QR, dan nomor seri. Ciri khas itu dipakai di **satu tempat saja**, yaitu sertifikat contoh di hero. Bagian lain tenang dan rapi.
+Arah visual: **biru Certify + cetak resmi**. Logo dan biru tetap. Ciri khasnya diambil dari dunia sertifikat: pola garis guilloché seperti di uang dan ijazah, QR, dan nomor seri. Ciri khas itu hanya muncul lewat **satu benda**, yaitu sertifikat contoh (`CertificateSpecimen`): bergerak di hero, diam di halaman masuk/daftar, dan diberi penanda bernomor (1 nomor, 2 QR) di panduan "Di mana nomornya?" pada `/search`. Bagian lain tenang dan rapi.
 
 ## 1. Dua root layout
 
@@ -93,6 +93,7 @@ Skala (rem, basis 16 px; **jangan** mengubah `html { font-size }`):
 | `SiteHeader`, `SiteFooter` | `components/site/` | Menu diatur di `components/site/nav.ts`. Halaman aktif ditandai `aria-current="page"` (garis bawah di desktop, latar biru muda di menu ponsel) lewat `isNavItemActive`. Kolom footer tetap berdampingan di ponsel |
 | `PageHeader` | `components/site/PageHeader.tsx` | Pita `bg-surface` di atas halaman dalam: satu-satunya `h1`, lead, dan isi tambahan (form cari) |
 | `Field` | `components/site/Field.tsx` | Label + input + petunjuk + error dengan `aria-describedby`/`aria-invalid`. `type="password"` mendapat tombol tampilkan |
+| `/search` | `features/search/components/` | Arah "satu kolom fokus" (referensi: CASRAI Verify, Have I Been Pwned): `SearchHero` (input besar di tengah, petunjuk, kalimat kepercayaan), `FindNumberGuide` (`AnnotatedSpecimen` + legenda bernomor), `SearchAnswer` (jawaban saat tidak ditemukan, kata kunci ditampilkan ulang), `SearchResultCard` (kartu horizontal dengan status Sah/Masa berlaku habis) |
 | `FaqList` | `features/marketing/components/FaqList.tsx` | Daftar `<details>` untuk landing dan `/faq`. Data di `faqGroups` (`content.ts`) |
 | Halaman cek (`/cek`) | `features/verification/components/` | `CheckStatusBand` (pita status: hijau bila sah, tenang dengan tanda merah bila masa berlaku habis, plus waktu cek WIB), `CertificateViewer` (depan/belakang bergantian), `CertificateRecord` (data + unduh), `SharePanel` (QR halaman + tautan). Sertifikat yang tidak ditemukan dijelaskan sebagai kemungkinan salah ketik, bukan tuduhan palsu |
 | `AccountActions`, `SignUpButton` | `components/site/` | Masuk / Coba gratis / Buka dashboard |

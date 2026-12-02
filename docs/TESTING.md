@@ -69,7 +69,7 @@ Yang sudah dicakup:
   - `/faq`, `/about`, `/search`: status 200, `<title>` dan `h1` benar, axe di dua tema;
   - header menandai halaman aktif (`aria-current`), footer ponsel tetap berdampingan;
   - `/categories` → `/search` dan `/certificate/x` → `/cek/x` (308);
-  - `/search`: kata kunci terlalu pendek, nomor tidak ditemukan (+ `noindex`), tautan tidak dikenal, nama tanpa hasil, form jalan tanpa JavaScript;
+  - `/search`: kata kunci terlalu pendek, nomor tidak ditemukan (+ `noindex`), tautan tidak dikenal, nama tanpa hasil (kata kunci ditampilkan ulang + panduan letak nomor), form jalan tanpa JavaScript. Pencocokan nama persis diuji di `features/search/service.test.ts`;
   - URL tak dikenal → 404 dari `global-not-found.tsx`; `robots.txt`, `sitemap.xml`.
 - Auth (`e2e/auth.spec.ts`): `/masuk`, `/daftar`, `/lupa-sandi` render; validasi form sebelum mengirim; `?next=` hanya menerima path di situs ini; axe di dua tema.
 - `/cek/<tidak-ada>` → 404 + `noindex`. `/c/redirect/<tidak-ada>` → 404.

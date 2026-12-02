@@ -6,7 +6,6 @@ import { LanguageProvider } from "@/contexts/language";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ModalProvider } from "@/contexts/ModalContext";
-import { LoginModal } from "@/features/auth/components/LoginModal";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { ErrorBoundaryWrapper } from "@/components/shared/ErrorBoundaryWrapper";
 import { ServiceWorkerRegister } from "@/components/shared/ServiceWorkerRegister";
@@ -94,7 +93,6 @@ export default function RootLayout({
               <AuthProvider>
                 <ModalProvider>
                   {children}
-                  <LoginModal />
                   <Toaster position="top-right" richColors duration={2000} />
                 </ModalProvider>
               </AuthProvider>

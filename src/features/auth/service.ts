@@ -6,8 +6,8 @@
  *
  * Exports:
  *  - signInWithEmailPassword
- *  - signInWithGoogle
- *  - signInWithGitHub
+ *  - authCallbackUrl, signInWithGoogle, signInWithGitHub
+ *  - sendPasswordReset, updatePassword
  *  - getUserAccess, getUserRole (role + subscription from `profiles`)
  */
 
@@ -47,40 +47,54 @@ export async function signInWithEmailPassword(email: string, password: string) {
   }
 }
 
+/**
+ * Address of /auth/callback, where Supabase sends people back after Google sign-in or a password
+ * reset link. `next` is the page to open afterwards (checked again by the callback page).
+ * Production may override the base with NEXT_PUBLIC_AUTH_REDIRECT_URL; it has to be listed under
+ * Authentication → URL Configuration → Redirect URLs in Supabase.
+ */
+export function authCallbackUrl(next?: string): string {
+  const { hostname, origin } = window.location;
+  const isLocalhost = hostname === "localhost" || hostname === "127.0.0.1";
+  const base = isLocalhost
+    ? `${origin}/auth/callback`
+    : process.env.NEXT_PUBLIC_AUTH_REDIRECT_URL || `${origin}/auth/callback`;
+  return next ? `${base}?next=${encodeURIComponent(next)}` : base;
+}
+
 export async function signInWithGoogle() {
-  try {
-    let redirectUrl: string | undefined;
-    if (typeof window !== "undefined") {
-      const isLocalhost =
-        window.location.hostname === "localhost" ||
-        window.location.hostname === "127.0.0.1" ||
-        window.location.hostname.includes("localhost");
-      // Relative on purpose: /auth/callback only follows same-origin paths.
-      const currentUrl = window.location.pathname + window.location.search;
-      const callbackBase = isLocalhost
-        ? `${window.location.origin}/auth/callback`
-        : process.env.NEXT_PUBLIC_AUTH_REDIRECT_URL || `${window.location.origin}/auth/callback`;
-      redirectUrl = `${callbackBase}?next=${encodeURIComponent(currentUrl)}`;
-      console.log(
-        isLocalhost
-          ? "🔧 Development mode: OAuth will redirect to localhost with next param"
-          : "🚀 Production mode: OAuth will redirect to production URL with next param",
-      );
-    }
-    console.log("Google OAuth redirect URL:", redirectUrl);
-    const { data, error } = await supabaseClient.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: redirectUrl, queryParams: { prompt: "select_account" } },
-    });
-    if (error) {
-      console.error("Google OAuth error:", error);
-      throw new Error(error.message);
-    }
-    return data;
-  } catch (err) {
-    if (err instanceof Error) throw err;
-    throw new Error("Failed to initiate Google login.");
+  // Relative on purpose: /auth/callback only follows same-origin paths.
+  const currentUrl = window.location.pathname + window.location.search;
+  const { data, error } = await supabaseClient.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: authCallbackUrl(currentUrl),
+      queryParams: { prompt: "select_account" },
+    },
+  });
+  if (error) {
+    console.error("Google OAuth error:", error);
+    throw new Error(error.message);
   }
+  return data;
+}
+
+/**
+ * Emails a password reset link. The link opens /auth/callback, which signs the person in and
+ * continues to /atur-ulang-sandi. Supabase answers the same whether or not the address has an
+ * account, so the page can never reveal who is registered.
+ */
+export async function sendPasswordReset(email: string) {
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+    redirectTo: authCallbackUrl("/atur-ulang-sandi"),
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Sets a new password for the signed-in person (after following a reset link). */
+export async function updatePassword(password: string) {
+  const { error } = await supabaseClient.auth.updateUser({ password });
+  if (error) throw new Error(error.message);
 }
 
 export async function signInWithGitHub() {

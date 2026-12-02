@@ -4,13 +4,15 @@ import { buttonStyles } from "@/components/site/button-styles";
 
 interface VerifyFormProps {
   labels: { label: string; placeholder: string; submit: string };
+  /** What the visitor searched for last (on /search). */
+  defaultValue?: string;
 }
 
 /**
  * Certificate check for recipients and the public. A plain GET form to /search?q=…:
  * it works before JavaScript loads, and the search page does the rest.
  */
-export function VerifyForm({ labels }: VerifyFormProps) {
+export function VerifyForm({ labels, defaultValue }: VerifyFormProps) {
   return (
     <Form action="/search" className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
       <label
@@ -30,6 +32,7 @@ export function VerifyForm({ labels }: VerifyFormProps) {
             id="verify-query"
             name="q"
             type="search"
+            defaultValue={defaultValue}
             required
             minLength={2}
             autoComplete="off"

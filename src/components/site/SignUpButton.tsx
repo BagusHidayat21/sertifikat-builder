@@ -1,20 +1,13 @@
-"use client";
-
-import { useAuth } from "@/contexts/AuthContext";
-import { useLanguage } from "@/contexts/language";
+import Link from "next/link";
+import { getT } from "@/contexts/language/server";
 import { buttonStyles, type ButtonStyleProps } from "./button-styles";
 
-/** "Try it free": opens the sign-up form. Server components can place it anywhere on a page. */
-export function SignUpButton({ size = "lg" }: Pick<ButtonStyleProps, "size">) {
-  const { t } = useLanguage();
-  const { openAuthDialog } = useAuth();
+/** "Try it free": a link to the sign-up page. Server component, so it adds no JavaScript. */
+export async function SignUpButton({ size = "lg" }: Pick<ButtonStyleProps, "size">) {
+  const t = await getT();
   return (
-    <button
-      type="button"
-      onClick={() => openAuthDialog("register")}
-      className={buttonStyles({ size })}
-    >
+    <Link href="/daftar" className={buttonStyles({ size })}>
       {t("site.account.signUp")}
-    </button>
+    </Link>
   );
 }

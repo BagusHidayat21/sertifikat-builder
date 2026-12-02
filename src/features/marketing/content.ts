@@ -1,6 +1,7 @@
 /**
- * Content of the landing page that repeats (steps, features, FAQ). Edit the lists here; the text
- * itself is in src/contexts/language/translations/{id,en}.ts under `landing.*`.
+ * Content of the public pages that repeats (steps, features, FAQ, About). Edit the lists here; the
+ * text itself is in src/contexts/language/translations/{id,en}.ts under `landing.*`, `faqPage.*`
+ * and `aboutPage.*`.
  * Every claim must match what the product really does: check the code before adding one.
  */
 import {
@@ -87,4 +88,73 @@ export const faqs: Faq[] = [
   { question: "landing.faq.import.q", answer: "landing.faq.import.a" },
   { question: "landing.faq.download.q", answer: "landing.faq.download.a" },
   { question: "landing.faq.orgs.q", answer: "landing.faq.orgs.a" },
+];
+
+export interface FaqGroup {
+  /** Anchor of the group on /faq, e.g. /faq#penerima. */
+  id: string;
+  title: TranslationKey;
+  items: Faq[];
+}
+
+/** Every question on /faq, by audience. The landing questions are reused, not duplicated. */
+export const faqGroups: FaqGroup[] = [
+  {
+    id: "penerima",
+    title: "faqPage.group.recipients",
+    items: [
+      { question: "landing.faq.account.q", answer: "landing.faq.account.a" },
+      { question: "faqPage.how.q", answer: "faqPage.how.a" },
+      { question: "landing.faq.download.q", answer: "landing.faq.download.a" },
+      { question: "faqPage.notFound.q", answer: "faqPage.notFound.a" },
+      { question: "faqPage.expired.q", answer: "faqPage.expired.a" },
+    ],
+  },
+  {
+    id: "penerbit",
+    title: "faqPage.group.issuers",
+    items: [
+      { question: "landing.faq.design.q", answer: "landing.faq.design.a" },
+      { question: "landing.faq.import.q", answer: "landing.faq.import.a" },
+      { question: "faqPage.email.q", answer: "faqPage.email.a" },
+      { question: "landing.faq.orgs.q", answer: "landing.faq.orgs.a" },
+      { question: "faqPage.roles.q", answer: "faqPage.roles.a" },
+    ],
+  },
+  {
+    id: "akun",
+    title: "faqPage.group.account",
+    items: [
+      { question: "faqPage.public.q", answer: "faqPage.public.a" },
+      { question: "faqPage.password.q", answer: "faqPage.password.a" },
+      { question: "faqPage.language.q", answer: "faqPage.language.a" },
+    ],
+  },
+];
+
+/** How Certify is built to be trusted (/about). Each line is enforced in code or the database. */
+export const aboutPrinciples: Feature[] = [
+  {
+    icon: QrCode,
+    title: "aboutPage.principle.check.title",
+    body: "aboutPage.principle.check.body",
+  },
+  {
+    icon: UsersRound,
+    title: "aboutPage.principle.privacy.title",
+    body: "aboutPage.principle.privacy.body",
+  },
+  {
+    icon: Building2,
+    title: "aboutPage.principle.control.title",
+    body: "aboutPage.principle.control.body",
+  },
+];
+
+/** What organizations issue with it, as named in the product itself. */
+export const useCases: TranslationKey[] = [
+  "aboutPage.useCase.training",
+  "aboutPage.useCase.internship",
+  "aboutPage.useCase.visit",
+  "aboutPage.useCase.mou",
 ];

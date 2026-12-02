@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -10,7 +10,7 @@ import { useLanguage } from "@/contexts/language";
 import { AccountActions } from "./AccountActions";
 import { buttonStyles } from "./button-styles";
 import { LanguageToggle } from "./LanguageToggle";
-import { headerNav } from "./nav";
+import { headerNav, isNavItemActive } from "./nav";
 import { ThemeToggle } from "./ThemeToggle";
 
 /** Same breakpoint as Tailwind's `md`, where the full header menu takes over. */
@@ -27,6 +27,7 @@ const isPlainClick = (event: MouseEvent) =>
 export function MobileNav() {
   const { t } = useLanguage();
   const router = useRouter();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   // A link chosen in the menu is followed only after the panel has closed: while it is open the
   // page is locked, and a jump to an #anchor on this page would not scroll.
@@ -93,7 +94,8 @@ export function MobileNav() {
                 <Link
                   href={item.href}
                   onClick={(event) => followAfterClose(event, item.href)}
-                  className="flex min-h-12 items-center rounded-[10px] px-3 text-base font-medium text-ink transition-colors hover:bg-surface active:bg-surface"
+                  aria-current={isNavItemActive(item, pathname) ? "page" : undefined}
+                  className="flex min-h-12 items-center rounded-[10px] px-3 text-base font-medium text-ink transition-colors hover:bg-surface active:bg-surface aria-[current=page]:bg-brand/10 aria-[current=page]:font-semibold aria-[current=page]:text-brand-strong"
                 >
                   {t(item.label)}
                 </Link>
@@ -103,7 +105,7 @@ export function MobileNav() {
         </nav>
 
         <div className="shrink-0 space-y-5 border-t border-line p-6">
-          <AccountActions stacked onOpenForm={() => setOpen(false)} />
+          <AccountActions stacked onNavigate={() => setOpen(false)} />
           <div className="flex items-center justify-between">
             <span className="text-sm text-ink-soft">{t("site.nav.preferences")}</span>
             <div className="flex items-center gap-1">

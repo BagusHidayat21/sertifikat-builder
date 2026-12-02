@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { getT } from "@/contexts/language/server";
 import { AccountActions } from "./AccountActions";
 import { Container } from "./Container";
+import { HeaderNavLinks } from "./HeaderNavLinks";
 import { LanguageToggle } from "./LanguageToggle";
 import { Logo } from "./Logo";
 import { MobileNav } from "./MobileNav";
@@ -27,18 +27,7 @@ export async function SiteHeader() {
           <Logo label={t("site.logo.home")} />
 
           <nav aria-label={t("site.nav.main")} className="hidden md:block">
-            <ul className="flex items-center gap-6">
-              {headerNav.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="text-sm font-medium text-ink-soft transition-colors hover:text-ink"
-                  >
-                    {t(item.label)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <HeaderNavLinks labels={headerNav.map((item) => t(item.label))} />
           </nav>
 
           <div className="ml-auto flex items-center gap-1">

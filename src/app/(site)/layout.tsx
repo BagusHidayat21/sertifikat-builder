@@ -1,20 +1,21 @@
 import type { Metadata, Viewport } from "next";
 import { Toaster } from "sonner";
 import "./site.css";
-import { SiteFooter } from "@/components/site/SiteFooter";
-import { SiteHeader } from "@/components/site/SiteHeader";
 import { ThemeInitScript } from "@/components/site/ThemeInitScript";
 import { siteFontVariables } from "@/components/site/fonts";
 import { ServiceWorkerRegister } from "@/components/shared/ServiceWorkerRegister";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/language";
 import { getLanguage, getT } from "@/contexts/language/server";
-import { LoginModal } from "@/features/auth/components/LoginModal";
 import { getSiteUrl } from "@/lib/utils/site-url";
 
 /**
- * Root layout of the redesigned site. Pages that are not redesigned yet live under (legacy),
- * which has its own root layout and stylesheet. Rules: docs/DESIGN_SYSTEM.md.
+ * Root layout of the redesigned site: <html>, fonts, theme and the providers every page needs.
+ * The page chrome lives one level down:
+ * - (main)/layout.tsx: header + footer, for content pages (/, /faq, /search, /cek, ...)
+ * - (auth)/layout.tsx: a lean frame for sign-in, sign-up and password pages
+ * Pages that are not redesigned yet live under (legacy), with their own root layout.
+ * Rules: docs/DESIGN_SYSTEM.md.
  */
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -53,10 +54,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
             >
               {t("site.skipToContent")}
             </a>
-            <SiteHeader />
-            <main id="konten">{children}</main>
-            <SiteFooter />
-            <LoginModal />
+            {children}
             <Toaster position="top-right" richColors duration={3000} />
           </AuthProvider>
         </LanguageProvider>

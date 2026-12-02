@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { checkPath, formatCertificateDate, imageSrc, isCertificateExpired } from "./service";
+
+describe("isCertificateExpired", () => {
+  const today = new Date(2026, 7, 13); // 13 August 2026, local time
+
+  it("is never expired without an expiry date", () => {
+    expect(isCertificateExpired(null, today)).toBe(false);
+    expect(isCertificateExpired("", today)).toBe(false);
+  });
+
+  it("is still valid on its last day", () => {
+    expect(isCertificateExpired("2026-08-13", today)).toBe(false);
+  });
+
+  it("is expired from the next day", () => {
+    expect(isCertificateExpired("2026-08-12", today)).toBe(true);
+    expect(isCertificateExpired("2026-08-12T23:59:59Z", today)).toBe(true);
+  });
+
+  it("ignores values that are not dates", () => {
+    expect(isCertificateExpired("soon", today)).toBe(false);
+  });
+});
+
+describe("formatCertificateDate", () => {
+  it("writes the date out in the page language", () => {
+    expect(formatCertificateDate("2026-08-13", "id")).toBe("13 Agustus 2026");
+    expect(formatCertificateDate("2026-08-13", "en")).toBe("13 August 2026");
+  });
+
+  it("does not shift a calendar date by time zone", () => {
+    expect(formatCertificateDate("2026-01-01", "en")).toBe("1 January 2026");
+  });
+
+  it("gives null for empty or invalid values", () => {
+    expect(formatCertificateDate(null, "id")).toBeNull();
+    expect(formatCertificateDate("not a date", "id")).toBeNull();
+  });
+});
+
+describe("checkPath", () => {
+  it("keeps slashes in certificate numbers and encodes the rest", () => {
+    expect(checkPath("LPC/K3/2026/0141")).toBe("/cek/LPC/K3/2026/0141");
+    expect(checkPath("A B#1")).toBe("/cek/A%20B%231");
+  });
+});
+
+describe("imageSrc", () => {
+  it("keeps full URLs and site paths, and adds the missing slash to old relative paths", () => {
+    expect(imageSrc("https://cdn.example/a.png")).toBe("https://cdn.example/a.png");
+    expect(imageSrc("/certificates/a.png")).toBe("/certificates/a.png");
+    expect(imageSrc("certificates/a.png")).toBe("/certificates/a.png");
+    expect(imageSrc(null)).toBeNull();
+  });
+});

@@ -3,38 +3,34 @@
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/language";
+import { isDashboardRole } from "@/features/auth";
 import { cn } from "@/lib/utils";
 import { buttonStyles } from "./button-styles";
-
-const DASHBOARD_ROLES = new Set(["owner", "manager", "staff"]);
 
 interface AccountActionsProps {
   /** Stack the buttons full width (mobile menu) instead of side by side (header). */
   stacked?: boolean;
-  /** Called before the sign-in form opens, e.g. to close the mobile menu first. */
-  onOpenForm?: () => void;
+  /** Called when one of the links is followed, e.g. to close the mobile menu first. */
+  onNavigate?: () => void;
 }
 
 /**
  * "Sign in" + "Try it free" for visitors, "Open dashboard" (or "Profile") once signed in.
  * The session lives in the browser, so the server always renders the visitor version first.
  */
-export function AccountActions({ stacked = false, onOpenForm }: AccountActionsProps) {
+export function AccountActions({ stacked = false, onNavigate }: AccountActionsProps) {
   const { t } = useLanguage();
-  const { initialized, isAuthenticated, role, openAuthDialog } = useAuth();
+  const { initialized, isAuthenticated, role } = useAuth();
   const layout = cn("flex gap-2", stacked ? "flex-col" : "items-center");
   const width = stacked ? "w-full" : undefined;
-  const openForm = (mode: "login" | "register") => {
-    onOpenForm?.();
-    openAuthDialog(mode);
-  };
 
   if (initialized && isAuthenticated) {
-    const toDashboard = role !== null && DASHBOARD_ROLES.has(role);
+    const toDashboard = isDashboardRole(role);
     return (
       <div className={layout}>
         <Link
           href={toDashboard ? "/tenants" : "/profile"}
+          onClick={onNavigate}
           className={buttonStyles({ size: "sm", className: width })}
         >
           {t(toDashboard ? "site.account.dashboard" : "site.account.profile")}
@@ -45,9 +41,9 @@ export function AccountActions({ stacked = false, onOpenForm }: AccountActionsPr
 
   return (
     <div className={layout}>
-      <button
-        type="button"
-        onClick={() => openForm("login")}
+      <Link
+        href="/masuk"
+        onClick={onNavigate}
         className={buttonStyles({
           variant: stacked ? "secondary" : "ghost",
           size: "sm",
@@ -55,14 +51,14 @@ export function AccountActions({ stacked = false, onOpenForm }: AccountActionsPr
         })}
       >
         {t("site.account.signIn")}
-      </button>
-      <button
-        type="button"
-        onClick={() => openForm("register")}
+      </Link>
+      <Link
+        href="/daftar"
+        onClick={onNavigate}
         className={buttonStyles({ size: "sm", className: width })}
       >
         {t("site.account.signUp")}
-      </button>
+      </Link>
     </div>
   );
 }

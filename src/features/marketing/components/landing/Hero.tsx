@@ -1,24 +1,17 @@
 import Link from "next/link";
-import QRCode from "qrcode";
 import { Container } from "@/components/site/Container";
 import { SignUpButton } from "@/components/site/SignUpButton";
 import { buttonStyles } from "@/components/site/button-styles";
 import { getT } from "@/contexts/language/server";
-import { getSiteUrl } from "@/lib/utils/site-url";
 import { specimenRows } from "../../content";
+import { specimenLabels, specimenQrSvg } from "../../specimen";
 import { SpecimenShowcase } from "./SpecimenShowcase";
 import { VerifyForm } from "./VerifyForm";
 
 /** First screen: what Certify does for issuers, plus a working certificate check for everyone. */
 export async function Hero() {
   const t = await getT();
-  // The QR on the example certificate opens the real search page, like a printed one would.
-  const qrSvg = await QRCode.toString(`${getSiteUrl()}/search`, {
-    type: "svg",
-    margin: 0,
-    errorCorrectionLevel: "M",
-    color: { dark: "#0E2A47", light: "#0000" },
-  });
+  const qrSvg = await specimenQrSvg();
 
   return (
     <section aria-labelledby="hero-title" className="overflow-x-clip">
@@ -57,15 +50,7 @@ export async function Hero() {
           rows={specimenRows}
           qrSvg={qrSvg}
           caption={t("landing.specimen.caption")}
-          certificateLabels={{
-            issuer: t("landing.specimen.issuer"),
-            title: t("landing.specimen.title"),
-            awardedTo: t("landing.specimen.awardedTo"),
-            reason: t("landing.specimen.reason"),
-            signatory: t("landing.specimen.signatory"),
-            number: t("landing.specimen.number"),
-            scan: t("landing.specimen.scan"),
-          }}
+          certificateLabels={specimenLabels(t)}
           controlLabels={{
             pause: t("landing.specimen.pause"),
             play: t("landing.specimen.play"),

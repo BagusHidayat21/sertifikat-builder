@@ -1,7 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { en } from "../src/contexts/language/translations/en";
 import { id } from "../src/contexts/language/translations/id";
+import { expectNoSeriousA11yProblems, gotoInTheme } from "./support/a11y";
 
 const heading = (page: import("@playwright/test").Page) => page.getByRole("heading", { level: 1 });
 
@@ -43,15 +43,15 @@ test.describe("landing page", () => {
     await expect(page).toHaveURL(/\/search\?q=ABC123$/);
   });
 
-  test("'Try it free' opens the sign-up form", async ({ page }) => {
+  test("'Try it free' opens the sign-up page", async ({ page }) => {
     await page.goto("/");
-    await page.locator("#hero-title").waitFor();
     await page
       .getByRole("main")
-      .getByRole("button", { name: id["site.account.signUp"] })
+      .getByRole("link", { name: id["site.account.signUp"] })
       .first()
       .click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page).toHaveURL(/\/daftar$/);
+    await expect(heading(page)).toHaveText(id["authPage.signUp.title"]);
   });
 
   test("fits a phone screen and has a working menu", async ({ page }) => {
@@ -89,18 +89,15 @@ test.describe("landing page", () => {
     }
   });
 
-  test("the sign-up form opened from the phone menu replaces the menu and holds focus", async ({
+  test("'Try it free' in the phone menu closes the menu and opens the sign-up page", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
     await page.getByRole("button", { name: id["site.nav.openMenu"] }).click();
-    await page.getByRole("dialog").getByRole("button", { name: id["site.account.signUp"] }).click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toHaveCount(1);
-    await expect(dialog.getByRole("heading", { name: id["login.createAccount"] })).toBeVisible();
-    await page.keyboard.press("Tab");
-    await expect(dialog.locator(":focus")).toHaveCount(1);
+    await page.getByRole("dialog").getByRole("link", { name: id["site.account.signUp"] }).click();
+    await expect(page).toHaveURL(/\/daftar$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
   test("the example animation can be paused, and starts paused with reduced motion", async ({
@@ -116,18 +113,8 @@ test.describe("landing page", () => {
 
   for (const theme of ["light", "dark"] as const) {
     test(`has no serious accessibility problems (${theme})`, async ({ page }) => {
-      await page.addInitScript((value) => localStorage.setItem("ecert-theme", value), theme);
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.goto("/");
-      await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^(?!.*dark)/);
-
-      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-      const serious = results.violations.filter(
-        (v) => v.impact === "serious" || v.impact === "critical",
-      );
-      expect(
-        serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
-      ).toEqual([]);
+      await gotoInTheme(page, "/", theme);
+      await expectNoSeriousA11yProblems(page);
     });
   }
 });

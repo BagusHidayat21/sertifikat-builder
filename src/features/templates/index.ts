@@ -14,6 +14,7 @@ export {
   uploadTemplateImage,
   uploadOriginalImage,
   getTemplateImageUrl,
+  getTemplateScoreImageUrl,
   getTemplatePreviewUrl,
   saveTemplateLayout,
   clearTemplateLayout,

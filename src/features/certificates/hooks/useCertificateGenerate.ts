@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import {
   Template,
   getTemplateImageUrl,
+  getTemplateScoreImageUrl,
   getTemplateLayout,
   getTemplatesForTenant,
 } from "@/features/templates";
@@ -339,7 +340,7 @@ export function useCertificateGenerate({
             side: "score",
             templateId: template.id,
             templateName: template.name,
-            templateImageUrl: template.score_image_url,
+            templateImageUrl: getTemplateScoreImageUrl(template) ?? template.score_image_url,
             textLayers: scoreLayout.textLayers,
             photoLayers: scoreLayout.photoLayers,
             qrLayers: scoreLayout.qrLayers,
@@ -364,7 +365,7 @@ export function useCertificateGenerate({
             .eq("id", savedCertificate.id);
         } else {
           const scoreImgDataUrl = await renderCertificateToDataURL({
-            templateImageUrl: template.score_image_url,
+            templateImageUrl: getTemplateScoreImageUrl(template) ?? template.score_image_url,
             textLayers: [],
             photoLayers: [],
             qrLayers: [],

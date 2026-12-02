@@ -7,7 +7,7 @@
  * some files overwritten and others not.
  */
 
-import { getTemplateImageUrl, type Template } from "@/features/templates";
+import { getTemplateImageUrl, getTemplateScoreImageUrl, type Template } from "@/features/templates";
 import {
   buildSideRenderParams,
   type RenderValues,
@@ -161,7 +161,7 @@ export async function buildRerenderPlan(input: RerenderInput): Promise<RerenderP
           side: "score",
           templateId: template.id,
           templateName: template.name,
-          templateImageUrl: template.score_image_url,
+          templateImageUrl: getTemplateScoreImageUrl(template) ?? template.score_image_url,
           textLayers: scoreLayout!.textLayers,
           photoLayers: scoreLayout!.photoLayers,
           qrLayers: scoreLayout!.qrLayers,
@@ -170,7 +170,7 @@ export async function buildRerenderPlan(input: RerenderInput): Promise<RerenderP
           legacyAdjustments,
         })
       : {
-          templateImageUrl: template.score_image_url,
+          templateImageUrl: getTemplateScoreImageUrl(template) ?? template.score_image_url,
           textLayers: [],
           photoLayers: [],
           qrLayers: [],

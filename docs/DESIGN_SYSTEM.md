@@ -8,15 +8,22 @@ Arah visual: **biru Certify + cetak resmi**. Logo dan biru tetap. Ciri khasnya d
 
 | Folder | Isi | Stylesheet |
 |---|---|---|
-| `src/app/(site)/` | Halaman yang sudah didesain ulang. Saat ini: `/` | `(site)/site.css` (token, tanpa `!important`) |
-| `src/app/(legacy)/` | Semua halaman lama, dibekukan sampai dipindah | `(legacy)/globals.css` |
+| `src/app/(site)/` | Semua halaman tamu yang sudah didesain ulang | `(site)/site.css` (token, tanpa `!important`) |
+| `src/app/(legacy)/` | Halaman dashboard lama, dibekukan sampai dipindah | `(legacy)/globals.css` |
+
+Di dalam `(site)` ada dua route group, masing-masing dengan layout sendiri:
+
+| Group | Bingkai | Halaman |
+|---|---|---|
+| `(main)` | `SiteHeader` + `<main id="konten">` + `SiteFooter` | `/`, `/about`, `/faq`, `/search`, `/cek/...`, `/c/redirect/...` |
+| `(auth)` | Dua kolom: form di kiri (logo, toggle, tautan kecil di bawah), `AuthShowcase` di kanan mulai `lg` | `/masuk`, `/daftar`, `/lupa-sandi`, `/atur-ulang-sandi`, `/auth/callback`, `/invite/[token]` |
 
 - URL tidak terpengaruh nama folder dalam kurung.
 - Pindah antar kedua root = full page load. Itu yang membuat CSS lama tidak bocor ke halaman baru ([ADR 0006](adr/0006-two-root-layouts-for-redesign.md)).
 - `src/app/global-not-found.tsx` menangani URL yang tidak ada (dengan tampilan baru).
 
 **Memindah halaman ke desain baru:**
-1. `git mv src/app/(legacy)/(public)/<rute> src/app/(site)/<rute>`.
+1. `git mv src/app/(legacy)/<grup>/<rute> src/app/(site)/<grup-baru>/<rute>` (`(main)` untuk halaman dengan header, `(auth)` untuk form akun).
 2. Tulis ulang tampilannya dengan token dan komponen di bawah, sebagai Server Component (skill `/server-page`).
 3. Jalankan `pnpm find:unused`, lalu hapus komponen lama yang tidak terpakai lagi.
 
@@ -83,7 +90,10 @@ Skala (rem, basis 16 px; **jangan** mengubah `html { font-size }`):
 |---|---|---|
 | `buttonStyles({ variant, size })` | `components/site/button-styles.ts` | Untuk `<button>` dan `<Link>`. Variant: `primary`, `secondary`, `ghost` |
 | `Container` | `components/site/Container.tsx` | Lebar + gutter |
-| `SiteHeader`, `SiteFooter` | `components/site/` | Menu diatur di `components/site/nav.ts` |
+| `SiteHeader`, `SiteFooter` | `components/site/` | Menu diatur di `components/site/nav.ts`. Halaman aktif ditandai `aria-current="page"` (garis bawah di desktop, latar biru muda di menu ponsel) lewat `isNavItemActive`. Kolom footer tetap berdampingan di ponsel |
+| `PageHeader` | `components/site/PageHeader.tsx` | Pita `bg-surface` di atas halaman dalam: satu-satunya `h1`, lead, dan isi tambahan (form cari) |
+| `Field` | `components/site/Field.tsx` | Label + input + petunjuk + error dengan `aria-describedby`/`aria-invalid`. `type="password"` mendapat tombol tampilkan |
+| `FaqList` | `features/marketing/components/FaqList.tsx` | Daftar `<details>` untuk landing dan `/faq`. Data di `faqGroups` (`content.ts`) |
 | `AccountActions`, `SignUpButton` | `components/site/` | Masuk / Coba gratis / Buka dashboard |
 | `LanguageToggle`, `ThemeToggle`, `MobileNav` | `components/site/` | Island client kecil |
 | `StatusMessage` | `components/site/StatusMessage.tsx` | 404 dan halaman error |
@@ -101,7 +111,7 @@ Gerak dipakai untuk menjawab aksi pengunjung, bukan sebagai hiasan.
 | Satu animasi yang berjalan sendiri | Nama dan nomor di sertifikat contoh berganti mengikuti baris file peserta. Ada tombol jeda (WCAG 2.2.2). Berhenti saat kursor di atasnya, saat tidak terlihat, dan saat *reduced motion* | `hooks/useRowCycle.ts` |
 | Menu ponsel | Panel masuk dari kanan (300 ms, *ease-out*), tautan menyusul satu per satu, tutup lebih cepat (200 ms) | `MobileNav`, `ui/sheet.tsx` |
 | Tombol | Mengecil sedikit saat ditekan (`active:scale-[0.97]`) | `buttonStyles` |
-| FAQ | Jawaban membuka dengan mulus lewat `::details-content`. Browser lama membukanya langsung | `LandingFaq` |
+| FAQ | Jawaban membuka dengan mulus lewat `::details-content`. Browser lama membukanya langsung | `FaqList` |
 | Ganti tema | *Cross-fade* lewat View Transitions API bila tersedia | `components/site/theme.ts` |
 
 Aturan:
@@ -118,7 +128,7 @@ Aturan:
 - Kontras AA: pakai pasangan token di §2.
 - Tombol ikon wajib `aria-label`. Ikon dekoratif `aria-hidden`.
 - Form tetap jalan tanpa JavaScript bila bisa (contoh: form cek sertifikat = GET `/search`).
-- E2E `e2e/landing.spec.ts` menjalankan axe di mode terang dan gelap. Halaman baru menambah test serupa.
+- E2E menjalankan axe di mode terang dan gelap untuk setiap halaman tamu (`landing`, `guest-pages`, `auth` spec). Halaman baru memakai helper `e2e/support/a11y.ts`.
 
 ## 8. Teks
 
@@ -133,5 +143,5 @@ Aturan:
 1. Buat `src/features/marketing/components/landing/<Nama>.tsx` sebagai Server Component (`async`, `const t = await getT()`).
 2. Bungkus dengan `<section aria-labelledby="…">` + `<Container>` + `<SectionHeading>`.
 3. Data berulang taruh di `content.ts`, teks di `landing.<nama>.*` (id dan en).
-4. Export dari `features/marketing/index.ts`, lalu tempatkan di `src/app/(site)/page.tsx`.
+4. Export dari `features/marketing/index.ts`, lalu tempatkan di `src/app/(site)/(main)/page.tsx`.
 5. Cek: `pnpm check`, `pnpm build`, `pnpm test:e2e`, lalu lihat di layar 375 px dan mode gelap.

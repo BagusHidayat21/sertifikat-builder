@@ -62,16 +62,20 @@ Yang sudah dicakup:
   - teks dirender di server dalam bahasa Indonesia, plus JSON-LD;
   - cookie `ecert-language=en` → bahasa Inggris, dan tombol ganti bahasa menyimpan cookie;
   - form cek sertifikat → `/search?q=…`;
-  - "Coba gratis" membuka form daftar;
-  - tidak ada scroll horizontal di 375 px, menu ponsel berfungsi;
+  - "Coba gratis" membuka halaman `/daftar` (juga dari menu ponsel);
+  - tidak ada scroll horizontal di 375 px, menu ponsel berfungsi dan tidak menggeser posisi scroll;
   - **axe** (`@axe-core/playwright`, WCAG 2 A/AA): tidak ada pelanggaran `serious`/`critical`, di mode terang dan gelap.
-- `/faq`, `/about`, `/categories`: status 200 dan `<title>` benar.
-- URL tak dikenal → 404 dari `global-not-found.tsx`.
-- `robots.txt`, `sitemap.xml`.
+- Halaman tamu (`e2e/guest-pages.spec.ts`):
+  - `/faq`, `/about`, `/search`: status 200, `<title>` dan `h1` benar, axe di dua tema;
+  - header menandai halaman aktif (`aria-current`), footer ponsel tetap berdampingan;
+  - `/categories` → `/search` dan `/certificate/x` → `/cek/x` (308);
+  - `/search`: kata kunci terlalu pendek, nomor tidak ditemukan (+ `noindex`), tautan tidak dikenal, nama tanpa hasil, form jalan tanpa JavaScript;
+  - URL tak dikenal → 404 dari `global-not-found.tsx`; `robots.txt`, `sitemap.xml`.
+- Auth (`e2e/auth.spec.ts`): `/masuk`, `/daftar`, `/lupa-sandi` render; validasi form sebelum mengirim; `?next=` hanya menerima path di situs ini; axe di dua tema.
 - `/cek/<tidak-ada>` → 404 + `noindex`. `/c/redirect/<tidak-ada>` → 404.
-- `/cek/<ada>` → 200, nomor sertifikat ada di HTML sebelum JavaScript jalan (bukti SSR), `noindex`.
+- `/cek/<ada>` → 200, nomor sertifikat ada di HTML sebelum JavaScript jalan (bukti SSR), `noindex`; `/search?q=<nomor persis>` langsung membuka `/cek/<nomor>` (butuh `E2E_CERT_NO`).
 
-Halaman yang pindah ke `(site)` (redesign) wajib punya spec sendiri dengan pola yang sama, termasuk axe di dua tema. Teks diambil dari kamus (`import { id } from "../src/contexts/language/translations/id"`), bukan ditulis ulang di test.
+Halaman yang pindah ke `(site)` (redesign) wajib punya spec sendiri dengan pola yang sama, termasuk axe di dua tema. Helper axe dan tema ada di `e2e/support/a11y.ts`. Teks diambil dari kamus (`import { id } from "../src/contexts/language/translations/id"`), bukan ditulis ulang di test.
 
 Rencana berikutnya (ROADMAP fase 5): alur login dengan akun uji, generate sertifikat di project Supabase uji, dan menjalankan E2E di CI terhadap project uji.
 

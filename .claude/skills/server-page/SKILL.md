@@ -8,12 +8,13 @@ description: Convert a Certify page from a client component that fetches in useE
 **Halaman baru dan halaman yang didesain ulang tinggal di `src/app/(site)/`** dan mengikuti `docs/DESIGN_SYSTEM.md` + `.claude/rules/site-design.md`. Halaman di `(legacy)` hanya contoh pola data, **bukan** contoh tampilan.
 
 Contoh yang sudah jadi:
-- Desain baru (tampilan + teks server): `src/app/(site)/page.tsx` + `features/marketing/components/landing/*` (section Server Component dengan `getT()`, island kecil `SpecimenShowcase`, data di `content.ts`).
-- Pola data (masih tampilan lama): `src/app/(legacy)/(public)/cek/[...certificate_no]/page.tsx` + `features/verification/components/CekView.tsx` + `hooks/useCekPage.ts`; `src/app/(legacy)/(public)/c/redirect/[id]/page.tsx` (redirect server).
+- Desain baru (tampilan + teks server): `src/app/(site)/(main)/page.tsx` + `features/marketing/components/landing/*` (section Server Component dengan `getT()`, island kecil `SpecimenShowcase`, data di `content.ts`).
+- Data dari DAL + `notFound()`: `src/app/(site)/(main)/cek/[...certificate_no]/page.tsx` + `features/verification/server.ts` + `components/CertificateCheck.tsx` (server) dengan island `CertificateActions`.
+- Data dari `searchParams` + `redirect()`: `src/app/(site)/(main)/search/page.tsx` + `features/search/server.ts`.
 
 ## Memindah halaman dari `(legacy)` ke `(site)`
 
-1. `git mv "src/app/(legacy)/(public)/<rute>" "src/app/(site)/<rute>"` (URL tetap).
+1. `git mv "src/app/(legacy)/(dashboard)/<rute>" "src/app/(site)/<grup>/<rute>"` (URL tetap). Halaman tamu memakai `(main)`, form akun memakai `(auth)`.
 2. Ganti tampilan dengan token dan komponen `components/site/*`. Jangan membawa kelas `bg-gray-*`, `dark:`, `gradient-primary`, framer-motion, atau `safeT`.
 3. Teks lewat `getT()` di server. Island client menerima teks sebagai props atau memakai `useLanguage().t`.
 4. `pnpm find:unused`, lalu hapus komponen lama yang tidak terpakai lagi.

@@ -42,4 +42,5 @@ Halaman dipindah dari `(legacy)` ke `(site)` satu per satu. Setelah `(legacy)` k
   - berpindah antara halaman baru dan lama memuat ulang halaman penuh (sedikit lebih lambat);
   - ada dua set provider dan font selama masa transisi;
   - `globalNotFound` masih fitur eksperimental Next.js.
-- Berikutnya: fase R2–R6 di [ROADMAP](../ROADMAP.md). Tailwind 4 dimigrasi setelah `(legacy)` dihapus, karena tanpa CSS lama migrasinya jauh lebih sederhana.
+- Pembaruan (R2–R4): semua halaman tamu sudah pindah. `(site)` sekarang dibagi menjadi route group `(main)` (header + footer) dan `(auth)` (form akun), masing-masing dengan layout bersarang di bawah root `(site)`. Pindah antara keduanya tidak memicu full page load karena root layout-nya sama. `(legacy)` tinggal berisi dashboard.
+- Berikutnya: fase R5–R6 di [ROADMAP](../ROADMAP.md). Tailwind 4 dimigrasi setelah `(legacy)` dihapus, karena tanpa CSS lama migrasinya jauh lebih sederhana.

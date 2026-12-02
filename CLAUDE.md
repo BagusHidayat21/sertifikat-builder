@@ -37,11 +37,11 @@ Langkah verifikasi lengkap: skill `/verify` ([.claude/skills/verify](.claude/ski
 ## Peta kode
 
 - `src/app/` — **routing saja**, dengan dua root layout ([ADR 0006](docs/adr/0006-two-root-layouts-for-redesign.md)):
-  - `(site)/` = desain baru (`site.css`, header/footer baru). Halaman baru di sini.
-  - `(legacy)/` = halaman lama yang dibekukan: `(legacy)/(public)/` tanpa login, `(legacy)/(dashboard)/` butuh login.
+  - `(site)/` = desain baru (`site.css`). `(site)/(main)/` = halaman dengan header + footer (`/`, about, faq, search, cek, c/redirect). `(site)/(auth)/` = masuk, daftar, lupa-sandi, atur-ulang-sandi, auth/callback, invite. Halaman baru di sini.
+  - `(legacy)/(dashboard)/` = halaman dashboard lama yang dibekukan (butuh login).
   - `api/**/route.ts` = endpoint publik di internet. `page.tsx` tipis.
   - File konvensi: `global-not-found.tsx`, `global-error.tsx`, `not-found.tsx`/`error.tsx` per grup, `robots.ts`, `sitemap.ts`, `manifest.ts`, `(site)/opengraph-image.tsx`.
-- `src/features/<domain>/` — logika per domain: `types.ts`, `queries.ts`, `mutations.ts` (client, anon + RLS), `server.ts` (**server-only** DAL), `service.ts`, `hooks/`, `components/`, `index.ts`. Domain: auth, profile, tenants, members, templates, certificates, search, verification, info, marketing (landing).
+- `src/features/<domain>/` — logika per domain: `types.ts`, `queries.ts`, `mutations.ts` (client, anon + RLS), `server.ts` (**server-only** DAL), `service.ts`, `hooks/`, `components/`, `index.ts`. Domain: auth, profile, tenants, members, templates, certificates, search, verification, marketing (landing, FAQ, Tentang).
 - `src/components/` — `site/` (shell desain baru: header, footer, `buttonStyles`, toggle), `ui/` (shadcn), `layout/` (shell lama, dibekukan), `shared/` (generik). Tanpa logika bisnis.
 - `src/lib/` — `auth/server-auth.ts` (guard API, server-only), `supabase/client.ts` (client browser), `supabase/server.ts` (client server anon, server-only), `api/auth-fetch.ts`, `security/`, `render/`, `utils/`.
 - `src/contexts/` — Auth, Theme (lama), Modal, language (id/en; `server.ts` = `getLanguage()`/`getT()` dari cookie). `src/hooks/` — hook generik. `src/proxy.ts` — redirect `/c/{xid}`.

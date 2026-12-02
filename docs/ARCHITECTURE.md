@@ -37,16 +37,17 @@ certify/
     ├── proxy.ts             # redirect /c/{xid} (bukan lapisan otorisasi)
     ├── app/
     │   ├── global-not-found.tsx  global-error.tsx  robots.ts  sitemap.ts  manifest.ts
-    │   ├── (site)/          # ROOT LAYOUT BARU: layout.tsx + site.css + header/footer baru. Halaman baru di sini: / (+ not-found, error, opengraph-image)
+    │   ├── (site)/          # ROOT LAYOUT BARU: layout.tsx (html, provider) + site.css + opengraph-image
+    │   │   ├── (main)/      # dengan header + footer: /, about, faq, search, cek, c/redirect (+ not-found, error)
+    │   │   └── (auth)/      # tampilan ramping dua kolom: masuk, daftar, lupa-sandi, atur-ulang-sandi, auth/callback, invite
     │   ├── (legacy)/        # root layout lama (layout.tsx + globals.css + not-found.tsx), dibekukan, dihapus di fase R6
-    │   │   ├── (public)/    # tanpa login: search, cek, certificate, c, about, faq, categories, invite, auth (+ error.tsx)
     │   │   └── (dashboard)/ # butuh login: tenants, templates, certificates, data, profile (+ error.tsx)
     │   └── api/             # route handler (endpoint publik di internet)
     ├── features/            # logika per fitur (lihat bagian 4)
     │   ├── auth/  profile/  tenants/  members/  templates/
-    │   └── certificates/  search/  verification/  info/  marketing/ (landing)
+    │   └── certificates/  search/  verification/  marketing/ (landing, FAQ, Tentang)
     ├── components/
-    │   ├── site/            # shell desain baru: SiteHeader, SiteFooter, buttonStyles, Container, toggle, StatusMessage
+    │   ├── site/            # shell desain baru: SiteHeader, SiteFooter, PageHeader, Field, buttonStyles, Container, toggle, StatusMessage
     │   ├── ui/              # primitive shadcn (button, dialog, ...), tanpa logika bisnis
     │   ├── layout/          # shell lama (dibekukan): header, sidebar, avatar, switcher tema/bahasa, StatusScreen
     │   └── shared/          # komponen generik: ErrorBoundary, ConfirmToast
@@ -67,7 +68,7 @@ certify/
 
 > **Dua root layout** ([ADR 0006](adr/0006-two-root-layouts-for-redesign.md)): `(site)` untuk desain baru, `(legacy)` untuk halaman lama. Pindah antar keduanya = full page load, sehingga CSS lama tidak bocor ke halaman baru. Aturan tampilan: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
-> Route group `(site)`, `(legacy)`, `(public)`, `(dashboard)` **tidak muncul di URL**. Fungsinya hanya mengelompokkan folder. Cek akses tetap dilakukan di tiap halaman/hook dan di API + RLS, bukan oleh nama folder.
+> Route group `(site)`, `(main)`, `(auth)`, `(legacy)`, `(dashboard)` **tidak muncul di URL**. Fungsinya hanya mengelompokkan folder. Cek akses tetap dilakukan di tiap halaman/hook dan di API + RLS, bukan oleh nama folder.
 
 ---
 
@@ -118,22 +119,21 @@ features/<fitur>/
 └── components/       # komponen fitur (PascalCase.tsx), boleh bersubfolder per alur
 ```
 
-Tidak semua fitur punya semua file. `search` dan `verification` hanya berisi hooks + components karena datanya diambil lewat fungsi `certificates`.
+Tidak semua fitur punya semua file. `search` dan `verification` tidak punya `queries.ts`: datanya dibaca di server lewat `server.ts` masing-masing (anon, tunduk RLS).
 
 | Fitur | Tanggung jawab |
 |---|---|
-| `auth` | login/daftar, role (`roles.ts`), `LoginModal` |
+| `auth` | halaman `/masuk`, `/daftar`, lupa/atur ulang sandi, callback OAuth, undangan; role (`roles.ts`); `redirects.ts` (`safeNextPath`, tujuan setelah masuk) |
 | `profile` | profil pengguna, crop avatar |
 | `tenants` | organisasi, anggota, undangan, halaman detail tenant |
 | `members` | data peserta + import Excel |
 | `templates` | CRUD template, editor layout (`configure/`), editor rich text (`editor/`) |
 | `certificates` | daftar sertifikat, generate (Quick & Wizard di `components/generate/`), ekspor, email |
-| `search` | halaman `/search` (beranda hanya mengirim `?q=` ke sana) |
-| `marketing` | landing `/` (section Server Component, `content.ts`); nanti juga about/faq/categories (fase R2) |
+| `search` | pencarian publik `/search`: dirender di server dari `searchParams`, `server.ts` (DAL), `service.ts` (membaca kueri, diuji) |
+| `marketing` | landing `/`, `/faq`, `/about`, panel `AuthShowcase` (Server Component, data di `content.ts`) |
 | `verification` | halaman publik `/cek/...`, `/certificate/...`, short link `/c/...`; punya `server.ts` (DAL publik) |
-| `info` | view halaman informasi publik `/about`, `/faq`, `/categories` |
 
-**Mengimpor dari fitur lain:** lewat `@/features/<fitur>` (index). Contoh: `import type { Tenant } from "@/features/tenants"`. Pengecualian yang diterima: hook/komponen fitur lain boleh diimpor dengan path langsung bila memang dipakai bersama (saat ini hanya `useCertificateExport` dan `useCertificateEmail`, dipakai `search`). Jika ada ≥3 tempat, pindahkan ke `components/shared` atau `hooks/`.
+**Mengimpor dari fitur lain:** lewat `@/features/<fitur>` (index). Contoh: `import type { Tenant } from "@/features/tenants"`. Pengecualian yang diterima: `@/features/<x>/server` boleh diimpor langsung dari Server Component (contoh: `/search` memakai `features/verification/server` untuk mencocokkan nomor persis). Jika ada ≥3 tempat, pindahkan ke `components/shared` atau `hooks/`.
 
 ---
 
@@ -193,11 +193,11 @@ Formatting otomatis: `pnpm format` (Prettier; konfigurasinya di key `prettier` p
 
 Daftar lengkap, urutan, dan rencananya ada di [ROADMAP.md](ROADMAP.md) (fase 2–5). Ringkasan:
 
-1. **Sebagian besar halaman masih client component** dengan data di `useEffect` (semua dashboard, `/search`), dan masih di `(legacy)`. Fase R2–R5 dan 3.
+1. **Halaman dashboard masih client component** dengan data di `useEffect`, dan masih di `(legacy)`. Semua halaman tamu sudah di `(site)`. Fase R5 dan 3.
 2. **Session di `localStorage`**, bukan cookie, sehingga server tidak tahu siapa user ([ADR 0004](adr/0004-session-localstorage-until-phase-3.md)). Fase 3.
 3. **Bahasa di halaman `(legacy)` dipilih di client** setelah hydration. Halaman `(site)` sudah membaca cookie di server.
 4. **Nomor sertifikat dihitung di client** (`certificates/service.ts`), rawan bentrok. ROADMAP 5.1.
-5. **Peringatan lint** (71) dan **file besar** (`useCertificateGenerate`, `CanvasEditor`, `useConfigurePage`, `useSearchCore`, `text-render`). Batas: komponen ≤300 baris, hook ≤250. ROADMAP 5.2–5.3.
+5. **Peringatan lint** (40) dan **file besar** (`useCertificateGenerate`, `CanvasEditor`, `useConfigurePage`, `text-render`). Batas: komponen ≤300 baris, hook ≤250. ROADMAP 5.2–5.3.
 6. **Cache client buatan sendiri** (`lib/cache/*`). Fase 4.
 7. **Thumbnail template masih ditulis ke disk lokal** (`public/template/thumbnails`), hilang setiap deploy (rsync `--delete`) dan tidak dibagi antar instance PM2. ROADMAP 5.5.
 8. **`lib/debug/positioning-debug.ts`** dipanggil dari `CanvasEditor`. Buang, atau bungkus `process.env.NODE_ENV === "development"`.

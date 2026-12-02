@@ -24,9 +24,9 @@ Keputusan yang mendasari: [docs/adr/](adr/). Pedoman teknis: [NEXTJS_BEST_PRACTI
 | Fase | Isi | Status |
 |---|---|---|
 | R1 | Fondasi: root `(site)`, token warna, font, shell (header/footer), bahasa dari cookie, landing `/`, OG image, E2E + axe | **Selesai** |
-| R2 | `/about`, `/faq`, `/categories` pindah ke `(site)`. Statistik `/about` dihitung di server. `features/info` digabung ke `features/marketing` | Rencana |
-| R3 | `/search`, `/cek`, `/certificate`, `/c/redirect` (halaman publik paling sering dibuka). Hasil `/search` awal dirender dari `searchParams` | Rencana |
-| R4 | Halaman `/masuk` dan `/daftar` menggantikan `LoginModal`, ditambah onboarding organisasi pertama. Sebaiknya bersamaan dengan fase 3 (session di cookie) | Rencana |
+| R2 | `/about` dan `/faq` ditulis ulang di `(site)` (tanpa statistik). `/categories` dihapus dan dialihkan ke `/search` (308). `features/info` dihapus | **Selesai** |
+| R3 | `/search` publik dirender di server (nomor persis atau tautan langsung membuka `/cek`, hasil nama berhalaman). `/cek` dan `/c/redirect` di `(site)`. `/certificate/*` dialihkan ke `/cek/*` (308) | **Selesai** |
+| R4 | Halaman `/masuk`, `/daftar`, `/lupa-sandi`, `/atur-ulang-sandi`, `/auth/callback`, `/invite/[token]` di route group `(site)/(auth)`. `LoginModal` dihapus. Sisa: onboarding organisasi pertama, sebaiknya bersamaan dengan fase 3 (session di cookie) | **Sebagian** |
 | R5 | Shell dashboard baru (sidebar, header), lalu halaman dashboard satu per satu: tenants, templates (+ editor), certificates, data, profile | Rencana |
 | R6 | Hapus `(legacy)`, `globals.css`, `components/layout/`, `ThemeContext`, `ModalContext`; satu root layout lagi; migrasi Tailwind 4 | Rencana |
 
@@ -52,7 +52,7 @@ Selesai bila: `(legacy)` tidak ada lagi, axe bersih di semua halaman publik, dan
 
 **Tujuan:** server tahu bahasa pengguna, sehingga `<html lang>`, judul, dan konten publik bisa dirender di server dalam bahasa yang benar.
 
-> **Status:** langkah 1–3 selesai di R1, untuk halaman `(site)`. Cookie `ecert-language` (default `id`, tanpa `Accept-Language`, karena banyak pengguna Indonesia memakai browser berbahasa Inggris), `getLanguage()`/`getT()`, kamus bertipe. Langkah 4–6 dikerjakan saat halamannya pindah ke `(site)` (R2, R3, R5).
+> **Status:** langkah 1–5 selesai untuk semua halaman tamu (R1–R4). Cookie `ecert-language` (default `id`, tanpa `Accept-Language`, karena banyak pengguna Indonesia memakai browser berbahasa Inggris), `getLanguage()`/`getT()`, kamus bertipe. Langkah 4–6 dikerjakan saat halamannya pindah ke `(site)` (R2, R3, R5).
 
 Langkah:
 1. Simpan pilihan bahasa di **cookie** `ecert-language` (tetap tulis localStorage untuk kompatibilitas selama satu rilis). `LanguageProvider` menerima `initialLanguage` dari server.

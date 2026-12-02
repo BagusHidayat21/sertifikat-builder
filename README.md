@@ -224,13 +224,15 @@ sequenceDiagram
 
 | Route | Akses | Fungsi |
 |---|---|---|
-| `/` | Publik | Landing page + kotak pencarian sertifikat |
-| `/search` | Publik | Hasil pencarian sertifikat, dengan filter |
+| `/` | Publik | Landing page + kotak cek sertifikat |
+| `/search` | Publik | Cari sertifikat publik berdasarkan nomor, nama penerima, atau tautan. Nomor persis langsung membuka `/cek` |
 | `/cek/[...certificate_no]` | Publik | **Halaman verifikasi** sertifikat (lookup via `certificate_no` atau `check_number`) |
-| `/certificate/[certificate_no]` | Publik | Halaman detail sertifikat (versi lain dari verifikasi) |
 | `/c/[xid]` → `/c/redirect/[id]` | Publik | Link pendek, di-redirect ke `/cek/...` |
-| `/about`, `/faq`, `/categories` | Publik | Halaman informasi |
-| `/auth/callback` | Publik | Callback OAuth Google/GitHub |
+| `/about`, `/faq` | Publik | Halaman informasi |
+| `/masuk`, `/daftar` | Publik | Masuk dan buat akun (email atau Google). `?next=` membawa kembali ke halaman asal |
+| `/lupa-sandi`, `/atur-ulang-sandi` | Publik | Kirim tautan atur ulang kata sandi, lalu buat kata sandi baru |
+| `/auth/callback` | Publik | Callback OAuth Google dan tautan email |
+| `/certificate/*`, `/categories` | Publik | Alamat lama, dialihkan ke `/cek/*` dan `/search` |
 | `/invite/[token]` | Login | Menerima undangan bergabung ke tenant |
 | `/profile` | Login | Edit profil, avatar, username |
 | `/tenants` | Owner/Manager/Staff | Daftar & buat tenant |
@@ -276,11 +278,11 @@ certify/
 ├── src/
 │   ├── proxy.ts              # redirect /c/{xid} → /c/redirect/{xid}
 │   ├── app/
-│   │   ├── (public)/         # halaman tanpa login: /, search, cek, certificate, c, about, faq, ...
-│   │   ├── (dashboard)/      # halaman butuh login: tenants, templates, certificates, data, profile
+│   │   ├── (site)/           # desain baru: (main) = /, about, faq, search, cek, c; (auth) = masuk, daftar, ...
+│   │   ├── (legacy)/         # dashboard lama (dibekukan): tenants, templates, certificates, data, profile
 │   │   └── api/              # route handler
 │   ├── features/             # logika per fitur: auth, profile, tenants, members, templates,
-│   │                         #   certificates, search, verification, info
+│   │                         #   certificates, search, verification, marketing
 │   │                         #   (types, queries, mutations, server.ts [DAL server-only], service, hooks/, components/)
 │   ├── components/           # ui/ (shadcn), layout/ (header, sidebar), shared/ (generik)
 │   ├── contexts/             # Auth, Theme, Modal, language (id/en)

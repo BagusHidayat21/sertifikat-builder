@@ -18,9 +18,9 @@ Dokumen ini menerjemahkan best practice Next.js 16 ke kondisi nyata Certify. Ruj
 
 | Aspek | Status |
 |---|---|
-| Halaman publik verifikasi (`/cek`, `/certificate`, `/c/redirect`) | **Server Component** + client island |
-| Halaman info (`/about`, `/faq`, `/categories`) | `page.tsx` server (metadata) + view client di `features/info` |
-| Halaman lain (`/`, `/search`, dashboard, `/invite`, `/auth/callback`) | Masih client component penuh, data lewat `useEffect` |
+| Halaman tamu (`/`, `/about`, `/faq`, `/search`, `/cek`, `/c/redirect`) | **Server Component** di `(site)/(main)`, island client kecil (aksi unduh, menu) |
+| Halaman auth (`/masuk`, `/daftar`, lupa/atur ulang sandi, `/auth/callback`, `/invite`) | `page.tsx` server (metadata, `searchParams`) + form client di `features/auth` |
+| Dashboard | Masih client component penuh, data lewat `useEffect` (fase R5) |
 | Auth | Session di `localStorage` → server tidak tahu user. API memakai `Authorization: Bearer` |
 | i18n | Bahasa dipilih di client (localStorage) → metadata belum dilokalkan |
 | Caching | Belum memakai Cache Components. Ada cache client lama di `lib/cache/` |
@@ -37,7 +37,7 @@ Langkah berikutnya: [ROADMAP.md](ROADMAP.md).
 Pola standar halaman yang menampilkan data:
 
 ```tsx
-// src/app/(legacy)/(public)/cek/[...certificate_no]/page.tsx — Server Component
+// src/app/(site)/(main)/cek/[...certificate_no]/page.tsx — Server Component (disederhanakan)
 import { notFound } from "next/navigation";
 import { getPublicCertificate } from "@/features/verification/server";
 import { CekView } from "@/features/verification/components/CekView";
@@ -102,9 +102,9 @@ export default async function Page({ params, searchParams }: PageProps<"/tenants
 | File | Kapan dipakai | Catatan |
 |---|---|---|
 | `app/global-not-found.tsx` | URL yang tidak cocok dengan rute mana pun (wajib karena ada dua root layout) | Membawa `<html>`, font, dan `site.css` sendiri |
-| `(site)/not-found.tsx`, `(legacy)/not-found.tsx` | `notFound()` di dalam grup itu | `StatusMessage` (baru) / `StatusScreen` (lama) |
+| `(site)/(main)/not-found.tsx`, `(legacy)/not-found.tsx` | `notFound()` di dalam grup itu | `StatusMessage` (baru) / `StatusScreen` (lama) |
 | `app/<segmen>/not-found.tsx` | 404 khusus segmen | Contoh: `cek/[...certificate_no]/not-found.tsx` |
-| `(site)/error.tsx`, `(legacy)/(public)/error.tsx`, `(legacy)/(dashboard)/error.tsx` | Error runtime di segmen | Wajib `"use client"`; props `{ error, retry }`. Gunakan `retry()` (bukan `reset()`) |
+| `(site)/(main)/error.tsx`, `(legacy)/(dashboard)/error.tsx` | Error runtime di segmen | Wajib `"use client"`; props `{ error, retry }`. Gunakan `retry()` (bukan `reset()`) |
 | `app/global-error.tsx` | Root layout gagal | Merender `<html>`/`<body>` sendiri, tanpa provider/CSS global |
 | `loading.tsx` | Rute lambat yang **tidak** perlu status 404 asli | Membuat Suspense boundary, sehingga respons langsung 200 dan `notFound()` setelahnya tetap 200 (+ `noindex`) |
 

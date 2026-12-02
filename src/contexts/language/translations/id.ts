@@ -2,7 +2,7 @@
  * Indonesian translations
  * Extracted from contexts/language-context.tsx
  */
-export const id: Record<string, string> = {
+export const id = {
   // Navigation
   "nav.home": "Beranda",
   "nav.about": "Tentang",
@@ -881,4 +881,7 @@ export const id: Record<string, string> = {
 
   // Success Messages
   "success.ownerUpgrade": "Akun kamu sekarang menjadi Owner. Semua fitur telah dibuka.",
-};
+} satisfies Record<string, string>;
+
+/** Every translation key. The Indonesian dictionary is the source of truth; `en` must match it. */
+export type TranslationKey = keyof typeof id;

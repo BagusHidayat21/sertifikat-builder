@@ -2,7 +2,9 @@
  * English translations
  * Extracted from contexts/language-context.tsx
  */
-export const en: Record<string, string> = {
+import type { TranslationKey } from "./id";
+
+export const en: Record<TranslationKey, string> = {
   // Navigation
   "nav.home": "Home",
   "nav.about": "About",
@@ -712,6 +714,9 @@ export const en: Record<string, string> = {
   "wizardGenerate.summaryTemplateFieldsCount": "{count} fields",
   "wizardGenerate.summaryTemplateTypeDual": "Dual template",
   "wizardGenerate.summaryTemplateTypeSingle": "Single template",
+  "wizardGenerate.backButton": "Back",
+  "wizardGenerate.nextButton": "Next",
+  "wizardGenerate.generateButton": "Generate",
   "wizardGenerate.mappingFrontTab": "Front mapping ({mapped}/{total})",
   "wizardGenerate.mappingBackTab": "Back mapping ({mapped}/{total})",
   "wizardGenerate.autoMappingInfo":

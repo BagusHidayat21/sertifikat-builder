@@ -13,7 +13,6 @@ cp .env.example .env.local   # minta nilai ke maintainer; JANGAN pernah commit f
 #   hanya saat `pnpm dev`). Cara membuat project test: docs/DATABASE.md bagian 0.
 pnpm exec playwright install chromium   # sekali, untuk test E2E
 pnpm dev                     # http://localhost:3000
-git config blame.ignoreRevsFile .git-blame-ignore-revs   # agar git blame tidak tertutup commit format
 ```
 
 Anjuran editor: VS Code dengan ekstensi **Prettier**, **ESLint**, **Tailwind CSS IntelliSense** (pengaturan sudah ada di `.vscode/` dan `.editorconfig`).

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useCallback } from "react";
+import type { Route } from "next";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   getTemplate,
@@ -32,11 +33,21 @@ import { usePhotoLayers } from "./configure/usePhotoLayers";
 import { useQRLayers } from "./configure/useQRLayers";
 import { useConfigureDrag } from "./configure/useConfigureDrag";
 
-export function useConfigurePage() {
+interface ConfigurePageOptions {
+  /** The template to edit; by default read from ?template= (legacy /templates/configure). */
+  templateId?: string;
+  /** Where to go after saving or when the template is missing. Default: the legacy list. */
+  exitHref?: Route;
+}
+
+export function useConfigurePage(options: ConfigurePageOptions = {}) {
   const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const templateId = searchParams?.get("template");
+  const templateId = options.templateId ?? searchParams?.get("template");
+  const exitHref: Route = options.exitHref ?? "/templates";
+  // The new dashboard sets the title through metadata; only the legacy page sets it here.
+  const managesTitle = options.templateId === undefined;
 
   const baseState = useConfigureState();
   const {
@@ -110,14 +121,14 @@ export function useConfigurePage() {
       timeoutId = setTimeout(() => setLoading(false), 10000);
       if (!templateId) {
         toast.error(t("configure.noTemplateId"));
-        router.push("/templates");
+        router.push(exitHref);
         return;
       }
       try {
         const tpl = await getTemplate(templateId);
         if (!tpl) {
           toast.error(t("configure.templateNotFound"));
-          router.push("/templates");
+          router.push(exitHref);
           return;
         }
         setTemplate(tpl);
@@ -125,8 +136,10 @@ export function useConfigurePage() {
         const setTitle = (title: string) => {
           if (typeof document !== "undefined") document.title = title;
         };
-        setTitle(titleToSet);
-        [50, 200, 500].forEach((d) => setTimeout(() => setTitle(titleToSet), d));
+        if (managesTitle) {
+          setTitle(titleToSet);
+          [50, 200, 500].forEach((d) => setTimeout(() => setTitle(titleToSet), d));
+        }
 
         const imgUrl = await getTemplateImageUrl(tpl);
         setTemplateImageUrl(imgUrl);
@@ -597,7 +610,7 @@ export function useConfigurePage() {
       }
       await saveTemplateLayout(template.id, layoutConfig);
       toast.success(t("configure.saveSuccess"));
-      setTimeout(() => router.push("/templates"), 1000);
+      setTimeout(() => router.push(exitHref), 1000);
     } catch {
       toast.error(t("configure.saveFailed"));
     } finally {
@@ -614,6 +627,7 @@ export function useConfigurePage() {
     qrState.scoreQRLayers,
     t,
     router,
+    exitHref,
     setSaving,
   ]);
 

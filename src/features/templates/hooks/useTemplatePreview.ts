@@ -1,0 +1,127 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  buildSideRenderParams,
+  type CertificateSide,
+  type RenderValues,
+} from "@/lib/render/build-render-params";
+import { renderCertificate } from "@/lib/render/certificate-render";
+import type { PhotoLayerConfig, QRCodeLayerConfig } from "@/types/template-layout";
+import { buildPreviewValues } from "../preview-sample";
+import type { TextLayer } from "./configure/types";
+
+export interface PreviewSideInput {
+  side: CertificateSide;
+  imageUrl: string;
+  textLayers: TextLayer[];
+  photoLayers: PhotoLayerConfig[];
+  qrLayers: QRCodeLayerConfig[];
+}
+
+export interface RenderedSide {
+  side: CertificateSide;
+  src: string;
+  width: number;
+  height: number;
+  /** Ids of text layers wider than their box. */
+  overflow: string[];
+}
+
+type PreviewState =
+  | { status: "idle" | "rendering" }
+  | { status: "ready"; sides: RenderedSide[] }
+  | { status: "failed" };
+
+interface UseTemplatePreviewOptions {
+  open: boolean;
+  templateId: string;
+  templateName: string;
+  sides: PreviewSideInput[];
+  previewTexts: Record<string, string>;
+  /** Real values to draw instead of the sample ones (e.g. the first recipient of an issue). */
+  values?: RenderValues;
+  /** Layouts saved before version 1.1 need the renderer's built-in nudges (default). */
+  legacyAdjustments?: boolean;
+}
+
+function todayInJakarta(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+}
+
+/**
+ * Draws the template exactly as an issued certificate would be drawn (same renderer as
+ * issuing), with sample values. Runs each time the preview opens, so it reflects unsaved edits.
+ */
+export function useTemplatePreview({
+  open,
+  templateId,
+  templateName,
+  sides,
+  previewTexts,
+  values: given,
+  legacyAdjustments,
+}: UseTemplatePreviewOptions): PreviewState {
+  const [state, setState] = useState<PreviewState>({ status: "idle" });
+
+  useEffect(() => {
+    if (!open) {
+      setState({ status: "idle" });
+      return;
+    }
+    let cancelled = false;
+    setState({ status: "rendering" });
+
+    const verifyUrl =
+      given?.numberingVars.verify_url || `${window.location.origin}/cek/CERT-2026-0001`;
+    const values =
+      given ??
+      buildPreviewValues({
+        layers: sides.flatMap((side) => side.textLayers),
+        previewTexts,
+        today: todayInJakarta(),
+        verifyUrl,
+      });
+
+    Promise.all(
+      sides.map(async (input): Promise<RenderedSide> => {
+        const { canvas, boxes } = await renderCertificate(
+          buildSideRenderParams({
+            side: input.side,
+            templateId,
+            templateName,
+            templateImageUrl: input.imageUrl,
+            textLayers: input.textLayers,
+            photoLayers: input.photoLayers,
+            qrLayers: input.qrLayers,
+            values,
+            verifyUrl,
+            legacyAdjustments,
+          }),
+        );
+        return {
+          side: input.side,
+          src: canvas.toDataURL("image/jpeg", 0.88),
+          width: canvas.width,
+          height: canvas.height,
+          overflow: boxes.filter((box) => box.kind === "text" && box.overflow).map((box) => box.id),
+        };
+      }),
+    )
+      .then((rendered) => {
+        if (!cancelled) setState({ status: "ready", sides: rendered });
+      })
+      .catch((error: unknown) => {
+        console.error("[template-preview] Rendering failed:", error);
+        if (!cancelled) setState({ status: "failed" });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // Render once per opening: edits cannot happen while the dialog covers the editor.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  return state;
+}

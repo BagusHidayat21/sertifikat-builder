@@ -237,6 +237,8 @@ export function useCertificateGenerate({
       excelRowData,
       scoreData,
       numberingVars,
+      computed: layoutConfig?.computed,
+      dateVariables: layoutConfig?.dateVariables,
     };
 
     const { cert: certFileName, xid } = generatePairedXIDFilenames();

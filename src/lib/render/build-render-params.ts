@@ -9,9 +9,11 @@
  */
 
 import type { RichText } from "@/types/rich-text";
-import type { QRCodeLayerConfig } from "@/types/template-layout";
+import type { ComputedValue, QRCodeLayerConfig } from "@/types/template-layout";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
+import { toIsoDate } from "@/lib/utils/excel-import";
 import { replaceVariables, replaceVariablesInRichText } from "@/lib/utils/variable-parser";
+import { computeValues } from "./computed-values";
 import type {
   RenderCertificateParams,
   RenderPhotoLayer,
@@ -63,6 +65,10 @@ export interface RenderValues {
   scoreData?: Record<string, string>;
   /** Numbering variables, `check_number`, `verify_url`, `nama_kapital`. */
   numberingVars: Record<string, string>;
+  /** The layout's `computed` rules: values worked out from the others (average, predicate). */
+  computed?: Record<string, ComputedValue>;
+  /** Ids of `{variables}` that hold dates: printed in `dateFormat`. */
+  dateVariables?: string[];
 }
 
 function hasValue(map: Record<string, string> | undefined, key: string): boolean {
@@ -79,7 +85,7 @@ function ownsKey(map: Record<string, string>, key: string): boolean {
 export function buildVariableData(values: RenderValues): Record<string, string> {
   const { certData, final, memberName, dateFormat } = values;
   const nilai = ownsKey(certData, "nilai") ? certData["nilai"] : undefined;
-  return {
+  const given: Record<string, string> = {
     ...certData,
     name: memberName || "",
     nama: memberName || "",
@@ -92,6 +98,16 @@ export function buildVariableData(values: RenderValues): Record<string, string> 
     ...(values.scoreData || {}),
     ...values.numberingVars,
   };
+  // Dates the person gave (form or Excel) as YYYY-MM-DD, then printed in the template's format.
+  const dates: Record<string, string> = { issue_date: final.issue_date };
+  for (const id of values.dateVariables ?? []) {
+    const iso = toIsoDate(String(given[id] ?? ""));
+    if (!iso) continue;
+    dates[id] = iso;
+    given[id] = formatDateString(iso, dateFormat);
+  }
+  // Computed values only exist for ids the person left empty, so they go last.
+  return { ...given, ...computeValues(values.computed, given, dates) };
 }
 
 const FRONT_AUTO_IDS = ["name", "certificate_no", "description", "issue_date", "expired_date"];

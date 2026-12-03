@@ -132,6 +132,8 @@ export async function buildRerenderPlan(input: RerenderInput): Promise<RerenderP
     excelRowData,
     scoreData,
     numberingVars,
+    computed: layout?.computed,
+    dateVariables: layout?.dateVariables,
   };
 
   const templateImageUrl = await getTemplateImageUrl(template);

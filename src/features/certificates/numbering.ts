@@ -99,5 +99,6 @@ export function systemVariableNames(layout?: TemplateLayoutConfig | null): Set<s
     "expired_date",
     "description",
     ...Object.keys(layout?.numbering?.variables ?? {}),
+    ...Object.keys(layout?.computed ?? {}),
   ]);
 }

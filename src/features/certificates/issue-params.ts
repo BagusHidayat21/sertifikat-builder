@@ -152,5 +152,7 @@ export function firstRecipientValues(
       verify_url: sample.verifyUrl,
       nama_kapital: name.toLocaleUpperCase("id-ID"),
     },
+    computed: answers.template.layout_config?.computed,
+    dateVariables: answers.template.layout_config?.dateVariables,
   };
 }

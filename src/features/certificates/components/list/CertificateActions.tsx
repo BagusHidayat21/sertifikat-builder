@@ -1,0 +1,136 @@
+"use client";
+
+import Image from "next/image";
+import {
+  Download,
+  ExternalLink,
+  Eye,
+  FileImage,
+  FileText,
+  Link2,
+  Mail,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/app/Menu";
+import { useLanguage } from "@/contexts/language";
+import { useCertificatePanel } from "./CertificatePanelProvider";
+import type { CertificateView } from "./types";
+
+/** The "⋯" menu of a certificate: preview first, then files, sharing, edit and delete. */
+export function CertificateActions({ certificate }: { certificate: CertificateView }) {
+  const { t } = useLanguage();
+  const panel = useCertificatePanel();
+  const fileName = certificate.certificateNo.replace(/[^\w.-]+/g, "-");
+
+  return (
+    <Menu>
+      <MenuTrigger
+        aria-label={t("app.list.actionsFor", { name: certificate.name })}
+        className="grid size-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-surface hover:text-ink data-[state=open]:bg-surface"
+      >
+        <MoreHorizontal className="size-4" aria-hidden="true" />
+      </MenuTrigger>
+      <MenuContent align="end" className="min-w-52">
+        <MenuItem onSelect={() => panel.open("preview", certificate)}>
+          <Eye className="text-ink-soft" aria-hidden="true" />
+          {t("app.certs.preview")}
+        </MenuItem>
+        {certificate.imageUrl && (
+          <MenuItem asChild>
+            <a
+              href={certificate.imageUrl}
+              download={`${fileName}.png`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Download className="text-ink-soft" aria-hidden="true" />
+              {t("app.certs.downloadImage")}
+            </a>
+          </MenuItem>
+        )}
+        {certificate.pdfUrl && (
+          <MenuItem asChild>
+            <a
+              href={certificate.pdfUrl}
+              download={`${fileName}.pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <FileText className="text-ink-soft" aria-hidden="true" />
+              {t("app.certs.downloadPdf")}
+            </a>
+          </MenuItem>
+        )}
+        <MenuSeparator />
+        <MenuItem onSelect={() => panel.open("send", certificate)} disabled={!certificate.imageUrl}>
+          <Mail className="text-ink-soft" aria-hidden="true" />
+          {t("app.certs.sendEmail")}
+        </MenuItem>
+        <MenuItem onSelect={() => void panel.copyLink(certificate)}>
+          <Link2 className="text-ink-soft" aria-hidden="true" />
+          {t("app.certs.copyLink")}
+        </MenuItem>
+        <MenuItem asChild>
+          <a href={certificate.checkUrl} target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="text-ink-soft" aria-hidden="true" />
+            {t("app.certs.open")}
+          </a>
+        </MenuItem>
+        {panel.canManage && (
+          <>
+            <MenuSeparator />
+            <MenuItem onSelect={() => panel.open("edit", certificate)}>
+              <Pencil className="text-ink-soft" aria-hidden="true" />
+              {t("common.edit")}
+            </MenuItem>
+            <MenuItem onSelect={() => panel.open("delete", certificate)} className="text-danger">
+              <Trash2 aria-hidden="true" />
+              {t("common.delete")}
+            </MenuItem>
+          </>
+        )}
+      </MenuContent>
+    </Menu>
+  );
+}
+
+/**
+ * The thumbnail and name of a row as one button that opens the preview panel. The number and
+ * template line come in as `children`, so the row keeps its server-rendered text.
+ */
+export function CertificatePreviewTrigger({
+  certificate,
+  thumbnail,
+  children,
+}: {
+  certificate: CertificateView;
+  thumbnail: string | null;
+  children: React.ReactNode;
+}) {
+  const { t } = useLanguage();
+  const panel = useCertificatePanel();
+  return (
+    <button
+      type="button"
+      onClick={() => panel.open("preview", certificate)}
+      aria-label={t("app.certs.previewOf", { name: certificate.name })}
+      className="group flex min-w-0 flex-1 items-center gap-4 rounded-lg text-left"
+    >
+      <span className="relative hidden h-12 w-16 shrink-0 place-items-center overflow-hidden rounded-[3px] border border-line bg-surface transition-colors group-hover:border-brand sm:grid">
+        {thumbnail ? (
+          <Image src={thumbnail} alt="" fill sizes="64px" unoptimized className="object-cover" />
+        ) : (
+          <FileImage className="size-4 text-ink-soft" aria-hidden="true" />
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold text-ink group-hover:text-brand-strong">
+          {certificate.name}
+        </span>
+        <span className="block truncate text-sm text-ink-soft">{children}</span>
+      </span>
+    </button>
+  );
+}

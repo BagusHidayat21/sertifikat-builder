@@ -71,7 +71,7 @@ export function replaceVariables(
     // Build a lowercase key map once for efficient case-insensitive lookup
     const normalizedData: Record<string, string> = {};
     for (const [k, v] of Object.entries(data)) {
-      normalizedData[k.trim().toLowerCase()] = v?.trim() ?? "";
+      normalizedData[k.trim().toLowerCase()] = String(v ?? "").trim();
     }
 
     return text.replace(/\{(\w+)\}/g, (match, key) => {

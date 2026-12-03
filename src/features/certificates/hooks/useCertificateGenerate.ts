@@ -222,7 +222,10 @@ export function useCertificateGenerate({
 
     const renderValues: RenderValues = {
       memberName: member.name,
-      certData: certData as unknown as Record<string, string>,
+      // Only the values printed on the certificate; flags such as `no_expiry` are not text.
+      certData: Object.fromEntries(
+        Object.entries(certData).filter(([, value]) => typeof value === "string"),
+      ) as Record<string, string>,
       final: {
         certificate_no: finalCertData.certificate_no || "",
         description: finalCertData.description || "",

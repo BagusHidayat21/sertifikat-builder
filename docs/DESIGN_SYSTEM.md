@@ -82,7 +82,7 @@ Skala (rem, basis 16 px; **jangan** mengubah `html { font-size }`):
   | 16 px (`rounded-2xl`) | panel |
   | 24 px (`rounded-3xl`) | panel ajakan besar |
 
-- Daftar fitur/langkah berupa list dengan garis (`border-t`), bukan deretan kartu identik ber-bayangan.
+- Daftar fitur/langkah berupa list dengan garis (`border-t`) atau kartu berbingkai tanpa bayangan seragam, bukan deretan kartu identik ber-bayangan. Bayangan hanya untuk benda yang "melayang" di atas panggung (sertifikat, jendela aplikasi, catatan).
 - Penomoran (1, 2, 3) hanya untuk isi yang memang berurutan, seperti "Cara kerja".
 
 ## 5. Komponen
@@ -95,7 +95,11 @@ Skala (rem, basis 16 px; **jangan** mengubah `html { font-size }`):
 | `PageHeader` | `components/site/PageHeader.tsx` | Pita `bg-surface` di atas halaman dalam: satu-satunya `h1`, lead, dan isi tambahan (form cari) |
 | `Field` | `components/site/Field.tsx` | Label + input + petunjuk + error dengan `aria-describedby`/`aria-invalid`. `type="password"` mendapat tombol tampilkan |
 | `/search` | `features/search/components/` | Arah "satu kolom fokus" (referensi: CASRAI Verify, Have I Been Pwned): `SearchHero` (input besar di tengah, petunjuk, kalimat kepercayaan), `FindNumberGuide` (`AnnotatedSpecimen` + legenda bernomor), `SearchAnswer` (jawaban saat tidak ditemukan, kata kunci ditampilkan ulang), `SearchResultCard` (kartu horizontal dengan status Sah/Masa berlaku habis) |
-| `FaqList` | `features/marketing/components/FaqList.tsx` | Daftar `<details>` untuk landing dan `/faq`. Data di `faqGroups` (`content.ts`) |
+| `FaqList` | `features/marketing/components/FaqList.tsx` | Daftar `<details>` untuk landing dan `/faq`. Data di `faqGroups` (`content.ts`); `open` membuka semua (hasil cari) |
+
+| Landing `/` | `features/marketing/components/landing/` | Referensi pola: Visme. Urutan: `Hero` (judul di tengah, pil jenis dokumen, panggung produk bergrid titik dengan `SpecimenShowcase` + `StageNote` melayang, form cek), `ProofStrip` (fakta tanpa angka), `HowItWorks`, `FeatureTabs` (tab Radix, panel `forceMount` agar teks ada di HTML; gambar layar tiruan di `visuals/` dengan bingkai `Window`), `VerifyShowcase`, `UseCases` (kategori template yang ada di dashboard), `LandingFaq`, `ClosingCta` (pita `brand-strong`) |
+| `/faq` | `FaqContent` + island `FaqBrowser` | Kotak cari yang menyaring saat mengetik (tanpa JS semua tampil), kartu kelompok sebagai lompatan, lalu blok "Belum menemukan jawabannya?" |
+| `/about` | `AboutContent` + `about/` | `AboutHero` (pernyataan + sertifikat contoh), misi, `AboutStory` (dua masalah lalu jawabannya di satu garis), prinsip, untuk siapa, `ClosingCta` |
 | Halaman cek (`/cek`) | `features/verification/components/` | `CheckStatusBand` (pita status: hijau bila sah, tenang dengan tanda merah bila masa berlaku habis, plus waktu cek WIB), `CertificateViewer` (depan/belakang bergantian), `CertificateRecord` (data + unduh), `SharePanel` (QR halaman + tautan). Sertifikat yang tidak ditemukan dijelaskan sebagai kemungkinan salah ketik, bukan tuduhan palsu |
 | `AccountActions`, `SignUpButton` | `components/site/` | Masuk / Coba gratis / Buka dashboard |
 | `LanguageToggle`, `ThemeToggle`, `MobileNav` | `components/site/` | Island client kecil |

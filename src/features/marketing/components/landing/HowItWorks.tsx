@@ -8,11 +8,7 @@ export async function HowItWorks() {
   const t = await getT();
 
   return (
-    <section
-      id="cara-kerja"
-      aria-labelledby="how-title"
-      className="border-t border-line py-20 lg:py-28"
-    >
+    <section id="cara-kerja" aria-labelledby="how-title" className="py-20 lg:py-28">
       <Container>
         <SectionHeading
           id="how-title"

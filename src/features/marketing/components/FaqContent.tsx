@@ -1,62 +1,93 @@
+import Link from "next/link";
+import { ScanSearch, Sparkles } from "lucide-react";
 import { Container } from "@/components/site/Container";
 import { PageHeader } from "@/components/site/PageHeader";
 import { getT } from "@/contexts/language/server";
 import { faqGroups } from "../content";
-import { FaqList } from "./FaqList";
-import { ClosingCta } from "./landing/ClosingCta";
+import { FaqBrowser } from "./FaqBrowser";
 
-/** /faq: every question, grouped by who asks it. Groups and questions live in content.ts. */
+/** /faq: a search box, a card per group, every question, then where to go next. */
 export async function FaqContent() {
   const t = await getT();
+
+  const groups = faqGroups.map(({ id, icon: Icon, title, intro, items }) => ({
+    id,
+    title: t(title),
+    intro: t(intro),
+    count: t("faqPage.groupCount", { count: items.length }),
+    icon: <Icon aria-hidden="true" />,
+    items: items.map((item) => ({ question: t(item.question), answer: t(item.answer) })),
+  }));
+
+  const next = [
+    {
+      icon: ScanSearch,
+      title: t("faqPage.more.check.title"),
+      body: t("faqPage.more.check.body"),
+      href: "/search" as const,
+      link: t("site.nav.verify"),
+    },
+    {
+      icon: Sparkles,
+      title: t("faqPage.more.issue.title"),
+      body: t("faqPage.more.issue.body"),
+      href: "/daftar" as const,
+      link: t("site.account.signUp"),
+    },
+  ];
 
   return (
     <>
       <PageHeader title={t("faqPage.title")} lead={t("faqPage.lead")} />
 
-      <Container className="grid gap-10 py-14 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-16 lg:py-24">
-        <nav
-          aria-label={t("faqPage.groupsNav")}
-          className="lg:sticky lg:top-[calc(var(--site-header-height)+2rem)] lg:self-start"
-        >
-          <ul className="flex flex-wrap gap-2 lg:flex-col lg:gap-1">
-            {faqGroups.map((group) => (
-              <li key={group.id}>
-                <a
-                  href={`#${group.id}`}
-                  className="inline-flex rounded-full border border-line px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface lg:w-full lg:rounded-[10px] lg:border-transparent lg:px-3 lg:py-2"
-                >
-                  {t(group.title)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="space-y-14 lg:space-y-20">
-          {faqGroups.map((group) => (
-            <section
-              key={group.id}
-              id={group.id}
-              aria-labelledby={`${group.id}-title`}
-              className="scroll-mt-8"
-            >
-              <h2 id={`${group.id}-title`} className="font-display text-2xl font-bold text-ink">
-                {t(group.title)}
-              </h2>
-              <div className="mt-6">
-                <FaqList
-                  items={group.items.map((item) => ({
-                    question: t(item.question),
-                    answer: t(item.answer),
-                  }))}
-                />
-              </div>
-            </section>
-          ))}
-        </div>
+      <Container className="py-12 lg:py-16">
+        <FaqBrowser
+          groups={groups}
+          labels={{
+            search: t("faqPage.searchLabel"),
+            placeholder: t("faqPage.searchPlaceholder"),
+            clear: t("faqPage.searchClear"),
+            groupsNav: t("faqPage.groupsNav"),
+            count: t("faqPage.searchCount"),
+            empty: t("faqPage.searchEmpty"),
+          }}
+        />
       </Container>
 
-      <ClosingCta />
+      <section aria-labelledby="faq-more" className="pb-20 pt-8 lg:pb-28 lg:pt-12">
+        <Container>
+          <div className="rounded-[28px] border border-line bg-surface p-6 sm:p-10 lg:p-12">
+            <h2
+              id="faq-more"
+              className="font-display text-2xl font-bold text-ink sm:text-[1.75rem]"
+            >
+              {t("faqPage.more.title")}
+            </h2>
+            <ul className="mt-8 grid gap-4 md:grid-cols-2">
+              {next.map(({ icon: Icon, title, body, href, link }) => (
+                <li
+                  key={href}
+                  className="flex gap-4 rounded-2xl border border-line bg-paper p-5 sm:p-6"
+                >
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand-strong">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="font-semibold text-ink">{title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-soft">{body}</p>
+                    <Link
+                      href={href}
+                      className="mt-3 inline-block text-sm font-semibold text-brand-strong underline-offset-4 hover:underline"
+                    >
+                      {link}
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Container>
+      </section>
     </>
   );
 }

@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { getLanguage, getT } from "@/contexts/language/server";
 import {
   ClosingCta,
-  Features,
+  FeatureTabs,
   Hero,
   HowItWorks,
   LandingFaq,
+  ProofStrip,
+  UseCases,
   VerifyShowcase,
 } from "@/features/marketing";
 import { getSiteUrl } from "@/lib/utils/site-url";
@@ -49,9 +51,11 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <Hero />
+      <ProofStrip />
       <HowItWorks />
+      <FeatureTabs />
       <VerifyShowcase />
-      <Features />
+      <UseCases />
       <LandingFaq />
       <ClosingCta />
     </>

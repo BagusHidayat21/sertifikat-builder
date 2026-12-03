@@ -5,14 +5,19 @@
  * Every claim must match what the product really does: check the code before adding one.
  */
 import {
+  BadgeCheck,
   Building2,
-  Download,
+  FileDown,
+  FileSpreadsheet,
   Hash,
+  Languages,
   Layers,
   Link2,
   Mail,
   PenTool,
   QrCode,
+  ScanSearch,
+  UserRoundCheck,
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
@@ -62,18 +67,119 @@ export interface Feature extends TextItem {
   icon: LucideIcon;
 }
 
-/** What an issuing team gets (section "Fitur"). */
-export const features: Feature[] = [
+/** Short facts under the hero. Each one is true of every certificate, no numbers. */
+export const proofPoints: IconItem[] = [
+  { icon: ScanSearch, text: "landing.proof.noAccount" },
+  { icon: QrCode, text: "landing.proof.qr" },
+  { icon: FileDown, text: "landing.proof.files" },
+  { icon: Languages, text: "landing.proof.languages" },
+];
+
+/** Tabs of the "features" section. `id` picks the picture drawn next to the text. */
+export type FeatureTabId = "editor" | "import" | "generate" | "email" | "team";
+
+export interface FeatureTab {
+  id: FeatureTabId;
+  icon: LucideIcon;
+  tab: TranslationKey;
+  title: TranslationKey;
+  body: TranslationKey;
+  points: [TranslationKey, TranslationKey, TranslationKey];
+}
+
+export const featureTabs: FeatureTab[] = [
   {
-    icon: Building2,
-    title: "landing.features.tenants.title",
-    body: "landing.features.tenants.body",
+    id: "editor",
+    icon: PenTool,
+    tab: "landing.tabs.editor.tab",
+    title: "landing.tabs.editor.title",
+    body: "landing.tabs.editor.body",
+    points: [
+      "landing.tabs.editor.point1",
+      "landing.tabs.editor.point2",
+      "landing.tabs.editor.point3",
+    ],
   },
-  { icon: UsersRound, title: "landing.features.team.title", body: "landing.features.team.body" },
-  { icon: PenTool, title: "landing.features.editor.title", body: "landing.features.editor.body" },
-  { icon: Layers, title: "landing.features.bulk.title", body: "landing.features.bulk.body" },
-  { icon: Mail, title: "landing.features.email.title", body: "landing.features.email.body" },
-  { icon: Download, title: "landing.features.export.title", body: "landing.features.export.body" },
+  {
+    id: "import",
+    icon: FileSpreadsheet,
+    tab: "landing.tabs.import.tab",
+    title: "landing.tabs.import.title",
+    body: "landing.tabs.import.body",
+    points: [
+      "landing.tabs.import.point1",
+      "landing.tabs.import.point2",
+      "landing.tabs.import.point3",
+    ],
+  },
+  {
+    id: "generate",
+    icon: Layers,
+    tab: "landing.tabs.generate.tab",
+    title: "landing.tabs.generate.title",
+    body: "landing.tabs.generate.body",
+    points: [
+      "landing.tabs.generate.point1",
+      "landing.tabs.generate.point2",
+      "landing.tabs.generate.point3",
+    ],
+  },
+  {
+    id: "email",
+    icon: Mail,
+    tab: "landing.tabs.email.tab",
+    title: "landing.tabs.email.title",
+    body: "landing.tabs.email.body",
+    points: ["landing.tabs.email.point1", "landing.tabs.email.point2", "landing.tabs.email.point3"],
+  },
+  {
+    id: "team",
+    icon: UsersRound,
+    tab: "landing.tabs.team.tab",
+    title: "landing.tabs.team.title",
+    body: "landing.tabs.team.body",
+    points: ["landing.tabs.team.point1", "landing.tabs.team.point2", "landing.tabs.team.point3"],
+  },
+];
+
+/** Document kinds, as in the template category list of the dashboard. */
+export interface UseCase extends TextItem {
+  /** Title printed on the small sample document. */
+  sample: TranslationKey;
+  orientation: "landscape" | "portrait";
+}
+
+export const useCases: UseCase[] = [
+  {
+    title: "landing.uses.training.title",
+    body: "landing.uses.training.body",
+    sample: "landing.uses.sampleTitle.training",
+    orientation: "landscape",
+  },
+  {
+    title: "landing.uses.internship.title",
+    body: "landing.uses.internship.body",
+    sample: "landing.uses.sampleTitle.internship",
+    orientation: "landscape",
+  },
+  {
+    title: "landing.uses.visit.title",
+    body: "landing.uses.visit.body",
+    sample: "landing.uses.sampleTitle.visit",
+    orientation: "landscape",
+  },
+  {
+    title: "landing.uses.mou.title",
+    body: "landing.uses.mou.body",
+    sample: "landing.uses.sampleTitle.mou",
+    orientation: "portrait",
+  },
+  {
+    title: "landing.uses.letter.title",
+    body: "landing.uses.letter.body",
+    sample: "landing.uses.sampleTitle.letter",
+    orientation: "portrait",
+  },
 ];
 
 export interface Faq {
@@ -93,7 +199,10 @@ export const faqs: Faq[] = [
 export interface FaqGroup {
   /** Anchor of the group on /faq, e.g. /faq#penerima. */
   id: string;
+  icon: LucideIcon;
   title: TranslationKey;
+  /** One line under the title on the group card. */
+  intro: TranslationKey;
   items: Faq[];
 }
 
@@ -101,7 +210,9 @@ export interface FaqGroup {
 export const faqGroups: FaqGroup[] = [
   {
     id: "penerima",
+    icon: UserRoundCheck,
     title: "faqPage.group.recipients",
+    intro: "faqPage.group.recipients.intro",
     items: [
       { question: "landing.faq.account.q", answer: "landing.faq.account.a" },
       { question: "faqPage.how.q", answer: "faqPage.how.a" },
@@ -112,7 +223,9 @@ export const faqGroups: FaqGroup[] = [
   },
   {
     id: "penerbit",
+    icon: Building2,
     title: "faqPage.group.issuers",
+    intro: "faqPage.group.issuers.intro",
     items: [
       { question: "landing.faq.design.q", answer: "landing.faq.design.a" },
       { question: "landing.faq.import.q", answer: "landing.faq.import.a" },
@@ -123,7 +236,9 @@ export const faqGroups: FaqGroup[] = [
   },
   {
     id: "akun",
+    icon: BadgeCheck,
     title: "faqPage.group.account",
+    intro: "faqPage.group.account.intro",
     items: [
       { question: "faqPage.public.q", answer: "faqPage.public.a" },
       { question: "faqPage.password.q", answer: "faqPage.password.a" },
@@ -151,10 +266,51 @@ export const aboutPrinciples: Feature[] = [
   },
 ];
 
-/** What organizations issue with it, as named in the product itself. */
-export const useCases: TranslationKey[] = [
-  "aboutPage.useCase.training",
-  "aboutPage.useCase.internship",
-  "aboutPage.useCase.visit",
-  "aboutPage.useCase.mou",
+/** /about story: the problem in two chapters, then the answer. */
+export const aboutStory: Feature[] = [
+  {
+    icon: Layers,
+    title: "aboutPage.story.one.title",
+    body: "aboutPage.story.one.body",
+  },
+  {
+    icon: PenTool,
+    title: "aboutPage.story.two.title",
+    body: "aboutPage.story.two.body",
+  },
+  {
+    icon: BadgeCheck,
+    title: "aboutPage.story.three.title",
+    body: "aboutPage.story.three.body",
+  },
+];
+
+export interface Audience extends Feature {
+  link: TranslationKey;
+  href: "/daftar" | "/search";
+}
+
+/** /about: the three kinds of people who use Certify. */
+export const audiences: Audience[] = [
+  {
+    icon: Building2,
+    title: "aboutPage.audience.issuers.title",
+    body: "aboutPage.audience.issuers.body",
+    link: "aboutPage.audience.issuers.link",
+    href: "/daftar",
+  },
+  {
+    icon: UserRoundCheck,
+    title: "aboutPage.audience.recipients.title",
+    body: "aboutPage.audience.recipients.body",
+    link: "aboutPage.audience.recipients.link",
+    href: "/search",
+  },
+  {
+    icon: ScanSearch,
+    title: "aboutPage.audience.checkers.title",
+    body: "aboutPage.audience.checkers.body",
+    link: "aboutPage.audience.checkers.link",
+    href: "/search",
+  },
 ];

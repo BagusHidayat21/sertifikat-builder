@@ -7,7 +7,7 @@ const heading = (page: import("@playwright/test").Page) => page.getByRole("headi
 test.describe("guest pages", () => {
   for (const [path, title, h1] of [
     ["/faq", id["faqPage.metaTitle"], id["faqPage.title"]],
-    ["/about", id["aboutPage.metaTitle"], id["aboutPage.title"]],
+    ["/about", id["aboutPage.metaTitle"], id["aboutPage.hero.title"]],
     ["/search", id["searchPage.metaTitle"], id["searchPage.title"]],
   ] as const) {
     test(`${path} is rendered on the server with its title`, async ({ page }) => {
@@ -34,6 +34,22 @@ test.describe("guest pages", () => {
     for (const anchor of ["penerima", "penerbit", "akun"]) {
       await expect(page.locator(`#${anchor}`)).toBeAttached();
     }
+  });
+
+  test("the FAQ search filters the questions and opens the matches", async ({ page }) => {
+    await page.goto("/faq");
+    const search = page.getByRole("searchbox", { name: id["faqPage.searchLabel"] });
+    await search.fill("kata sandi");
+    await expect(page.getByText(id["faqPage.password.q"])).toBeVisible();
+    await expect(page.getByText(id["faqPage.password.a"])).toBeVisible();
+    await expect(page.getByText(id["faqPage.email.q"])).toHaveCount(0);
+
+    await search.fill("zzqxjvw");
+    await expect(page.getByRole("status")).toHaveText(
+      id["faqPage.searchEmpty"].replace("{term}", "zzqxjvw"),
+    );
+    await page.getByRole("button", { name: id["faqPage.searchClear"] }).click();
+    await expect(page.getByText(id["faqPage.email.q"])).toBeVisible();
   });
 
   test("the phone footer keeps its link groups side by side", async ({ page }) => {

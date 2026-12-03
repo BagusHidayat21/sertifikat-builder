@@ -17,12 +17,19 @@ export interface FaqListItem {
   answer: string;
 }
 
-/** Questions that open on click. Native <details>: works without JavaScript and with the keyboard. */
-export function FaqList({ items }: { items: FaqListItem[] }) {
+/**
+ * Questions that open on click. Native <details>: works without JavaScript and with the keyboard.
+ * `open` starts every question opened (search results).
+ */
+export function FaqList({ items, open = false }: { items: FaqListItem[]; open?: boolean }) {
   return (
     <div className="border-t border-line">
       {items.map((item) => (
-        <details key={item.question} className={`group border-b border-line ${SMOOTH_DETAILS}`}>
+        <details
+          key={item.question}
+          open={open}
+          className={`group border-b border-line ${SMOOTH_DETAILS}`}
+        >
           <summary className="flex cursor-pointer list-none items-start justify-between gap-6 py-5 text-left font-semibold text-ink transition-colors hover:text-brand-strong [&::-webkit-details-marker]:hidden">
             {item.question}
             <Plus

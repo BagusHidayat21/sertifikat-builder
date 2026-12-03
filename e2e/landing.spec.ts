@@ -89,6 +89,21 @@ test.describe("landing page", () => {
     }
   });
 
+  test("the feature tabs switch with a click and keep every panel in the HTML", async ({
+    page,
+    request,
+  }) => {
+    const html = await (await request.get("/")).text();
+    expect(html).toContain(id["landing.tabs.team.title"]);
+
+    await page.goto("/");
+    const tab = page.getByRole("tab", { name: id["landing.tabs.email.tab"] });
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("heading", { name: id["landing.tabs.email.title"] })).toBeVisible();
+    await expect(page.getByRole("heading", { name: id["landing.tabs.editor.title"] })).toBeHidden();
+  });
+
   test("a header link opens the next page at its top", async ({ page }) => {
     await page.goto("/");
     await page.evaluate(() =>

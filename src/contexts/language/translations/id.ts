@@ -1306,6 +1306,27 @@ export const id = {
   "app.quick.recipients.body": "Data peserta yang tersimpan untuk penerbitan berikutnya.",
   "app.quick.team.title": "Undang rekan kerja",
   "app.quick.team.body": "Bagikan pekerjaan menerbitkan dan mengirim sertifikat.",
+  "app.list.pagination": "Halaman daftar",
+  "app.list.range": "{from}–{to} dari {total}",
+  "app.list.prev": "Sebelumnya",
+  "app.list.next": "Berikutnya",
+  "app.list.search": "Cari",
+  "app.list.actions": "Aksi",
+  "app.list.actionsFor": "Aksi untuk {name}",
+  "app.list.view": "Lihat detail",
+  "app.list.noMatch": "Tidak ada yang cocok dengan “{q}”",
+  "app.list.noMatchBody": "Coba kata lain atau hapus pencarian.",
+  "app.error.save": "Perubahan belum tersimpan. Coba lagi sebentar lagi.",
+  "app.error.delete": "Gagal menghapus. Coba lagi sebentar lagi.",
+  "app.error.forbidden": "Peran Anda di organisasi ini tidak bisa melakukan ini.",
+  "app.error.load": "Data belum bisa dimuat. Coba lagi sebentar lagi.",
+  "app.lightbox.open": "Klik untuk memperbesar",
+  "app.lightbox.zoomIn": "Perbesar",
+  "app.lightbox.zoomOut": "Perkecil",
+  "app.lightbox.fit": "Muat di layar",
+  "app.lightbox.actual": "Ukuran asli (100%)",
+  "app.lightbox.help":
+    "Seret untuk menggeser · + / − untuk zoom · 0 muat di layar · klik ganda 100% · Esc tutup",
 } satisfies Record<string, string>;
 
 /** Every translation key. The Indonesian dictionary is the source of truth; `en` must match it. */

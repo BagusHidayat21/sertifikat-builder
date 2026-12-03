@@ -39,9 +39,7 @@ export function Panel({
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </header>
-      <div className={cn("flex-1", flush ? "pt-3" : "px-5 pb-5 pt-3")}>
-        {children}
-      </div>
+      <div className={cn("flex-1", flush ? "pt-3" : "px-5 pb-5 pt-3")}>{children}</div>
     </section>
   );
 }

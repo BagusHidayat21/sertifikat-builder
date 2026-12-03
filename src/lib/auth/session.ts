@@ -100,3 +100,19 @@ export const requireOrganization = cache(async (slug: string): Promise<Organizat
   if (!organization) notFound();
   return organization;
 });
+
+/**
+ * For Server Actions: the organization at `slug` when the signed-in viewer belongs to it with one of
+ * `roles`, otherwise null. Actions are public POST endpoints, so each one calls this first and
+ * uses the returned id, never a tenant id sent by the browser.
+ */
+export async function organizationForAction(
+  slug: string,
+  roles: readonly OrgRole[] = ORG_ROLES,
+): Promise<Organization | null> {
+  if (typeof slug !== "string" || slug.length > 80) return null;
+  const viewer = await getViewer();
+  if (!viewer) return null;
+  const organization = (await getMyOrganizations()).find((org) => org.slug === slug);
+  return organization && roles.includes(organization.role) ? organization : null;
+}

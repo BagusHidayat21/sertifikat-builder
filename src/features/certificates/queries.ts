@@ -1,50 +1,6 @@
 import { supabaseClient } from "@/lib/supabase/client";
 import type { Certificate, SearchFilters, PublicSearchFilters } from "./types";
-
-const CERT_SELECT = `
-  *,
-  templates (
-    id,
-    name,
-    category,
-    orientation
-  ),
-  members:members(
-    id,
-    name,
-    email,
-    organization,
-    phone
-  )
-`;
-
-const CERT_SELECT_FULL = `
-  *,
-  templates (
-    id,
-    name,
-    category,
-    orientation
-  ),
-  members:members(*)
-`;
-
-// Columns exposed on public pages (/cek, /search, /certificate, /c). Never select all member columns here:
-// members holds personal data (email, phone, address, date of birth).
-const CERT_SELECT_PUBLIC = `
-  *,
-  templates (
-    id,
-    name,
-    category,
-    orientation
-  ),
-  members:members(
-    id,
-    name,
-    organization
-  )
-`;
+import { CERT_SELECT, CERT_SELECT_FULL, CERT_SELECT_PUBLIC } from "./selects";
 
 // ─── Read queries ────────────────────────────────────────────────────────────
 

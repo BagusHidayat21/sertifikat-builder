@@ -1,0 +1,22 @@
+import { checkPath, imageSrc, isCertificateExpired } from "@/features/verification";
+import type { CertificateRow } from "../../server";
+import type { CertificateView } from "./types";
+
+/** A listed certificate as its preview panel and actions need it; origin = the site's address. */
+export function toCertificateView(row: CertificateRow, origin: string): CertificateView {
+  return {
+    id: row.id,
+    certificateNo: row.certificateNo,
+    name: row.name,
+    email: row.email,
+    issueDate: row.issueDate,
+    expiredDate: row.expiredDate,
+    category: row.category,
+    templateName: row.templateName,
+    expired: isCertificateExpired(row.expiredDate),
+    imageUrl: imageSrc(row.imageUrl),
+    scoreImageUrl: imageSrc(row.scoreImageUrl),
+    pdfUrl: row.pdfUrl,
+    checkUrl: `${origin}${checkPath(row.certificateNo)}`,
+  };
+}

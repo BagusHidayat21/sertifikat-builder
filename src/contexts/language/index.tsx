@@ -1,51 +1,90 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { en } from "./translations/en";
-import { id } from "./translations/id";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import {
+  LANGUAGE_COOKIE,
+  LANGUAGE_COOKIE_MAX_AGE,
+  createTranslator,
+  isLanguage,
+  type Language,
+  type Translate,
+} from "./config";
 
-export type Language = "en" | "id";
+export type { Language, Translate, TranslationKey } from "./config";
 
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: (key: string) => string;
+  /**
+   * Accepts any string because older pages build keys at runtime. New code passes a literal key,
+   * which the editor completes from the dictionary.
+   */
+  t: (key: string, values?: Parameters<Translate>[1]) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-type Translations = Record<Language, Record<string, string>>;
+function readCookie(): string | undefined {
+  return document.cookie
+    .split("; ")
+    .find((part) => part.startsWith(`${LANGUAGE_COOKIE}=`))
+    ?.split("=")[1];
+}
 
-const translations: Translations = { en, id };
+function persist(lang: Language) {
+  document.cookie = `${LANGUAGE_COOKIE}=${lang}; path=/; max-age=${LANGUAGE_COOKIE_MAX_AGE}; samesite=lax`;
+  try {
+    window.localStorage.setItem(LANGUAGE_COOKIE, lang);
+  } catch {}
+}
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  // Must render the same on the server and on the first client render (otherwise React reports a
-  // hydration mismatch), so start with the default and apply the saved language right after mount.
-  const [language, setLanguageState] = useState<Language>("en");
+interface LanguageProviderProps {
+  children: ReactNode;
+  /**
+   * The language the server rendered with (from `getLanguage()`). When given, the first render
+   * already matches the server and changing language re-renders Server Components too.
+   * Without it (legacy pages) the saved language is applied right after hydration.
+   */
+  initialLanguage?: Language;
+}
 
+export function LanguageProvider({ children, initialLanguage }: LanguageProviderProps) {
+  const router = useRouter();
+  const serverRendered = initialLanguage !== undefined;
+  const [language, setLanguageState] = useState<Language>(initialLanguage ?? "en");
+
+  const setLanguage = (lang: Language) => {
+    persist(lang);
+    setLanguageState(lang);
+    // Server Components read the cookie, so ask them to render again in the new language.
+    if (serverRendered) router.refresh();
+  };
+
+  // Apply the saved choice once after hydration. Older visitors only have it in localStorage:
+  // copy it into the cookie so the server renders their language from now on.
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("ecert-language");
-      // Intentional: applying the saved language must happen after hydration (see comment above).
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (saved === "en" || saved === "id") setLanguageState(saved);
-    } catch {}
+    let saved: string | null | undefined = readCookie();
+    if (!isLanguage(saved)) {
+      try {
+        saved = window.localStorage.getItem(LANGUAGE_COOKIE);
+      } catch {}
+      if (isLanguage(saved)) persist(saved);
+    }
+    if (!isLanguage(saved) || saved === language) return;
+    // Intentional: must happen after hydration so the first client render matches the server.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLanguageState(saved);
+    if (serverRendered) router.refresh();
+    // Runs once on mount by design.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
-  const setLanguage = (lang: Language) => {
-    setLanguageState(lang);
-    try {
-      window.localStorage.setItem("ecert-language", lang);
-    } catch {}
-  };
-
-  const t = (key: string): string => {
-    return translations[language][key] ?? key;
-  };
+  const t = useMemo(() => createTranslator(language) as LanguageContextType["t"], [language]);
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t }}>

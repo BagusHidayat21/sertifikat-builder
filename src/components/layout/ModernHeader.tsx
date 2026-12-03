@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { authHref } from "@/features/auth";
 import { useModal } from "@/contexts/ModalContext";
 import { useLanguage } from "@/contexts/language";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -37,8 +38,7 @@ const ModernHeader = memo(function ModernHeader({
   hideMobileSidebar = false,
 }: ModernHeaderProps) {
   const { t } = useLanguage();
-  const { role, email, isAuthenticated, hasSubscription, initialized, setOpenLogin, refreshRole } =
-    useAuth();
+  const { role, email, isAuthenticated, hasSubscription, initialized, refreshRole } = useAuth();
   const { isModalOpen } = useModal();
   const pathname = usePathname();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -203,7 +203,9 @@ const ModernHeader = memo(function ModernHeader({
                   <Button
                     size="sm"
                     className="gradient-primary text-white border-0 shadow-md h-7 sm:h-8 md:h-9 text-xs sm:text-sm px-2 sm:px-3 md:px-4"
-                    onClick={() => setOpenLogin(true)}
+                    // Sign-in is a page now (/masuk); come back here afterwards. Full page load:
+                    // /masuk belongs to the redesigned site, a different root layout.
+                    onClick={() => window.location.assign(authHref("/masuk", pathname))}
                   >
                     {t("header.login")}
                   </Button>

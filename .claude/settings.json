@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Bash(cat .env*)",
+      "Bash(git push origin main*)",
+      "Bash(git push * main)",
+      "Bash(git push --force*)"
+    ],
+    "allow": [
+      "Read(./.env.example)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm check)",
+      "Bash(pnpm format:check)",
+      "Bash(pnpm find:unused)",
+      "Bash(pnpm test)",
+      "Bash(pnpm test:coverage)",
+      "Bash(pnpm build)",
+      "Bash(pnpm exec tsc --noEmit)",
+      "Bash(pnpm exec next typegen)",
+      "Bash(pnpm ls*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)"
+    ]
+  }
+}

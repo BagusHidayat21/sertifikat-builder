@@ -2,9 +2,10 @@
 -- Seed an owner account + tenant in a TEST Supabase project (SQL Editor)
 -- ============================================================
 -- Creates: an email-confirmed auth user (its `profiles` row comes from the database trigger, then is
--- promoted to role owner with subscription on), one tenant and the owner membership.
--- Run it AFTER full_schema.sql (or migrations 000, 009, 010, 015).
--- Replace the four values in the "settings" CTE below. NEVER commit a real password.
+-- promoted to role owner with subscription on) and one tenant (the owner membership row comes from
+-- the tenants trigger). Run it AFTER `supabase db push` of supabase/migrations to that project.
+-- The local stack does not need it: supabase/seed.sql already creates an owner.
+-- Replace the four values in the declare block below. NEVER commit a real password.
 -- ============================================================
 do $$
 declare
@@ -39,5 +40,4 @@ begin
   insert into public.tenants (id, name, slug, owner_user_id, status, tenant_type)
   values (tid, tenant_name, trim(both '-' from regexp_replace(lower(tenant_name), '[^a-z0-9]+', '-', 'g')), uid, 'active', 'company');
 
-  insert into public.tenant_members (tenant_id, user_id, role, status) values (tid, uid, 'owner', 'active');
 end $$;

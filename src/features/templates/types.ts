@@ -19,7 +19,6 @@ export interface Template {
   thumbnail_path?: string;
   preview_thumbnail_path?: string;
   certificate_thumbnail_path?: string;
-  score_thumbnail_path?: string;
   // Dual template support
   certificate_image_url?: string; // URL for certificate image (front)
   score_image_url?: string; // URL for score image (back)
@@ -30,7 +29,6 @@ export interface Template {
   layout_config_updated_by?: string | null;
   is_layout_configured?: boolean;
   status?: string; // "ready" | "draft"
-  use_check_number?: boolean; // Whether template uses sequential /cek/ numbers
 }
 
 export interface CreateTemplateData {

@@ -1,9 +1,10 @@
 import fontkit, { type Font as LayoutFont } from "@pdf-lib/fontkit";
 import type { PDFDocument, PDFFont } from "pdf-lib";
+import { type FontFaceFiles, OPEN_SANS_FILES, POPPINS_FILES } from "../certificate-fonts";
 
 // Arial and Helvetica are drawn with Liberation Sans: same glyph widths, so the layout (wrapping,
 // alignment) is identical to the browser's Arial, and the PDF may embed it (Arial itself it may not).
-const LIBERATION_SANS: Record<number, { normal?: string; italic?: string }> = {
+const LIBERATION_SANS: FontFaceFiles = {
   400: {
     normal: "/fonts/liberation-sans/LiberationSans-Regular.ttf",
     italic: "/fonts/liberation-sans/LiberationSans-Italic.ttf",
@@ -19,42 +20,12 @@ const LIBERATION_SANS: Record<number, { normal?: string; italic?: string }> = {
  * Text in any other family (Calibri, Times New Roman, ...) is drawn as a high-resolution image instead.
  * To support a new family: add its TTFs under public/fonts/<family>/ and list them here.
  */
-const FONT_FILES: Record<string, Record<number, { normal?: string; italic?: string }>> = {
+const FONT_FILES: Record<string, FontFaceFiles> = {
   arial: LIBERATION_SANS,
   helvetica: LIBERATION_SANS,
   "liberation sans": LIBERATION_SANS,
-  "open sans": {
-    400: {
-      normal: "/fonts/open-sans/OpenSans-Regular.ttf",
-      italic: "/fonts/open-sans/OpenSans-Italic.ttf",
-    },
-    600: {
-      normal: "/fonts/open-sans/OpenSans-SemiBold.ttf",
-      italic: "/fonts/open-sans/OpenSans-SemiBoldItalic.ttf",
-    },
-    700: {
-      normal: "/fonts/open-sans/OpenSans-Bold.ttf",
-      italic: "/fonts/open-sans/OpenSans-BoldItalic.ttf",
-    },
-  },
-  poppins: {
-    400: {
-      normal: "/fonts/poppins/Poppins-Regular.ttf",
-      italic: "/fonts/poppins/Poppins-Italic.ttf",
-    },
-    500: {
-      normal: "/fonts/poppins/Poppins-Medium.ttf",
-      italic: "/fonts/poppins/Poppins-MediumItalic.ttf",
-    },
-    600: {
-      normal: "/fonts/poppins/Poppins-SemiBold.ttf",
-      italic: "/fonts/poppins/Poppins-SemiBoldItalic.ttf",
-    },
-    700: {
-      normal: "/fonts/poppins/Poppins-Bold.ttf",
-      italic: "/fonts/poppins/Poppins-BoldItalic.ttf",
-    },
-  },
+  "open sans": OPEN_SANS_FILES,
+  poppins: POPPINS_FILES,
 };
 
 export interface ParsedFont {

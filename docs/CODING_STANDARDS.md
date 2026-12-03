@@ -23,7 +23,7 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 - Detail error (pesan DB, stack) hanya di `console.error` server. **Jangan** dikirim ke client.
 - Di client, error ditampilkan lewat `toast.error(t("error.xxx"))`, bukan `alert()`.
 - Jangan menelan error diam-diam (`catch {}`). Minimal `console.error` dengan konteks, atau beri komentar mengapa aman diabaikan.
-- Lempar `Error` dengan pesan yang menjelaskan *apa* yang gagal dan *untuk objek apa* (`Failed to fetch template ${id}`).
+- Lempar `Error` dengan pesan yang menjelaskan _apa_ yang gagal dan _untuk objek apa_ (`Failed to fetch template ${id}`).
 
 ## 3. Logging
 
@@ -34,9 +34,12 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 
 ## 4. React & Next.js
 
-- Ikuti `.claude/rules/react-components.md`.
-- Server Component adalah default. Gunakan `"use client"` hanya bila butuh state, efek, atau event browser.
-- Metadata halaman lewat `export const metadata` / `generateMetadata`, bukan `document.title` di `setTimeout`.
+- Ikuti `.claude/rules/react-components.md` dan `.claude/rules/app-router.md`. Pedoman lengkap: [NEXTJS_BEST_PRACTICES.md](NEXTJS_BEST_PRACTICES.md).
+- Server Component adalah default. Gunakan `"use client"` hanya bila butuh state, efek, atau event browser, dan taruh di komponen daun (_client island_).
+- Data untuk Server Component diambil lewat `features/<x>/server.ts` (`server-only` + `cache()`), bukan `supabaseClient`.
+- `params` / `searchParams` / `cookies()` / `headers()` selalu di-`await`. Ketik halaman dengan `PageProps<"/rute">`.
+- Metadata halaman lewat `export const metadata` / `generateMetadata`, bukan `document.title`.
+- 404 lewat `notFound()`, redirect lewat `redirect()`.
 - **Optimasi butuh bukti.** Jangan menambah `memo`, `useMemo`, `useCallback`, prefetch agresif, atau cache custom tanpa masalah performa yang terukur (React DevTools Profiler / Lighthouse). Kode lama punya banyak optimasi spekulatif. Jangan menirunya.
 - Jangan membuat layer cache sendiri. Gunakan cache bawaan Next/browser atau satu solusi yang disepakati.
 - Komponen > 300 baris atau hook > 250 baris dipecah.
@@ -48,14 +51,20 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 - Pilih kolom secara eksplisit di query yang hasilnya ditampilkan publik.
 - Operasi multi-langkah yang harus atomik (generate nomor + insert) sebaiknya menjadi fungsi Postgres (RPC), bukan beberapa query dari client.
 
+## 5b. Testing
+
+- Fungsi murni baru atau yang diubah di `lib/` atau `service.ts` disertai `*.test.ts` (Vitest). Bug fix di fungsi murni dimulai dari test yang gagal.
+- Perubahan halaman publik: jalankan `pnpm test:e2e`. Detail: [TESTING.md](TESTING.md).
+
 ## 6. Styling & UI
 
-- Format kode otomatis dengan Prettier (`npm run format`); jangan mengatur gaya manual.
+- Format kode otomatis dengan Prettier (`pnpm format`); jangan mengatur gaya manual.
 - Tailwind utility + `cn()` dari `@/lib/utils` untuk class kondisional.
-- Warna lewat token tema (`bg-background`, `text-foreground`, `gradient-primary`), bukan hex hardcode.
-- Komponen dasar memakai shadcn di `components/ui/`. Jangan membuat button/dialog/select baru dari nol.
+- **Halaman baru (`src/app/(site)/`) mengikuti [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)**: hanya token (`bg-paper`, `text-ink`, `border-line`, `bg-brand-strong`, ...), tombol lewat `buttonStyles()`, tanpa `dark:` untuk warna, tanpa `gradient-primary`, tanpa CSS global baru.
+- Kode di `(legacy)` dibekukan: perbaiki bug seperlunya, jangan ditiru.
+- Komponen dasar memakai shadcn di `components/ui/` (dialog, sheet, select, ...). Warnanya otomatis mengikuti token di halaman baru. Jangan membuat dialog/select baru dari nol.
 - Semua teks lewat i18n (`t("key")`). Key baru wajib ada di `id.ts` **dan** `en.ts`, dengan format `section.subKey`.
-- Aksesibilitas minimum: tombol ikon punya `aria-label`, input punya `<Label>`, dan kontras cukup di light + dark mode.
+- Aksesibilitas: tombol ikon punya `aria-label`, input punya label, fokus keyboard terlihat, `prefers-reduced-motion` dihormati, kontras AA di terang + gelap. Halaman baru diuji axe di E2E ([DESIGN_SYSTEM.md §7](DESIGN_SYSTEM.md#7-aksesibilitas-wajib)).
 
 ## 7. Komentar & dokumentasi
 
@@ -67,7 +76,7 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 ## 8. Dependency
 
 - Tambah paket baru hanya jika tidak bisa diselesaikan dengan yang sudah ada. Sebutkan alasannya di deskripsi PR.
-- Cek sebelum menambah: lisensi, tanggal rilis terakhir, `npm audit`, dan ukuran bundle.
+- Cek sebelum menambah: lisensi, tanggal rilis terakhir, `pnpm audit`, dan ukuran bundle.
 - Tipe (`@types/*`) masuk `devDependencies`.
 - Hapus paket yang tidak lagi diimpor (cek dengan `grep -rn "from '<pkg>'" src scripts`).
 - Upgrade Next.js / React / Supabase minimal sebulan sekali, atau segera bila ada advisory keamanan.
@@ -75,13 +84,14 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 ## 9. File & kode mati
 
 - Tidak ada file `*.bak`, `*_backup.*`, `*_new.*`, `*-fixed.*`, `test-*.ts` di `src/`. Gunakan branch git untuk eksperimen.
-- File yang tidak diimpor dari mana pun dihapus (deteksi dengan `npm run find:unused`; riwayat pembersihan di [CLEANUP_PLAN.md](CLEANUP_PLAN.md)).
+- File yang tidak diimpor dari mana pun dihapus (deteksi dengan `pnpm find:unused`; riwayat pembersihan di [CLEANUP_PLAN.md](CLEANUP_PLAN.md)).
 - Tidak ada folder `src/scripts/`. Script hanya ada di `scripts/<admin|storage|migrations|dev>/` (lihat [scripts/README.md](../scripts/README.md)).
 
 ## 10. Definition of Done (checklist PR)
 
 - [ ] Kerja di branch, bukan `main`.
-- [ ] `npm run format:check`, `npm run typecheck`, `npm run lint` (0 error), dan `npm run build` lolos.
+- [ ] `pnpm format:check`, `pnpm check` (typecheck + lint 0 error + unit test), dan `pnpm build` lolos. Halaman publik disentuh: `pnpm test:e2e` juga lolos.
+- [ ] Fungsi murni baru/diubah punya unit test.
 - [ ] Route API yang disentuh: ada cek auth dan validasi input, diuji tanpa token (401) dan dengan user tenant lain (403).
 - [ ] Teks UI baru ada di `id.ts` + `en.ts`.
 - [ ] File baru ada di folder yang benar ([ARCHITECTURE.md §3](ARCHITECTURE.md#3-mau-menaruh-kode-baru-lihat-tabel-ini)) dengan nama sesuai konvensi.

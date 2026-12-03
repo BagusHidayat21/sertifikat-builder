@@ -30,6 +30,8 @@ export function generateXID(): string {
   return xid;
 }
 
+const XID_TIMESTAMP_LENGTH = 8;
+
 /**
  * Parse XID to extract timestamp
  * @param xid - XID string
@@ -37,10 +39,9 @@ export function generateXID(): string {
  */
 export function parseXID(xid: string): number | null {
   try {
-    // XID format: {timestamp_base36}{random_8chars}
-    // Timestamp is first ~11 characters (varies by year)
-    // Extract timestamp part (before random suffix)
-    const timestampPart = xid.substring(0, 11);
+    // XID format: {timestamp_base36}{random_base36}. Date.now() in base36 is 8 characters for
+    // every date between 1983 and 2059, and the random suffix length varies, so read 8.
+    const timestampPart = xid.substring(0, XID_TIMESTAMP_LENGTH);
     const timestamp = parseInt(timestampPart, 36);
 
     if (isNaN(timestamp)) {

@@ -137,7 +137,7 @@ async function setupProfileStorage() {
 
     console.log('\n✅ Profile storage setup completed successfully!');
     console.log('\n📝 Next steps:');
-    console.log('   1. Run the database migration: npm run migrate');
+    console.log('   1. Apply the SQL migrations manually (see docs/DATABASE.md)');
     console.log('   2. Test profile page functionality');
     console.log('   3. Upload test profile image');
 

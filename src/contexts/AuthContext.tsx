@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseClient } from "@/lib/supabase/client";
+import { findLegacySession, legacyAuthKeys } from "@/lib/supabase/legacy-session";
 import {
   getUserAccess,
   signInWithEmailPassword,
@@ -21,15 +22,38 @@ const AUTH_READY_TIMEOUT_MS = 3000;
 function clearAuthStorage() {
   try {
     window.localStorage.removeItem("ecert-role");
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const key = window.localStorage.key(i);
-      if (key?.startsWith("sb-")) keysToRemove.push(key);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+/**
+ * One-time move of a session the old build left in localStorage into the cookie client
+ * (ADR 0007), so nobody is signed out by the switch. The old keys are deleted either way.
+ */
+async function migrateLegacySession() {
+  let legacy: ReturnType<typeof findLegacySession> = null;
+  let keys: string[] = [];
+  try {
+    legacy = findLegacySession(window.localStorage);
+    keys = legacyAuthKeys(window.localStorage);
+  } catch {
+    return;
+  }
+  if (keys.length === 0) return;
+  try {
+    const { data } = await supabaseClient.auth.getSession();
+    if (!data.session && legacy) {
+      const { error } = await supabaseClient.auth.setSession({
+        access_token: legacy.accessToken,
+        refresh_token: legacy.refreshToken,
+      });
+      if (error) console.error("Moving the stored session failed:", error.message);
     }
-    keysToRemove.forEach((k) => window.localStorage.removeItem(k));
-    console.log("Cleared auth storage keys:", keysToRemove);
   } catch (err) {
-    console.error("Error clearing auth storage:", err);
+    console.error("Moving the stored session failed:", err);
+  } finally {
+    keys.forEach((key) => window.localStorage.removeItem(key));
   }
 }
 
@@ -41,38 +65,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [hasSubscription, setHasSubscription] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [openLogin, setOpenLogin] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
 
   // ── Auth initialization + listener ─────────────────────────────────────────
   useEffect(() => {
     const initializeAuth = async () => {
       try {
-        // Skip session restore if no Supabase auth keys in localStorage
-        let hasSupabaseAuth = false;
-        try {
-          for (let i = 0; i < window.localStorage.length; i++) {
-            const key = window.localStorage.key(i);
-            if (key?.startsWith("sb-") && key.includes("auth-token")) {
-              hasSupabaseAuth = true;
-              break;
-            }
-          }
-        } catch {
-          /* ignore */
-        }
-
-        if (!hasSupabaseAuth) {
-          console.log("No auth tokens found in storage, skipping session restoration");
-          setIsInitialized(true);
-          return;
-        }
+        await migrateLegacySession();
 
         const {
           data: { session },
           error: sessionError,
         } = await supabaseClient.auth.getSession();
-        console.log("Initializing auth state:", { session: !!session, error: sessionError });
 
         if (sessionError) {
           console.error("Session initialization error:", sessionError);
@@ -112,8 +116,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const readyTimer = setTimeout(() => setIsInitialized(true), AUTH_READY_TIMEOUT_MS);
 
     const { data: authListener } = supabaseClient.auth.onAuthStateChange(async (event, session) => {
-      console.log("Auth state change:", event, session?.user?.email);
-
       if (event === "SIGNED_OUT" || !session) {
         clearAuthStorage();
         setRole(null);
@@ -195,7 +197,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       await new Promise((res) => setTimeout(res, 100));
       setLoading(false);
-      setOpenLogin(false);
     } catch (err: unknown) {
       console.error("Sign in error:", err);
       let message = "An unexpected error occurred";
@@ -221,7 +222,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     setError(null);
     try {
-      setOpenLogin(false);
       if (provider === "google") await signInWithGoogle();
       else await signInWithGitHub();
       // Loading stays true — OAuth redirects away
@@ -233,7 +233,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setError(message);
       setLoading(false);
-      setOpenLogin(true);
       throw new Error(message);
     }
   }, []);
@@ -247,7 +246,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await supabaseClient.auth.signOut({ scope: "global" });
     await new Promise((res) => setTimeout(res, 100));
     router.push("/");
-    console.log("Sign out completed");
+    router.refresh();
   }, [router]);
 
   const signOut = useCallback(async () => {
@@ -298,9 +297,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       hasSubscription,
       loading,
       error,
-      openLogin,
       initialized: isInitialized,
-      setOpenLogin,
       signIn,
       signInWithOAuth,
       signOut,
@@ -313,7 +310,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       hasSubscription,
       loading,
       error,
-      openLogin,
       isInitialized,
       signIn,
       signInWithOAuth,

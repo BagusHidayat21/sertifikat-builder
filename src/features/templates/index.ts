@@ -19,3 +19,5 @@ export {
   saveTemplateLayout,
   clearTemplateLayout,
 } from "./service";
+export { useTemplatePreview } from "./hooks/useTemplatePreview";
+export type { PreviewSideInput, RenderedSide } from "./hooks/useTemplatePreview";

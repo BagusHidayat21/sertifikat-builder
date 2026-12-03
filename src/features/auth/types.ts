@@ -14,9 +14,7 @@ export type AuthState = {
   hasSubscription: boolean;
   loading: boolean;
   error: string | null;
-  openLogin: boolean;
   initialized: boolean;
-  setOpenLogin: (open: boolean) => void;
   signIn: (email: string, password: string) => Promise<void>;
   signInWithOAuth: (provider: "google" | "github") => Promise<void>;
   signOut: () => Promise<void>;

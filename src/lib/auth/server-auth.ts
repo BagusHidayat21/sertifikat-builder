@@ -1,9 +1,13 @@
+import "server-only";
+
 /**
  * Server-side auth guards for API routes (src/app/api/**).
  *
- * The browser keeps its Supabase session in localStorage, so the server can
- * only identify a caller through `Authorization: Bearer <access_token>`.
- * Every route handler must call one of the guards below first.
+ * API routes identify a caller only through `Authorization: Bearer <access_token>` (sent by
+ * `authFetch`). The session cookies (ADR 0007) are deliberately NOT accepted here: a cookie is
+ * sent by the browser on its own, which would open these routes to cross-site requests. Pages and
+ * Server Actions use src/lib/auth/session.ts instead. Every route handler must call one of the
+ * guards below first.
  *
  * Never import this file from client code: it reads SUPABASE_SERVICE_ROLE_KEY.
  */
@@ -115,7 +119,7 @@ export async function requireUser(req: Request): Promise<AuthResult> {
       misconfigLogged = true;
       console.error(
         `[auth] ${err instanceof Error ? err.message : err}. Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY ` +
-          "(in .env.development.local for `npm run dev`). API routes answer 503 until then.",
+          "(in .env.development.local for `pnpm dev`). API routes answer 503 until then.",
       );
     }
     return deny(503, "Server misconfigured");

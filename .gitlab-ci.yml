@@ -2,6 +2,7 @@ stages:
   - install
   - lint
   - typecheck
+  - test
   - build
   - deploy
   - notify
@@ -12,17 +13,41 @@ variables:
   DEPLOY_USER: "root"
   APP_NAME: "Sertifikat"
   APP_PORT: "3000"
+  # Keep the pnpm store inside the project so the runner cache can reuse it.
+  PNPM_STORE_DIR: "$CI_PROJECT_DIR/.pnpm-store"
 
 default:
   tags:
     - nodejs
 
+# Checks (install, lint, typecheck, test) run on main, on merge requests, and on branches without
+# an open merge request (to avoid duplicate pipelines). Build and deploy stay main-only.
+.check_rules:
+  rules: &check_rules
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS == null'
+
+# pnpm on the shell runner: use an installed pnpm, otherwise enable the version pinned in
+# package.json ("packageManager") through corepack, which ships with Node 24.
+.pnpm_setup:
+  before_script:
+    - command -v node >/dev/null || { echo "node is required on the shell runner"; exit 1; }
+    - export PATH="$HOME/.local/bin:$PATH"
+    - |
+      if ! command -v pnpm >/dev/null; then
+        mkdir -p "$HOME/.local/bin"
+        corepack enable pnpm --install-directory "$HOME/.local/bin" || { echo "pnpm is required (corepack failed)"; exit 1; }
+      fi
+    - node -v
+    - pnpm -v
+
 cache:
   key:
     files:
-      - package-lock.json
+      - pnpm-lock.yaml
   paths:
-    - node_modules/
+    - .pnpm-store/
     - .next/cache/
 
 # ─────────────────────────────────────────────
@@ -32,12 +57,9 @@ cache:
 install:
   stage: install
   before_script:
-    - command -v node >/dev/null || { echo "node is required on the shell runner"; exit 1; }
-    - command -v npm >/dev/null || { echo "npm is required on the shell runner"; exit 1; }
-    - node -v
-    - npm -v
+    - !reference [.pnpm_setup, before_script]
   script:
-    - npm ci --prefer-offline --no-audit
+    - pnpm install --frozen-lockfile --prefer-offline --store-dir "$PNPM_STORE_DIR"
     - echo "=== Checking Next.js dependency ==="
     - test -d node_modules
     - test -d node_modules/next
@@ -47,8 +69,7 @@ install:
     paths:
       - node_modules/
     expire_in: 1 hour
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+  rules: *check_rules
 
 # ─────────────────────────────────────────────
 # LINT
@@ -60,12 +81,10 @@ lint:
     - job: install
       artifacts: true
   before_script:
-    - command -v node >/dev/null || { echo "node is required on the shell runner"; exit 1; }
-    - command -v npm >/dev/null || { echo "npm is required on the shell runner"; exit 1; }
+    - !reference [.pnpm_setup, before_script]
   script:
-    - npm run lint
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - pnpm lint
+  rules: *check_rules
 
 # ─────────────────────────────────────────────
 # TYPECHECK
@@ -77,12 +96,25 @@ typecheck:
     - job: install
       artifacts: true
   before_script:
-    - command -v node >/dev/null || { echo "node is required on the shell runner"; exit 1; }
-    - command -v npm >/dev/null || { echo "npm is required on the shell runner"; exit 1; }
+    - !reference [.pnpm_setup, before_script]
   script:
-    - npm run typecheck
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - pnpm typecheck
+  rules: *check_rules
+
+# ─────────────────────────────────────────────
+# TEST (unit tests, Vitest; E2E runs locally, see docs/TESTING.md)
+# ─────────────────────────────────────────────
+
+test:
+  stage: test
+  needs:
+    - job: install
+      artifacts: true
+  before_script:
+    - !reference [.pnpm_setup, before_script]
+  script:
+    - pnpm test
+  rules: *check_rules
 
 # ─────────────────────────────────────────────
 # BUILD
@@ -95,9 +127,9 @@ build:
       artifacts: true
     - job: lint
     - job: typecheck
+    - job: test
   before_script:
-    - command -v node >/dev/null || { echo "node is required on the shell runner"; exit 1; }
-    - command -v npm >/dev/null || { echo "npm is required on the shell runner"; exit 1; }
+    - !reference [.pnpm_setup, before_script]
   script:
     - echo "=== Preparing production environment ==="
     - test -n "${ENV_PRODUCTION:-}" || { echo "ENV_PRODUCTION is required"; exit 1; }
@@ -111,7 +143,7 @@ build:
     - "test -s .env.production.local || { echo 'ERROR: .env.production.local is empty'; exit 1; }"
 
     - echo "=== Building Next.js ==="
-    - npm run build
+    - pnpm build
 
     - echo "=== Checking Next.js executable ==="
     - test -f node_modules/next/dist/bin/next
@@ -129,7 +161,7 @@ build:
       - public/
       - next.config.js
       - package.json
-      - package-lock.json
+      - pnpm-lock.yaml
       - .env.production.local
     expire_in: 1 hour
   rules:
@@ -199,7 +231,7 @@ deploy:
     - cp -a public deploy/
     - cp -a next.config.js deploy/
     - cp -a package.json deploy/
-    - cp -a package-lock.json deploy/
+    - cp -a pnpm-lock.yaml deploy/
     - echo "=== Deploy directory ==="
     - du -sh deploy/.next
     - du -sh deploy/node_modules

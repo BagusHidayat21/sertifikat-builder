@@ -12,10 +12,14 @@ const supabaseHostname = (() => {
 })();
 
 const nextConfig = {
-  typescript: {
-    ignoreBuildErrors: true, // ⛔ Ignore TypeScript errors during build
-  },
+  // Type errors fail the build (no ignoreBuildErrors). `pnpm typecheck` gives faster feedback.
+  // Route strings in <Link href> and router.push are checked at compile time.
+  typedRoutes: true,
   poweredByHeader: false,
+  experimental: {
+    // Two root layouts ((site) and (legacy)) need app/global-not-found.tsx for unknown URLs.
+    globalNotFound: true,
+  },
   images: {
     remotePatterns: [
       {
@@ -76,14 +80,20 @@ const nextConfig = {
       },
     ];
   },
-  // Redirect /members to /data for backward compatibility
+  // Old addresses that still appear in bookmarks, emails and printed QR codes.
   async redirects() {
     return [
+      { source: "/members", destination: "/data", permanent: true },
+      // The categories page was a placeholder; certificates are found through search.
+      { source: "/categories", destination: "/search", permanent: true },
+      // The old certificate detail page showed the same data as the check page.
       {
-        source: "/members",
-        destination: "/data",
-        permanent: true, // 301 redirect
+        source: "/certificate/:certificate_no",
+        destination: "/cek/:certificate_no",
+        permanent: true,
       },
+      // The account page moved into the new dashboard; /akun opens it in the viewer's organization.
+      { source: "/profile", destination: "/akun", permanent: true },
     ];
   },
 };

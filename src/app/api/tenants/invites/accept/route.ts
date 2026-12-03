@@ -34,15 +34,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invite expired" }, { status: 410 });
     }
 
+    // The slug lets the page open the organization right away (/org/<slug>).
+    const { data: tenant } = await supabase
+      .from("tenants")
+      .select("slug")
+      .eq("id", invite.tenant_id)
+      .maybeSingle();
+    const joined = { ok: true, tenant_id: invite.tenant_id, slug: tenant?.slug ?? null };
+
     const { data: existing } = await supabase
       .from("tenant_members")
       .select("id")
       .eq("tenant_id", invite.tenant_id)
       .eq("user_id", auth.ctx.user.id)
       .maybeSingle();
-    if (existing) {
-      return NextResponse.json({ ok: true, tenant_id: invite.tenant_id });
-    }
+    if (existing) return NextResponse.json(joined);
 
     // Invites can only grant manager/staff, never owner.
     const role = ["manager", "staff"].includes(String(invite.role)) ? invite.role : "staff";
@@ -57,7 +63,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Failed to join tenant" }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true, tenant_id: invite.tenant_id });
+    return NextResponse.json(joined);
   } catch (err) {
     console.error("Unexpected error accepting invite:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

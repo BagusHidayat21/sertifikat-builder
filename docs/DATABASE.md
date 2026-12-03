@@ -1,164 +1,254 @@
 # Database (Supabase self-hosted)
 
-Database memakai Supabase **self-hosted** (Postgres + Auth + Storage + PostgREST). Tidak ada Supabase CLI atau tracking migrasi otomatis. Semua SQL dijalankan **manual** lewat SQL Editor Studio.
+Database memakai Supabase **self-hosted**: Postgres 17, Auth, Storage, dan PostgREST. Skema dikelola sebagai kode dengan **Supabase CLI**. Folder [`supabase/`](../supabase) adalah satu-satunya sumber kebenaran skema. Riwayat migrasi tercatat otomatis di database (`supabase_migrations.schema_migrations`), dan semua perubahan diuji dulu di stack lokal (Docker) sebelum menyentuh server.
 
-Akses AI agent ke database (baca skema, jalankan query, cek advisor) lewat MCP: lihat [MCP.md](MCP.md).
-
-Aturan menulis query & RLS: `.claude/rules/supabase-and-database.md`. Kebijakan keamanan: [SECURITY.md](SECURITY.md).
-
----
-
-## 0. Database baru / project test (fresh install)
-
-**Cara cepat:** tempel seluruh isi [`full_schema.sql`](../migrations/full_schema.sql) ke SQL Editor dan jalankan sekali. Isinya hasil akhir 000 + 009–014 tanpa data (hanya definisi 4 bucket storage), dan berhenti sendiri bila tabel `certificates` sudah ada. Setelah itu lanjut ke `seed-test-owner.sql`. Setiap migrasi baru juga harus dimasukkan ke file ini.
-
-Alternatif, atau untuk database lama: jalankan berurutan di SQL Editor (atau lewat MCP/CLI):
-
-| Urutan | File | Isi |
-|---|---|---|
-| 1 | [`000_baseline_schema.sql`](../migrations/000_baseline_schema.sql) | Semua tabel (sudah memuat hasil migrasi 001–008, jadi **lewati 001–008**) |
-| 2 | [`009_security_rls_hardening.sql`](../migrations/009_security_rls_hardening.sql) | RLS, fungsi bantu, trigger pelindung role. Jalankan **segera** setelah 000 |
-| 3 | [`010_storage_buckets.sql`](../migrations/010_storage_buckets.sql) | Bucket `templates`, `certificates`, `profile`, `tenants` + kebijakannya |
-| 4 | [`scripts/sql/seed-test-owner.sql`](../scripts/sql/seed-test-owner.sql) | Akun owner + tenant (isi email/password/nama dulu) |
-| opsional | [`011_rls_lint_polish.sql`](../migrations/011_rls_lint_polish.sql) | Poles bentuk policy sesuai saran advisor (perilaku sama) |
-| 5 | [`012_certificate_numbering.sql`](../migrations/012_certificate_numbering.sql) | Counter nomor sertifikat atomik + index unik `check_number`. Lihat [CERTIFICATE_NUMBERING.md](CERTIFICATE_NUMBERING.md) |
-| 6 | [`013_certificate_pdf.sql`](../migrations/013_certificate_pdf.sql) | `certificates.pdf_url` + izin PDF di bucket `templates`/`certificates`. Lihat [CERTIFICATE_PDF.md](CERTIFICATE_PDF.md) |
-| 7 | [`014_certificate_render_data.sql`](../migrations/014_certificate_render_data.sql) | Tabel `certificate_render_data` (bahan render sertifikat) agar edit nama/tanggal merender ulang gambar dan PDF. Tabel terpisah dengan RLS khusus anggota tenant, karena `certificates` bisa dibaca publik. Jalankan **sebelum** deploy kode yang memakainya |
-| 8 | [`015_profiles_replace_whitelist.sql`](../migrations/015_profiles_replace_whitelist.sql) | Tabel `profiles` (menggantikan `email_whitelist` dan `users`) + trigger pembuat profil di `auth.users`. Hanya untuk database yang sudah menjalankan 000–014; instalasi baru cukup `full_schema.sql` |
-| 9 | [`017_tenant_owner_membership.sql`](../migrations/017_tenant_owner_membership.sql) | Trigger: pembuat tenant otomatis menjadi anggota `owner` (UI membaca peran tenant dari `tenant_members`, tanpa baris itu tombol Generate nonaktif) + isi ulang tenant lama. Instalasi baru sudah termasuk di `full_schema.sql` |
-
-Lalu: buat `.env.development.local` dengan URL, anon key, dan **service role key** project itu (lihat [.env.example](../.env.example)), dan atur *Site URL* serta *Redirect URL* (`http://localhost:3000`, `http://localhost:3000/auth/callback`) di Authentication → URL Configuration. Login Google/GitHub perlu Client ID/Secret di Authentication → Providers.
-
-> `000_baseline_schema.sql` **disusun ulang dari kode**, bukan di-dump dari production. Sebelum dipakai sebagai acuan production, bandingkan dengan `pg_dump --schema-only` (bagian 2).
-
-### Project test yang ada
-
-`certify-test` (ref `sizkerfuugstymsxxehs`, Singapura, paket Free) dibuat 23 Okt 2026 dengan langkah di atas, berisi akun owner dan tenant **PT Universal Big Data** (role `owner`, `subscription = true`). Diuji dengan `npm run test:rls` (25 pemeriksaan lulus) dan UI di Chrome: login, RLS (anon/owner), upaya eskalasi role (ditolak), upload storage. Catatan penerapan: pada MCP Supabase, migrasi yang berisi `drop ...` ditolak otomatis sebagai destruktif, jadi `011` (berisi `drop policy`) **belum diterapkan** di sana.
-
-Pelajaran dari pengujian itu: trigger pelindung kolom privileged semula `SECURITY DEFINER`, sehingga `current_user` selalu pemilik fungsi dan pemeriksaannya tidak pernah memblokir siapa pun. Sejak migrasi 015 pelindungnya bukan trigger lagi, melainkan grant (`authenticated` hanya `SELECT` di `profiles`). **Selalu uji aturan keamanan dengan upaya serangan sungguhan**, bukan hanya membaca kodenya.
+- Aturan menulis query dan RLS: [.claude/rules/supabase-and-database.md](../.claude/rules/supabase-and-database.md).
+- Kebijakan keamanan: [SECURITY.md](SECURITY.md).
+- Membaca skema lewat agen AI (MCP, hanya baca): [MCP.md](MCP.md).
 
 ---
 
-## 1. Masalah saat ini
+## 1. Isi folder
 
-- **Skema dasar tidak ada di repo.** Tabel `certificates`, `templates`, `members`, `users`, `tenants`, `tenant_members`, dan `tenant_invites` dibuat langsung di Studio. `migrations/` hanya berisi perubahan tambahan 001–008.
-- Nomor `006` dan `008` masing-masing dipakai oleh 2 file.
-- `008_minimal_profile_columns.sql` memakai `CREATE TRIGGER IF NOT EXISTS`, yang **tidak valid** di Postgres. Kemungkinan file itu gagal sebagian saat dijalankan.
-- Kolom `email_whitelist.subscription` dipakai kode tetapi tidak ada di migrasi mana pun.
-- Tidak tercatat migrasi mana yang sudah diterapkan di production.
+```
+supabase/
+├── config.jsonc              # config stack LOKAL (port, auth URL, Postgres 17). Bukan config server
+├── migrations/               # skema, berurutan menurut timestamp. Dibuat dengan `pnpm db:new <nama>`
+│   ├── 20261202101818_foundation.sql     # schema private, default privileges aman, set_updated_at()
+│   ├── 20261202102026_profiles.sql       # profiles + trigger akun baru + is_dashboard_user()
+│   ├── 20261202102028_tenants.sql        # tenants, tenant_members, tenant_invites + is_tenant_member()
+│   ├── 20261202102030_members.sql        # peserta (data pribadi)
+│   ├── 20261202102032_templates.sql      # desain sertifikat
+│   ├── 20261202102034_certificates.sql   # sertifikat, penomoran atomik, render data
+│   ├── 20261202102036_storage.sql        # 4 bucket + policy storage
+│   └── 20261202102211_public_access.sql  # SEMUA yang boleh dibaca pengunjung tanpa login
+├── seed.sql                  # data dev lokal (akun owner, tenant, sertifikat contoh). Tidak pernah ke server
+└── tests/database/*.test.sql # pgTAP: konvensi skema, isolasi tenant, akses publik, trigger, storage
+```
 
-## 2. Langkah perbaikan (sekali, oleh maintainer)
+Delapan file pertama adalah **baseline**: skema lengkap yang dirancang ulang dari nol. Baseline menggantikan folder `migrations/` lama (22 file, nomor ganda, `full_schema.sql` yang disinkronkan manual). File lama hanya ada di riwayat git.
 
-1. **Backup penuh**:
-   ```bash
-   pg_dump "$DB_URL" -Fc -f certify_$(date +%F).dump
-   ```
-   Simpan backup **di luar repo**.
-2. **Baseline skema ke repo**:
-   ```bash
-   pg_dump "$DB_URL" --schema-only --schema=public --no-owner --no-privileges -f migrations/000_baseline_schema.sql
-   ```
-   Lalu jalankan juga `pg_dump --schema-only --schema=storage --table=storage.buckets`, plus policy storage (`select * from pg_policies where schemaname='storage'`) ke file `migrations/000_baseline_storage_policies.sql`.
-   - Periksa kedua file: tidak boleh ada data atau secret di dalamnya.
-3. **Isi tabel riwayat** di bawah dengan migrasi yang sudah diterapkan di production. Cara mengeceknya: lihat apakah kolom/tabel dari tiap migrasi ada di baseline.
+`scripts/sql/` berisi SQL lepas yang tidak termasuk migrasi:
 
-## 3. Riwayat penerapan migrasi
+- [`adopt-supabase-baseline.sql`](../scripts/sql/adopt-supabase-baseline.sql): **sekali pakai**, untuk database yang dibangun dari folder lama (§5.2).
+- [`seed-test-owner.sql`](../scripts/sql/seed-test-owner.sql): membuat akun owner dan tenant di project **uji** yang di-hosting.
 
-| File | Isi | Diterapkan di production? | Tanggal | Oleh |
-|---|---|---|---|---|
-| `000_baseline_schema.sql` | Snapshot skema (bukan untuk dijalankan ulang) | — (snapshot) | | |
-| `001_add_public_certificate_link.sql` | `public_id`, `is_public`, policy publik | ? | | |
-| `002_add_dual_template_fields.sql` | Dual template (sertifikat + nilai) | ? | | |
-| `003_create_scores_table.sql` | Tabel `scores` | ? | | |
-| `004_add_score_image_to_certificates.sql` | `certificates.score_image_url` | ? | | |
-| `005_add_layout_config_to_templates.sql` | `templates.layout_config` | ? | | |
-| `006_add_status_to_templates.sql` | `templates.status` draft/ready | ? | | |
-| `006_add_thumbnail_fields.sql` | Kolom thumbnail template | ? | | |
-| `007_add_username_gender_to_users.sql` | `users.username`, `gender` | ? | | |
-| `008_create_email_whitelist_table.sql` | Tabel `email_whitelist` | ? | | |
-| `008_minimal_profile_columns.sql` | Kolom profil (sintaks trigger tidak valid) | ? | | |
-| `009_security_rls_hardening.sql` | Hardening RLS (lihat SECURITY_REMEDIATION_PLAN Fase 7). Production: **belum dijalankan**; jalankan `scripts/sql/audit-rls.sql` dulu | Production: belum. Project test `certify-test`: sudah | 23 Okt 2026 (test) | |
-| `000_baseline_schema.sql` | Baseline fresh install (hasil susun ulang, memuat 001–008) | Hanya project test | 23 Okt 2026 | |
-| `010_storage_buckets.sql` | Bucket + kebijakan storage | Production: belum. Test: sudah | 23 Okt 2026 (test) | |
-| `011_rls_lint_polish.sql` | Poles policy (opsional) | Belum | | |
-| `012_certificate_numbering.sql` | Tabel `certificate_counters`, fungsi `next_certificate_seq()`, index unik `check_number` | Production: belum. Test: sudah | 23 Okt 2026 (test) | |
-| `013_certificate_pdf.sql` | Kolom `certificates.pdf_url`, MIME `application/pdf` di bucket `templates` & `certificates` | Production: belum. Test: sudah | 23 Okt 2026 (test) | |
-| `014_certificate_render_data.sql` | Tabel `certificate_render_data` + RLS anggota tenant (render ulang setelah edit) | Belum | | |
-| `015_profiles_replace_whitelist.sql` | `profiles` + trigger pembuat profil; memindahkan data `email_whitelist` dan `users`; `is_dashboard_user()` membaca `profiles` | Belum | | |
-| `016_drop_email_whitelist_and_users.sql` | Hapus tabel lama (setelah 015 + deploy + verifikasi) | Belum | | |
-| `017_tenant_owner_membership.sql` | Trigger `on_tenant_created`: pembuat tenant otomatis jadi anggota `owner`; mengisi tenant lama yang belum punya baris | Belum | | |
+## 2. Development lokal
 
-Setiap kali menjalankan migrasi, **perbarui tabel ini dalam MR yang sama**.
+Butuh Docker. Perintah dijalankan dari root repo.
+
+```bash
+pnpm db:start     # stack lokal: Postgres, Auth, REST, Storage, Studio (http://127.0.0.1:54323), Mailpit
+pnpm db:status    # URL dan key lokal (publishable/secret) untuk .env.development.local
+pnpm db:reset     # bangun ulang DB lokal dari migrations/ + seed.sql (menghapus data lokal)
+pnpm db:test      # pgTAP (supabase/tests/database)
+pnpm db:lint      # plpgsql_check: error tipe di fungsi
+pnpm db:stop
+```
+
+Supaya `pnpm dev` memakai stack lokal, isi `.env.development.local`. File ini hanya dibaca saat `next dev` dan tidak pernah di-commit. Isinya:
+
+- `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`;
+- key publishable ke `NEXT_PUBLIC_SUPABASE_ANON_KEY`;
+- key secret ke `SUPABASE_SERVICE_ROLE_KEY`.
+
+Ambil key dari `pnpm db:status`. Key lokal adalah nilai bawaan CLI, bukan rahasia.
+
+Login lokal dari seed: `owner@certify.local` / `certify-local-dev`. Sertifikat publik contoh: `/cek/DEV/0001/2026` (dipakai juga untuk `E2E_CERT_NO`). Email auth lokal tidak benar-benar terkirim; lihat di Mailpit (`http://127.0.0.1:54324`).
+
+## 3. Model data dan keamanan
+
+### Tabel
+
+| Tabel                     | Kunci tenant           | Dibaca tanpa login                                                        | Ditulis oleh                                                                                           |
+| ------------------------- | ---------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `profiles`                | `id` = `auth.users.id` | Tidak                                                                     | Trigger akun baru (insert), server/service role (update). `authenticated` hanya `SELECT` baris sendiri |
+| `tenants`                 | `id`, `owner_user_id`  | Tidak                                                                     | User dashboard (buat), owner (ubah/hapus)                                                              |
+| `tenant_members`          | `tenant_id`            | Tidak                                                                     | Trigger tenant baru (owner), owner/manager, server (terima undangan)                                   |
+| `tenant_invites`          | `tenant_id`            | Tidak (token dicek server)                                                | Owner/manager                                                                                          |
+| `members`                 | `tenant_id`            | Hanya `id, name, organization` milik peserta yang punya sertifikat publik | Anggota tenant                                                                                         |
+| `templates`               | `tenant_id`            | Ya                                                                        | Anggota tenant                                                                                         |
+| `certificates`            | `tenant_id`            | Ya, jika `is_public`                                                      | Anggota tenant                                                                                         |
+| `certificate_counters`    | `scope`                | Tidak                                                                     | Hanya fungsi `next_certificate_seq()`                                                                  |
+| `certificate_render_data` | `tenant_id`            | Tidak                                                                     | Anggota tenant                                                                                         |
+
+Bucket storage `templates`, `certificates`, `profile`, dan `tenants` semuanya publik untuk dibaca lewat URL. Hak tulisnya diatur di `20261202102036_storage.sql`.
+
+### Prinsip yang dijaga baseline (dan dicek pgTAP `00_conventions`)
+
+1. **Tidak ada izin otomatis.** Supabase biasanya memberi `anon` dan `authenticated` hak penuh atas setiap tabel baru, sehingga satu-satunya penjaga adalah RLS. Baseline mencabut default itu (`alter default privileges`). Setiap migrasi memberi `GRANT` yang dibutuhkan tepat di samping objeknya.
+2. **RLS menyala di semua tabel `public`**, setiap policy menyebut role-nya, dan `auth.uid()` ditulis `(select auth.uid())`.
+3. **Fungsi internal ada di schema `private`.** Helper RLS (`is_tenant_member`, `is_tenant_owner`, `is_dashboard_user`) dan fungsi trigger tidak bisa dipanggil lewat API. Satu-satunya RPC adalah `public.next_certificate_seq`.
+4. **Fungsi `SECURITY DEFINER` selalu `set search_path = ''`** dengan nama objek lengkap (`public.tabel`).
+5. **Semua akses publik ada di satu file** (`public_access`). Untuk mengaudit "apa yang terlihat tanpa login", cukup baca file itu.
+6. **Batas keamanan = keanggotaan tenant**, bukan `profiles.role`. Role global bisa didapat lewat langganan demo.
 
 ## 4. Menulis migrasi baru
 
+```bash
+pnpm db:new add_member_tags            # membuat supabase/migrations/<timestamp>_add_member_tags.sql (kosong)
+# tulis SQL-nya, lalu:
+pnpm db:reset                          # gagal = perbaiki file, ulangi
+# tambah/ubah test di supabase/tests/database/, lalu:
+pnpm db:test && pnpm db:lint
+```
+
+Jangan membuat atau mengganti nama file migrasi dengan tangan; nama dan timestamp-nya dibuat oleh CLI.
+
+Contoh tabel baru milik tenant:
+
 ```sql
--- migrations/010_add_xxx.sql
--- Tujuan: <satu kalimat>
--- Bergantung pada: 009
+-- member_tags: label bebas untuk peserta, per tenant.
 
-begin;
+create table public.member_tags (
+  id         uuid primary key default gen_random_uuid(),
+  tenant_id  uuid not null references public.tenants (id) on delete cascade,
+  member_id  uuid not null references public.members (id) on delete cascade,
+  label      text not null check (length(label) between 1 and 50),
+  created_at timestamptz not null default now()
+);
+comment on table public.member_tags is 'Free-form labels on members, per tenant.';
 
-alter table public.certificates add column if not exists foo text;
-create index if not exists idx_certificates_foo on public.certificates(foo);
+create index member_tags_tenant_id_idx on public.member_tags (tenant_id);
+create index member_tags_member_id_idx on public.member_tags (member_id);
 
-commit;
+alter table public.member_tags enable row level security;
 
--- ROLLBACK
--- begin;
--- drop index if exists idx_certificates_foo;
--- alter table public.certificates drop column if exists foo;
--- commit;
+grant select, insert, update, delete on public.member_tags to authenticated, service_role;
+
+create policy member_tags_all_tenant_member on public.member_tags
+  for all to authenticated
+  using (private.is_tenant_member(tenant_id))
+  with check (private.is_tenant_member(tenant_id));
 ```
 
 Aturan:
-- Nomor unik, berurutan, 3 digit. Nama `snake_case` yang menjelaskan isi.
-- Idempotent: `if not exists`, `create or replace`, dan `drop … if exists` sebelum `create policy` / `create trigger`.
-- Bungkus dengan `begin; … commit;` agar gagal total, bukan sebagian.
-- Wajib ada blok `-- ROLLBACK`.
-- Jangan mengubah file migrasi yang sudah diterapkan. Buat file baru.
-- Tabel baru: langsung `enable row level security` + policy di file yang sama.
 
-## 5. Prosedur menjalankan migrasi
+- **Maju saja.** Jangan pernah mengubah migrasi yang sudah diterapkan di server mana pun. Perbaikan = migrasi baru. Rollback = migrasi baru yang membalik perubahan, atau restore backup.
+- **Tanpa `begin;`/`commit;`.** CLI menjalankan setiap file dalam satu transaksi, jadi file gagal seluruhnya, tidak sebagian.
+- Tidak perlu `if not exists` / `drop … if exists`: riwayat migrasi memastikan setiap file berjalan sekali.
+- Penamaan:
+  - policy `<tabel>_<operasi>_<siapa>` (`members_all_tenant_member`);
+  - index `<tabel>_<kolom>_idx`, index unik `<tabel>_<kolom>_key`;
+  - trigger `updated_at`: `<tabel>_set_updated_at`.
+- Tabel baru di `public`:
+  - wajib punya primary key, `enable row level security`, `GRANT` eksplisit, policy, dan `comment on table`;
+  - wajib punya index untuk setiap foreign key dan setiap kolom yang dipakai policy.
+- Fungsi baru: taruh di `private` kecuali memang RPC. Tulis `revoke all … from public` lalu `grant execute` ke role yang perlu. Fungsi yang memeriksa siapa pemanggilnya harus `security invoker`.
+- Akses `anon` baru: masukkan ke migrasi baru yang jelas menyebut "public access", dan tambah test di `02_public_access.test.sql`.
+- **Perubahan yang merusak** (drop/rename kolom yang dipakai kode) dilakukan dua langkah:
+  1. deploy kode yang tidak lagi memakai kolom itu;
+  2. jalankan migrasi drop-nya di rilis berikutnya.
+- Setelah mengubah skema, perbarui tipe di `features/<x>/types.ts` dan kolom select di `selects.ts`.
 
-1. Backup (`pg_dump -Fc`).
-2. Jalankan di **staging / salinan lokal** dulu, bila ada.
-3. Jalankan di production lewat SQL Editor, satu file atau satu blok.
-4. Uji aplikasi: login, buka `/cek/<no>` saat logout, generate 1 sertifikat, dan edit template.
-5. Catat di tabel riwayat (§3).
-6. Jika gagal: jalankan blok `-- ROLLBACK`, atau restore dari backup.
+## 5. Menerapkan ke server
 
-## 6. Menguji RLS
+Target server memakai URL Postgres langsung, disimpan di variabel shell. URL ini tidak pernah ditulis ke file atau di-commit:
 
-Uji tiap policy dengan 3 identitas: **anon**, **user tenant A**, dan **user tenant B**.
-
-Dari SQL Editor (meniru user tertentu):
-```sql
-begin;
-set local role authenticated;
-set local request.jwt.claims = '{"sub":"<uuid user B>","email":"b@contoh.com","role":"authenticated"}';
-select count(*) from certificates where tenant_id = '<tenant A>';   -- harus 0 (kecuali is_public)
-update certificates set name = name where tenant_id = '<tenant A>'; -- harus 0 baris
-rollback;
+```bash
+read -rs DB_URL   # postgresql://postgres:<password>@<host>:5432/postgres
+export DB_URL
 ```
 
-Untuk anon:
-```sql
-begin; set local role anon;
-select email from members limit 1;  -- harus error: permission denied for column email
-rollback;
+### 5.1 Alur rutin (setelah baseline diadopsi)
+
+1. **Backup**: `pg_dump "$DB_URL" -Fc -f certify_$(date +%F).dump`. Simpan di luar repo.
+2. Cek riwayat: `pnpm exec supabase migration list --remote="$DB_URL"`.
+3. Lihat yang akan dijalankan: `pnpm exec supabase db push --remote="$DB_URL" --dry-run`.
+4. Terapkan: `pnpm exec supabase db push --remote="$DB_URL"` (CLI meminta konfirmasi).
+5. `migration list --remote` lagi; kolom Local dan Remote harus sama.
+6. Uji aplikasi:
+   - login;
+   - `/cek/<no>` saat logout;
+   - generate satu sertifikat;
+   - edit template.
+7. Catat di §6.
+
+Urutan dengan deploy aplikasi: migrasi yang **menambah** sesuatu dijalankan **sebelum** kode yang memakainya di-merge ke `main`. Migrasi yang **menghapus** dijalankan **setelah** kode berhenti memakainya.
+
+### 5.2 Sekali saja: adopsi baseline di database yang sudah ada
+
+Production saat ini dibangun dari folder `migrations/` lama (kondisi `full_schema.sql`). Isinya sama dengan baseline baru, hanya beda nama dan beberapa perbaikan. [`adopt-supabase-baseline.sql`](../scripts/sql/adopt-supabase-baseline.sql) mengubahnya ke baseline tanpa menghapus data, dalam satu transaksi.
+
+Perubahannya:
+
+- menghapus tabel `scores` dan dua kolom `templates` yang tidak dipakai;
+- `tenant_id` menjadi `NOT NULL`;
+- `anon` hanya boleh membaca peserta yang punya sertifikat publik;
+- izin default `anon`/`authenticated` di semua tabel dicabut;
+- helper dipindah ke schema `private`.
+
+Skrip berhenti tanpa mengubah apa pun bila prasyaratnya tidak terpenuhi, misalnya `scores` masih berisi data atau ada baris tanpa `tenant_id`.
+
+1. Backup penuh (lihat §5.1). Bila bisa, tes restore backup itu.
+2. Jalankan skrip transisi:
+   ```bash
+   psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/sql/adopt-supabase-baseline.sql
+   ```
+3. Tandai 8 file baseline sebagai sudah diterapkan. Perintah ini hanya mengisi tabel riwayat dan tidak menjalankan SQL:
+   ```bash
+   pnpm exec supabase migration repair --status applied \
+     20261202101818 20261202102026 20261202102028 20261202102030 \
+     20261202102032 20261202102034 20261202102036 20261202102211 \
+     --remote="$DB_URL"
+   ```
+4. Verifikasi:
+   - `migration list --remote="$DB_URL"` menunjukkan semua versi di kedua kolom;
+   - `db push --remote="$DB_URL" --dry-run` melaporkan "up to date".
+5. Uji aplikasi seperti §5.1 langkah 6.
+6. Catat di §6. Setelah semua server (production dan project uji) diadopsi, hapus skrip transisi dalam satu commit.
+
+Hasil skrip ini sudah dibuktikan di stack lokal:
+
+- Database disusun dari `full_schema.sql` lama, dengan izin default Supabase yang sama seperti live, ditambah data contoh.
+- Skrip transisi lalu dijalankan pada database itu.
+- Hasilnya **identik** dengan `db reset` baseline menurut `pg_dump --schema-only`. Pembandingnya: tabel, constraint, index, fungsi, trigger, policy, grant, policy storage, bucket, dan default privileges.
+- Data tetap utuh, dan 45 test pgTAP lolos di database hasil transisi.
+
+### 5.3 Project uji / database baru
+
+Database kosong cukup `db push` (§5.1) lalu [`seed-test-owner.sql`](../scripts/sql/seed-test-owner.sql) di SQL Editor.
+
+Setelah itu atur di Studio server:
+
+- Authentication → URL Configuration: _Site URL_ dan _Redirect URL_ (`…/auth/callback`);
+- Authentication → Providers: Client ID/Secret Google/GitHub.
+
+## 6. Riwayat penerapan
+
+| Server                                      | Baseline diadopsi | Migrasi terakhir | Tanggal | Oleh |
+| ------------------------------------------- | ----------------- | ---------------- | ------- | ---- |
+| Production (self-hosted)                    | Belum (§5.2)      | —                |         |      |
+| `certify-test` (ref `sizkerfuugstymsxxehs`) | Belum (§5.2)      | —                |         |      |
+
+Sumber kebenaran tetap `supabase migration list --remote`; tabel ini hanya catatan siapa dan kapan.
+
+## 7. Menguji keamanan
+
+Ada tiga lapis pengujian keamanan.
+
+1. **pgTAP** (`pnpm db:test`), di dalam database dan selalu di-rollback:
+   - `00_conventions`: RLS di semua tabel, primary key, policy menyebut role, `search_path` fungsi definer, izin `anon` minimal, satu-satunya RPC.
+   - `01_tenant_isolation`: user tenant A tidak bisa membaca atau mengubah data tenant B, tidak bisa menaikkan role sendiri, user biasa tidak bisa membuat tenant atau nomor sertifikat, manager tidak bisa memberi role owner.
+   - `02_public_access`: `anon` hanya melihat sertifikat publik dan peserta yang punya sertifikat publik, tanpa email; tabel lain menjawab `permission denied`.
+   - `03_auth_and_storage`: metadata signUp tidak bisa memberi role; sinkron email; hak upload per bucket.
+2. **Uji black-box lewat REST** (`pnpm test:rls`, [scripts/dev/test-rls.sh](../scripts/dev/test-rls.sh)). Ini serangan sungguhan lewat API dengan token user, terhadap stack lokal atau project uji, tidak pernah production. Perintah untuk stack lokal ada di header skripnya.
+3. **Manual** di SQL Editor, untuk menyelidiki satu kasus:
+   ```sql
+   begin;
+   select set_config('request.jwt.claims', '{"sub":"<uuid user B>","role":"authenticated"}', true);
+   set local role authenticated;
+   select count(*) from public.certificates where tenant_id = '<tenant A>';  -- hanya yang is_public
+   rollback;
+   ```
+
+Setiap aturan RLS baru wajib disertai test pgTAP yang **mencoba menembusnya**, bukan hanya membaca kodenya.
+
+## 8. Backup dan restore
+
+```bash
+pg_dump "$DB_URL" -Fc -f certify_$(date +%F).dump          # semua: skema + data + auth + storage metadata
+pg_restore --list certify_YYYY-MM-DD.dump | head            # cek isi backup
 ```
 
-## 7. Peta tabel & kepemilikan
-
-| Tabel | Kunci tenant | Dibaca publik? | Ditulis oleh |
-|---|---|---|---|
-| `tenants` | `id`, `owner_user_id` | Tidak | Owner (client) |
-| `tenant_members` | `tenant_id`, `user_id` | Tidak | Server (`/api/tenants/invites/accept`) / owner tenant |
-| `tenant_invites` | `tenant_id` | Tidak (lookup token lewat server) | Owner/manager tenant |
-| `templates` | `tenant_id` | Ya (gambar template di halaman verifikasi) | Anggota tenant |
-| `members` | `tenant_id` | Hanya `id, name, organization` | Anggota tenant |
-| `certificates` | `tenant_id` | Ya, jika `is_public = true` | Anggota tenant |
-| `scores` | via `template_id` | Ya, jika `is_public = true` | Anggota tenant |
-| `profiles` | `id` = `auth.users.id` | Tidak (user hanya membaca barisnya sendiri) | Trigger `on_auth_user_created` (insert) dan server/service role (update) |
-| `certificate_counters` | `scope` (nama counter) | Tidak | Hanya lewat fungsi `next_certificate_seq()` (user dashboard) |
+File di Storage (gambar dan PDF) tidak ikut `pg_dump`. Cadangkan volume storage server terpisah. Backup disimpan di luar repo; `*.dump` dan `*.sql.gz` sudah di-gitignore.

@@ -1,0 +1,161 @@
+import { Users } from "lucide-react";
+import { AppPageHeader } from "@/components/app/AppPageHeader";
+import { EmptyState } from "@/components/app/EmptyState";
+import { ListSearch } from "@/components/app/ListSearch";
+import { Pagination } from "@/components/app/Pagination";
+import { orgHref } from "@/components/app/nav";
+import { getLanguage, getT } from "@/contexts/language/server";
+import { hasOrgRole, type Organization } from "@/lib/auth/session-types";
+import type { ListParams } from "@/lib/utils/list-params";
+import { listRecipients, type RecipientRow } from "../../server";
+import { AddRecipientButton } from "./AddRecipientButton";
+import { ImportRecipientsButton } from "./ImportRecipientsDialog";
+import { RecipientActions } from "./RecipientActions";
+import type { RecipientView } from "./types";
+
+function toView(row: RecipientRow): RecipientView {
+  const { certificates: _certificates, createdAt: _createdAt, ...view } = row;
+  return view;
+}
+
+/** /org/[org]/penerima: the people certificates are issued to, searchable and paged. */
+export async function RecipientsContent({
+  organization,
+  params,
+}: {
+  organization: Organization;
+  params: ListParams;
+}) {
+  const [t, language] = await Promise.all([getT(), getLanguage()]);
+  const { rows, total } = await listRecipients(organization.id, params.q, params.page);
+  const canDelete = hasOrgRole(organization.role, ["owner", "manager"]);
+  const date = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  });
+  const path = orgHref(organization.slug, "penerima");
+
+  return (
+    <>
+      <AppPageHeader
+        title={t("app.nav.recipients")}
+        description={t("app.recipients.lead")}
+        actions={
+          <>
+            <ImportRecipientsButton slug={organization.slug} />
+            <AddRecipientButton slug={organization.slug} />
+          </>
+        }
+      />
+
+      <section
+        aria-label={t("app.nav.recipients")}
+        className="overflow-hidden rounded-2xl border border-line bg-paper"
+      >
+        <ListSearch q={params.q} placeholder={t("app.recipients.search")} />
+
+        {rows.length === 0 ? (
+          params.q ? (
+            <EmptyState
+              icon={Users}
+              title={t("app.list.noMatch", { q: params.q })}
+              body={t("app.list.noMatchBody")}
+            />
+          ) : (
+            <EmptyState
+              icon={Users}
+              title={t("app.recipients.emptyTitle")}
+              body={t("app.recipients.emptyBody")}
+              action={<AddRecipientButton slug={organization.slug} variant="secondary" />}
+            />
+          )
+        ) : (
+          <>
+            <table className="hidden w-full text-left text-sm md:table">
+              <thead className="border-b border-line bg-surface/60 text-xs font-semibold text-ink-soft">
+                <tr>
+                  <th scope="col" className="px-5 py-2.5 font-semibold">
+                    {t("app.recipients.field.name")}
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">
+                    {t("app.recipients.field.organization")}
+                  </th>
+                  <th scope="col" className="hidden px-3 py-2.5 font-semibold lg:table-cell">
+                    {t("app.recipients.field.city")}
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-semibold">
+                    {t("app.recipients.col.certificates")}
+                  </th>
+                  <th scope="col" className="hidden px-3 py-2.5 font-semibold xl:table-cell">
+                    {t("app.recipients.col.added")}
+                  </th>
+                  <th scope="col" className="w-12 px-3 py-2.5">
+                    <span className="sr-only">{t("app.list.actions")}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.map((row) => (
+                  <tr key={row.id} className="transition-colors hover:bg-surface/50">
+                    <td className="max-w-0 px-5 py-3">
+                      <p className="truncate font-semibold text-ink">{row.name}</p>
+                      <p className="truncate text-ink-soft">{row.email ?? row.phone ?? "–"}</p>
+                    </td>
+                    <td className="max-w-0 px-3 py-3">
+                      <p className="truncate text-ink">{row.organization ?? "–"}</p>
+                      {row.job && <p className="truncate text-ink-soft">{row.job}</p>}
+                    </td>
+                    <td className="hidden px-3 py-3 text-ink lg:table-cell">{row.city ?? "–"}</td>
+                    <td className="px-3 py-3 text-right tabular-nums text-ink">
+                      {row.certificates}
+                    </td>
+                    <td className="hidden px-3 py-3 text-ink-soft xl:table-cell">
+                      {date.format(new Date(row.createdAt))}
+                    </td>
+                    <td className="px-3 py-3 text-right">
+                      <RecipientActions
+                        slug={organization.slug}
+                        recipient={toView(row)}
+                        canDelete={canDelete}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <ul className="divide-y divide-line md:hidden">
+              {rows.map((row) => (
+                <li key={row.id} className="flex items-center gap-3 px-5 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-ink">{row.name}</p>
+                    <p className="truncate text-sm text-ink-soft">
+                      {[row.organization, row.email].filter(Boolean).join(" · ") || "–"}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-xs tabular-nums text-ink-soft">
+                    {t("app.recipients.certCount", { count: row.certificates })}
+                  </span>
+                  <RecipientActions
+                    slug={organization.slug}
+                    recipient={toView(row)}
+                    canDelete={canDelete}
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        <Pagination
+          path={path}
+          page={params.page}
+          total={total}
+          params={{ q: params.q || undefined }}
+        />
+      </section>
+    </>
+  );
+}

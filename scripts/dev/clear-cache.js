@@ -44,7 +44,7 @@ pathsToClean.forEach(pathToClean => {
 console.log('\n' + (allSuccess ? '✅ Cache cleared successfully!' : '⚠️  Some paths could not be cleared.'));
 console.log('\n💡 Tip: If errors persist, try:');
 console.log('   1. Stop the dev server');
-console.log('   2. Run: npm run clean:win (Windows) or npm run clean:unix (Mac/Linux)');
+console.log('   2. Reinstall dependencies: rm -rf node_modules && pnpm install');
 console.log('   3. Restart the dev server\n');
 
 process.exit(allSuccess ? 0 : 1);

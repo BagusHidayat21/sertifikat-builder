@@ -1,0 +1,235 @@
+"use server";
+
+import { randomBytes } from "node:crypto";
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { getViewer, organizationForAction } from "@/lib/auth/session";
+import { createSessionServerClient } from "@/lib/supabase/server";
+import { organizationTypes } from "./content";
+
+export type CreateOrganizationState = { error?: "forbidden" | "name" | "failed"; name?: string };
+
+const createSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  type: z.enum(organizationTypes.map((type) => type.value) as [string, ...string[]]),
+});
+
+/**
+ * Creates an organization for the signed-in user and opens it. The database makes the creator
+ * its owner member (trigger) and gives it a unique slug; RLS allows the insert only for
+ * dashboard roles, and the global owner role is checked here as well.
+ */
+export async function createOrganization(
+  _previous: CreateOrganizationState,
+  formData: FormData,
+): Promise<CreateOrganizationState> {
+  const viewer = await getViewer();
+  if (!viewer) redirect("/masuk?next=/dashboard/baru");
+  if (viewer.role !== "owner") return { error: "forbidden" };
+
+  const parsed = createSchema.safeParse({
+    name: formData.get("name"),
+    type: formData.get("type"),
+  });
+  if (!parsed.success) return { error: "name", name: String(formData.get("name") ?? "") };
+
+  const sb = await createSessionServerClient();
+  const { data, error } = await sb
+    .from("tenants")
+    .insert({ name: parsed.data.name, tenant_type: parsed.data.type, owner_user_id: viewer.id })
+    .select("slug")
+    .single();
+  if (error || !data) {
+    console.error("[tenants] create failed:", error?.message);
+    return { error: "failed", name: parsed.data.name };
+  }
+  redirect(`/org/${data.slug as string}`);
+}
+
+// ─── Team ────────────────────────────────────────────────────────────────────
+
+const INVITE_DAYS = 7;
+
+/**
+ * A new invite link for `role` (manager or staff, never owner), valid for 7 days. Owners and
+ * managers only; RLS (tenant_invites_all_manager) enforces the same.
+ */
+export async function createInvite(
+  slug: string,
+  role: unknown,
+): Promise<{ ok: boolean; token?: string }> {
+  const organization = await organizationForAction(slug, ["owner", "manager"]);
+  const parsedRole = z.enum(["manager", "staff"]).safeParse(role);
+  const viewer = await getViewer();
+  if (!organization || !parsedRole.success || !viewer) return { ok: false };
+
+  const token = randomBytes(24).toString("base64url");
+  const sb = await createSessionServerClient();
+  const { error } = await sb.from("tenant_invites").insert({
+    tenant_id: organization.id,
+    token,
+    role: parsedRole.data,
+    status: "pending",
+    expires_at: new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString(),
+    invited_by_user_id: viewer.id,
+    created_by_user_id: viewer.id,
+  });
+  if (error) {
+    console.error("[tenants] invite failed:", error.message);
+    return { ok: false };
+  }
+  refresh();
+  return { ok: true, token };
+}
+
+/** Stops an invite link from working. */
+export async function revokeInvite(slug: string, inviteId: string): Promise<{ ok: boolean }> {
+  const organization = await organizationForAction(slug, ["owner", "manager"]);
+  const id = z.uuid().safeParse(inviteId);
+  if (!organization || !id.success) return { ok: false };
+  const sb = await createSessionServerClient();
+  const { error } = await sb
+    .from("tenant_invites")
+    .update({ status: "revoked" })
+    .eq("id", id.data)
+    .eq("tenant_id", organization.id);
+  if (error) console.error("[tenants] revoke failed:", error.message);
+  else refresh();
+  return { ok: !error };
+}
+
+/** One member row of the tenant, or null (also when it belongs to another tenant). */
+async function memberRow(tenantId: string, memberId: string) {
+  const sb = await createSessionServerClient();
+  const { data } = await sb
+    .from("tenant_members")
+    .select("id, user_id, role")
+    .eq("id", memberId)
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  return data as { id: string; user_id: string; role: string } | null;
+}
+
+/** Makes a member manager or staff. The owner's own row cannot be changed here. */
+export async function changeMemberRole(
+  slug: string,
+  memberId: string,
+  role: unknown,
+): Promise<{ ok: boolean }> {
+  const organization = await organizationForAction(slug, ["owner", "manager"]);
+  const id = z.uuid().safeParse(memberId);
+  const parsedRole = z.enum(["manager", "staff"]).safeParse(role);
+  if (!organization || !id.success || !parsedRole.success) return { ok: false };
+
+  const member = await memberRow(organization.id, id.data);
+  if (!member || member.role === "owner") return { ok: false };
+  const sb = await createSessionServerClient();
+  const { error } = await sb
+    .from("tenant_members")
+    .update({ role: parsedRole.data })
+    .eq("id", id.data)
+    .eq("tenant_id", organization.id);
+  if (error) console.error("[tenants] role change failed:", error.message);
+  else refresh();
+  return { ok: !error };
+}
+
+/** Removes someone from the team. The owner stays; a manager may also leave by removing themself. */
+export async function removeMember(slug: string, memberId: string): Promise<{ ok: boolean }> {
+  const organization = await organizationForAction(slug, ["owner", "manager"]);
+  const id = z.uuid().safeParse(memberId);
+  if (!organization || !id.success) return { ok: false };
+
+  const member = await memberRow(organization.id, id.data);
+  if (!member || member.role === "owner") return { ok: false };
+  const sb = await createSessionServerClient();
+  const { error } = await sb
+    .from("tenant_members")
+    .delete()
+    .eq("id", id.data)
+    .eq("tenant_id", organization.id);
+  if (error) console.error("[tenants] remove failed:", error.message);
+  else refresh();
+  return { ok: !error };
+}
+
+// ─── Settings ────────────────────────────────────────────────────────────────
+
+export type SaveOrganizationState = {
+  ok?: boolean;
+  error?: "forbidden" | "failed";
+  invalid?: ("name" | "description" | "logo")[];
+};
+
+const settingsSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  type: z.enum(organizationTypes.map((type) => type.value) as [string, ...string[]]),
+  description: z
+    .string()
+    .trim()
+    .max(500)
+    .transform((value) => value || null),
+  logo: z.string().trim().max(2048),
+});
+
+/** Logos must be files in this project's `tenants` bucket, uploaded by the settings form. */
+function isOwnLogoUrl(url: string): boolean {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!base) return false;
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.origin === new URL(base).origin &&
+      parsed.pathname.startsWith("/storage/v1/object/public/tenants/") &&
+      !parsed.pathname.includes("..")
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Name, kind, description and logo of the organization. Owner only (RLS: tenants_update_owner). */
+export async function saveOrganization(
+  slug: string,
+  _previous: SaveOrganizationState,
+  formData: FormData,
+): Promise<SaveOrganizationState> {
+  const organization = await organizationForAction(slug, ["owner"]);
+  if (!organization) return { error: "forbidden" };
+
+  const parsed = settingsSchema.safeParse({
+    name: formData.get("name") ?? "",
+    type: formData.get("type") ?? "",
+    description: formData.get("description") ?? "",
+    logo: formData.get("logo") ?? "",
+  });
+  if (!parsed.success) {
+    const fields = parsed.error.issues.map((issue) => issue.path[0]);
+    return {
+      invalid: [
+        ...(fields.includes("name") || fields.includes("type") ? (["name"] as const) : []),
+        ...(fields.includes("description") ? (["description"] as const) : []),
+      ],
+    };
+  }
+  const logo = parsed.data.logo;
+  if (logo && !isOwnLogoUrl(logo)) return { invalid: ["logo"] };
+
+  const sb = await createSessionServerClient();
+  const { error } = await sb
+    .from("tenants")
+    .update({
+      name: parsed.data.name,
+      tenant_type: parsed.data.type,
+      description: parsed.data.description,
+      logo_url: logo || null,
+    })
+    .eq("id", organization.id);
+  if (error) {
+    console.error("[tenants] settings failed:", error.message);
+    return { error: "failed" };
+  }
+  refresh();
+  return { ok: true };
+}

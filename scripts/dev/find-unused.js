@@ -23,7 +23,12 @@ function walk(dir, out = []) {
     const full = path.join(dir, name);
     const stat = fs.statSync(full);
     if (stat.isDirectory()) walk(full, out);
-    else if (EXTS.includes(path.extname(name)) && !name.endsWith(".d.ts")) out.push(full);
+    else if (
+      EXTS.includes(path.extname(name)) &&
+      !name.endsWith(".d.ts") &&
+      !/\.(test|spec)\.(t|j)sx?$/.test(name) // unit tests are entry points of their own
+    )
+      out.push(full);
   }
   return out;
 }
@@ -54,7 +59,7 @@ const files = walk(SRC);
 const isEntry = (f) => {
   const rel = path.relative(SRC, f).split(path.sep).join("/");
   return (
-    /^app\/(?:.*\/)?(page|layout|route|loading|error|global-error|not-found|template|default|manifest|sitemap|robots|opengraph-image|twitter-image|icon|apple-icon)\.(t|j)sx?$/.test(rel) ||
+    /^app\/(?:.*\/)?(page|layout|route|loading|error|global-error|not-found|global-not-found|template|default|manifest|sitemap|robots|opengraph-image|twitter-image|icon|apple-icon)\.(t|j)sx?$/.test(rel) ||
     /^(proxy|middleware|instrumentation)\.(t|j)s$/.test(rel)
   );
 };

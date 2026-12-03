@@ -109,6 +109,8 @@ export async function saveTemplateLayout(
   const updatePayload: Record<string, unknown> = {
     layout_config: layoutConfig,
     is_layout_configured: true,
+    // A saved layout is what makes a template usable for issuing (DB comment on templates).
+    status: "ready",
     layout_config_updated_at: new Date().toISOString(),
   };
   if (userId) updatePayload.layout_config_updated_by = userId;

@@ -72,9 +72,7 @@ export function MobileNav() {
         className="w-[min(22rem,88vw)] gap-0 border-line bg-paper p-0 sm:max-w-none"
       >
         <div className="flex h-[var(--site-header-height)] shrink-0 items-center justify-between border-b border-line pl-6 pr-4">
-          <SheetTitle className="font-display text-lg font-bold text-ink">
-            {t("site.nav.menu")}
-          </SheetTitle>
+          <SheetTitle className="text-lg font-bold text-ink">{t("site.nav.menu")}</SheetTitle>
           <SheetClose
             aria-label={t("site.nav.closeMenu")}
             className={buttonStyles({ variant: "ghost", size: "icon" })}

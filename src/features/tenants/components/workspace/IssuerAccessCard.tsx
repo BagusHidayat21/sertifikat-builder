@@ -34,10 +34,7 @@ export function IssuerAccessCard() {
 
   return (
     <section aria-labelledby="access-title" className="space-y-4">
-      <h1
-        id="access-title"
-        className="font-display text-[1.75rem] font-bold leading-tight text-ink"
-      >
+      <h1 id="access-title" className="text-[1.75rem] font-bold leading-tight text-ink">
         {t("app.access.title")}
       </h1>
       <p className="max-w-[58ch] leading-relaxed text-ink-soft">{t("app.access.lead")}</p>

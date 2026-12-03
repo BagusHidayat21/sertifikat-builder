@@ -20,7 +20,7 @@ export async function HowItWorks() {
           {steps.map((step, index) => (
             <li key={step.title} className="relative">
               <div className="flex items-center gap-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-brand/40 bg-paper font-display text-lg font-bold text-brand-strong">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-brand/40 bg-paper text-lg font-bold text-brand-strong">
                   {index + 1}
                 </span>
                 {index < steps.length - 1 && (

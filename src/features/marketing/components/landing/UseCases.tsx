@@ -52,7 +52,9 @@ function SampleSheet({ title, portrait }: { title: string; portrait: boolean }) 
       )}
     >
       <span className="absolute inset-1 rounded-[2px] border border-brand/30" />
-      <span className="font-display text-[0.6rem] font-bold leading-tight text-ink">{title}</span>
+      <span className="font-certificate text-[0.6rem] font-bold leading-tight text-ink">
+        {title}
+      </span>
       <span className="mt-2 h-1.5 w-2/3 rounded-full bg-brand/60" />
       <span className="mt-2 h-1 w-3/4 rounded-full bg-line" />
       <span className="mt-1 h-1 w-1/2 rounded-full bg-line" />

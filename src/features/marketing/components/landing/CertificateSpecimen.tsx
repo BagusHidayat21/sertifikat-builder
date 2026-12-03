@@ -67,7 +67,7 @@ export function CertificateSpecimen({
         <p className="text-[clamp(0.45rem,2.25cqw,0.8rem)] font-semibold tracking-wide text-ink-soft">
           {labels.issuer}
         </p>
-        <p className="mt-[2.5%] font-display text-[clamp(0.95rem,5.81cqw,2.15rem)] font-bold leading-tight text-ink">
+        <p className="mt-[2.5%] font-certificate text-[clamp(0.95rem,5.81cqw,2.15rem)] font-bold leading-tight text-ink">
           {labels.title}
         </p>
         <p className="mt-[4%] text-[clamp(0.45rem,2.06cqw,0.78rem)] italic text-ink-soft">
@@ -75,7 +75,7 @@ export function CertificateSpecimen({
         </p>
         <p
           key={revision}
-          className="mt-[1.5%] font-display text-[clamp(1.1rem,7.5cqw,2.7rem)] font-bold leading-tight text-brand-strong animate-in fade-in slide-in-from-bottom-1 duration-500 motion-reduce:animate-none"
+          className="mt-[1.5%] font-certificate text-[clamp(1.1rem,7.5cqw,2.7rem)] font-bold leading-tight text-brand-strong animate-in fade-in slide-in-from-bottom-1 duration-500 motion-reduce:animate-none"
         >
           {name}
         </p>

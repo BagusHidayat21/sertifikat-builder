@@ -20,14 +20,14 @@ export async function EditorVisual() {
             <p className="text-[0.55rem] font-semibold text-ink-soft sm:text-[0.65rem]">
               {t("landing.specimen.issuer")}
             </p>
-            <p className="mt-[3%] font-display text-[0.95rem] font-bold text-ink sm:text-lg">
+            <p className="mt-[3%] font-certificate text-[0.95rem] font-bold text-ink sm:text-lg">
               {t("landing.specimen.title")}
             </p>
             <p className="mt-[2%] text-[0.55rem] italic text-ink-soft sm:text-[0.65rem]">
               {t("landing.specimen.awardedTo")}
             </p>
             <div className="relative mx-auto mt-[3%] w-[70%] border border-dashed border-brand-strong px-2 py-1">
-              <p className="font-display text-base font-bold text-brand-strong sm:text-xl">
+              <p className="font-certificate text-base font-bold text-brand-strong sm:text-xl">
                 {`{${t("landing.visual.nameField")}}`}
               </p>
               {HANDLES.map((position) => (
@@ -50,7 +50,7 @@ export async function EditorVisual() {
         <div className="grid grid-cols-2 gap-4 border-t border-line p-4 text-xs sm:block sm:space-y-4 sm:border-l sm:border-t-0">
           <p className="col-span-2 font-semibold text-ink">{t("landing.visual.properties")}</p>
           <Property label={t("landing.visual.font")}>
-            <span className="flex items-center justify-between rounded-md border border-line px-2 py-1.5 font-display text-ink">
+            <span className="flex items-center justify-between rounded-md border border-line px-2 py-1.5 font-certificate text-ink">
               Domine <ChevronDown className="size-3.5 text-ink-soft" />
             </span>
           </Property>

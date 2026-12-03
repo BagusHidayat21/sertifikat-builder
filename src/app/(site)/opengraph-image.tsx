@@ -52,8 +52,7 @@ const rosette = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -34 68 68"
 const svgUrl = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 
 export default async function OpenGraphImage() {
-  const [display, sans, logo] = await Promise.all([
-    readFile(join(process.cwd(), "public/fonts/domine/Domine-Bold.ttf")),
+  const [sans, logo] = await Promise.all([
     readFile(join(process.cwd(), "public/fonts/plus-jakarta-sans/PlusJakartaSans-Medium.ttf")),
     readFile(join(process.cwd(), "public/headerdark.png")),
   ]);
@@ -148,7 +147,7 @@ export default async function OpenGraphImage() {
         <div
           style={{
             marginTop: 44,
-            fontFamily: "Domine",
+            fontFamily: "Plus Jakarta Sans",
             fontSize: 64,
             lineHeight: 1.15,
             color: INK,
@@ -166,10 +165,7 @@ export default async function OpenGraphImage() {
     </div>,
     {
       ...size,
-      fonts: [
-        { name: "Domine", data: display, weight: 700, style: "normal" },
-        { name: "Plus Jakarta Sans", data: sans, weight: 500, style: "normal" },
-      ],
+      fonts: [{ name: "Plus Jakarta Sans", data: sans, weight: 500, style: "normal" }],
     },
   );
 }

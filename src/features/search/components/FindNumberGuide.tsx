@@ -14,10 +14,7 @@ export async function FindNumberGuide() {
       className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start"
     >
       <div>
-        <h2
-          id="find-number"
-          className="font-display text-[1.75rem] font-bold leading-tight text-ink"
-        >
+        <h2 id="find-number" className="text-[1.75rem] font-bold leading-tight text-ink">
           {t("searchPage.guide.title")}
         </h2>
         <p className="mt-3 max-w-[52ch] leading-relaxed text-ink-soft">

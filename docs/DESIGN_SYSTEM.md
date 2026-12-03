@@ -54,21 +54,20 @@ Semua warna lewat token. Kelas Tailwind mentah (`bg-gray-800`, `text-blue-500`) 
 
 ## 3. Tipografi
 
-| Peran | Font                                                                   | Kelas                        |
-| ----- | ---------------------------------------------------------------------- | ---------------------------- |
-| Teks  | Plus Jakarta Sans, dari foundry Indonesia untuk identitas kota Jakarta | `font-sans` (default `body`) |
-| Judul | Domine, serif tebal yang senada dengan huruf "C" di logo               | `font-display`               |
+**Satu keluarga huruf untuk seluruh antarmuka:** Plus Jakarta Sans (dari foundry Indonesia untuk identitas kota Jakarta), `font-sans`, default di `body`. Judul dibedakan lewat ukuran, ketebalan (`font-bold`), dan `tracking` rapat, bukan lewat font lain.
+
+Serif Domine (`font-certificate`) hanya dipakai di **gambar kertas sertifikat** (`CertificateSpecimen`, miniatur di `UseCases`, tiruan editor), karena itu isi sertifikat, bukan teks antarmuka. Jangan memakainya untuk judul atau teks UI.
 
 Skala (rem, basis 16 px; **jangan** mengubah `html { font-size }`):
 
-| Elemen     | Kelas                                                                                               |
-| ---------- | --------------------------------------------------------------------------------------------------- |
-| H1 hero    | `font-display font-bold text-[clamp(2.4rem,1.6rem+2.6vw,3.6rem)] leading-[1.06] tracking-[-0.02em]` |
-| H2 section | komponen `SectionHeading` (`clamp(1.75rem → 2.5rem)`, `leading-[1.15]`)                             |
-| H3         | `text-lg font-semibold`                                                                             |
-| Lead       | `text-lg leading-relaxed text-ink-soft`                                                             |
-| Isi        | default (`1rem`, `leading-relaxed` untuk paragraf)                                                  |
-| Kecil      | `text-sm`                                                                                           |
+| Elemen     | Kelas                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------- |
+| H1 hero    | `font-bold text-[clamp(2.4rem,1.6rem+2.6vw,3.6rem)] leading-[1.06] tracking-[-0.02em]` |
+| H2 section | komponen `SectionHeading` (`clamp(1.75rem → 2.5rem)`, `leading-[1.15]`)                |
+| H3         | `text-lg font-semibold`                                                                |
+| Lead       | `text-lg leading-relaxed text-ink-soft`                                                |
+| Isi        | default (`1rem`, `leading-relaxed` untuk paragraf)                                     |
+| Kecil      | `text-sm`                                                                              |
 
 - Panjang baris teks maksimal ±60–75 karakter (`max-w-[52ch]`, `max-w-2xl`).
 - Huruf kapital semua, judul dengan satu kata berwarna lain, dan label kecil di atas judul **tidak dipakai**.

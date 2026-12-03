@@ -20,7 +20,7 @@ export async function AboutContent() {
           <h2 id="about-mission" className="font-semibold text-brand-strong">
             {t("aboutPage.mission.title")}
           </h2>
-          <p className="mx-auto mt-5 max-w-[30ch] text-balance font-display text-[clamp(1.6rem,1.1rem+1.8vw,2.4rem)] font-bold leading-[1.25] text-ink">
+          <p className="mx-auto mt-5 max-w-[30ch] text-balance text-[clamp(1.6rem,1.1rem+1.8vw,2.4rem)] font-bold leading-[1.25] text-ink">
             {t("aboutPage.mission.body")}
           </p>
         </Container>
@@ -56,7 +56,7 @@ export async function AboutContent() {
             {audiences.map(({ icon: Icon, title, body, link, href }) => (
               <li key={title} className="border-t-2 border-ink pt-6">
                 <Icon className="size-6 text-brand-strong" aria-hidden="true" />
-                <h3 className="mt-4 font-display text-2xl font-bold text-ink">{t(title)}</h3>
+                <h3 className="mt-4 text-2xl font-bold text-ink">{t(title)}</h3>
                 <p className="mt-3 leading-relaxed text-ink-soft">{t(body)}</p>
                 <Link
                   href={href}

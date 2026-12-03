@@ -23,7 +23,7 @@ export async function Hero() {
       <Container className="pt-10 text-center sm:pt-14 lg:pt-16">
         <h1
           id="hero-title"
-          className="mx-auto max-w-[21ch] text-balance font-display text-[clamp(2.3rem,1.5rem+3vw,4rem)] font-bold leading-[1.05] tracking-[-0.025em] text-ink"
+          className="mx-auto max-w-[21ch] text-balance text-[clamp(2.3rem,1.5rem+3vw,4rem)] font-bold leading-[1.05] tracking-[-0.025em] text-ink"
         >
           {t("landing.hero.title")}
         </h1>

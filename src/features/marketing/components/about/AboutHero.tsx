@@ -24,7 +24,7 @@ export async function AboutHero() {
         <div>
           <h1
             id="about-title"
-            className="max-w-[19ch] text-balance font-display text-[clamp(2.2rem,1.5rem+2.4vw,3.4rem)] font-bold leading-[1.08] tracking-[-0.02em] text-ink"
+            className="max-w-[19ch] text-balance text-[clamp(2.2rem,1.5rem+2.4vw,3.4rem)] font-bold leading-[1.08] tracking-[-0.02em] text-ink"
           >
             {t("aboutPage.hero.title")}
           </h1>

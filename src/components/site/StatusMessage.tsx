@@ -21,8 +21,8 @@ export function StatusMessage({
 }: StatusMessageProps) {
   return (
     <div className="mx-auto flex min-h-[50vh] max-w-xl flex-col items-start justify-center px-5 py-14">
-      <p className="font-display text-5xl font-bold text-brand">{code}</p>
-      <h1 className="mt-4 font-display text-3xl font-bold text-ink">{title}</h1>
+      <p className="text-5xl font-bold text-brand">{code}</p>
+      <h1 className="mt-4 text-3xl font-bold text-ink">{title}</h1>
       <p className="mt-3 text-lg leading-relaxed text-ink-soft">{description}</p>
       <div className="mt-6 flex flex-wrap gap-3">
         {children}

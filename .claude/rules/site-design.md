@@ -15,7 +15,7 @@ Sumber lengkap: `docs/DESIGN_SYSTEM.md`. Aturan ini mengalahkan pola apa pun di 
 - Server Component default. `"use client"` hanya untuk island kecil yang butuh state/event (`ThemeToggle`, `SpecimenShowcase`). Island menerima teks yang sudah diterjemahkan sebagai props bila bisa.
 - Warna hanya token: `paper`, `surface`, `ink`, `ink-soft`, `line`, `brand`, `brand-strong` + `brand-on`, `verified`. Mode gelap otomatis lewat token, jadi tidak menulis `dark:` untuk warna. `dark:` hanya untuk menukar ikon.
 - Tombol dan link berbentuk tombol: `buttonStyles({ variant, size })` dari `@/components/site/button-styles`.
-- Font: `font-sans` (Plus Jakarta Sans) untuk teks, `font-display` (Domine) untuk judul.
+- Font: Plus Jakarta Sans (`font-sans`) untuk semua teks antarmuka, judul juga. Serif `font-certificate` hanya untuk gambar kertas sertifikat.
 - Lebar konten `<Container>`; section `py-14 lg:py-20` dengan `aria-labelledby` (skala jarak lengkap di DESIGN_SYSTEM §4: rapat tapi tetap bernapas, tanpa pita kosong besar); judul section lewat `SectionHeading`.
 - Teks lewat `getT()` / `useLanguage().t`, key literal, di `id.ts` dan `en.ts`. Data berulang di `content.ts`.
 - Aksesibilitas: satu `h1`, fokus terlihat, `aria-label` di tombol ikon, ikon dekoratif `aria-hidden`, `prefers-reduced-motion`.

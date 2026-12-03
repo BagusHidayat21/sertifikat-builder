@@ -48,9 +48,7 @@ export async function VerifyShowcase() {
               <BadgeCheck className="size-4" aria-hidden="true" />
               {t("landing.check.result.valid")}
             </p>
-            <p className="mt-5 font-display text-2xl font-bold text-ink">
-              {t("landing.specimen.title")}
-            </p>
+            <p className="mt-5 text-2xl font-bold text-ink">{t("landing.specimen.title")}</p>
             <dl className="mt-6 divide-y divide-line border-y border-line">
               {details.map((item) => (
                 <div key={item.label} className="flex justify-between gap-4 py-3 text-sm">

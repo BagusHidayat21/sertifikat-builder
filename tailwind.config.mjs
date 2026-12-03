@@ -91,8 +91,8 @@ const config = {
       fontFamily: {
         // Each root layout sets --font-sans: Poppins in (legacy), Plus Jakarta Sans in (site).
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        // Headings in the redesigned site, see docs/DESIGN_SYSTEM.md.
-        display: ["var(--font-display)", "Georgia", "serif"],
+        // Only for drawings of a printed certificate; interface text is font-sans (DESIGN_SYSTEM §3).
+        certificate: ["var(--font-certificate)", "Georgia", "serif"],
         mono: ["var(--font-geist-mono)", "monospace"],
       },
       keyframes: {

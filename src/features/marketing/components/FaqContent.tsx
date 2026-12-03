@@ -57,10 +57,7 @@ export async function FaqContent() {
       <section aria-labelledby="faq-more" className="pb-14 pt-6 lg:pb-20 lg:pt-8">
         <Container>
           <div className="rounded-[28px] border border-line bg-surface p-6 sm:p-8 lg:p-10">
-            <h2
-              id="faq-more"
-              className="font-display text-2xl font-bold text-ink sm:text-[1.75rem]"
-            >
+            <h2 id="faq-more" className="text-2xl font-bold text-ink sm:text-[1.75rem]">
               {t("faqPage.more.title")}
             </h2>
             <ul className="mt-6 grid gap-4 md:grid-cols-2">

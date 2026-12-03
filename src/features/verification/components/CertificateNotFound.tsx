@@ -18,7 +18,7 @@ export async function CertificateNotFound() {
           <span className="grid size-11 place-items-center rounded-full bg-ink/5 text-ink-soft">
             <SearchX className="size-5" aria-hidden="true" />
           </span>
-          <h1 className="mt-5 max-w-3xl font-display text-[clamp(2rem,1.4rem+2vw,2.75rem)] font-bold leading-[1.1] tracking-[-0.01em] text-ink">
+          <h1 className="mt-5 max-w-3xl text-[clamp(2rem,1.4rem+2vw,2.75rem)] font-bold leading-[1.1] tracking-[-0.01em] text-ink">
             {t("checkPage.notFound.title")}
           </h1>
           <p className="mt-3 max-w-[60ch] text-lg leading-relaxed text-ink-soft">

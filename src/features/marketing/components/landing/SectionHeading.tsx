@@ -15,7 +15,7 @@ export function SectionHeading({ id, title, lead, className }: SectionHeadingPro
     <div className={cn("max-w-2xl", className)}>
       <h2
         id={id}
-        className="font-display text-[clamp(1.75rem,1.2rem+2vw,2.5rem)] font-bold leading-[1.15] tracking-[-0.01em] text-ink"
+        className="text-[clamp(1.75rem,1.2rem+2vw,2.5rem)] font-bold leading-[1.15] tracking-[-0.01em] text-ink"
       >
         {title}
       </h2>

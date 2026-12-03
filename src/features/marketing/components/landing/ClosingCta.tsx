@@ -38,7 +38,7 @@ export async function ClosingCta() {
           <div className="relative mx-auto max-w-2xl">
             <h2
               id="cta-title"
-              className="text-balance font-display text-[clamp(1.9rem,1.3rem+2.2vw,2.75rem)] font-bold leading-[1.12]"
+              className="text-balance text-[clamp(1.9rem,1.3rem+2.2vw,2.75rem)] font-bold leading-[1.12]"
             >
               {t("landing.cta.title")}
             </h2>

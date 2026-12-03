@@ -128,7 +128,7 @@ export function FaqBrowser({ groups, labels }: FaqBrowserProps) {
             className="scroll-mt-8 lg:grid lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)] lg:gap-12"
           >
             <div className="mb-6 lg:mb-0">
-              <h2 id={`${group.id}-title`} className="font-display text-2xl font-bold text-ink">
+              <h2 id={`${group.id}-title`} className="text-2xl font-bold text-ink">
                 {group.title}
               </h2>
               <p className="mt-2 leading-relaxed text-ink-soft">{group.intro}</p>

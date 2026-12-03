@@ -16,7 +16,7 @@ export async function SearchAnswer({ title, text, term }: SearchAnswerProps) {
       <span className="mx-auto grid size-12 place-items-center rounded-full bg-ink/5 text-ink-soft">
         <SearchX className="size-6" aria-hidden="true" />
       </span>
-      <h2 id="search-answer" className="mt-5 font-display text-2xl font-bold text-ink">
+      <h2 id="search-answer" className="mt-5 text-2xl font-bold text-ink">
         {title}
       </h2>
       <p className="mx-auto mt-3 max-w-[56ch] leading-relaxed text-ink-soft">{text}</p>

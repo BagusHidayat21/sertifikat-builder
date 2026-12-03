@@ -23,7 +23,7 @@ export async function AuthShowcase() {
             revision={0}
           />
         </div>
-        <p className="mt-9 max-w-md font-display text-2xl font-bold leading-snug text-ink">
+        <p className="mt-9 max-w-md text-2xl font-bold leading-snug text-ink">
           {t("authPage.aside.title")}
         </p>
         <p className="mt-3 max-w-md leading-relaxed text-ink-soft">{t("authPage.aside.body")}</p>

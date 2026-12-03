@@ -23,7 +23,7 @@ export async function SearchResults({ term, results, total, page, pageCount }: S
 
   return (
     <section aria-labelledby="search-results" className="mx-auto max-w-3xl">
-      <h2 id="search-results" className="font-display text-2xl font-bold text-ink">
+      <h2 id="search-results" className="text-2xl font-bold text-ink">
         {t(total === 1 ? "searchPage.results.countOne" : "searchPage.results.countMany", {
           count: total.toLocaleString(language === "id" ? "id-ID" : "en-GB"),
           term,

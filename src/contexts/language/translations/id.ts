@@ -1183,6 +1183,8 @@ export const id = {
     "Banyak sertifikat masih dibuat satu per satu di aplikasi desain, lalu dikirim sebagai file. Untuk acara dengan ratusan peserta, pekerjaan itu memakan waktu berhari-hari dan mudah salah ketik nama.",
   "aboutPage.story.two.body":
     "File seperti itu juga mudah diubah. Tim rekrutmen atau kampus yang menerimanya tidak punya cara cepat untuk memastikan sertifikat itu benar-benar diterbitkan.",
+  "landing.specimen.place": "Jakarta, 13 Agustus 2026",
+  "landing.specimen.signatoryName": "Dr. Hendra Wijaya",
 } satisfies Record<string, string>;
 
 /** Every translation key. The Indonesian dictionary is the source of truth; `en` must match it. */

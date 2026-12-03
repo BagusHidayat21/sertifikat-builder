@@ -1183,4 +1183,6 @@ export const en: Record<TranslationKey, string> = {
     "Many certificates are still made one at a time in a design app and sent as files. For an event with hundreds of participants that takes days, and names get misspelled.",
   "aboutPage.story.two.body":
     "Such files are also easy to edit. The recruiters or campuses who receive them have no quick way to confirm the certificate was really issued.",
+  "landing.specimen.place": "Jakarta, 13 August 2026",
+  "landing.specimen.signatoryName": "Dr. Hendra Wijaya",
 };

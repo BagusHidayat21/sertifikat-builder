@@ -44,7 +44,7 @@ export function SpecimenShowcase({
     <figure
       ref={ref}
       {...hoverProps}
-      className="relative mx-auto w-full max-w-xl sm:pb-36 lg:max-w-none"
+      className="relative mx-auto w-full max-w-xl sm:pb-44 lg:max-w-none"
     >
       <div className={ENTER}>
         <CertificateSpecimen

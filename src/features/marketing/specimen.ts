@@ -25,6 +25,8 @@ export function specimenLabels(t: Translate): SpecimenLabels {
     awardedTo: t("landing.specimen.awardedTo"),
     reason: t("landing.specimen.reason"),
     signatory: t("landing.specimen.signatory"),
+    signatoryName: t("landing.specimen.signatoryName"),
+    place: t("landing.specimen.place"),
     number: t("landing.specimen.number"),
     scan: t("landing.specimen.scan"),
   };

@@ -7,6 +7,7 @@ import type { DateFormat } from "../components/generate/wizard/wizard-types";
 import {
   checkRows,
   excelTargets,
+  defaultValidity,
   expiryFor,
   filledManualRows,
   isEmail,
@@ -74,8 +75,10 @@ export function useIssueWizard({
   const [sheet, setSheet] = useState<ExcelSheet | null>(null);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [manual, setManual] = useState<ManualRecipient[]>(() => [blankManualRow()]);
-  const [issueDate, setIssueDate] = useState(todayInJakarta);
-  const [validity, setValidity] = useState<Validity>("3");
+  const [chosenIssueDate, setIssueDate] = useState(todayInJakarta);
+  const [validity, setValidity] = useState<Validity>(() =>
+    defaultValidity(templates.find((t) => t.id === initialTemplateId)?.layout_config),
+  );
   const [customExpiry, setCustomExpiry] = useState("");
   const [dateFormat, setDateFormat] = useState<DateFormat>("dd-indonesian-yyyy");
   const [description, setDescription] = useState("");
@@ -88,7 +91,15 @@ export function useIssueWizard({
     () => issueFields(layout, Boolean(template?.is_dual_template)),
     [layout, template?.is_dual_template],
   );
-  const targets = useMemo(() => excelTargets(fields, columnLabels), [fields, columnLabels]);
+  const targets = useMemo(
+    () => excelTargets(fields, columnLabels, layout),
+    [fields, columnLabels, layout],
+  );
+  // A template dated by one of its own dates (an internship's end date) takes the issue date from
+  // that field; from Excel each row carries it, so the chosen date is only a fallback there.
+  const issueDateFrom = layout?.issueDateFrom;
+  const issueDate =
+    issueDateFrom && source !== "excel" ? (custom[issueDateFrom] ?? "") : chosenIssueDate;
   const expiredDate = expiryFor(issueDate, validity, customExpiry);
 
   const recipients: IssueRecipient[] = useMemo(() => {
@@ -118,7 +129,15 @@ export function useIssueWizard({
       ? 0
       : recipients.filter((r) => missingValues(fields.scores, scores[r.key] ?? {}).length > 0)
           .length;
-  const datesOk = Boolean(issueDate) && Boolean(expiredDate) && expiredDate > issueDate;
+  // Other dates of such a template (the start) cannot come after the date it is issued on.
+  const datesInOrder =
+    !issueDateFrom ||
+    source === "excel" ||
+    (layout?.dateVariables ?? []).every((id) => !custom[id] || custom[id] <= issueDate);
+  const datesOk =
+    Boolean(issueDate) &&
+    datesInOrder &&
+    (validity === "none" || (Boolean(expiredDate) && expiredDate > issueDate));
 
   /** Why the person cannot move on from a step yet (null = they can). */
   const blocker = (index: number): string | null => {
@@ -155,6 +174,8 @@ export function useIssueWizard({
   function chooseTemplate(id: string) {
     if (id === templateId) return;
     setTemplateId(id);
+    // Each template starts on its own validity (e.g. an internship never expires).
+    setValidity(defaultValidity(templates.find((t) => t.id === id)?.layout_config));
     // Values belong to the template's fields: start them again for another template.
     setCustom({});
     setScores({});
@@ -203,6 +224,7 @@ export function useIssueWizard({
     unmapped,
     issueDate,
     setIssueDate,
+    issueDateFrom,
     validity,
     setValidity,
     customExpiry,

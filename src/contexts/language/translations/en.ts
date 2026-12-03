@@ -1658,8 +1658,12 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.details.datesTitle": "Dates",
   "app.issue.details.datesLead":
     "The issue and expiry dates are printed and used by the check page.",
+  "app.issue.details.datesFromLead":
+    "The certificate is issued on the {field}. Validity and date format print on the certificate.",
+  "app.issue.details.issueDateFromExcel": "Follows the {field} column",
   "app.issue.details.issueDate": "Issue date",
   "app.issue.details.validity": "Valid for",
+  "app.issue.details.validityNone": "No expiry",
   "app.issue.details.validityYears": "{n} years",
   "app.issue.details.validityCustom": "Choose a date",
   "app.issue.details.expiry": "Valid until",

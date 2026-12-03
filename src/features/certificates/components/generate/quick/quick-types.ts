@@ -15,6 +15,8 @@ export interface QuickGenerateParams {
     description: string;
     issue_date: string;
     expired_date: string;
+    /** True when the certificate never expires; stops the generator's 3-year default. */
+    no_expiry?: boolean;
   };
   scoreDataMap?: Record<string, Record<string, string>>;
   excelMainMapping?: Record<string, string>;

@@ -7,11 +7,11 @@ import { useLanguage } from "@/contexts/language";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
 import { DATE_FORMATS, type DateFormat } from "../../generate/wizard/wizard-types";
 import type { IssueWizardState } from "../../../hooks/useIssueWizard";
-import { fieldLabel, type Validity } from "../../../issue-plan";
+import { fieldLabel, numberingDate, type Validity } from "../../../issue-plan";
 import { sampleNumbers } from "../../../numbering";
 import { ScoreTable } from "./ScoreTable";
 
-const VALIDITY: Validity[] = ["1", "2", "3", "5", "custom"];
+const VALIDITY: Validity[] = ["none", "1", "2", "3", "5", "custom"];
 
 function Section({
   title,
@@ -41,10 +41,18 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
   const usesDescription = JSON.stringify(layout?.certificate?.textLayers ?? []).includes(
     "description",
   );
+  const dateFields = excel ? [] : fields.custom.filter((field) => field.date);
+  const otherFields = fields.custom.filter((field) => !dateFields.includes(field));
   const numbering = layout?.numbering?.certificateNo;
   const numberFromExcel = excel && wizard.mapping.certificate_no;
   // Every number the template makes by itself, with an example of the first one issued today.
-  const sample = layout?.numbering ? sampleNumbers(layout.numbering, wizard.issueDate) : null;
+  const numberDate = numberingDate(
+    layout,
+    excel ? (wizard.sheet?.rows ?? null) : null,
+    wizard.mapping,
+    wizard.issueDate,
+  );
+  const sample = layout?.numbering ? sampleNumbers(layout.numbering, numberDate) : null;
   const numbers: Array<[string, string]> = sample
     ? [
         ...(numberFromExcel
@@ -59,15 +67,44 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
 
   return (
     <div className="space-y-6">
-      <Section title={t("app.issue.details.datesTitle")} lead={t("app.issue.details.datesLead")}>
+      <Section
+        title={t("app.issue.details.datesTitle")}
+        lead={
+          wizard.issueDateFrom
+            ? t("app.issue.details.datesFromLead", { field: fieldLabel(wizard.issueDateFrom) })
+            : t("app.issue.details.datesLead")
+        }
+      >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label={t("app.issue.details.issueDate")}
-            type="date"
-            value={wizard.issueDate}
-            onChange={(e) => wizard.setIssueDate(e.target.value)}
-            required
-          />
+          {!wizard.issueDateFrom && (
+            <Field
+              label={t("app.issue.details.issueDate")}
+              type="date"
+              value={wizard.issueDate}
+              onChange={(e) => wizard.setIssueDate(e.target.value)}
+              required
+            />
+          )}
+          {dateFields.map((field) => (
+            <Field
+              key={field.id}
+              label={field.label}
+              type="date"
+              value={wizard.custom[field.id] ?? ""}
+              min={
+                field.id === wizard.issueDateFrom
+                  ? dateFields
+                      .filter((other) => other.id !== field.id)
+                      .map((other) => wizard.custom[other.id] ?? "")
+                      .sort()
+                      .pop() || undefined
+                  : undefined
+              }
+              max={field.id === wizard.issueDateFrom ? undefined : wizard.issueDate || undefined}
+              onChange={(e) => wizard.setCustom({ ...wizard.custom, [field.id]: e.target.value })}
+              required={!field.fallback}
+            />
+          ))}
           <SelectField
             label={t("app.issue.details.validity")}
             value={wizard.validity}
@@ -77,7 +114,9 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
               <option key={value} value={value}>
                 {value === "custom"
                   ? t("app.issue.details.validityCustom")
-                  : t("app.issue.details.validityYears", { n: value })}
+                  : value === "none"
+                    ? t("app.issue.details.validityNone")
+                    : t("app.issue.details.validityYears", { n: value })}
               </option>
             ))}
           </SelectField>
@@ -150,13 +189,13 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
         </Section>
       )}
 
-      {!excel && fields.custom.length > 0 && (
+      {!excel && otherFields.length > 0 && (
         <Section
           title={t("app.issue.details.customTitle")}
           lead={t("app.issue.details.customLead")}
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            {fields.custom.map((field) => (
+            {otherFields.map((field) => (
               <Field
                 key={field.id}
                 label={field.label}

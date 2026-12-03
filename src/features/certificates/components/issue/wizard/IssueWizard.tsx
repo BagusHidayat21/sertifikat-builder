@@ -10,6 +10,7 @@ import type { Template } from "@/features/templates";
 import { useIssueRun } from "../../../hooks/useIssueRun";
 import { ISSUE_STEPS, type IssueSource, useIssueWizard } from "../../../hooks/useIssueWizard";
 import { buildIssueParams, firstRecipientValues, type IssueAnswers } from "../../../issue-params";
+import { numberingDate } from "../../../issue-plan";
 import { sampleNumbers } from "../../../numbering";
 import { IssueRun } from "./IssueRun";
 import { IssueStepper } from "./IssueStepper";
@@ -23,8 +24,14 @@ import type { IssueTemplateOption } from "./types";
 /** Sample numbers for the review preview, in the template's own formats (nothing reserved). */
 function previewNumbers(answers: IssueAnswers) {
   const numbering = answers.template.layout_config?.numbering;
-  const sample = numbering ? sampleNumbers(numbering, answers.issueDate) : null;
-  const yymmdd = answers.issueDate.slice(2).replaceAll("-", "");
+  const date = numberingDate(
+    answers.template.layout_config,
+    answers.source === "excel" ? answers.sheetRows : null,
+    answers.mapping,
+    answers.issueDate,
+  );
+  const sample = numbering ? sampleNumbers(numbering, date) : null;
+  const yymmdd = date.slice(2).replaceAll("-", "");
   return {
     certificateNo: sample?.certificateNo ?? `${yymmdd}001`,
     checkNumber: sample?.checkNumber ?? "",

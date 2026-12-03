@@ -1664,8 +1664,12 @@ export const id = {
   "app.issue.details.datesTitle": "Tanggal",
   "app.issue.details.datesLead":
     "Tanggal terbit dan masa berlaku tercetak di sertifikat dan dipakai halaman cek.",
+  "app.issue.details.datesFromLead":
+    "Sertifikat terbit pada {field}. Masa berlaku dan format tanggal tercetak di sertifikat.",
+  "app.issue.details.issueDateFromExcel": "Mengikuti kolom {field}",
   "app.issue.details.issueDate": "Tanggal terbit",
   "app.issue.details.validity": "Masa berlaku",
+  "app.issue.details.validityNone": "Tanpa masa berlaku",
   "app.issue.details.validityYears": "{n} tahun",
   "app.issue.details.validityCustom": "Pilih tanggal sendiri",
   "app.issue.details.expiry": "Berlaku sampai",

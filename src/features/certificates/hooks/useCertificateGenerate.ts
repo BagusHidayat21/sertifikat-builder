@@ -165,6 +165,7 @@ export function useCertificateGenerate({
       description: string;
       issue_date: string;
       expired_date: string;
+      no_expiry?: boolean;
     },
     defaults: TemplateDefaults,
     dateFormat: string,
@@ -195,7 +196,7 @@ export function useCertificateGenerate({
       }
     }
     let finalExpiredDate = certData.expired_date?.trim();
-    if (!finalExpiredDate && certData.issue_date) {
+    if (!finalExpiredDate && certData.issue_date && !certData.no_expiry) {
       const exp = new Date(certData.issue_date);
       exp.setFullYear(exp.getFullYear() + 3);
       finalExpiredDate = exp.toISOString().split("T")[0];
@@ -723,6 +724,7 @@ export function useCertificateGenerate({
                 description: String(row.description || ""),
                 issue_date: issueDate,
                 expired_date: expiredDate,
+                no_expiry: params.certificateData?.no_expiry,
               },
               defaults,
               params.dateFormat,

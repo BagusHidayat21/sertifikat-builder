@@ -57,7 +57,11 @@ export const getTeam = cache(async (tenantId: string): Promise<TeamMember[]> => 
     }));
   }
 
-  console.error("[tenants] tenant_team failed, falling back:", error.message);
+  // PGRST202 = the function is not in the API's schema cache: the migration is not applied on this
+  // database yet. That is an expected state, so fall back quietly; anything else is a real failure.
+  if (error.code !== "PGRST202") {
+    console.error("[tenants] tenant_team failed, falling back:", error.message);
+  }
   const fallback = await sb
     .from("tenant_members")
     .select("id, user_id, role, status, created_at")

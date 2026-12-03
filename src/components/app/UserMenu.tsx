@@ -1,48 +1,34 @@
 "use client";
 
-import Image from "next/image";
+import type { Route } from "next";
 import Link from "next/link";
 import { ChevronsUpDown, LayoutGrid, LogOut, ScanSearch, UserRound } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/language";
 import { cn } from "@/lib/utils";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "./Menu";
-import { orgInitials } from "./OrgMark";
+import { UserAvatar } from "./UserAvatar";
 
 interface UserMenuProps {
   name: string;
   email: string;
   avatarUrl: string | null;
+  /** The account page: inside an organization /org/<slug>/akun, outside it /akun. */
+  accountHref: Route;
   /** `avatar`: a round button for the top bar. `card`: name and email, for the sidebar's foot. */
   variant?: "avatar" | "card";
   className?: string;
 }
 
-function Avatar({ name, avatarUrl }: { name: string; avatarUrl: string | null }) {
-  if (avatarUrl) {
-    return (
-      <Image
-        src={avatarUrl}
-        alt=""
-        width={36}
-        height={36}
-        unoptimized
-        className="size-9 shrink-0 rounded-full border border-line object-cover"
-      />
-    );
-  }
-  return (
-    <span
-      aria-hidden="true"
-      className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-paper"
-    >
-      {orgInitials(name)}
-    </span>
-  );
-}
-
 /** The account: its page, the organization list, the public check page and sign-out. */
-export function UserMenu({ name, email, avatarUrl, variant = "avatar", className }: UserMenuProps) {
+export function UserMenu({
+  name,
+  email,
+  avatarUrl,
+  accountHref,
+  variant = "avatar",
+  className,
+}: UserMenuProps) {
   const { t } = useLanguage();
   const { signOut } = useAuth();
   const card = variant === "card";
@@ -58,7 +44,7 @@ export function UserMenu({ name, email, avatarUrl, variant = "avatar", className
           className,
         )}
       >
-        <Avatar name={name} avatarUrl={avatarUrl} />
+        <UserAvatar name={name} avatarUrl={avatarUrl} />
         {card && (
           <>
             <span className="min-w-0 flex-1">
@@ -84,7 +70,7 @@ export function UserMenu({ name, email, avatarUrl, variant = "avatar", className
           </>
         )}
         <MenuItem asChild>
-          <Link href="/profile">
+          <Link href={accountHref}>
             <UserRound className="text-ink-soft" aria-hidden="true" />
             {t("app.user.account")}
           </Link>

@@ -20,3 +20,6 @@ export { ForgotPasswordForm } from "./components/ForgotPasswordForm";
 export { ResetPasswordForm } from "./components/ResetPasswordForm";
 export { AuthCallbackStatus } from "./components/AuthCallbackStatus";
 export { InviteAcceptance } from "./components/InviteAcceptance";
+export { PASSWORD_MIN_SIGN_UP } from "./errors";
+export { FormAlert } from "./components/FormAlert";
+export { useAvatarCrop } from "./hooks/useAvatarCrop";

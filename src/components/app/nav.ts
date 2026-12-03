@@ -1,6 +1,15 @@
 import type { Route } from "next";
 import type { LucideIcon } from "lucide-react";
-import { FileBadge, Home, LayoutTemplate, Settings, Stamp, Users, UsersRound } from "lucide-react";
+import {
+  FileBadge,
+  Home,
+  LayoutTemplate,
+  Settings,
+  Stamp,
+  UserRound,
+  Users,
+  UsersRound,
+} from "lucide-react";
 import type { TranslationKey } from "@/contexts/language/translations/id";
 import type { OrgRole } from "@/lib/auth/session-types";
 
@@ -47,10 +56,22 @@ export const appNavGroups: readonly AppNavGroup[] = [
 
 export const appNav: readonly AppNavItem[] = appNavGroups.flatMap((group) => group.items);
 
+/**
+ * The viewer's own account, shown inside the organization's frame so the sidebar stays. It is not
+ * in the sidebar list: the account card at the sidebar's foot leads to it.
+ */
+export const accountNavItem: AppNavItem = {
+  segment: "akun",
+  label: "app.account.title",
+  icon: UserRound,
+};
+
 /** The section `pathname` is in, for the breadcrumb (the overview when none matches). */
 export function currentAppNavItem(pathname: string, slug: string): AppNavItem {
   return (
-    appNav.find((item) => item.segment && isAppNavActive(pathname, slug, item.segment)) ?? appNav[0]
+    [...appNav, accountNavItem].find(
+      (item) => item.segment && isAppNavActive(pathname, slug, item.segment),
+    ) ?? appNav[0]
   );
 }
 
@@ -75,5 +96,6 @@ export function switchOrgHref(pathname: string, fromSlug: string, toSlug: string
   const prefix = `/org/${fromSlug}`;
   if (!pathname.startsWith(prefix)) return orgHref(toSlug);
   const section = pathname.slice(prefix.length).split("/").filter(Boolean)[0] ?? "";
-  return orgHref(toSlug, appNav.some((item) => item.segment === section) ? section : "");
+  const known = [...appNav, accountNavItem].some((item) => item.segment === section);
+  return orgHref(toSlug, known ? section : "");
 }

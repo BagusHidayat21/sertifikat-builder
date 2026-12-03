@@ -4,13 +4,19 @@ import { expectNoSeriousA11yProblems, gotoInTheme } from "./support/a11y";
 import { hasLoginAccount, signIn } from "./support/session";
 
 test.describe("app behind sign-in", () => {
-  for (const path of ["/dashboard", "/dashboard/baru", "/org/any-organization"]) {
+  for (const path of ["/dashboard", "/dashboard/baru", "/akun", "/org/any-organization"]) {
     test(`${path} sends visitors to sign in, and comes back afterwards`, async ({ request }) => {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status()).toBe(307);
       expect(response.headers().location).toBe(`/masuk?next=${encodeURIComponent(path)}`);
     });
   }
+
+  test("the old /profile address opens the new account page", async ({ request }) => {
+    const response = await request.get("/profile", { maxRedirects: 0 });
+    expect(response.status()).toBe(308);
+    expect(response.headers().location).toBe("/akun");
+  });
 
   test("the redirect works without JavaScript", async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
@@ -50,6 +56,25 @@ test.describe("signed in", () => {
     await page.getByRole("menuitem", { name: id["app.org.all"] }).click();
     await expect(page.getByRole("heading", { name: id["app.org.pickTitle"] })).toBeVisible();
   });
+
+  test("the account page opens inside the organization's frame", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/akun");
+    await expect(page).toHaveURL(/\/org\/[a-z0-9-]+\/akun$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: id["app.account.title"] }),
+    ).toBeVisible();
+    await expect(page.getByRole("navigation", { name: id["app.nav.label"] })).toBeVisible();
+    await expect(page.getByLabel(id["app.account.profile.name"])).not.toHaveValue("");
+  });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`the account page has no serious accessibility problems (${theme})`, async ({ page }) => {
+      await signIn(page, "/akun");
+      await gotoInTheme(page, new URL(page.url()).pathname, theme);
+      await expectNoSeriousA11yProblems(page);
+    });
+  }
 
   for (const theme of ["light", "dark"] as const) {
     test(`the overview has no serious accessibility problems (${theme})`, async ({ page }) => {

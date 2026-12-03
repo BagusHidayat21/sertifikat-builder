@@ -9,6 +9,7 @@ import type { Organization, Viewer } from "@/lib/auth/session-types";
 import { AppBreadcrumb } from "./AppBreadcrumb";
 import { AppMobileNav } from "./AppMobileNav";
 import { AppNavLinks } from "./AppNavLinks";
+import { orgHref } from "./nav";
 import { OrgSwitcher } from "./OrgSwitcher";
 import { UserMenu } from "./UserMenu";
 
@@ -76,6 +77,7 @@ export async function AppShell({ viewer, organization, organizations, children }
             name={viewer.name}
             email={viewer.email}
             avatarUrl={viewer.avatarUrl}
+            accountHref={orgHref(organization.slug, "akun")}
           />
         </div>
       </aside>
@@ -100,6 +102,7 @@ export async function AppShell({ viewer, organization, organizations, children }
               name={viewer.name}
               email={viewer.email}
               avatarUrl={viewer.avatarUrl}
+              accountHref={orgHref(organization.slug, "akun")}
               className="lg:hidden"
             />
           </div>

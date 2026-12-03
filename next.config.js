@@ -87,7 +87,13 @@ const nextConfig = {
       // The categories page was a placeholder; certificates are found through search.
       { source: "/categories", destination: "/search", permanent: true },
       // The old certificate detail page showed the same data as the check page.
-      { source: "/certificate/:certificate_no", destination: "/cek/:certificate_no", permanent: true },
+      {
+        source: "/certificate/:certificate_no",
+        destination: "/cek/:certificate_no",
+        permanent: true,
+      },
+      // The account page moved into the new dashboard; /akun opens it in the viewer's organization.
+      { source: "/profile", destination: "/akun", permanent: true },
     ];
   },
 };

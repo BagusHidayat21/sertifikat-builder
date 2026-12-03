@@ -4,13 +4,21 @@ import { Logo } from "@/components/site/Logo";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { getT } from "@/contexts/language/server";
 import type { Viewer } from "@/lib/auth/session-types";
+import { cn } from "@/lib/utils";
 import { UserMenu } from "./UserMenu";
 
 /**
  * Frame of the pages outside an organization: /dashboard (choose or create one) and /akun.
  * Same top bar and `surface` work area as AppShell, with one centred column.
  */
-export async function AccountFrame({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
+interface AccountFrameProps {
+  viewer: Viewer;
+  /** Two-column pages (the account page) need more room than the organization list. */
+  wide?: boolean;
+  children: ReactNode;
+}
+
+export async function AccountFrame({ viewer, wide = false, children }: AccountFrameProps) {
   const t = await getT();
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
@@ -20,10 +28,21 @@ export async function AccountFrame({ viewer, children }: { viewer: Viewer; child
           <LanguageToggle />
           <ThemeToggle />
           <span className="mx-1.5 h-6 w-px bg-line" aria-hidden="true" />
-          <UserMenu name={viewer.name} email={viewer.email} avatarUrl={viewer.avatarUrl} />
+          <UserMenu
+            name={viewer.name}
+            email={viewer.email}
+            avatarUrl={viewer.avatarUrl}
+            accountHref="/akun"
+          />
         </div>
       </header>
-      <main id="konten" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 lg:py-12">
+      <main
+        id="konten"
+        className={cn(
+          "mx-auto w-full flex-1 px-4 py-8 sm:px-6 lg:py-10",
+          wide ? "max-w-6xl" : "max-w-3xl",
+        )}
+      >
         {children}
       </main>
     </div>

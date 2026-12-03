@@ -16,7 +16,7 @@ export function orgInitials(name: string): string {
 
 /** The organization's logo, or its initials on a blue tile. Decorative: the name is next to it. */
 export function OrgMark({ name, logoUrl, size = "md" }: OrgMarkProps) {
-  const box = size === "sm" ? "size-6 rounded-md text-[0.625rem]" : "size-9 rounded-lg text-xs";
+  const box = size === "sm" ? "size-7 rounded-md text-[0.625rem]" : "size-9 rounded-[10px] text-xs";
   if (logoUrl) {
     return (
       <Image

@@ -6,21 +6,24 @@ import { getT } from "@/contexts/language/server";
 import type { Viewer } from "@/lib/auth/session-types";
 import { UserMenu } from "./UserMenu";
 
-/** Frame of the pages outside an organization: /dashboard (choose or create one) and /akun. */
+/**
+ * Frame of the pages outside an organization: /dashboard (choose or create one) and /akun.
+ * Same top bar and `surface` work area as AppShell, with one centred column.
+ */
 export async function AccountFrame({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
   const t = await getT();
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
-      <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line bg-paper px-4 sm:px-6">
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-line bg-paper/85 px-4 backdrop-blur-md sm:px-5 lg:px-6">
         <Logo label={t("app.logoLabel")} href="/dashboard" />
         <div className="ml-auto flex items-center gap-1">
           <LanguageToggle />
           <ThemeToggle />
           <span className="mx-1.5 h-6 w-px bg-line" aria-hidden="true" />
-          <UserMenu name={viewer.name} email={viewer.email} />
+          <UserMenu name={viewer.name} email={viewer.email} avatarUrl={viewer.avatarUrl} />
         </div>
       </header>
-      <main id="konten" className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 lg:py-16">
+      <main id="konten" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 lg:py-12">
         {children}
       </main>
     </div>

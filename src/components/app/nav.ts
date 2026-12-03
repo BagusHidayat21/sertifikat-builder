@@ -15,15 +15,44 @@ export interface AppNavItem {
   roles?: readonly OrgRole[];
 }
 
-export const appNav: readonly AppNavItem[] = [
-  { segment: "", label: "app.nav.overview", icon: Home },
-  { segment: "penerbitan", label: "app.nav.batches", icon: Stamp },
-  { segment: "sertifikat", label: "app.nav.certificates", icon: FileBadge },
-  { segment: "template", label: "app.nav.templates", icon: LayoutTemplate },
-  { segment: "penerima", label: "app.nav.recipients", icon: Users },
-  { segment: "tim", label: "app.nav.team", icon: UsersRound },
-  { segment: "pengaturan", label: "app.nav.settings", icon: Settings, roles: ["owner"] },
+/** A titled block of the sidebar; the first block has no title. */
+export interface AppNavGroup {
+  label?: TranslationKey;
+  items: readonly AppNavItem[];
+}
+
+export const appNavGroups: readonly AppNavGroup[] = [
+  {
+    items: [
+      { segment: "", label: "app.nav.overview", icon: Home },
+      { segment: "penerbitan", label: "app.nav.batches", icon: Stamp },
+      { segment: "sertifikat", label: "app.nav.certificates", icon: FileBadge },
+    ],
+  },
+  {
+    label: "app.nav.group.library",
+    items: [
+      { segment: "template", label: "app.nav.templates", icon: LayoutTemplate },
+      { segment: "penerima", label: "app.nav.recipients", icon: Users },
+    ],
+  },
+  {
+    label: "app.nav.group.organization",
+    items: [
+      { segment: "tim", label: "app.nav.team", icon: UsersRound },
+      { segment: "pengaturan", label: "app.nav.settings", icon: Settings, roles: ["owner"] },
+    ],
+  },
 ];
+
+export const appNav: readonly AppNavItem[] = appNavGroups.flatMap((group) => group.items);
+
+/** The section `pathname` is in, for the breadcrumb (the overview when none matches). */
+export function currentAppNavItem(pathname: string, slug: string): AppNavItem {
+  return (
+    appNav.find((item) => item.segment && isAppNavActive(pathname, slug, item.segment)) ?? appNav[0]
+  );
+}
 
 /** "/org/<slug>" or "/org/<slug>/<segment>". */
 export function orgHref(slug: string, segment = ""): Route {

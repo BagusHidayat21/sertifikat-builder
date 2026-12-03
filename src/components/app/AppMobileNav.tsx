@@ -13,10 +13,12 @@ interface AppMobileNavProps {
   role: OrgRole;
   /** The organization switcher, rendered by the server and placed at the top of the panel. */
   switcher: ReactNode;
+  /** Check certificate and help links, placed at the foot of the panel. */
+  utilities: ReactNode;
 }
 
 /** Below `lg` the sidebar becomes a panel opened from the top bar. */
-export function AppMobileNav({ slug, role, switcher }: AppMobileNavProps) {
+export function AppMobileNav({ slug, role, switcher, utilities }: AppMobileNavProps) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
 
@@ -24,19 +26,17 @@ export function AppMobileNav({ slug, role, switcher }: AppMobileNavProps) {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         aria-label={t("site.nav.openMenu")}
-        className={buttonStyles({ variant: "ghost", size: "icon", className: "lg:hidden" })}
+        className={buttonStyles({ variant: "ghost", size: "icon", className: "-ml-1.5 lg:hidden" })}
       >
         <MenuIcon aria-hidden="true" />
       </SheetTrigger>
       <SheetContent
         side="left"
         showClose={false}
-        className="w-[min(20rem,86vw)] gap-0 border-line bg-surface p-0 sm:max-w-none"
+        className="flex w-[min(18rem,86vw)] flex-col gap-0 border-line bg-paper p-0 sm:max-w-none"
       >
-        <div className="flex h-16 items-center justify-between border-b border-line pl-5 pr-3">
-          <SheetTitle className="font-display text-lg font-bold text-ink">
-            {t("site.nav.menu")}
-          </SheetTitle>
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-line pl-5 pr-3">
+          <SheetTitle className="text-lg font-bold text-ink">{t("site.nav.menu")}</SheetTitle>
           <SheetClose
             aria-label={t("site.nav.closeMenu")}
             className={buttonStyles({ variant: "ghost", size: "icon" })}
@@ -44,12 +44,11 @@ export function AppMobileNav({ slug, role, switcher }: AppMobileNavProps) {
             <X aria-hidden="true" />
           </SheetClose>
         </div>
-        <div className="space-y-5 overflow-y-auto p-4">
-          {switcher}
-          <nav aria-label={t("app.nav.label")}>
-            <AppNavLinks slug={slug} role={role} onNavigate={() => setOpen(false)} />
-          </nav>
-        </div>
+        <div className="shrink-0 px-3 pt-4">{switcher}</div>
+        <nav aria-label={t("app.nav.label")} className="min-h-0 flex-1 overflow-y-auto px-3 py-5">
+          <AppNavLinks slug={slug} role={role} onNavigate={() => setOpen(false)} />
+        </nav>
+        <div className="shrink-0 border-t border-line px-3 py-3">{utilities}</div>
       </SheetContent>
     </Sheet>
   );

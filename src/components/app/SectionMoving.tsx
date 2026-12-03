@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Construction } from "lucide-react";
 import type { TranslationKey } from "@/contexts/language/translations/id";
 import { buttonStyles } from "@/components/site/button-styles";
 import { getT } from "@/contexts/language/server";
@@ -32,16 +32,19 @@ export async function SectionMoving({
   return (
     <>
       <AppPageHeader title={t(section.title)} />
-      <div className="rounded-2xl border border-dashed border-line bg-surface px-6 py-12 text-center">
-        <h2 className="font-semibold text-ink">{t("app.moving.title")}</h2>
-        <p className="mx-auto mt-2 max-w-[48ch] text-sm leading-relaxed text-ink-soft">
+      <div className="flex flex-col items-center rounded-2xl border border-line bg-paper px-6 py-12 text-center sm:py-14">
+        <span
+          aria-hidden="true"
+          className="grid size-12 place-items-center rounded-2xl bg-brand/10 text-brand-strong"
+        >
+          <Construction className="size-6" />
+        </span>
+        <h2 className="mt-4 text-lg font-semibold text-ink">{t("app.moving.title")}</h2>
+        <p className="mt-2 max-w-[46ch] text-[0.9375rem] leading-relaxed text-ink-soft">
           {t("app.moving.body")}
         </p>
         {/* A plain <a>: the old dashboard has its own root layout, so this is a full page load. */}
-        <a
-          href={section.legacy}
-          className={buttonStyles({ variant: "secondary", size: "sm", className: "mt-6" })}
-        >
+        <a href={section.legacy} className={buttonStyles({ size: "sm", className: "mt-6" })}>
           {t("app.moving.open")}
           <ArrowUpRight aria-hidden="true" />
         </a>

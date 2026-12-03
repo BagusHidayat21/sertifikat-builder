@@ -31,3 +31,33 @@ export const checklistSteps: Record<
     segment: "tim",
   },
 };
+
+/** Shortcuts shown once the get-started steps are done. `designOnly` hides one from staff. */
+export const quickActions: readonly {
+  title: TranslationKey;
+  body: TranslationKey;
+  segment: string;
+  icon: "issue" | "template" | "recipients" | "team";
+  designOnly?: boolean;
+}[] = [
+  {
+    title: "app.quick.issue.title",
+    body: "app.quick.issue.body",
+    segment: "penerbitan/baru",
+    icon: "issue",
+  },
+  {
+    title: "app.quick.template.title",
+    body: "app.quick.template.body",
+    segment: "template/baru",
+    icon: "template",
+    designOnly: true,
+  },
+  {
+    title: "app.quick.recipients.title",
+    body: "app.quick.recipients.body",
+    segment: "penerima",
+    icon: "recipients",
+  },
+  { title: "app.quick.team.title", body: "app.quick.team.body", segment: "tim", icon: "team" },
+];

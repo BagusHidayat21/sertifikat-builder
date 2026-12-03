@@ -33,3 +33,57 @@ export function checklistFrom(counts: OverviewCounts): Checklist {
 export function startOfMonth(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1);
 }
+
+/**
+ * The first day of each of the last `count` months, oldest first, ending with the current one,
+ * plus the first day of next month as the upper bound of the last range.
+ */
+export function monthRanges(now: Date, count: number): { start: Date; end: Date }[] {
+  return Array.from({ length: count }, (_, index) => {
+    const offset = index - (count - 1);
+    return {
+      start: new Date(now.getFullYear(), now.getMonth() + offset, 1),
+      end: new Date(now.getFullYear(), now.getMonth() + offset + 1, 1),
+    };
+  });
+}
+
+export type DayPart = "morning" | "midday" | "afternoon" | "evening";
+
+/** Part of the day in Indonesia (WIB) for the greeting: pagi, siang, sore, malam. */
+export function dayPartInJakarta(now: Date): DayPart {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      hour: "numeric",
+      hourCycle: "h23",
+      timeZone: "Asia/Jakarta",
+    }).format(now),
+  );
+  if (hour >= 4 && hour < 11) return "morning";
+  if (hour >= 11 && hour < 15) return "midday";
+  if (hour >= 15 && hour < 18) return "afternoon";
+  return "evening";
+}
+
+/**
+ * Address of a template's picture for an <img>: stored files go through /api/template-image
+ * (same origin, works for self-hosted storage), older rows keep their full URL.
+ */
+export function templateImageSrc(template: {
+  image_path: string | null;
+  certificate_image_url: string | null;
+}): string | null {
+  if (template.image_path) {
+    return `/api/template-image?path=${encodeURIComponent(template.image_path)}&bucket=templates`;
+  }
+  const url = template.certificate_image_url;
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url) || url.startsWith("/")) return url;
+  return `/${url}`;
+}
+
+/** Height of a bar as a percentage of the tallest one; a non-zero value stays visible. */
+export function barHeight(value: number, max: number): number {
+  if (value <= 0 || max <= 0) return 0;
+  return Math.max(4, Math.round((value / max) * 100));
+}

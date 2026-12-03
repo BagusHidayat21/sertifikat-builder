@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BookOpen, ScanSearch } from "lucide-react";
+import { LifeBuoy, ScanSearch } from "lucide-react";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { Logo } from "@/components/site/Logo";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { getT } from "@/contexts/language/server";
 import type { Organization, Viewer } from "@/lib/auth/session-types";
+import { AppBreadcrumb } from "./AppBreadcrumb";
 import { AppMobileNav } from "./AppMobileNav";
 import { AppNavLinks } from "./AppNavLinks";
 import { OrgSwitcher } from "./OrgSwitcher";
@@ -18,10 +19,14 @@ interface AppShellProps {
   children: ReactNode;
 }
 
+const utilityLink =
+  "flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium text-ink-soft transition-colors hover:bg-surface hover:text-ink";
+
 /**
- * Frame of every page inside an organization (/org/[org]/...): sidebar with the organization
- * switcher and sections from `lg` up, a top bar with the phone menu, language, theme and account.
- * The skip link of the root layout jumps to <main id="konten">.
+ * Frame of every page inside an organization (/org/[org]/...).
+ * From `lg` up: a white sidebar (switcher, sections, help, account) next to a top bar with the
+ * breadcrumb, over a `surface` work area where panels sit as white sheets. Below `lg` the sidebar
+ * becomes AppMobileNav. The skip link of the root layout jumps to <main id="konten">.
  */
 export async function AppShell({ viewer, organization, organizations, children }: AppShellProps) {
   const t = await getT();
@@ -37,55 +42,69 @@ export async function AppShell({ viewer, organization, organizations, children }
       canCreate={viewer.role === "owner"}
     />
   );
+  const utilities = (
+    <ul className="space-y-0.5">
+      <li>
+        <Link href="/search" className={utilityLink}>
+          <ScanSearch className="size-[1.125rem] text-ink-soft/80" aria-hidden="true" />
+          {t("site.nav.verify")}
+        </Link>
+      </li>
+      <li>
+        <Link href="/faq" className={utilityLink}>
+          <LifeBuoy className="size-[1.125rem] text-ink-soft/80" aria-hidden="true" />
+          {t("app.help")}
+        </Link>
+      </li>
+    </ul>
+  );
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface lg:flex">
-        <div className="flex h-16 shrink-0 items-center px-5">
+    <div className="min-h-dvh bg-surface lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-paper lg:flex">
+        <div className="flex h-16 shrink-0 items-center justify-center border-b border-line px-5">
           <Logo label={t("app.logoLabel")} href="/dashboard" />
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-3 pb-4">
-          {switcher}
-          <nav aria-label={t("app.nav.label")}>
-            <AppNavLinks slug={organization.slug} role={organization.role} />
-          </nav>
-          <ul className="mt-auto space-y-0.5 border-t border-line pt-4 text-sm">
-            <li>
-              <Link
-                href="/search"
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors hover:bg-paper/70 hover:text-ink"
-              >
-                <ScanSearch className="size-[1.125rem]" aria-hidden="true" />
-                {t("site.nav.verify")}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/faq"
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors hover:bg-paper/70 hover:text-ink"
-              >
-                <BookOpen className="size-[1.125rem]" aria-hidden="true" />
-                {t("app.help")}
-              </Link>
-            </li>
-          </ul>
+        <div className="shrink-0 px-3 pt-4">{switcher}</div>
+        <nav aria-label={t("app.nav.label")} className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+          <AppNavLinks slug={organization.slug} role={organization.role} />
+        </nav>
+        <div className="shrink-0 space-y-2 border-t border-line px-3 py-3">
+          {utilities}
+          <UserMenu
+            variant="card"
+            name={viewer.name}
+            email={viewer.email}
+            avatarUrl={viewer.avatarUrl}
+          />
         </div>
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-line bg-paper/90 px-4 backdrop-blur sm:px-6">
-          <AppMobileNav slug={organization.slug} role={organization.role} switcher={switcher} />
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-paper/85 px-4 backdrop-blur-md sm:px-5 lg:px-6">
+          <AppMobileNav
+            slug={organization.slug}
+            role={organization.role}
+            switcher={switcher}
+            utilities={utilities}
+          />
           <div className="lg:hidden">
             <Logo label={t("app.logoLabel")} href="/dashboard" />
           </div>
+          <AppBreadcrumb slug={organization.slug} orgName={organization.name} />
           <div className="ml-auto flex items-center gap-1">
             <LanguageToggle />
             <ThemeToggle />
-            <span className="mx-1.5 h-6 w-px bg-line" aria-hidden="true" />
-            <UserMenu name={viewer.name} email={viewer.email} />
+            <span className="mx-1.5 h-6 w-px bg-line lg:hidden" aria-hidden="true" />
+            <UserMenu
+              name={viewer.name}
+              email={viewer.email}
+              avatarUrl={viewer.avatarUrl}
+              className="lg:hidden"
+            />
           </div>
         </header>
-        <main id="konten" className="w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+        <main id="konten" className="w-full flex-1 px-4 pb-10 pt-5 sm:px-5 lg:px-6 lg:pt-6">
           {children}
         </main>
       </div>

@@ -164,14 +164,15 @@ Aturan:
 Dashboard memakai token dan font yang sama dengan situs, tetapi lebih padat. Orang bekerja di sini setiap hari, jadi isinya lebih rapat dari halaman tamu.
 
 - **Shell** (`components/app/`):
-  - `AppShell`: sidebar `bg-surface` 16,5 rem mulai `lg`, berisi `OrgSwitcher`, `AppNavLinks`, dan tautan Cek sertifikat/Bantuan. Di bawah `lg` sidebar menjadi `AppMobileNav` (Sheet dari kiri).
-  - Bilah atas: bahasa, tema, `UserMenu`.
+  - `AppShell`: area kerja `bg-surface`; panel di atasnya putih (`bg-paper`). Area kerja selebar layar (tanpa `max-w`, padding `px-4 sm:px-5 lg:px-6`). Mulai `lg` ada sidebar putih 17 rem: logo di tengah, `OrgSwitcher`, `AppNavLinks` dalam kelompok (`appNavGroups` di `nav.ts`: tanpa judul, "Desain & data", "Organisasi"), lalu di kaki sidebar tautan Cek sertifikat/Bantuan dan `UserMenu variant="card"`. Di bawah `lg` sidebar menjadi `AppMobileNav` (Sheet dari kiri, isi sama).
+  - Menu aktif: latar `bg-brand/10`, teks `ink` tebal, ikon `brand-strong`, garis biru 3 px di tepi kiri.
+  - Bilah atas: `AppBreadcrumb` (organisasi › bagian, mulai `lg`), bahasa, tema, dan avatar `UserMenu` (hanya di bawah `lg`).
   - Menu diatur di `components/app/nav.ts`; `roles` menyembunyikan item, tetapi halamannya tetap memeriksa di server.
 - **Judul halaman:** `AppPageHeader` (satu `h1` tebal 1,75–2 rem, satu kalimat penjelas, aksi di kanan). Ringkasan memakai salam sesuai jam WIB dengan nama lengkap akun dan tanggal hari ini.
 - **Panel:** `components/app/Panel.tsx` (`rounded-2xl border border-line bg-paper`, judul `h2` 15 px, keterangan, aksi "Lihat semua" dengan `panelLinkClass`). Daftar dalam panel memakai `flush` dan `divide-y divide-line`. Keadaan kosong: kotak bergaris putus-putus dengan ikon, satu kalimat, dan satu tombol `secondary`.
 - **Ringkasan `/org/[org]`** (`features/overview/components/`): `OverviewStats` (empat angka dalam satu panel bergaris, ikon kecil di petak `bg-brand/10`), lalu dua kolom mulai `xl`: kiri `IssuanceChart` (batang 6 bulan, bulan berjalan biru penuh dengan label angka, bulan lain `brand/30`, tooltip saat hover, tabel `sr-only`) dan `RecentCertificates`; kanan `GetStarted` (selama belum selesai; di layar sempit tampil paling atas) atau `QuickActions`, lalu `TemplateShelf`.
 - **Kepadatan:** area kerja `pt-5 lg:pt-6`, judul halaman → isi `mb-6`, jarak antar panel `gap-5`, isi panel `px-5` dengan header `pt-4`, baris daftar `py-2.5`–`py-3`. Isi `text-sm`/`text-[0.9375rem]`, panel `rounded-2xl border border-line bg-paper`, tabel dan daftar dipisah `divide-y divide-line`. Tanpa bayangan, kecuali menu yang melayang (`Menu`) dan tooltip grafik.
 - **Angka:** angka asli dari database saja (`Intl.NumberFormat("id-ID")`). Beberapa angka digabung dalam satu panel bergaris, bukan kartu-kartu identik.
-- **Langkah berurutan** (checklist "Mulai di sini", wizard penerbitan) memakai nomor dalam lingkaran; selesai = lingkaran `verified` dengan centang.
+- **Langkah berurutan** (checklist "Mulai di sini", wizard penerbitan) memakai nomor dalam lingkaran yang disambung garis; langkah berikutnya biru penuh, selesai = lingkaran `verified` dengan centang.
 - **Menu tarik-turun:** `components/app/Menu.tsx` (Radix, warna dari token). `ui/dropdown-menu` masih berwarna lama sampai R6.
 - **Ciri khas:** thumbnail sertifikat asli di kartu template, baris batch, dan pratinjau. Bagian lain tenang.

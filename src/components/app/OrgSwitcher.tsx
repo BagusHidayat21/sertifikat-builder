@@ -27,22 +27,35 @@ export function OrgSwitcher({ organizations, currentSlug, canCreate }: OrgSwitch
     <Menu>
       <MenuTrigger
         aria-label={t("app.org.switch")}
-        className="flex w-full items-center gap-3 rounded-xl border border-line bg-paper px-2.5 py-2 text-left transition-colors hover:border-ink/25 data-[state=open]:border-brand"
+        className="group flex w-full items-center gap-3 rounded-xl border border-line bg-paper p-2 text-left transition-colors hover:border-ink/20 hover:bg-surface/60 data-[state=open]:border-brand/60 data-[state=open]:bg-surface/60"
       >
         <OrgMark name={current.name} logoUrl={current.logoUrl} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-ink">{current.name}</span>
-          <span className="block text-xs text-ink-soft">{t(`app.role.${current.role}`)}</span>
+          <span className="block truncate text-sm font-semibold leading-tight text-ink">
+            {current.name}
+          </span>
+          <span className="mt-0.5 block text-xs text-ink-soft">
+            {t(`app.role.${current.role}`)}
+          </span>
         </span>
-        <ChevronsUpDown className="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
+        <ChevronsUpDown
+          className="size-4 shrink-0 text-ink-soft transition-colors group-hover:text-ink"
+          aria-hidden="true"
+        />
       </MenuTrigger>
-      <MenuContent align="start" className="w-[var(--radix-dropdown-menu-trigger-width)]">
+      <MenuContent
+        align="start"
+        className="w-[max(var(--radix-dropdown-menu-trigger-width),16rem)]"
+      >
         <MenuLabel>{t("app.org.yours")}</MenuLabel>
         {organizations.map((org) => (
           <MenuItem key={org.slug} asChild>
             <Link href={switchOrgHref(pathname, currentSlug, org.slug)}>
               <OrgMark name={org.name} logoUrl={org.logoUrl} size="sm" />
-              <span className="min-w-0 flex-1 truncate">{org.name}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{org.name}</span>
+                <span className="block text-xs text-ink-soft">{t(`app.role.${org.role}`)}</span>
+              </span>
               {org.slug === currentSlug && (
                 <Check className="text-brand-strong" aria-label={t("app.org.current")} />
               )}

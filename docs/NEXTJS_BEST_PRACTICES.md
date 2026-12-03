@@ -16,15 +16,15 @@ Dokumen ini menerjemahkan best practice Next.js 16 ke kondisi nyata Certify. Ruj
 
 ## 1. Kondisi saat ini (Desember 2026)
 
-| Aspek                                                                                  | Status                                                                                                                                         |
-| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Halaman tamu (`/`, `/about`, `/faq`, `/search`, `/cek`, `/c/redirect`)                 | **Server Component** di `(site)/(main)`, island client kecil (aksi unduh, menu)                                                                |
-| Halaman auth (`/masuk`, `/daftar`, lupa/atur ulang sandi, `/auth/callback`, `/invite`) | `page.tsx` server (metadata, `searchParams`) + form client di `features/auth`                                                                  |
-| Dashboard                                                                              | Dibangun ulang di `(site)/(app)` (`/dashboard`, `/o/[org]/…`) sebagai Server Component; bagian yang belum pindah masih di `(legacy)` (fase R5) |
-| Auth                                                                                   | Session di cookie ([ADR 0007](adr/0007-session-in-cookies.md)). Halaman memakai `lib/auth/session.ts`; API tetap `Authorization: Bearer`       |
-| i18n                                                                                   | Bahasa dipilih di client (localStorage) → metadata belum dilokalkan                                                                            |
-| Caching                                                                                | Belum memakai Cache Components. Ada cache client lama di `lib/cache/`                                                                          |
-| Tipe                                                                                   | `strict`, `typedRoutes`, build gagal bila ada error tipe                                                                                       |
+| Aspek                                                                                  | Status                                                                                                                                           |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Halaman tamu (`/`, `/about`, `/faq`, `/search`, `/cek`, `/c/redirect`)                 | **Server Component** di `(site)/(main)`, island client kecil (aksi unduh, menu)                                                                  |
+| Halaman auth (`/masuk`, `/daftar`, lupa/atur ulang sandi, `/auth/callback`, `/invite`) | `page.tsx` server (metadata, `searchParams`) + form client di `features/auth`                                                                    |
+| Dashboard                                                                              | Dibangun ulang di `(site)/(app)` (`/dashboard`, `/org/[org]/…`) sebagai Server Component; bagian yang belum pindah masih di `(legacy)` (fase R5) |
+| Auth                                                                                   | Session di cookie ([ADR 0007](adr/0007-session-in-cookies.md)). Halaman memakai `lib/auth/session.ts`; API tetap `Authorization: Bearer`         |
+| i18n                                                                                   | Bahasa dipilih di client (localStorage) → metadata belum dilokalkan                                                                              |
+| Caching                                                                                | Belum memakai Cache Components. Ada cache client lama di `lib/cache/`                                                                            |
+| Tipe                                                                                   | `strict`, `typedRoutes`, build gagal bila ada error tipe                                                                                         |
 
 Langkah berikutnya: [ROADMAP.md](ROADMAP.md).
 

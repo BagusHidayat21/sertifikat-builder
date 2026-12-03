@@ -37,7 +37,7 @@ Langkah verifikasi lengkap: skill `/verify` ([.claude/skills/verify](.claude/ski
 ## Peta kode
 
 - `src/app/` — **routing saja**, dengan dua root layout ([ADR 0006](docs/adr/0006-two-root-layouts-for-redesign.md)):
-  - `(site)/` = desain baru (`site.css`). `(site)/(main)/` = halaman dengan header + footer (`/`, about, faq, search, cek, c/redirect). `(site)/(auth)/` = masuk, daftar, lupa-sandi, atur-ulang-sandi, auth/callback, invite. `(site)/(app)/` = dashboard baru di balik login: `/dashboard`, `/o/[org]/…` (shell di `components/app/`). Halaman baru di sini.
+  - `(site)/` = desain baru (`site.css`). `(site)/(main)/` = halaman dengan header + footer (`/`, about, faq, search, cek, c/redirect). `(site)/(auth)/` = masuk, daftar, lupa-sandi, atur-ulang-sandi, auth/callback, invite. `(site)/(app)/` = dashboard baru di balik login: `/dashboard`, `/org/[org]/…` (shell di `components/app/`). Halaman baru di sini.
   - `(legacy)/(dashboard)/` = halaman dashboard lama yang dibekukan (butuh login).
   - `api/**/route.ts` = endpoint publik di internet. `page.tsx` tipis.
   - File konvensi: `global-not-found.tsx`, `global-error.tsx`, `not-found.tsx`/`error.tsx` per grup, `robots.ts`, `sitemap.ts`, `manifest.ts`, `(site)/opengraph-image.tsx`.

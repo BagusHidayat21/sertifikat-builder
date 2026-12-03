@@ -91,11 +91,11 @@ export const getMyOrganizations = cache(async (): Promise<Organization[]> => {
 });
 
 /**
- * The organization at /o/[slug] with the viewer's role in it. Signed out → /masuk; not a member
+ * The organization at /org/[slug] with the viewer's role in it. Signed out → /masuk; not a member
  * (or no such organization) → 404, so the URL does not reveal which organizations exist.
  */
 export const requireOrganization = cache(async (slug: string): Promise<Organization> => {
-  await requireViewer(`/o/${slug}`);
+  await requireViewer(`/org/${slug}`);
   const organization = (await getMyOrganizations()).find((org) => org.slug === slug);
   if (!organization) notFound();
   return organization;

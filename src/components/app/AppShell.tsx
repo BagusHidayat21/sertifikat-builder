@@ -19,7 +19,7 @@ interface AppShellProps {
 }
 
 /**
- * Frame of every page inside an organization (/o/[org]/...): sidebar with the organization
+ * Frame of every page inside an organization (/org/[org]/...): sidebar with the organization
  * switcher and sections from `lg` up, a top bar with the phone menu, language, theme and account.
  * The skip link of the root layout jumps to <main id="konten">.
  */

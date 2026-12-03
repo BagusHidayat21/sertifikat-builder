@@ -36,7 +36,7 @@ export function useInviteAcceptance(token: string) {
       }
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const { slug } = (await response.json()) as { slug: string | null };
-      if (!cancelled) router.replace(slug ? (`/o/${slug}` as Route) : "/dashboard?semua=1");
+      if (!cancelled) router.replace(slug ? (`/org/${slug}` as Route) : "/dashboard?semua=1");
     })().catch((error: unknown) => {
       console.error("Accepting the invite failed:", error);
       if (!cancelled) setResult("failed");

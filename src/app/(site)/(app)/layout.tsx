@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 /**
- * Everything behind sign-in: /dashboard, /akun and the organizations under /o/[org]. Each page
+ * Everything behind sign-in: /dashboard, /akun and the organizations under /org/[org]. Each page
  * checks the session itself through src/lib/auth/session.ts; this layout only keeps the pages out
  * of search engines. Frames: AccountFrame (outside an organization) and AppShell (inside one).
  */

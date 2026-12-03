@@ -5,7 +5,7 @@ import type { TranslationKey } from "@/contexts/language/translations/id";
 import type { OrgRole } from "@/lib/auth/session-types";
 
 /**
- * The sidebar of an organization (/o/[org]/...). `segment` is the path after the slug; `roles`
+ * The sidebar of an organization (/org/[org]/...). `segment` is the path after the slug; `roles`
  * hides an item from members who cannot use it (the page itself checks again on the server).
  */
 export interface AppNavItem {
@@ -25,10 +25,10 @@ export const appNav: readonly AppNavItem[] = [
   { segment: "pengaturan", label: "app.nav.settings", icon: Settings, roles: ["owner"] },
 ];
 
-/** "/o/<slug>" or "/o/<slug>/<segment>". */
+/** "/org/<slug>" or "/org/<slug>/<segment>". */
 export function orgHref(slug: string, segment = ""): Route {
   // The slug comes from the database (format checked there) and segments from appNav.
-  return (segment ? `/o/${slug}/${segment}` : `/o/${slug}`) as Route;
+  return (segment ? `/org/${slug}/${segment}` : `/org/${slug}`) as Route;
 }
 
 /** The overview is active only on itself; a section also on its sub-pages. */
@@ -39,11 +39,11 @@ export function isAppNavActive(pathname: string, slug: string, segment: string):
 }
 
 /**
- * The same section in another organization: /o/a/template/123 → /o/b/template. Ids of records
+ * The same section in another organization: /org/a/template/123 → /org/b/template. Ids of records
  * are dropped, because they belong to the first organization.
  */
 export function switchOrgHref(pathname: string, fromSlug: string, toSlug: string): Route {
-  const prefix = `/o/${fromSlug}`;
+  const prefix = `/org/${fromSlug}`;
   if (!pathname.startsWith(prefix)) return orgHref(toSlug);
   const section = pathname.slice(prefix.length).split("/").filter(Boolean)[0] ?? "";
   return orgHref(toSlug, appNav.some((item) => item.segment === section) ? section : "");

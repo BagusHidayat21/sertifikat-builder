@@ -42,5 +42,5 @@ export async function createOrganization(
     console.error("[tenants] create failed:", error?.message);
     return { error: "failed", name: parsed.data.name };
   }
-  redirect(`/o/${data.slug as string}`);
+  redirect(`/org/${data.slug as string}`);
 }

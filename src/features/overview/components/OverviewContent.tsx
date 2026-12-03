@@ -9,7 +9,7 @@ import { getOverview } from "../server";
 import { GetStarted } from "./GetStarted";
 import { OverviewStats } from "./OverviewStats";
 
-/** /o/[org]: the organization at a glance and what to do next. */
+/** /org/[org]: the organization at a glance and what to do next. */
 export async function OverviewContent({ organization }: { organization: Organization }) {
   const t = await getT();
   const { counts, checklist } = await getOverview(organization.id);

@@ -77,7 +77,7 @@ Yang sudah dicakup:
 - Auth (`e2e/auth.spec.ts`): `/masuk`, `/daftar`, `/lupa-sandi` render; validasi form sebelum mengirim; `?next=` hanya menerima path di situs ini; axe di dua tema.
 - `/cek/<tidak-ada>` → 404 + `noindex`. `/c/redirect/<tidak-ada>` → 404.
 - Dashboard (`e2e/app.spec.ts`):
-  - tanpa login, `/dashboard` dan `/o/…` → 307 ke `/masuk?next=…`, juga tanpa JavaScript;
+  - tanpa login, `/dashboard` dan `/org/…` → 307 ke `/masuk?next=…`, juga tanpa JavaScript;
   - dengan akun uji: login membuka organisasi, menu menandai halaman aktif, organisasi orang lain → 404, daftar organisasi lewat pemilih, axe di dua tema.
 - `/cek/<ada>` → 200, nomor sertifikat ada di HTML sebelum JavaScript jalan (bukti SSR), `noindex`; `/search?q=<nomor persis>` langsung membuka `/cek/<nomor>` (butuh `E2E_CERT_NO`).
 

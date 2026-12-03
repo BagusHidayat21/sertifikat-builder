@@ -4,7 +4,7 @@ import { expectNoSeriousA11yProblems, gotoInTheme } from "./support/a11y";
 import { hasLoginAccount, signIn } from "./support/session";
 
 test.describe("app behind sign-in", () => {
-  for (const path of ["/dashboard", "/dashboard/baru", "/o/any-organization"]) {
+  for (const path of ["/dashboard", "/dashboard/baru", "/org/any-organization"]) {
     test(`${path} sends visitors to sign in, and comes back afterwards`, async ({ request }) => {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status()).toBe(307);
@@ -29,7 +29,7 @@ test.describe("signed in", () => {
 
   test("signing in opens the organization with its sections", async ({ page }) => {
     await signIn(page);
-    await expect(page).toHaveURL(/\/o\/[a-z0-9-]+$/);
+    await expect(page).toHaveURL(/\/org\/[a-z0-9-]+$/);
     const nav = page.getByRole("navigation", { name: id["app.nav.label"] });
     await expect(nav.getByRole("link", { name: id["app.nav.overview"] })).toHaveAttribute(
       "aria-current",
@@ -40,7 +40,7 @@ test.describe("signed in", () => {
 
   test("an organization the account does not belong to answers 404", async ({ page }) => {
     await signIn(page);
-    const response = await page.goto("/o/not-a-member-of-this-one");
+    const response = await page.goto("/org/not-a-member-of-this-one");
     expect(response?.status()).toBe(404);
   });
 

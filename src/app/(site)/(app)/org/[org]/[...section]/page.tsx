@@ -6,7 +6,7 @@ import { requireOrganization } from "@/lib/auth/session";
 
 /**
  * TEMPORARY (R5): sections whose new page is not built yet show where to find them in the old
- * dashboard. Real pages (e.g. /o/[org]/template) take precedence over this catch-all; it is
+ * dashboard. Real pages (e.g. /org/[org]/template) take precedence over this catch-all; it is
  * deleted together with (legacy) in phase D8.
  */
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("app.moving.title") };
 }
 
-export default async function MovingSectionPage({ params }: PageProps<"/o/[org]/[...section]">) {
+export default async function MovingSectionPage({ params }: PageProps<"/org/[org]/[...section]">) {
   const { org, section } = await params;
   const organization = await requireOrganization(org);
   const moving = movingSections[section[0]];

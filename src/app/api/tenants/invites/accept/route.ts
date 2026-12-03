@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invite expired" }, { status: 410 });
     }
 
-    // The slug lets the page open the organization right away (/o/<slug>).
+    // The slug lets the page open the organization right away (/org/<slug>).
     const { data: tenant } = await supabase
       .from("tenants")
       .select("slug")

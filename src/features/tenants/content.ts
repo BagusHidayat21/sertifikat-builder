@@ -10,3 +10,10 @@ export const organizationTypes = [
 ] as const satisfies readonly { value: string; label: TranslationKey }[];
 
 export type OrganizationType = (typeof organizationTypes)[number]["value"];
+
+/** What each role may do, for the team page. */
+export const teamRoles = [
+  { id: "owner", body: "app.team.roleInfo.owner" },
+  { id: "manager", body: "app.team.roleInfo.manager" },
+  { id: "staff", body: "app.team.roleInfo.staff" },
+] as const satisfies readonly { id: string; body: TranslationKey }[];

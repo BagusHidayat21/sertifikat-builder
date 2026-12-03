@@ -1,0 +1,166 @@
+"use client";
+
+import Image from "next/image";
+import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { useActionState, useState } from "react";
+import { toast } from "sonner";
+import { SelectField, TextareaField } from "@/components/app/fields";
+import { OrgMark } from "@/components/app/OrgMark";
+import { Field } from "@/components/site/Field";
+import { buttonStyles } from "@/components/site/button-styles";
+import { useLanguage } from "@/contexts/language";
+import { FormAlert } from "@/features/auth";
+import { useActionDone } from "@/hooks/useActionDone";
+import { supabaseClient } from "@/lib/supabase/client";
+import { generateXIDFilename } from "@/lib/utils/generate-xid";
+import { type SaveOrganizationState, saveOrganization } from "../../actions";
+import { organizationTypes } from "../../content";
+
+const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+
+interface OrganizationSettingsFormProps {
+  slug: string;
+  name: string;
+  type: string | null;
+  description: string | null;
+  logoUrl: string | null;
+}
+
+/** Name, kind, description and logo. The logo is uploaded first; the form saves its address. */
+export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
+  const { t } = useLanguage();
+  const [logo, setLogo] = useState(props.logoUrl ?? "");
+  const [uploading, setUploading] = useState(false);
+  const [state, action, pending] = useActionState<SaveOrganizationState, FormData>(
+    saveOrganization.bind(null, props.slug),
+    {},
+  );
+  useActionDone(state, () => toast.success(t("app.settings.saved")));
+
+  async function upload(file: File) {
+    if (!LOGO_TYPES.includes(file.type)) return toast.error(t("app.settings.logoType"));
+    if (file.size > LOGO_MAX_BYTES) return toast.error(t("app.settings.logoSize"));
+    setUploading(true);
+    const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+    const path = `logos/${generateXIDFilename("logo", extension)}`;
+    const { data, error } = await supabaseClient.storage
+      .from("tenants")
+      .upload(path, file, { contentType: file.type, upsert: false });
+    setUploading(false);
+    if (error || !data) return toast.error(t("app.settings.logoFailed"));
+    setLogo(supabaseClient.storage.from("tenants").getPublicUrl(data.path).data.publicUrl);
+  }
+
+  const invalid = (field: "name" | "description" | "logo") => state.invalid?.includes(field);
+
+  return (
+    <form action={action} noValidate className="space-y-5">
+      {state.error === "failed" && <FormAlert tone="error">{t("app.error.save")}</FormAlert>}
+      {state.error === "forbidden" && (
+        <FormAlert tone="error">{t("app.error.forbidden")}</FormAlert>
+      )}
+      {invalid("logo") && <FormAlert tone="error">{t("app.settings.logoInvalid")}</FormAlert>}
+
+      <div className="flex flex-wrap items-center gap-4">
+        {logo ? (
+          <Image
+            src={logo}
+            alt=""
+            width={64}
+            height={64}
+            unoptimized
+            className="size-16 rounded-2xl border border-line bg-paper object-contain"
+          />
+        ) : (
+          <span className="[&>*]:size-16 [&>*]:rounded-2xl [&>*]:text-lg">
+            <OrgMark name={props.name} logoUrl={null} />
+          </span>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <label
+            className={buttonStyles({
+              variant: "secondary",
+              size: "sm",
+              className: "cursor-pointer focus-within:ring-2 focus-within:ring-brand",
+            })}
+          >
+            {uploading ? (
+              <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            ) : (
+              <ImagePlus aria-hidden="true" />
+            )}
+            {t(logo ? "app.settings.logoChange" : "app.settings.logoUpload")}
+            <input
+              type="file"
+              accept={LOGO_TYPES.join(",")}
+              className="sr-only"
+              disabled={uploading}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void upload(file);
+                event.target.value = "";
+              }}
+            />
+          </label>
+          {logo && (
+            <button
+              type="button"
+              onClick={() => setLogo("")}
+              className={buttonStyles({ variant: "ghost", size: "sm" })}
+            >
+              <Trash2 aria-hidden="true" />
+              {t("app.settings.logoRemove")}
+            </button>
+          )}
+        </div>
+        <p className="w-full text-sm text-ink-soft">{t("app.settings.logoHint")}</p>
+        <input type="hidden" name="logo" value={logo} />
+      </div>
+
+      <div className="grid gap-5 md:grid-cols-2">
+        <Field
+          label={t("app.settings.name")}
+          name="name"
+          required
+          defaultValue={props.name}
+          maxLength={100}
+          error={invalid("name") ? t("app.settings.nameError") : undefined}
+        />
+        <SelectField
+          label={t("app.settings.type")}
+          name="type"
+          defaultValue={props.type ?? "other"}
+        >
+          {organizationTypes.map((type) => (
+            <option key={type.value} value={type.value}>
+              {t(type.label)}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      <TextareaField
+        label={t("app.settings.description")}
+        name="description"
+        defaultValue={props.description ?? ""}
+        maxLength={500}
+        rows={3}
+        hint={t("app.settings.descriptionHint")}
+        error={invalid("description") ? t("app.recipients.error.tooLong") : undefined}
+      />
+      <div className="flex justify-end border-t border-line pt-4">
+        <button
+          type="submit"
+          disabled={pending || uploading}
+          aria-busy={pending}
+          className={buttonStyles({ size: "sm" })}
+        >
+          {pending && (
+            <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+          )}
+          {t("app.settings.save")}
+        </button>
+      </div>
+    </form>
+  );
+}

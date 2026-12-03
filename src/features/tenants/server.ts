@@ -1,0 +1,121 @@
+import "server-only";
+
+import { cache } from "react";
+import { createSessionServerClient } from "@/lib/supabase/server";
+import { ORG_ROLES, type OrgRole } from "@/lib/auth/session-types";
+
+export interface TeamMember {
+  memberId: string;
+  userId: string;
+  role: OrgRole;
+  active: boolean;
+  joinedAt: string;
+  /** Null until the tenant_team() migration is applied on the server. */
+  email: string | null;
+  name: string | null;
+  avatarUrl: string | null;
+}
+
+export interface TeamInvite {
+  id: string;
+  token: string;
+  role: "manager" | "staff";
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export interface OrganizationSettings {
+  name: string;
+  slug: string;
+  type: string | null;
+  description: string | null;
+  logoUrl: string | null;
+  createdAt: string;
+}
+
+function toRole(value: unknown): OrgRole {
+  return ORG_ROLES.includes(value as OrgRole) ? (value as OrgRole) : "staff";
+}
+
+/**
+ * The people of an organization. Names and emails come from public.tenant_team() (members only);
+ * without that function (migration not applied yet) the list still shows roles from tenant_members.
+ */
+export const getTeam = cache(async (tenantId: string): Promise<TeamMember[]> => {
+  const sb = await createSessionServerClient();
+  const { data, error } = await sb.rpc("tenant_team", { p_tenant: tenantId });
+  if (!error) {
+    return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+      memberId: row.member_id as string,
+      userId: row.user_id as string,
+      role: toRole(row.role),
+      active: row.status === "active",
+      joinedAt: row.joined_at as string,
+      email: (row.email as string | null) ?? null,
+      name: ((row.full_name as string | null) ?? "").trim() || null,
+      avatarUrl: (row.avatar_url as string | null) ?? null,
+    }));
+  }
+
+  console.error("[tenants] tenant_team failed, falling back:", error.message);
+  const fallback = await sb
+    .from("tenant_members")
+    .select("id, user_id, role, status, created_at")
+    .eq("tenant_id", tenantId)
+    .order("created_at", { ascending: true });
+  if (fallback.error) throw new Error(`Loading the team failed: ${fallback.error.message}`);
+  return (fallback.data ?? []).map((row) => ({
+    memberId: row.id as string,
+    userId: row.user_id as string,
+    role: toRole(row.role),
+    active: row.status === "active",
+    joinedAt: row.created_at as string,
+    email: null,
+    name: null,
+    avatarUrl: null,
+  }));
+});
+
+/** Open invite links of an organization (owners and managers only, by RLS). */
+export const listInvites = cache(async (tenantId: string): Promise<TeamInvite[]> => {
+  const sb = await createSessionServerClient();
+  const { data, error } = await sb
+    .from("tenant_invites")
+    .select("id, token, role, expires_at, created_at")
+    .eq("tenant_id", tenantId)
+    .in("status", ["pending", "active"])
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`Loading invites failed: ${error.message}`);
+  const now = Date.now();
+  return (data ?? [])
+    .filter((row) => !row.expires_at || new Date(row.expires_at as string).getTime() > now)
+    .map((row) => ({
+      id: row.id as string,
+      token: row.token as string,
+      role: row.role === "manager" ? "manager" : "staff",
+      expiresAt: (row.expires_at as string | null) ?? null,
+      createdAt: row.created_at as string,
+    }));
+});
+
+/** The editable details of an organization. */
+export const getOrganizationSettings = cache(
+  async (tenantId: string): Promise<OrganizationSettings | null> => {
+    const sb = await createSessionServerClient();
+    const { data, error } = await sb
+      .from("tenants")
+      .select("name, slug, tenant_type, description, logo_url, created_at")
+      .eq("id", tenantId)
+      .maybeSingle();
+    if (error) throw new Error(`Loading the organization failed: ${error.message}`);
+    if (!data) return null;
+    return {
+      name: data.name as string,
+      slug: data.slug as string,
+      type: (data.tenant_type as string | null) ?? null,
+      description: (data.description as string | null) ?? null,
+      logoUrl: (data.logo_url as string | null) ?? null,
+      createdAt: data.created_at as string,
+    };
+  },
+);

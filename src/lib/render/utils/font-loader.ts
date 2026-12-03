@@ -1,3 +1,5 @@
+import { registerCertificateFonts } from "../certificate-fonts";
+
 interface FontUse {
   fontFamily?: string;
   fontWeight?: string;
@@ -41,6 +43,9 @@ const nextTick = () => new Promise<void>((resolve) => setTimeout(resolve, 16));
 export async function loadFontsForTextLayers(
   textLayers: (FontUse & { richText?: FontUse[] })[],
 ): Promise<void> {
+  // Without registered faces, document.fonts.check() reports "nothing to load" and the canvas
+  // silently falls back to a system font (pages outside the legacy layout load no Poppins).
+  registerCertificateFonts();
   const specs = new Set<string>();
   for (const layer of textLayers) {
     specs.add(fontSpec(layer));

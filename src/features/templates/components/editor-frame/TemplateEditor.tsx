@@ -3,9 +3,11 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { ArrowLeft, Eye, Loader2, Save } from "lucide-react";
+import { useEffect } from "react";
 import { CanvasEditor } from "@/features/templates/components/configure/CanvasEditor";
 import { ConfigureSidebar } from "@/features/templates/components/configure/ConfigureSidebar";
 import { buttonStyles } from "@/components/site/button-styles";
+import { registerCertificateFonts } from "@/lib/render/certificate-fonts";
 import { useConfigurePage } from "@/features/templates/hooks/useConfigurePage";
 import { getTemplateImageUrl, getTemplateScoreImageUrl } from "../../service";
 import type { PreviewSideInput } from "../../hooks/useTemplatePreview";
@@ -30,6 +32,8 @@ interface TemplateEditorProps {
  * the app's own top bar. The canvas and layer panels are the existing editor parts; the preview uses the issuing renderer.
  */
 export function TemplateEditor({ templateId, exitHref, labels }: TemplateEditorProps) {
+  // The canvas shows layer text as HTML: give it the certificate fonts (this layout loads none).
+  useEffect(() => registerCertificateFonts(), []);
   const {
     template,
     loading,

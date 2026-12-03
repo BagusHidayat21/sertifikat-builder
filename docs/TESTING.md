@@ -2,12 +2,12 @@
 
 Empat lapis pengujian, dari yang paling murah:
 
-| Lapis | Alat | Menguji | Jalan di CI |
-|---|---|---|---|
-| Unit | Vitest (`pnpm test`) | Fungsi murni: `lib/`, `features/*/service.ts`, parser, formatter, keamanan path/HTML | Ya, setiap branch/MR |
-| E2E smoke | Playwright (`pnpm test:e2e`) | Halaman publik lewat build production: status HTTP, judul, 404, SSR sertifikat, robots/sitemap | Belum (butuh browser + DB) |
-| Database (pgTAP) | `pnpm db:test` | Konvensi skema, isolasi tenant, akses publik, trigger akun, policy storage. Berjalan di Supabase lokal (Docker), selalu di-rollback | Belum (runner butuh Docker) |
-| Keamanan lewat API | `pnpm test:rls` | RLS, eskalasi role, dan storage lewat REST dengan token sungguhan, terhadap stack lokal atau project uji | Tidak (manual, lihat [DATABASE.md §7](DATABASE.md#7-menguji-keamanan)) |
+| Lapis              | Alat                         | Menguji                                                                                                                             | Jalan di CI                                                            |
+| ------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Unit               | Vitest (`pnpm test`)         | Fungsi murni: `lib/`, `features/*/service.ts`, parser, formatter, keamanan path/HTML                                                | Ya, setiap branch/MR                                                   |
+| E2E smoke          | Playwright (`pnpm test:e2e`) | Halaman publik lewat build production: status HTTP, judul, 404, SSR sertifikat, robots/sitemap                                      | Belum (butuh browser + DB)                                             |
+| Database (pgTAP)   | `pnpm db:test`               | Konvensi skema, isolasi tenant, akses publik, trigger akun, policy storage. Berjalan di Supabase lokal (Docker), selalu di-rollback | Belum (runner butuh Docker)                                            |
+| Keamanan lewat API | `pnpm test:rls`              | RLS, eskalasi role, dan storage lewat REST dengan token sungguhan, terhadap stack lokal atau project uji                            | Tidak (manual, lihat [DATABASE.md §7](DATABASE.md#7-menguji-keamanan)) |
 
 Ditambah pemeriksaan statis: `pnpm typecheck` dan `pnpm lint`. Gabungan cepat: `pnpm check`.
 
@@ -26,6 +26,7 @@ Ditambah pemeriksaan statis: `pnpm typecheck` dan `pnpm lint`. Gabungan cepat: `
   ```
 
 **Wajib ditulis** saat:
+
 - menambah atau mengubah fungsi murni di `src/lib/**` atau `features/*/service.ts`;
 - memperbaiki bug di fungsi murni. Tulis test yang gagal dulu, lalu perbaiki. Contoh: `parseXID` membaca 11 karakter, padahal timestamp base36 hanya 8;
 - menyentuh kode keamanan (`safe-path`, `html`, validasi zod). Sertakan kasus serangan (`../`, CRLF, `<script>`).
@@ -53,12 +54,13 @@ E2E_BASE_URL=http://localhost:3123 pnpm test:e2e
 E2E_BASE_URL=http://localhost:3123 E2E_CERT_NO="NOMOR/SERTIFIKAT/YANG/ADA" pnpm test:e2e
 ```
 
-- `E2E_CERT_NO` harus nomor sertifikat yang ada di database tujuan. Tanpa variabel ini, test itu di-*skip*.
-- `E2E_LOGIN_EMAIL` + `E2E_LOGIN_PASSWORD`: akun untuk test dashboard. Di stack lokal pakai akun seed (`owner@certify.local` / `certify-local-dev`). Tanpa keduanya, test yang butuh login di-*skip*. Jangan memakai akun sungguhan.
+- `E2E_CERT_NO` harus nomor sertifikat yang ada di database tujuan. Tanpa variabel ini, test itu di-_skip_.
+- `E2E_LOGIN_EMAIL` + `E2E_LOGIN_PASSWORD`: akun untuk test dashboard. Di stack lokal pakai akun seed (`owner@certify.local` / `certify-local-dev`). Tanpa keduanya, test yang butuh login di-_skip_. Jangan memakai akun sungguhan.
 - Jangan menjalankan E2E yang **menulis** data ke database production. Smoke test saat ini hanya membaca.
 - Laporan gagal: `playwright-report/` dan `test-results/` (di-gitignore). Trace aktif saat retry pertama.
 
 Yang sudah dicakup:
+
 - `/` (`e2e/landing.spec.ts`):
   - teks dirender di server dalam bahasa Indonesia, plus JSON-LD;
   - cookie `ecert-language=en` → bahasa Inggris, dan tombol ganti bahasa menyimpan cookie;
@@ -106,6 +108,7 @@ Build ulang dengan env normal sesudahnya, karena URL Supabase ikut tertanam di b
 ## 4. Uji manual yang tetap wajib
 
 Untuk perubahan UI atau alur yang belum tercakup test:
+
 - light + dark mode, layar 375 px / 768 px / 1440 px (screenshot, lalu periksa dengan mata), keyboard Tab di semua tombol;
 - ganti bahasa id/en;
 - route API: tanpa token → 401, user tenant lain → 403, user sah → 2xx ([SECURITY.md §4](SECURITY.md#4-cara-menguji));

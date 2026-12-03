@@ -74,34 +74,34 @@ certify/
 
 ## 3. Mau menaruh kode baru? Lihat tabel ini
 
-| Saya menulis… | Taruh di |
-|---|---|
-| Halaman baru (atau halaman lama yang didesain ulang) | `src/app/(site)/<url>/page.tsx` sebagai Server Component (skill `/server-page`), tampilan sesuai [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Interaksinya di island client kecil di `features/<fitur>/components/`. **Jangan** menambah halaman di `(legacy)` |
-| Section halaman pemasaran (landing, nanti about/faq) | `features/marketing/components/<halaman>/<Section>.tsx`, data berulang di `features/marketing/content.ts` |
-| Baca data di server (Server Component, `generateMetadata`) | `features/<fitur>/server.ts` (`import "server-only"`, `cache()`); jangan diekspor dari `index.ts` |
-| Judul/SEO halaman | `export const metadata` / `generateMetadata` di `page.tsx` |
-| Halaman 404 / error khusus segmen | `not-found.tsx` / `error.tsx` di folder segmen itu |
-| Unit test | `<nama>.test.ts` di samping file yang diuji ([TESTING.md](TESTING.md)) |
-| E2E test | `e2e/<alur>.spec.ts` |
-| Keputusan arsitektur | `docs/adr/NNNN-judul.md` |
-| Endpoint API | `src/app/api/<kata-benda>/route.ts` (ikuti [.claude/rules/api-routes.md](../.claude/rules/api-routes.md)) |
-| Komponen khusus satu fitur | `features/<fitur>/components/<Nama>.tsx` |
-| Komponen yang dipakai ≥2 fitur, tanpa logika bisnis | `components/shared/<Nama>.tsx` |
-| Bagian kerangka situs baru (header, footer, tombol, toggle) | `components/site/<Nama>.tsx` |
-| Button/dialog/input generik | `components/ui/` (tambah lewat `pnpm dlx shadcn@latest add <nama>`, jangan tulis tangan) |
-| Hook state/efek/fetch milik satu fitur | `features/<fitur>/hooks/use<Nama>.ts` |
-| Hook generik (debounce, media query) | `src/hooks/use<Nama>.ts` |
-| Query baca ke Supabase dari browser | `features/<fitur>/queries.ts` |
-| Tulis/ubah/hapus data dari browser | `features/<fitur>/mutations.ts` |
-| Logika domain murni (hitung, format, nomor) | `features/<fitur>/service.ts` |
-| Tipe data fitur | `features/<fitur>/types.ts` |
-| Fungsi murni tanpa React/Supabase, dipakai banyak fitur | `lib/utils/<nama>.ts` |
-| Konstanta | `lib/constants/<nama>.ts` |
-| Tipe yang dipakai banyak fitur (layout template, rich text) | `src/types/<nama>.ts` |
-| Teks UI | `contexts/language/translations/id.ts` **dan** `en.ts` |
-| Script maintenance | `scripts/<admin|storage|migrations|dev>/` (lihat [scripts/README.md](../scripts/README.md)) |
-| Perubahan skema database | `pnpm db:new <nama>` → `supabase/migrations/<timestamp>_<nama>.sql`, plus test di `supabase/tests/database/` (skill `/db-migration`, [DATABASE.md](DATABASE.md)) |
-| Fitur baru yang besar | folder baru `features/<nama>/` dengan anatomi bagian 4 |
+| Saya menulis…                                               | Taruh di                                                                                                                                                                                                                                                |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Halaman baru (atau halaman lama yang didesain ulang)        | `src/app/(site)/<url>/page.tsx` sebagai Server Component (skill `/server-page`), tampilan sesuai [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Interaksinya di island client kecil di `features/<fitur>/components/`. **Jangan** menambah halaman di `(legacy)` |
+| Section halaman pemasaran (landing, nanti about/faq)        | `features/marketing/components/<halaman>/<Section>.tsx`, data berulang di `features/marketing/content.ts`                                                                                                                                               |
+| Baca data di server (Server Component, `generateMetadata`)  | `features/<fitur>/server.ts` (`import "server-only"`, `cache()`); jangan diekspor dari `index.ts`                                                                                                                                                       |
+| Judul/SEO halaman                                           | `export const metadata` / `generateMetadata` di `page.tsx`                                                                                                                                                                                              |
+| Halaman 404 / error khusus segmen                           | `not-found.tsx` / `error.tsx` di folder segmen itu                                                                                                                                                                                                      |
+| Unit test                                                   | `<nama>.test.ts` di samping file yang diuji ([TESTING.md](TESTING.md))                                                                                                                                                                                  |
+| E2E test                                                    | `e2e/<alur>.spec.ts`                                                                                                                                                                                                                                    |
+| Keputusan arsitektur                                        | `docs/adr/NNNN-judul.md`                                                                                                                                                                                                                                |
+| Endpoint API                                                | `src/app/api/<kata-benda>/route.ts` (ikuti [.claude/rules/api-routes.md](../.claude/rules/api-routes.md))                                                                                                                                               |
+| Komponen khusus satu fitur                                  | `features/<fitur>/components/<Nama>.tsx`                                                                                                                                                                                                                |
+| Komponen yang dipakai ≥2 fitur, tanpa logika bisnis         | `components/shared/<Nama>.tsx`                                                                                                                                                                                                                          |
+| Bagian kerangka situs baru (header, footer, tombol, toggle) | `components/site/<Nama>.tsx`                                                                                                                                                                                                                            |
+| Button/dialog/input generik                                 | `components/ui/` (tambah lewat `pnpm dlx shadcn@latest add <nama>`, jangan tulis tangan)                                                                                                                                                                |
+| Hook state/efek/fetch milik satu fitur                      | `features/<fitur>/hooks/use<Nama>.ts`                                                                                                                                                                                                                   |
+| Hook generik (debounce, media query)                        | `src/hooks/use<Nama>.ts`                                                                                                                                                                                                                                |
+| Query baca ke Supabase dari browser                         | `features/<fitur>/queries.ts`                                                                                                                                                                                                                           |
+| Tulis/ubah/hapus data dari browser                          | `features/<fitur>/mutations.ts`                                                                                                                                                                                                                         |
+| Logika domain murni (hitung, format, nomor)                 | `features/<fitur>/service.ts`                                                                                                                                                                                                                           |
+| Tipe data fitur                                             | `features/<fitur>/types.ts`                                                                                                                                                                                                                             |
+| Fungsi murni tanpa React/Supabase, dipakai banyak fitur     | `lib/utils/<nama>.ts`                                                                                                                                                                                                                                   |
+| Konstanta                                                   | `lib/constants/<nama>.ts`                                                                                                                                                                                                                               |
+| Tipe yang dipakai banyak fitur (layout template, rich text) | `src/types/<nama>.ts`                                                                                                                                                                                                                                   |
+| Teks UI                                                     | `contexts/language/translations/id.ts` **dan** `en.ts`                                                                                                                                                                                                  |
+| Script maintenance                                          | `scripts/<admin                                                                                                                                                                                                                                         | storage | migrations | dev>/` (lihat [scripts/README.md](../scripts/README.md)) |
+| Perubahan skema database                                    | `pnpm db:new <nama>` → `supabase/migrations/<timestamp>_<nama>.sql`, plus test di `supabase/tests/database/` (skill `/db-migration`, [DATABASE.md](DATABASE.md))                                                                                        |
+| Fitur baru yang besar                                       | folder baru `features/<nama>/` dengan anatomi bagian 4                                                                                                                                                                                                  |
 
 ---
 
@@ -121,17 +121,17 @@ features/<fitur>/
 
 Tidak semua fitur punya semua file. `search` dan `verification` tidak punya `queries.ts`: datanya dibaca di server lewat `server.ts` masing-masing (anon, tunduk RLS).
 
-| Fitur | Tanggung jawab |
-|---|---|
-| `auth` | halaman `/masuk`, `/daftar`, lupa/atur ulang sandi, callback OAuth, undangan; role (`roles.ts`); `redirects.ts` (`safeNextPath`, tujuan setelah masuk) |
-| `profile` | profil pengguna, crop avatar |
-| `tenants` | organisasi, anggota, undangan, halaman detail tenant |
-| `members` | data peserta + import Excel |
-| `templates` | CRUD template, editor layout (`configure/`), editor rich text (`editor/`) |
-| `certificates` | daftar sertifikat, generate (Quick & Wizard di `components/generate/`), ekspor, email |
-| `search` | pencarian publik `/search`: dirender di server dari `searchParams`, `server.ts` (DAL), `service.ts` (membaca kueri, diuji). Nama dan nomor dicocokkan sebagian (`or` + `ilike` dengan nilai dikutip; wildcard dari pengguna dibuang) |
-| `marketing` | landing `/`, `/faq`, `/about`, panel `AuthShowcase` (Server Component, data di `content.ts`) |
-| `verification` | halaman publik `/cek/...`, `/certificate/...`, short link `/c/...`; punya `server.ts` (DAL publik) |
+| Fitur          | Tanggung jawab                                                                                                                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auth`         | halaman `/masuk`, `/daftar`, lupa/atur ulang sandi, callback OAuth, undangan; role (`roles.ts`); `redirects.ts` (`safeNextPath`, tujuan setelah masuk)                                                                               |
+| `profile`      | profil pengguna, crop avatar                                                                                                                                                                                                         |
+| `tenants`      | organisasi, anggota, undangan, halaman detail tenant                                                                                                                                                                                 |
+| `members`      | data peserta + import Excel                                                                                                                                                                                                          |
+| `templates`    | CRUD template, editor layout (`configure/`), editor rich text (`editor/`)                                                                                                                                                            |
+| `certificates` | daftar sertifikat, generate (Quick & Wizard di `components/generate/`), ekspor, email                                                                                                                                                |
+| `search`       | pencarian publik `/search`: dirender di server dari `searchParams`, `server.ts` (DAL), `service.ts` (membaca kueri, diuji). Nama dan nomor dicocokkan sebagian (`or` + `ilike` dengan nilai dikutip; wildcard dari pengguna dibuang) |
+| `marketing`    | landing `/`, `/faq`, `/about`, panel `AuthShowcase` (Server Component, data di `content.ts`)                                                                                                                                         |
+| `verification` | halaman publik `/cek/...`, `/certificate/...`, short link `/c/...`; punya `server.ts` (DAL publik)                                                                                                                                   |
 
 **Mengimpor dari fitur lain:** lewat `@/features/<fitur>` (index). Contoh: `import type { Tenant } from "@/features/tenants"`. Pengecualian yang diterima: `@/features/<x>/server` boleh diimpor langsung dari Server Component (contoh: `/search` memakai `features/verification/server` untuk mencocokkan nomor persis). Jika ada ≥3 tempat, pindahkan ke `components/shared` atau `hooks/`.
 
@@ -151,16 +151,17 @@ flowchart TD
   api["app/api (server)"] --> libauth["lib/auth, lib/security"]
 ```
 
-| Lapisan | Boleh mengimpor |
-|---|---|
-| `lib/` | hanya `lib/` dan modul murni `features/auth/roles`, `features/auth/types` |
-| `components/ui`, `components/shared` | `lib/`, `components/ui` |
-| `components/layout`, `contexts/` | di atas + `features/auth`, `features/profile` (kerangka aplikasi memang butuh data user) |
-| `features/<x>` | `lib/`, `components/*`, `contexts/`, `hooks/`, dan fitur lain **lewat index** |
-| `app/**/page.tsx` | semuanya (pakai hook + komponen fitur langsung, dan `features/<x>/server`) |
-| `app/api/**` | `lib/auth`, `lib/security`, `features/*/types|roles` yang murni |
+| Lapisan                              | Boleh mengimpor                                                                          |
+| ------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `lib/`                               | hanya `lib/` dan modul murni `features/auth/roles`, `features/auth/types`                |
+| `components/ui`, `components/shared` | `lib/`, `components/ui`                                                                  |
+| `components/layout`, `contexts/`     | di atas + `features/auth`, `features/profile` (kerangka aplikasi memang butuh data user) |
+| `features/<x>`                       | `lib/`, `components/*`, `contexts/`, `hooks/`, dan fitur lain **lewat index**            |
+| `app/**/page.tsx`                    | semuanya (pakai hook + komponen fitur langsung, dan `features/<x>/server`)               |
+| `app/api/**`                         | `lib/auth`, `lib/security`, `features/*/types                                            | roles` yang murni |
 
 Dijaga ESLint (`no-restricted-imports`):
+
 - `@/lib/auth/server-auth` hanya boleh diimpor dari `src/app/api/**` (ia memegang service role key).
 - `components/ui` dan `components/shared` tidak boleh mengimpor `features`.
 - `lib/` tidak boleh mengimpor `features`, `components`, atau `contexts` (kecuali dua modul murni di atas).
@@ -172,18 +173,18 @@ Cek lain: `pnpm find:unused` menampilkan file `src/` yang tidak terjangkau dari 
 
 ## 6. Penamaan
 
-| Jenis | Konvensi | Contoh |
-|---|---|---|
-| Folder | kebab-case | `components/shared/` |
-| Komponen React, context | `PascalCase.tsx` | `TemplateCard.tsx`, `AuthContext.tsx` |
-| Primitive shadcn | kebab-case (bawaan shadcn, jangan diubah) | `dropdown-menu.tsx` |
-| Hook | `useCamelCase.ts` | `useTemplatesPage.ts` |
-| File data fitur | huruf kecil | `queries.ts`, `mutations.ts`, `service.ts`, `types.ts` |
-| Util / lib | kebab-case.ts | `safe-path.ts` |
-| Tipe/interface | `PascalCase` | `TemplateLayoutConfig` |
-| Konstanta | `UPPER_SNAKE_CASE` | `DASHBOARD_ROLES` |
-| Route API | kebab-case, kata benda | `api/tenants/[tenantId]/members` |
-| Migrasi | `<timestamp>_snake_case.sql` (dibuat CLI) | `20261202102034_certificates.sql` |
+| Jenis                   | Konvensi                                  | Contoh                                                 |
+| ----------------------- | ----------------------------------------- | ------------------------------------------------------ |
+| Folder                  | kebab-case                                | `components/shared/`                                   |
+| Komponen React, context | `PascalCase.tsx`                          | `TemplateCard.tsx`, `AuthContext.tsx`                  |
+| Primitive shadcn        | kebab-case (bawaan shadcn, jangan diubah) | `dropdown-menu.tsx`                                    |
+| Hook                    | `useCamelCase.ts`                         | `useTemplatesPage.ts`                                  |
+| File data fitur         | huruf kecil                               | `queries.ts`, `mutations.ts`, `service.ts`, `types.ts` |
+| Util / lib              | kebab-case.ts                             | `safe-path.ts`                                         |
+| Tipe/interface          | `PascalCase`                              | `TemplateLayoutConfig`                                 |
+| Konstanta               | `UPPER_SNAKE_CASE`                        | `DASHBOARD_ROLES`                                      |
+| Route API               | kebab-case, kata benda                    | `api/tenants/[tenantId]/members`                       |
+| Migrasi                 | `<timestamp>_snake_case.sql` (dibuat CLI) | `20261202102034_certificates.sql`                      |
 
 Formatting otomatis: `pnpm format` (Prettier; konfigurasinya di key `prettier` pada [package.json](../package.json)). Editor mengikuti [.editorconfig](../.editorconfig).
 

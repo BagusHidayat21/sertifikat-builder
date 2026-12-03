@@ -14,11 +14,11 @@ Template bisa mencetak nomor sertifikat otomatis, beserta QR code dan link ke ha
 }
 ```
 
-| Token | Arti (dari tanggal terbit) |
-|---|---|
-| `{SEQ}` / `{SEQ:n}` | Nomor urut counter, diberi nol di depan sampai `n` digit |
-| `{RAND}` / `{RAND:n}` | Kode acak `n` karakter (bawaan 10) dari generator acak browser. Huruf `I`, `O` dan angka `0`, `1` tidak dipakai agar tidak tertukar. 10 karakter = 2⁵⁰ kemungkinan. Pakai **sekali saja**, di `checkNumber` |
-| `{YYYY}` `{YY}` `{MM}` `{DD}` | Tahun, tahun 2 digit, bulan, tanggal |
+| Token                         | Arti (dari tanggal terbit)                                                                                                                                                                                  |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{SEQ}` / `{SEQ:n}`           | Nomor urut counter, diberi nol di depan sampai `n` digit                                                                                                                                                    |
+| `{RAND}` / `{RAND:n}`         | Kode acak `n` karakter (bawaan 10) dari generator acak browser. Huruf `I`, `O` dan angka `0`, `1` tidak dipakai agar tidak tertukar. 10 karakter = 2⁵⁰ kemungkinan. Pakai **sekali saja**, di `checkNumber` |
+| `{YYYY}` `{YY}` `{MM}` `{DD}` | Tahun, tahun 2 digit, bulan, tanggal                                                                                                                                                                        |
 
 - Counter dinaikkan satu kali per sertifikat oleh `next_certificate_seq(sequenceKey)`. Dua orang yang generate bersamaan tidak akan mendapat nomor yang sama.
 - `sequenceKey` yang memakai token tanggal membuat counter baru per periode. Contoh: `ubig-pkl-{YY}{MM}{DD}` mulai lagi dari 0001 setiap hari.
@@ -29,12 +29,12 @@ Template bisa mencetak nomor sertifikat otomatis, beserta QR code dan link ke ha
 
 Variabel ini dipakai di teks layer (`{nama}`) dan **tidak perlu** ada di Excel:
 
-| Variabel | Isi |
-|---|---|
-| `{check_number}` | Hasil `checkNumber` |
-| `{verify_url}` | `NEXT_PUBLIC_APP_URL` + `/cek/<check_number atau certificate_no>` |
-| `{nama_kapital}` | Nama penerima dalam huruf kapital |
-| kunci di `variables` | Hasil polanya, misalnya `{registration_no}` |
+| Variabel             | Isi                                                               |
+| -------------------- | ----------------------------------------------------------------- |
+| `{check_number}`     | Hasil `checkNumber`                                               |
+| `{verify_url}`       | `NEXT_PUBLIC_APP_URL` + `/cek/<check_number atau certificate_no>` |
+| `{nama_kapital}`     | Nama penerima dalam huruf kapital                                 |
+| kunci di `variables` | Hasil polanya, misalnya `{registration_no}`                       |
 
 QR layer dengan `qrData: "{{CERTIFICATE_URL}}"` berisi URL yang sama dengan `{verify_url}`.
 
@@ -58,10 +58,10 @@ on conflict (scope) do update set last_value = excluded.last_value;
 
 Dua template di tenant PT Universal Big Data dibuat dari draft Word di folder `Template/` (folder kerja lokal, belum masuk git).
 
-| Template | Nomor | Kode cek |
-|---|---|---|
-| Sertifikat Kompetensi Junior Coder (UBIG), portrait | `SERKOM/UBIG/JC/001/2026`, registrasi `REG-UBIG/2026/001` | acak, mis. `VSDFFESZV3` |
-| Sertifikat Magang Industri PKL (UBIG), landscape | `2610230001` (tanggal terbit `YYMMDD` + urutan harian 4 digit) | acak, mis. `LX28MX68CY` |
+| Template                                            | Nomor                                                          | Kode cek                |
+| --------------------------------------------------- | -------------------------------------------------------------- | ----------------------- |
+| Sertifikat Kompetensi Junior Coder (UBIG), portrait | `SERKOM/UBIG/JC/001/2026`, registrasi `REG-UBIG/2026/001`      | acak, mis. `VSDFFESZV3` |
+| Sertifikat Magang Industri PKL (UBIG), landscape    | `2610230001` (tanggal terbit `YYMMDD` + urutan harian 4 digit) | acak, mis. `LX28MX68CY` |
 
 Latar ("mentahan") dibuat dengan mengosongkan isian variabel di file `.docx` asli, lalu mengekspornya ke PDF dengan LibreOffice. PDF itu dipakai sebagai latar vektor ([CERTIFICATE_PDF.md](CERTIFICATE_PDF.md)), dan hasil render-nya pada 200 DPI menjadi gambar template untuk editor. Font yang dipakai, Open Sans dan Poppins, dimuat di `globals.css` dengan nama keluarga aslinya.
 

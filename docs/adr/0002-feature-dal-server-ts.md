@@ -6,7 +6,7 @@
 
 ## Konteks
 
-Semua fungsi data di `features/*/queries.ts` terikat ke client Supabase browser (`"use client"`, session localStorage), jadi tidak bisa dipakai di Server Component. Panduan *Data Security* Next.js menyarankan Data Access Layer: modul khusus server yang memusatkan akses data dan otorisasi.
+Semua fungsi data di `features/*/queries.ts` terikat ke client Supabase browser (`"use client"`, session localStorage), jadi tidak bisa dipakai di Server Component. Panduan _Data Security_ Next.js menyarankan Data Access Layer: modul khusus server yang memusatkan akses data dan otorisasi.
 
 ## Keputusan
 

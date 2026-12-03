@@ -6,24 +6,25 @@ Arah visual: **biru Certify + cetak resmi**. Logo dan biru tetap. Ciri khasnya d
 
 ## 1. Dua root layout
 
-| Folder | Isi | Stylesheet |
-|---|---|---|
-| `src/app/(site)/` | Semua halaman tamu yang sudah didesain ulang | `(site)/site.css` (token, tanpa `!important`) |
-| `src/app/(legacy)/` | Halaman dashboard lama, dibekukan sampai dipindah | `(legacy)/globals.css` |
+| Folder              | Isi                                               | Stylesheet                                    |
+| ------------------- | ------------------------------------------------- | --------------------------------------------- |
+| `src/app/(site)/`   | Semua halaman tamu yang sudah didesain ulang      | `(site)/site.css` (token, tanpa `!important`) |
+| `src/app/(legacy)/` | Halaman dashboard lama, dibekukan sampai dipindah | `(legacy)/globals.css`                        |
 
 Di dalam `(site)` ada dua route group, masing-masing dengan layout sendiri:
 
-| Group | Bingkai | Halaman |
-|---|---|---|
-| `(main)` | `SiteHeader` + `<main id="konten">` + `SiteFooter` | `/`, `/about`, `/faq`, `/search`, `/cek/...`, `/c/redirect/...` |
-| `(app)` | Di balik login. `AccountFrame` (bilah atas saja) untuk `/dashboard` dan `/akun`; `AppShell` (sidebar + bilah atas) untuk `/o/[org]/…`. Lihat §10 | `/dashboard`, `/o/[org]/...` |
-| `(auth)` | Dua kolom: form di kiri (logo, toggle, tautan kecil di bawah), `AuthShowcase` di kanan mulai `lg` | `/masuk`, `/daftar`, `/lupa-sandi`, `/atur-ulang-sandi`, `/auth/callback`, `/invite/[token]` |
+| Group    | Bingkai                                                                                                                                          | Halaman                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `(main)` | `SiteHeader` + `<main id="konten">` + `SiteFooter`                                                                                               | `/`, `/about`, `/faq`, `/search`, `/cek/...`, `/c/redirect/...`                              |
+| `(app)`  | Di balik login. `AccountFrame` (bilah atas saja) untuk `/dashboard` dan `/akun`; `AppShell` (sidebar + bilah atas) untuk `/o/[org]/…`. Lihat §10 | `/dashboard`, `/o/[org]/...`                                                                 |
+| `(auth)` | Dua kolom: form di kiri (logo, toggle, tautan kecil di bawah), `AuthShowcase` di kanan mulai `lg`                                                | `/masuk`, `/daftar`, `/lupa-sandi`, `/atur-ulang-sandi`, `/auth/callback`, `/invite/[token]` |
 
 - URL tidak terpengaruh nama folder dalam kurung.
 - Pindah antar kedua root = full page load. Itu yang membuat CSS lama tidak bocor ke halaman baru ([ADR 0006](adr/0006-two-root-layouts-for-redesign.md)).
 - `src/app/global-not-found.tsx` menangani URL yang tidak ada (dengan tampilan baru).
 
 **Memindah halaman ke desain baru:**
+
 1. `git mv src/app/(legacy)/<grup>/<rute> src/app/(site)/<grup-baru>/<rute>` (`(main)` untuk halaman dengan header, `(auth)` untuk form akun).
 2. Tulis ulang tampilannya dengan token dan komponen di bawah, sebagai Server Component (skill `/server-page`).
 3. Jalankan `pnpm find:unused`, lalu hapus komponen lama yang tidak terpakai lagi.
@@ -32,42 +33,42 @@ Di dalam `(site)` ada dua route group, masing-masing dengan layout sendiri:
 
 Semua warna lewat token. Kelas Tailwind mentah (`bg-gray-800`, `text-blue-500`) dan `dark:` untuk warna **dilarang**: mode gelap sudah ditangani token.
 
-| Kelas Tailwind | Terang | Gelap | Untuk |
-|---|---|---|---|
-| `bg-paper` | `#FFFFFF` | `#0B1626` | Latar halaman |
-| `bg-surface` | `#F4F7FB` | `#11223A` | Pita section, panel, footer |
-| `text-ink` | `#0E2A47` | `#E6EEF8` | Judul dan teks utama |
-| `text-ink-soft` | `#4A6580` | `#9FB3C8` | Teks pendukung (kontras ≥ 5,6:1) |
-| `border-line` | `#D9E2EC` | `#22364F` | Garis dan border |
-| `text-brand`, `bg-brand/10` | `#127FE8` | `#4DA3FF` | Aksen, bentuk besar, ornamen. **Bukan** untuk teks kecil di atas putih (4,0:1) |
-| `bg-brand-strong` + `text-brand-on` | `#0F6FD1` + putih | `#4DA3FF` + navy | Tombol utama, tautan (≥ 5:1) |
-| `text-verified`, `bg-verified/10` | `#0B7A54` | `#34C38F` | Status "sertifikat sah" |
-| `text-warning`, `bg-warning/10` | `#925900` | `#F2B84B` | "Perlu diperiksa" (data peserta, layout berubah) |
-| `text-danger`, `bg-danger/10` | `#C43227` | `#FF7A6B` | Error dan aksi yang menghapus. Variabel shadcn `--destructive` mengikutinya |
+| Kelas Tailwind                      | Terang            | Gelap            | Untuk                                                                          |
+| ----------------------------------- | ----------------- | ---------------- | ------------------------------------------------------------------------------ |
+| `bg-paper`                          | `#FFFFFF`         | `#0B1626`        | Latar halaman                                                                  |
+| `bg-surface`                        | `#F4F7FB`         | `#11223A`        | Pita section, panel, footer                                                    |
+| `text-ink`                          | `#0E2A47`         | `#E6EEF8`        | Judul dan teks utama                                                           |
+| `text-ink-soft`                     | `#4A6580`         | `#9FB3C8`        | Teks pendukung (kontras ≥ 5,6:1)                                               |
+| `border-line`                       | `#D9E2EC`         | `#22364F`        | Garis dan border                                                               |
+| `text-brand`, `bg-brand/10`         | `#127FE8`         | `#4DA3FF`        | Aksen, bentuk besar, ornamen. **Bukan** untuk teks kecil di atas putih (4,0:1) |
+| `bg-brand-strong` + `text-brand-on` | `#0F6FD1` + putih | `#4DA3FF` + navy | Tombol utama, tautan (≥ 5:1)                                                   |
+| `text-verified`, `bg-verified/10`   | `#0B7A54`         | `#34C38F`        | Status "sertifikat sah"                                                        |
+| `text-warning`, `bg-warning/10`     | `#925900`         | `#F2B84B`        | "Perlu diperiksa" (data peserta, layout berubah)                               |
+| `text-danger`, `bg-danger/10`       | `#C43227`         | `#FF7A6B`        | Error dan aksi yang menghapus. Variabel shadcn `--destructive` mengikutinya    |
 
 - Token disimpan sebagai kanal RGB di `site.css`, sehingga modifier opasitas berlaku (`bg-brand/10`, `text-ink/60`).
 - Variabel shadcn (`--primary`, `--border`, ...) dipetakan ke token ini, jadi `src/components/ui/*` ikut tampil benar.
 - `className="theme-light"` membuat satu bagian tetap terang di mode gelap. Dipakai untuk benda "kertas" seperti sertifikat contoh.
-- **Tema:** pilihan disimpan di `localStorage["ecert-theme"]`, sama dengan halaman lama. Tanpa pilihan, tampilan terang. `ThemeInitScript` memasang kelas `dark` sebelum halaman tampil, sehingga tidak ada kedip putih. Halaman yang memanggil `notFound()` datang sebagai *error shell* lalu `<html>`-nya diganti React; `ThemeRestore` memasang kelas itu lagi sebelum paint.
+- **Tema:** pilihan disimpan di `localStorage["ecert-theme"]`, sama dengan halaman lama. Tanpa pilihan, tampilan terang. `ThemeInitScript` memasang kelas `dark` sebelum halaman tampil, sehingga tidak ada kedip putih. Halaman yang memanggil `notFound()` datang sebagai _error shell_ lalu `<html>`-nya diganti React; `ThemeRestore` memasang kelas itu lagi sebelum paint.
 - **Scroll saat pindah halaman:** `scroll-padding-top` di `site.css` sama persis dengan tinggi header. Jangan ditambah: Next.js menganggap halaman yang bagian atasnya di atas garis itu "tidak terlihat" lalu menggulirnya, sehingga halaman baru terbuka di tengah. Jarak ekstra untuk tautan `#section` diberi per elemen (`scroll-mt-8`). `<html data-scroll-behavior="smooth">` membuat Next mematikan smooth scroll saat pindah halaman (Next 16 tidak lagi melakukannya sendiri).
 
 ## 3. Tipografi
 
-| Peran | Font | Kelas |
-|---|---|---|
-| Teks | Plus Jakarta Sans, dari foundry Indonesia untuk identitas kota Jakarta | `font-sans` (default `body`) |
-| Judul | Domine, serif tebal yang senada dengan huruf "C" di logo | `font-display` |
+| Peran | Font                                                                   | Kelas                        |
+| ----- | ---------------------------------------------------------------------- | ---------------------------- |
+| Teks  | Plus Jakarta Sans, dari foundry Indonesia untuk identitas kota Jakarta | `font-sans` (default `body`) |
+| Judul | Domine, serif tebal yang senada dengan huruf "C" di logo               | `font-display`               |
 
 Skala (rem, basis 16 px; **jangan** mengubah `html { font-size }`):
 
-| Elemen | Kelas |
-|---|---|
-| H1 hero | `font-display font-bold text-[clamp(2.4rem,1.6rem+2.6vw,3.6rem)] leading-[1.06] tracking-[-0.02em]` |
-| H2 section | komponen `SectionHeading` (`clamp(1.75rem → 2.5rem)`, `leading-[1.15]`) |
-| H3 | `text-lg font-semibold` |
-| Lead | `text-lg leading-relaxed text-ink-soft` |
-| Isi | default (`1rem`, `leading-relaxed` untuk paragraf) |
-| Kecil | `text-sm` |
+| Elemen     | Kelas                                                                                               |
+| ---------- | --------------------------------------------------------------------------------------------------- |
+| H1 hero    | `font-display font-bold text-[clamp(2.4rem,1.6rem+2.6vw,3.6rem)] leading-[1.06] tracking-[-0.02em]` |
+| H2 section | komponen `SectionHeading` (`clamp(1.75rem → 2.5rem)`, `leading-[1.15]`)                             |
+| H3         | `text-lg font-semibold`                                                                             |
+| Lead       | `text-lg leading-relaxed text-ink-soft`                                                             |
+| Isi        | default (`1rem`, `leading-relaxed` untuk paragraf)                                                  |
+| Kecil      | `text-sm`                                                                                           |
 
 - Panjang baris teks maksimal ±60–75 karakter (`max-w-[52ch]`, `max-w-2xl`).
 - Huruf kapital semua, judul dengan satu kata berwarna lain, dan label kecil di atas judul **tidak dipakai**.
@@ -78,27 +79,27 @@ Skala (rem, basis 16 px; **jangan** mengubah `html { font-size }`):
 - Section: `py-20 lg:py-28`. Pemisah antar section: `border-t border-line` atau pita `bg-surface`. Tidak memakai bayangan.
 - Radius berjenjang, bukan satu radius untuk semua:
 
-  | Radius | Untuk |
-  |---|---|
-  | 3 px | kertas (sertifikat) |
-  | 10 px | tombol, input |
-  | 16 px (`rounded-2xl`) | panel |
-  | 24 px (`rounded-3xl`) | panel ajakan besar |
+  | Radius                | Untuk               |
+  | --------------------- | ------------------- |
+  | 3 px                  | kertas (sertifikat) |
+  | 10 px                 | tombol, input       |
+  | 16 px (`rounded-2xl`) | panel               |
+  | 24 px (`rounded-3xl`) | panel ajakan besar  |
 
 - Daftar fitur/langkah berupa list dengan garis (`border-t`) atau kartu berbingkai tanpa bayangan seragam, bukan deretan kartu identik ber-bayangan. Bayangan hanya untuk benda yang "melayang" di atas panggung (sertifikat, jendela aplikasi, catatan).
 - Penomoran (1, 2, 3) hanya untuk isi yang memang berurutan, seperti "Cara kerja".
 
 ## 5. Komponen
 
-| Komponen | Lokasi | Catatan |
-|---|---|---|
-| `buttonStyles({ variant, size })` | `components/site/button-styles.ts` | Untuk `<button>` dan `<Link>`. Variant: `primary`, `secondary`, `ghost` |
-| `Container` | `components/site/Container.tsx` | Lebar + gutter |
-| `SiteHeader`, `SiteFooter` | `components/site/` | Menu diatur di `components/site/nav.ts`. Halaman aktif ditandai `aria-current="page"` (garis bawah di desktop, latar biru muda di menu ponsel) lewat `isNavItemActive`. Kolom footer tetap berdampingan di ponsel |
-| `PageHeader` | `components/site/PageHeader.tsx` | Pita `bg-surface` di atas halaman dalam: satu-satunya `h1`, lead, dan isi tambahan (form cari) |
-| `Field` | `components/site/Field.tsx` | Label + input + petunjuk + error dengan `aria-describedby`/`aria-invalid`. `type="password"` mendapat tombol tampilkan |
-| `/search` | `features/search/components/` | Arah "satu kolom fokus" (referensi: CASRAI Verify, Have I Been Pwned): `SearchHero` (input besar di tengah, petunjuk, kalimat kepercayaan), `FindNumberGuide` (`AnnotatedSpecimen` + legenda bernomor), `SearchAnswer` (jawaban saat tidak ditemukan, kata kunci ditampilkan ulang), `SearchResultCard` (kartu horizontal dengan status Sah/Masa berlaku habis) |
-| `FaqList` | `features/marketing/components/FaqList.tsx` | Daftar `<details>` untuk landing dan `/faq`. Data di `faqGroups` (`content.ts`); `open` membuka semua (hasil cari) |
+| Komponen                          | Lokasi                                      | Catatan                                                                                                                                                                                                                                                                                                                                                         |
+| --------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `buttonStyles({ variant, size })` | `components/site/button-styles.ts`          | Untuk `<button>` dan `<Link>`. Variant: `primary`, `secondary`, `ghost`                                                                                                                                                                                                                                                                                         |
+| `Container`                       | `components/site/Container.tsx`             | Lebar + gutter                                                                                                                                                                                                                                                                                                                                                  |
+| `SiteHeader`, `SiteFooter`        | `components/site/`                          | Menu diatur di `components/site/nav.ts`. Halaman aktif ditandai `aria-current="page"` (garis bawah di desktop, latar biru muda di menu ponsel) lewat `isNavItemActive`. Kolom footer tetap berdampingan di ponsel                                                                                                                                               |
+| `PageHeader`                      | `components/site/PageHeader.tsx`            | Pita `bg-surface` di atas halaman dalam: satu-satunya `h1`, lead, dan isi tambahan (form cari)                                                                                                                                                                                                                                                                  |
+| `Field`                           | `components/site/Field.tsx`                 | Label + input + petunjuk + error dengan `aria-describedby`/`aria-invalid`. `type="password"` mendapat tombol tampilkan                                                                                                                                                                                                                                          |
+| `/search`                         | `features/search/components/`               | Arah "satu kolom fokus" (referensi: CASRAI Verify, Have I Been Pwned): `SearchHero` (input besar di tengah, petunjuk, kalimat kepercayaan), `FindNumberGuide` (`AnnotatedSpecimen` + legenda bernomor), `SearchAnswer` (jawaban saat tidak ditemukan, kata kunci ditampilkan ulang), `SearchResultCard` (kartu horizontal dengan status Sah/Masa berlaku habis) |
+| `FaqList`                         | `features/marketing/components/FaqList.tsx` | Daftar `<details>` untuk landing dan `/faq`. Data di `faqGroups` (`content.ts`); `open` membuka semua (hasil cari)                                                                                                                                                                                                                                              |
 
 | Landing `/` | `features/marketing/components/landing/` | Referensi pola: Visme. Urutan: `Hero` (judul di tengah, pil jenis dokumen, panggung produk bergrid titik dengan `SpecimenShowcase` + `StageNote` melayang, form cek), `ProofStrip` (fakta tanpa angka), `HowItWorks`, `FeatureTabs` (tab Radix, panel `forceMount` agar teks ada di HTML; gambar layar tiruan di `visuals/` dengan bingkai `Window`), `VerifyShowcase`, `UseCases` (kategori template yang ada di dashboard), `LandingFaq`, `ClosingCta` (pita `brand-strong`) |
 | `/faq` | `FaqContent` + island `FaqBrowser` | Kotak cari yang menyaring saat mengetik (tanpa JS semua tampil), kartu kelompok sebagai lompatan, lalu blok "Belum menemukan jawabannya?" |
@@ -115,21 +116,22 @@ Skala (rem, basis 16 px; **jangan** mengubah `html { font-size }`):
 
 Gerak dipakai untuk menjawab aksi pengunjung, bukan sebagai hiasan.
 
-| Yang bergerak | Bagaimana | Di mana |
-|---|---|---|
-| Satu momen saat halaman dibuka | Sertifikat contoh naik pelan, lalu file peserta menyusul | `SpecimenShowcase` (`ENTER`) |
-| Satu animasi yang berjalan sendiri | Nama dan nomor di sertifikat contoh berganti mengikuti baris file peserta. Ada tombol jeda (WCAG 2.2.2). Berhenti saat kursor di atasnya, saat tidak terlihat, dan saat *reduced motion* | `hooks/useRowCycle.ts` |
-| Menu ponsel | Panel masuk dari kanan (300 ms, *ease-out*), tautan menyusul satu per satu, tutup lebih cepat (200 ms) | `MobileNav`, `ui/sheet.tsx` |
-| Tombol | Mengecil sedikit saat ditekan (`active:scale-[0.97]`) | `buttonStyles` |
-| FAQ | Jawaban membuka dengan mulus lewat `::details-content`. Browser lama membukanya langsung | `FaqList` |
-| Ganti tema | *Cross-fade* lewat View Transitions API bila tersedia | `components/site/theme.ts` |
-| Salin tautan | Tombol berganti menjadi "Tersalin" dengan centang selama 2 detik, diumumkan juga ke pembaca layar | `ShareLink` |
+| Yang bergerak                      | Bagaimana                                                                                                                                                                                | Di mana                      |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Satu momen saat halaman dibuka     | Sertifikat contoh naik pelan, lalu file peserta menyusul                                                                                                                                 | `SpecimenShowcase` (`ENTER`) |
+| Satu animasi yang berjalan sendiri | Nama dan nomor di sertifikat contoh berganti mengikuti baris file peserta. Ada tombol jeda (WCAG 2.2.2). Berhenti saat kursor di atasnya, saat tidak terlihat, dan saat _reduced motion_ | `hooks/useRowCycle.ts`       |
+| Menu ponsel                        | Panel masuk dari kanan (300 ms, _ease-out_), tautan menyusul satu per satu, tutup lebih cepat (200 ms)                                                                                   | `MobileNav`, `ui/sheet.tsx`  |
+| Tombol                             | Mengecil sedikit saat ditekan (`active:scale-[0.97]`)                                                                                                                                    | `buttonStyles`               |
+| FAQ                                | Jawaban membuka dengan mulus lewat `::details-content`. Browser lama membukanya langsung                                                                                                 | `FaqList`                    |
+| Ganti tema                         | _Cross-fade_ lewat View Transitions API bila tersedia                                                                                                                                    | `components/site/theme.ts`   |
+| Salin tautan                       | Tombol berganti menjadi "Tersalin" dengan centang selama 2 detik, diumumkan juga ke pembaca layar                                                                                        | `ShareLink`                  |
 
 Aturan:
+
 - Tanpa fade-in per section, tanpa framer-motion untuk dekorasi.
-- Komponen Radix (dialog, sheet) dianimasikan dengan **keyframe** `animate-in`/`animate-out` dari `tailwindcss-animate`, bukan `transition`. Radix memasang elemen langsung dalam keadaan `open`, sehingga transition tidak punya titik awal. Saat menutup, Radix hanya menunggu *animation* selesai.
-- Durasi: 150 ms untuk hover/tekan, 200–300 ms untuk buka/tutup, maksimal 700 ms untuk momen pembuka. Buka memakai *ease-out*, tutup lebih cepat dari buka.
-- Selalu hormati `prefers-reduced-motion`: `motion-safe:` untuk gerak pindah posisi, `motion-reduce:` untuk mematikannya, atau `matchMedia` / `useSyncExternalStore` di hook. Saat *reduced motion*, cukup *fade* tanpa geser.
+- Komponen Radix (dialog, sheet) dianimasikan dengan **keyframe** `animate-in`/`animate-out` dari `tailwindcss-animate`, bukan `transition`. Radix memasang elemen langsung dalam keadaan `open`, sehingga transition tidak punya titik awal. Saat menutup, Radix hanya menunggu _animation_ selesai.
+- Durasi: 150 ms untuk hover/tekan, 200–300 ms untuk buka/tutup, maksimal 700 ms untuk momen pembuka. Buka memakai _ease-out_, tutup lebih cepat dari buka.
+- Selalu hormati `prefers-reduced-motion`: `motion-safe:` untuk gerak pindah posisi, `motion-reduce:` untuk mematikannya, atau `matchMedia` / `useSyncExternalStore` di hook. Saat _reduced motion_, cukup _fade_ tanpa geser.
 - Konten yang bergerak sendiri lebih dari 5 detik wajib punya tombol jeda.
 
 ## 7. Aksesibilitas (wajib)

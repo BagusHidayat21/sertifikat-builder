@@ -13,19 +13,19 @@ PDF disimpan di bucket `certificates` (`<xid>.pdf`), dan URL-nya di `certificate
 
 ## Cara kerja
 
-| Bagian | Lokasi |
-|---|---|
-| Tata letak teks | Renderer PNG yang sama ([certificate-render.ts](../src/lib/render/certificate-render.ts) `drawCertificateLayers`), dijalankan pada konteks kanvas perekam ([recording-context.ts](../src/lib/render/pdf/recording-context.ts)). Posisi teks di PDF karena itu identik dengan PNG |
-| Penulisan PDF | [certificate-pdf.ts](../src/lib/render/pdf/certificate-pdf.ts) dengan `pdf-lib` + `@pdf-lib/fontkit` |
-| Font yang bisa ditanam | [pdf-fonts.ts](../src/lib/render/pdf/pdf-fonts.ts): Open Sans (400/600/700, tegak & miring), Poppins (400–700), dan Arial/Helvetica (dipetakan ke Liberation Sans yang lebar hurufnya identik). File TTF di `public/fonts/` (lisensi SIL OFL) |
-| Susunan huruf | Teks ditulis huruf demi huruf dengan kerning dan ligatur font (operator `TJ`), sama seperti browser, jadi posisi tiap huruf di PDF selisih ≤ 1 px dari PNG |
-| Dipanggil dari | `generateSingleCertificate` (Phase 5) di [useCertificateGenerate.ts](../src/features/certificates/hooks/useCertificateGenerate.ts) |
+| Bagian                 | Lokasi                                                                                                                                                                                                                                                                           |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tata letak teks        | Renderer PNG yang sama ([certificate-render.ts](../src/lib/render/certificate-render.ts) `drawCertificateLayers`), dijalankan pada konteks kanvas perekam ([recording-context.ts](../src/lib/render/pdf/recording-context.ts)). Posisi teks di PDF karena itu identik dengan PNG |
+| Penulisan PDF          | [certificate-pdf.ts](../src/lib/render/pdf/certificate-pdf.ts) dengan `pdf-lib` + `@pdf-lib/fontkit`                                                                                                                                                                             |
+| Font yang bisa ditanam | [pdf-fonts.ts](../src/lib/render/pdf/pdf-fonts.ts): Open Sans (400/600/700, tegak & miring), Poppins (400–700), dan Arial/Helvetica (dipetakan ke Liberation Sans yang lebar hurufnya identik). File TTF di `public/fonts/` (lisensi SIL OFL)                                    |
+| Susunan huruf          | Teks ditulis huruf demi huruf dengan kerning dan ligatur font (operator `TJ`), sama seperti browser, jadi posisi tiap huruf di PDF selisih ≤ 1 px dari PNG                                                                                                                       |
+| Dipanggil dari         | `generateSingleCertificate` (Phase 5) di [useCertificateGenerate.ts](../src/features/certificates/hooks/useCertificateGenerate.ts)                                                                                                                                               |
 
 Teks dengan font lain (Calibri, Times New Roman, …) tidak bisa ditanam karena font sistem tidak boleh dan tidak bisa diambil browser. Teks itu digambar sebagai gambar beresolusi 4× (tetap jauh lebih tajam dari PNG, tapi tidak bisa diblok). Foto/logo tetap gambar. Open Sans bobot 500 memakai bobot terdekat karena file statisnya tidak ada.
 
 ## Memasang latar PDF pada template
 
-1. Siapkan desain tanpa isian variabel, lalu ekspor ke PDF (Word → *Save as PDF*, atau `soffice --convert-to pdf`). Satu halaman per sisi.
+1. Siapkan desain tanpa isian variabel, lalu ekspor ke PDF (Word → _Save as PDF_, atau `soffice --convert-to pdf`). Satu halaman per sisi.
 2. Gambar template (PNG) untuk editor **harus hasil render PDF yang sama**, dengan rasio sisi yang sama. Contoh: `pdftoppm -r 200 -png desain.pdf sisi`. Bila rasionya beda, generate PDF gagal dan hanya PNG yang tersimpan (lihat console).
 3. Unggah PDF ke bucket `templates`, lalu isi `layout_config` template:
    ```jsonc

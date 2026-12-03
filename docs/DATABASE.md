@@ -29,6 +29,7 @@ supabase/
 Delapan file pertama adalah **baseline**: skema lengkap yang dirancang ulang dari nol. Baseline menggantikan folder `migrations/` lama (22 file, nomor ganda, `full_schema.sql` yang disinkronkan manual). File lama hanya ada di riwayat git.
 
 `scripts/sql/` berisi SQL lepas yang tidak termasuk migrasi:
+
 - [`adopt-supabase-baseline.sql`](../scripts/sql/adopt-supabase-baseline.sql): **sekali pakai**, untuk database yang dibangun dari folder lama (§5.2).
 - [`seed-test-owner.sql`](../scripts/sql/seed-test-owner.sql): membuat akun owner dan tenant di project **uji** yang di-hosting.
 
@@ -46,6 +47,7 @@ pnpm db:stop
 ```
 
 Supaya `pnpm dev` memakai stack lokal, isi `.env.development.local`. File ini hanya dibaca saat `next dev` dan tidak pernah di-commit. Isinya:
+
 - `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`;
 - key publishable ke `NEXT_PUBLIC_SUPABASE_ANON_KEY`;
 - key secret ke `SUPABASE_SERVICE_ROLE_KEY`.
@@ -58,17 +60,17 @@ Login lokal dari seed: `owner@certify.local` / `certify-local-dev`. Sertifikat p
 
 ### Tabel
 
-| Tabel | Kunci tenant | Dibaca tanpa login | Ditulis oleh |
-|---|---|---|---|
-| `profiles` | `id` = `auth.users.id` | Tidak | Trigger akun baru (insert), server/service role (update). `authenticated` hanya `SELECT` baris sendiri |
-| `tenants` | `id`, `owner_user_id` | Tidak | User dashboard (buat), owner (ubah/hapus) |
-| `tenant_members` | `tenant_id` | Tidak | Trigger tenant baru (owner), owner/manager, server (terima undangan) |
-| `tenant_invites` | `tenant_id` | Tidak (token dicek server) | Owner/manager |
-| `members` | `tenant_id` | Hanya `id, name, organization` milik peserta yang punya sertifikat publik | Anggota tenant |
-| `templates` | `tenant_id` | Ya | Anggota tenant |
-| `certificates` | `tenant_id` | Ya, jika `is_public` | Anggota tenant |
-| `certificate_counters` | `scope` | Tidak | Hanya fungsi `next_certificate_seq()` |
-| `certificate_render_data` | `tenant_id` | Tidak | Anggota tenant |
+| Tabel                     | Kunci tenant           | Dibaca tanpa login                                                        | Ditulis oleh                                                                                           |
+| ------------------------- | ---------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `profiles`                | `id` = `auth.users.id` | Tidak                                                                     | Trigger akun baru (insert), server/service role (update). `authenticated` hanya `SELECT` baris sendiri |
+| `tenants`                 | `id`, `owner_user_id`  | Tidak                                                                     | User dashboard (buat), owner (ubah/hapus)                                                              |
+| `tenant_members`          | `tenant_id`            | Tidak                                                                     | Trigger tenant baru (owner), owner/manager, server (terima undangan)                                   |
+| `tenant_invites`          | `tenant_id`            | Tidak (token dicek server)                                                | Owner/manager                                                                                          |
+| `members`                 | `tenant_id`            | Hanya `id, name, organization` milik peserta yang punya sertifikat publik | Anggota tenant                                                                                         |
+| `templates`               | `tenant_id`            | Ya                                                                        | Anggota tenant                                                                                         |
+| `certificates`            | `tenant_id`            | Ya, jika `is_public`                                                      | Anggota tenant                                                                                         |
+| `certificate_counters`    | `scope`                | Tidak                                                                     | Hanya fungsi `next_certificate_seq()`                                                                  |
+| `certificate_render_data` | `tenant_id`            | Tidak                                                                     | Anggota tenant                                                                                         |
 
 Bucket storage `templates`, `certificates`, `profile`, dan `tenants` semuanya publik untuk dibaca lewat URL. Hak tulisnya diatur di `20261202102036_storage.sql`.
 
@@ -121,6 +123,7 @@ create policy member_tags_all_tenant_member on public.member_tags
 ```
 
 Aturan:
+
 - **Maju saja.** Jangan pernah mengubah migrasi yang sudah diterapkan di server mana pun. Perbaikan = migrasi baru. Rollback = migrasi baru yang membalik perubahan, atau restore backup.
 - **Tanpa `begin;`/`commit;`.** CLI menjalankan setiap file dalam satu transaksi, jadi file gagal seluruhnya, tidak sebagian.
 - Tidak perlu `if not exists` / `drop … if exists`: riwayat migrasi memastikan setiap file berjalan sekali.
@@ -168,6 +171,7 @@ Urutan dengan deploy aplikasi: migrasi yang **menambah** sesuatu dijalankan **se
 Production saat ini dibangun dari folder `migrations/` lama (kondisi `full_schema.sql`). Isinya sama dengan baseline baru, hanya beda nama dan beberapa perbaikan. [`adopt-supabase-baseline.sql`](../scripts/sql/adopt-supabase-baseline.sql) mengubahnya ke baseline tanpa menghapus data, dalam satu transaksi.
 
 Perubahannya:
+
 - menghapus tabel `scores` dan dua kolom `templates` yang tidak dipakai;
 - `tenant_id` menjadi `NOT NULL`;
 - `anon` hanya boleh membaca peserta yang punya sertifikat publik;
@@ -195,6 +199,7 @@ Skrip berhenti tanpa mengubah apa pun bila prasyaratnya tidak terpenuhi, misalny
 6. Catat di §6. Setelah semua server (production dan project uji) diadopsi, hapus skrip transisi dalam satu commit.
 
 Hasil skrip ini sudah dibuktikan di stack lokal:
+
 - Database disusun dari `full_schema.sql` lama, dengan izin default Supabase yang sama seperti live, ditambah data contoh.
 - Skrip transisi lalu dijalankan pada database itu.
 - Hasilnya **identik** dengan `db reset` baseline menurut `pg_dump --schema-only`. Pembandingnya: tabel, constraint, index, fungsi, trigger, policy, grant, policy storage, bucket, dan default privileges.
@@ -205,15 +210,16 @@ Hasil skrip ini sudah dibuktikan di stack lokal:
 Database kosong cukup `db push` (§5.1) lalu [`seed-test-owner.sql`](../scripts/sql/seed-test-owner.sql) di SQL Editor.
 
 Setelah itu atur di Studio server:
-- Authentication → URL Configuration: *Site URL* dan *Redirect URL* (`…/auth/callback`);
+
+- Authentication → URL Configuration: _Site URL_ dan _Redirect URL_ (`…/auth/callback`);
 - Authentication → Providers: Client ID/Secret Google/GitHub.
 
 ## 6. Riwayat penerapan
 
-| Server | Baseline diadopsi | Migrasi terakhir | Tanggal | Oleh |
-|---|---|---|---|---|
-| Production (self-hosted) | Belum (§5.2) | — | | |
-| `certify-test` (ref `sizkerfuugstymsxxehs`) | Belum (§5.2) | — | | |
+| Server                                      | Baseline diadopsi | Migrasi terakhir | Tanggal | Oleh |
+| ------------------------------------------- | ----------------- | ---------------- | ------- | ---- |
+| Production (self-hosted)                    | Belum (§5.2)      | —                |         |      |
+| `certify-test` (ref `sizkerfuugstymsxxehs`) | Belum (§5.2)      | —                |         |      |
 
 Sumber kebenaran tetap `supabase migration list --remote`; tabel ini hanya catatan siapa dan kapan.
 

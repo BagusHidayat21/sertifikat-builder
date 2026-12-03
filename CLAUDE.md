@@ -15,22 +15,22 @@ Stack: Next.js 16 (App Router, `src/`, Turbopack), React 19, TypeScript strict, 
 >
 > Pakai **pnpm**, bukan `npm`/`npx`/`yarn` (`pnpm add`, `pnpm exec`, `pnpm dlx`). Lockfile satu-satunya: `pnpm-lock.yaml`. Setting pnpm ada di `pnpm-workspace.yaml`, config Prettier di `package.json`. Jangan menambah file/folder baru di root tanpa alasan ([docs/ARCHITECTURE.md §2](docs/ARCHITECTURE.md#2-struktur-sekarang)).
 
-| Tujuan | Perintah |
-|---|---|
-| Dev server | `pnpm dev` (http://localhost:3000) |
-| Pemeriksaan cepat | `pnpm check` = typecheck + lint + test |
-| Typecheck | `pnpm typecheck` (`next typegen` + `tsc`; tipe rute ikut dicek) |
-| Lint | `pnpm lint` (0 error; ±80 warning lama adalah backlog) |
-| Unit test | `pnpm test` / `pnpm test:watch` / `pnpm test:coverage` |
-| E2E smoke | `pnpm test:e2e` (lihat [docs/TESTING.md](docs/TESTING.md)) |
-| Build production | `pnpm build` — **wajib lolos sebelum commit** |
-| Format | `pnpm format` / `pnpm format:check` |
-| File tak terpakai | `pnpm find:unused` |
-| Audit dependency | `pnpm audit --prod` |
-| Kelola role user | `pnpm user:role <email> <role>` ([scripts/README.md](scripts/README.md)) |
-| DB lokal (Docker) | `pnpm db:start` / `db:status` / `db:stop`; seed login `owner@certify.local` / `certify-local-dev` |
-| Migrasi baru | `pnpm db:new <nama> < /dev/null` lalu `pnpm db:reset && pnpm db:test && pnpm db:lint` |
-| Uji RLS lewat REST | `pnpm test:rls` (lokal atau project uji; perintah di header skripnya) |
+| Tujuan             | Perintah                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------- |
+| Dev server         | `pnpm dev` (http://localhost:3000)                                                                |
+| Pemeriksaan cepat  | `pnpm check` = typecheck + lint + test                                                            |
+| Typecheck          | `pnpm typecheck` (`next typegen` + `tsc`; tipe rute ikut dicek)                                   |
+| Lint               | `pnpm lint` (0 error; ±80 warning lama adalah backlog)                                            |
+| Unit test          | `pnpm test` / `pnpm test:watch` / `pnpm test:coverage`                                            |
+| E2E smoke          | `pnpm test:e2e` (lihat [docs/TESTING.md](docs/TESTING.md))                                        |
+| Build production   | `pnpm build` — **wajib lolos sebelum commit**                                                     |
+| Format             | `pnpm format` / `pnpm format:check`                                                               |
+| File tak terpakai  | `pnpm find:unused`                                                                                |
+| Audit dependency   | `pnpm audit --prod`                                                                               |
+| Kelola role user   | `pnpm user:role <email> <role>` ([scripts/README.md](scripts/README.md))                          |
+| DB lokal (Docker)  | `pnpm db:start` / `db:status` / `db:stop`; seed login `owner@certify.local` / `certify-local-dev` |
+| Migrasi baru       | `pnpm db:new <nama> < /dev/null` lalu `pnpm db:reset && pnpm db:test && pnpm db:lint`             |
+| Uji RLS lewat REST | `pnpm test:rls` (lokal atau project uji; perintah di header skripnya)                             |
 
 Langkah verifikasi lengkap: skill `/verify` ([.claude/skills/verify](.claude/skills/verify/SKILL.md)).
 
@@ -75,7 +75,7 @@ Frontend sedang dibangun ulang dari nol. **Aturan di bagian ini dan di [docs/DES
 
 ## Server vs Client (Next.js 16)
 
-1. **Server Component adalah default.** `"use client"` hanya di *client island* yang butuh state/efek/event. Pola: `page.tsx` server → ambil data → render `<XxxView data={...} />` client. Resep: skill `/server-page`.
+1. **Server Component adalah default.** `"use client"` hanya di _client island_ yang butuh state/efek/event. Pola: `page.tsx` server → ambil data → render `<XxxView data={...} />` client. Resep: skill `/server-page`.
 2. **Data di server lewat DAL**: `features/<x>/server.ts` dengan `import "server-only"` dan `cache()` dari React. Jangan di-export dari `index.ts`. Client publik di server: `createPublicServerClient()` (anon, tunduk RLS).
 3. `params`, `searchParams`, `cookies()`, `headers()` adalah **Promise**: selalu `await`. Ketik halaman dengan `PageProps<"/rute/[param]">`.
 4. Judul & SEO lewat `metadata` / `generateMetadata`, **bukan** `document.title`. Halaman berisi data orang (`/cek`, `/certificate`) diberi `robots: { index: false }`.

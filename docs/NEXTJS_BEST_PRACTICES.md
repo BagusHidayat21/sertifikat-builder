@@ -2,29 +2,29 @@
 
 Dokumen ini menerjemahkan best practice Next.js 16 ke kondisi nyata Certify. Rujukan utama selalu **dokumentasi yang ikut terpasang** di `node_modules/next/dist/docs/` (versi persis yang dipakai proyek). Kalau dokumen ini dan docs bawaan berbeda, docs bawaan yang benar; perbarui dokumen ini.
 
-| Topik | Docs bawaan |
-|---|---|
-| Server & Client Components | `01-app/01-getting-started/05-server-and-client-components.md` |
-| Data security / DAL | `01-app/02-guides/data-security.md` |
-| Metadata & OG | `01-app/01-getting-started/14-metadata-and-og-images.md`, `03-api-reference/04-functions/generate-metadata.md` |
-| Error / not-found / loading | `03-api-reference/03-file-conventions/{error,not-found,loading}.md` |
-| Caching | `01-app/01-getting-started/08-caching.md`, `09-revalidating.md`, `02-guides/migrating-to-cache-components.md` |
-| Upgrade 16 | `01-app/02-guides/upgrading/version-16.md` |
-| Agen AI & MCP | `01-app/02-guides/{ai-agents,mcp}.md` |
+| Topik                       | Docs bawaan                                                                                                    |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Server & Client Components  | `01-app/01-getting-started/05-server-and-client-components.md`                                                 |
+| Data security / DAL         | `01-app/02-guides/data-security.md`                                                                            |
+| Metadata & OG               | `01-app/01-getting-started/14-metadata-and-og-images.md`, `03-api-reference/04-functions/generate-metadata.md` |
+| Error / not-found / loading | `03-api-reference/03-file-conventions/{error,not-found,loading}.md`                                            |
+| Caching                     | `01-app/01-getting-started/08-caching.md`, `09-revalidating.md`, `02-guides/migrating-to-cache-components.md`  |
+| Upgrade 16                  | `01-app/02-guides/upgrading/version-16.md`                                                                     |
+| Agen AI & MCP               | `01-app/02-guides/{ai-agents,mcp}.md`                                                                          |
 
 ---
 
 ## 1. Kondisi saat ini (Desember 2026)
 
-| Aspek | Status |
-|---|---|
-| Halaman tamu (`/`, `/about`, `/faq`, `/search`, `/cek`, `/c/redirect`) | **Server Component** di `(site)/(main)`, island client kecil (aksi unduh, menu) |
-| Halaman auth (`/masuk`, `/daftar`, lupa/atur ulang sandi, `/auth/callback`, `/invite`) | `page.tsx` server (metadata, `searchParams`) + form client di `features/auth` |
-| Dashboard | Dibangun ulang di `(site)/(app)` (`/dashboard`, `/o/[org]/…`) sebagai Server Component; bagian yang belum pindah masih di `(legacy)` (fase R5) |
-| Auth | Session di cookie ([ADR 0007](adr/0007-session-in-cookies.md)). Halaman memakai `lib/auth/session.ts`; API tetap `Authorization: Bearer` |
-| i18n | Bahasa dipilih di client (localStorage) → metadata belum dilokalkan |
-| Caching | Belum memakai Cache Components. Ada cache client lama di `lib/cache/` |
-| Tipe | `strict`, `typedRoutes`, build gagal bila ada error tipe |
+| Aspek                                                                                  | Status                                                                                                                                         |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Halaman tamu (`/`, `/about`, `/faq`, `/search`, `/cek`, `/c/redirect`)                 | **Server Component** di `(site)/(main)`, island client kecil (aksi unduh, menu)                                                                |
+| Halaman auth (`/masuk`, `/daftar`, lupa/atur ulang sandi, `/auth/callback`, `/invite`) | `page.tsx` server (metadata, `searchParams`) + form client di `features/auth`                                                                  |
+| Dashboard                                                                              | Dibangun ulang di `(site)/(app)` (`/dashboard`, `/o/[org]/…`) sebagai Server Component; bagian yang belum pindah masih di `(legacy)` (fase R5) |
+| Auth                                                                                   | Session di cookie ([ADR 0007](adr/0007-session-in-cookies.md)). Halaman memakai `lib/auth/session.ts`; API tetap `Authorization: Bearer`       |
+| i18n                                                                                   | Bahasa dipilih di client (localStorage) → metadata belum dilokalkan                                                                            |
+| Caching                                                                                | Belum memakai Cache Components. Ada cache client lama di `lib/cache/`                                                                          |
+| Tipe                                                                                   | `strict`, `typedRoutes`, build gagal bila ada error tipe                                                                                       |
 
 Langkah berikutnya: [ROADMAP.md](ROADMAP.md).
 
@@ -58,13 +58,13 @@ Resep konversi langkah demi langkah: skill `/server-page` ([.claude/skills/serve
 
 ## 3. Data Access Layer (DAL)
 
-Mengikuti panduan *Data Security* Next.js: akses data server dipusatkan di modul khusus server.
+Mengikuti panduan _Data Security_ Next.js: akses data server dipusatkan di modul khusus server.
 
-| File | Isi | Siapa yang boleh mengimpor |
-|---|---|---|
-| `src/lib/supabase/server.ts` | `createPublicServerClient()`: anon key, tanpa session, tunduk RLS | modul server saja |
-| `src/features/<x>/server.ts` | fungsi baca data fitur untuk Server Component, dibungkus `cache()` | `page.tsx`, `layout.tsx`, `generateMetadata`, `route.ts`, modul server lain |
-| `src/lib/auth/server-auth.ts` | guard API + `getSupabaseAdmin()` (service role) | **hanya** `src/app/api/**` |
+| File                          | Isi                                                                | Siapa yang boleh mengimpor                                                  |
+| ----------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `src/lib/supabase/server.ts`  | `createPublicServerClient()`: anon key, tanpa session, tunduk RLS  | modul server saja                                                           |
+| `src/features/<x>/server.ts`  | fungsi baca data fitur untuk Server Component, dibungkus `cache()` | `page.tsx`, `layout.tsx`, `generateMetadata`, `route.ts`, modul server lain |
+| `src/lib/auth/server-auth.ts` | guard API + `getSupabaseAdmin()` (service role)                    | **hanya** `src/app/api/**`                                                  |
 
 Aturan:
 
@@ -93,20 +93,20 @@ export default async function Page({ params, searchParams }: PageProps<"/tenants
 
 - Judul halaman: `export const metadata` (statis) atau `generateMetadata` (dinamis). Template judul dan `metadataBase` ada di root layout masing-masing (`src/app/(site)/layout.tsx`: `%s | Certify`, teks lewat `getT()`). `metadataBase` berasal dari `NEXT_PUBLIC_APP_URL` lewat `getSiteUrl()`.
 - **Dilarang** mengatur `document.title` (apalagi berulang dengan `setTimeout`). Sisa kode lama di halaman dashboard dibersihkan bertahap.
-- Halaman yang menampilkan data orang (`/cek`, `/certificate`): `robots: { index: false, follow: false }`. Jangan masukkan ke `robots.txt` Disallow, karena URL yang di-*disallow* masih bisa terindeks dari tautan luar dan crawler tidak pernah melihat `noindex`.
+- Halaman yang menampilkan data orang (`/cek`, `/certificate`): `robots: { index: false, follow: false }`. Jangan masukkan ke `robots.txt` Disallow, karena URL yang di-_disallow_ masih bisa terindeks dari tautan luar dan crawler tidak pernah melihat `noindex`.
 - `src/app/robots.ts` dan `src/app/sitemap.ts` hanya memuat halaman publik statis.
 - `viewport` / `themeColor` lewat `export const viewport`, bukan di `metadata`.
 
 ## 6. Error, not-found, loading
 
-| File | Kapan dipakai | Catatan |
-|---|---|---|
-| `app/global-not-found.tsx` | URL yang tidak cocok dengan rute mana pun (wajib karena ada dua root layout) | Membawa `<html>`, font, dan `site.css` sendiri |
-| `(site)/(main)/not-found.tsx`, `(legacy)/not-found.tsx` | `notFound()` di dalam grup itu | `StatusMessage` (baru) / `StatusScreen` (lama) |
-| `app/<segmen>/not-found.tsx` | 404 khusus segmen | Contoh: `cek/[...certificate_no]/not-found.tsx` |
-| `(site)/(main)/error.tsx`, `(legacy)/(dashboard)/error.tsx` | Error runtime di segmen | Wajib `"use client"`; props `{ error, retry }`. Gunakan `retry()` (bukan `reset()`) |
-| `app/global-error.tsx` | Root layout gagal | Merender `<html>`/`<body>` sendiri, tanpa provider/CSS global |
-| `loading.tsx` | Rute lambat yang **tidak** perlu status 404 asli | Membuat Suspense boundary, sehingga respons langsung 200 dan `notFound()` setelahnya tetap 200 (+ `noindex`) |
+| File                                                        | Kapan dipakai                                                                | Catatan                                                                                                      |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `app/global-not-found.tsx`                                  | URL yang tidak cocok dengan rute mana pun (wajib karena ada dua root layout) | Membawa `<html>`, font, dan `site.css` sendiri                                                               |
+| `(site)/(main)/not-found.tsx`, `(legacy)/not-found.tsx`     | `notFound()` di dalam grup itu                                               | `StatusMessage` (baru) / `StatusScreen` (lama)                                                               |
+| `app/<segmen>/not-found.tsx`                                | 404 khusus segmen                                                            | Contoh: `cek/[...certificate_no]/not-found.tsx`                                                              |
+| `(site)/(main)/error.tsx`, `(legacy)/(dashboard)/error.tsx` | Error runtime di segmen                                                      | Wajib `"use client"`; props `{ error, retry }`. Gunakan `retry()` (bukan `reset()`)                          |
+| `app/global-error.tsx`                                      | Root layout gagal                                                            | Merender `<html>`/`<body>` sendiri, tanpa provider/CSS global                                                |
+| `loading.tsx`                                               | Rute lambat yang **tidak** perlu status 404 asli                             | Membuat Suspense boundary, sehingga respons langsung 200 dan `notFound()` setelahnya tetap 200 (+ `noindex`) |
 
 `error.message` dari Server Component di production disamarkan; tampilkan `error.digest` untuk dicocokkan dengan log server.
 
@@ -143,18 +143,18 @@ Di Server Action, langkah 1 adalah `getViewer()`/`requireOrganization()` dari `s
 
 ## 11. Hal yang deprecated / dihapus di 16
 
-| Lama | Sekarang |
-|---|---|
-| `middleware.ts` | `proxy.ts` (`export function proxy`) |
-| `next lint` | `eslint` langsung (flat config, `eslint-config-next`) |
-| `--turbopack` | Turbopack default untuk `dev` dan `build` |
-| `params` sinkron | `await params` |
-| `revalidateTag(tag)` | `revalidateTag(tag, "max")` atau `updateTag(tag)` |
-| `unstable_cache`, `unstable_noStore` | `"use cache"`, `connection()` |
-| `experimental.ppr`, `dynamicIO` | `cacheComponents` (+ `partialPrefetching`) |
-| `experimental.typedRoutes` | `typedRoutes` |
-| Edge runtime | Node.js runtime |
-| `error.js` `reset()` | `retry()` |
+| Lama                                 | Sekarang                                              |
+| ------------------------------------ | ----------------------------------------------------- |
+| `middleware.ts`                      | `proxy.ts` (`export function proxy`)                  |
+| `next lint`                          | `eslint` langsung (flat config, `eslint-config-next`) |
+| `--turbopack`                        | Turbopack default untuk `dev` dan `build`             |
+| `params` sinkron                     | `await params`                                        |
+| `revalidateTag(tag)`                 | `revalidateTag(tag, "max")` atau `updateTag(tag)`     |
+| `unstable_cache`, `unstable_noStore` | `"use cache"`, `connection()`                         |
+| `experimental.ppr`, `dynamicIO`      | `cacheComponents` (+ `partialPrefetching`)            |
+| `experimental.typedRoutes`           | `typedRoutes`                                         |
+| Edge runtime                         | Node.js runtime                                       |
+| `error.js` `reset()`                 | `retry()`                                             |
 
 ## 12. Alat bantu agen AI
 

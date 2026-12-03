@@ -22,4 +22,4 @@ Proyek belum punya test otomatis sama sekali; verifikasi hanya typecheck, lint, 
 ## Konsekuensi
 
 - Developer perlu `npx playwright install chromium` sekali per mesin untuk E2E.
-- Test E2E yang membutuhkan data nyata memakai env `E2E_CERT_NO` dan otomatis di-*skip* bila tidak di-set.
+- Test E2E yang membutuhkan data nyata memakai env `E2E_CERT_NO` dan otomatis di-_skip_ bila tidak di-set.

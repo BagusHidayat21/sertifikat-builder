@@ -8,16 +8,16 @@ Dokumentasi resmi: <https://supabase.com/docs/guides/self-hosting/enable-mcp>
 
 ## 1. Infrastruktur
 
-| Komponen | Nilai |
-|---|---|
-| Supabase stack | LXC **173** (`Certify-Db`) — Proxmox host `MiniPC10` |
+| Komponen        | Nilai                                                                |
+| --------------- | -------------------------------------------------------------------- |
+| Supabase stack  | LXC **173** (`Certify-Db`) — Proxmox host `MiniPC10`                 |
 | Compose project | `/root/supabase-certify` (Envoy sebagai API gateway, **bukan** Kong) |
-| Database | `supabase-certify-db` (Postgres 17.6) |
-| Studio | `supabase-certify-studio`, listen `3000` di dalam container |
-| Studio MCP port | `192.168.1.173:8300` → `studio:3000` (`STUDIO_MCP_PORT`) |
-| Reverse proxy | NPM di LXC **161** (`nginx-proxy`), Access List **MCP** (id `1`) |
-| URL MCP | `https://mcp-spbs-certify.ubig.web.id/api/mcp` |
-| SSL | Let's Encrypt, auto-renew lewat NPM (cert id `341`) |
+| Database        | `supabase-certify-db` (Postgres 17.6)                                |
+| Studio          | `supabase-certify-studio`, listen `3000` di dalam container          |
+| Studio MCP port | `192.168.1.173:8300` → `studio:3000` (`STUDIO_MCP_PORT`)             |
+| Reverse proxy   | NPM di LXC **161** (`nginx-proxy`), Access List **MCP** (id `1`)     |
+| URL MCP         | `https://mcp-spbs-certify.ubig.web.id/api/mcp`                       |
+| SSL             | Let's Encrypt, auto-renew lewat NPM (cert id `341`)                  |
 
 Alur request:
 
@@ -54,13 +54,13 @@ Karena itu dipakai cara 2, yang juga pola standar UBIG untuk project lain (`mcp.
 ### 3.1 `docker-compose.yml` (service `studio`)
 
 ```yaml
-  studio:
-    container_name: supabase-certify-studio
-    ports:
-      # MCP endpoint for AI clients (see docs/MCP.md).
-      # Bound to the LAN interface only: the host firewall + NPM Access List
-      # remain the only way in. Do not publish this to 0.0.0.0.
-      - "${STUDIO_MCP_BIND:-127.0.0.1}:${STUDIO_MCP_PORT:-8300}:3000"
+studio:
+  container_name: supabase-certify-studio
+  ports:
+    # MCP endpoint for AI clients (see docs/MCP.md).
+    # Bound to the LAN interface only: the host firewall + NPM Access List
+    # remain the only way in. Do not publish this to 0.0.0.0.
+    - "${STUDIO_MCP_BIND:-127.0.0.1}:${STUDIO_MCP_PORT:-8300}:3000"
 ```
 
 ### 3.2 `.env`
@@ -97,10 +97,10 @@ Perbaikannya dua bagian, keduanya harus ada:
      ```
    - set di `docker-compose.yml` (service `studio`) supaya Studio memakai role itu secara eksplisit:
      ```yaml
-           POSTGRES_USER_READ_WRITE: postgres
-           # Studio's MCP database tools authenticate as this role. Upstream ships
-           # it without a password, so it must be set here (see docs/MCP.md).
-           POSTGRES_USER_READ_ONLY: supabase_read_only_user
+     POSTGRES_USER_READ_WRITE: postgres
+     # Studio's MCP database tools authenticate as this role. Upstream ships
+     # it without a password, so it must be set here (see docs/MCP.md).
+     POSTGRES_USER_READ_ONLY: supabase_read_only_user
      ```
 
 `supabase_read_only_user` hanya anggota `pg_read_all_data` + `pg_monitor`, jadi tool MCP bisa membaca skema dan menjalankan `execute_sql` baca, sementara `apply_migration` tetap lewat jalur `postgres`.
@@ -127,14 +127,14 @@ Catatan: path MCP Studio adalah **`/api/mcp`**. `/mcp` di port Studio menghasilk
 
 Proxy host dibuat lewat API NPM (port admin `8181`), bukan lewat UI:
 
-| Field | Nilai |
-|---|---|
-| `domain_names` | `["mcp-spbs-certify.ubig.web.id"]` |
-| `forward_scheme` / `forward_host` / `forward_port` | `http` / `192.168.1.173` / `8300` |
-| `access_list_id` | `1` (Access List **MCP**) |
-| `certificate_id` | `341` (Let's Encrypt) |
-| `ssl_forced`, `http2_support`, `hsts_enabled`, `hsts_subdomains` | `true` |
-| `block_exploits`, `allow_websocket_upgrade` | `true` |
+| Field                                                            | Nilai                              |
+| ---------------------------------------------------------------- | ---------------------------------- |
+| `domain_names`                                                   | `["mcp-spbs-certify.ubig.web.id"]` |
+| `forward_scheme` / `forward_host` / `forward_port`               | `http` / `192.168.1.173` / `8300`  |
+| `access_list_id`                                                 | `1` (Access List **MCP**)          |
+| `certificate_id`                                                 | `341` (Let's Encrypt)              |
+| `ssl_forced`, `http2_support`, `hsts_enabled`, `hsts_subdomains` | `true`                             |
+| `block_exploits`, `allow_websocket_upgrade`                      | `true`                             |
 
 Membuat proxy host tanpa SSL lebih dulu, lalu menerbitkan sertifikat, lalu `PUT` untuk memasang `certificate_id` — urutan ini menghindari kegagalan challenge HTTP-01 karena domain belum punya vhost.
 
@@ -237,9 +237,9 @@ curl -sS -X POST https://supabase-certify.ubig.web.id/api/mcp  # 403 Access is f
 
 ## 8. Riwayat
 
-| Tanggal | Perubahan |
-|---|---|
-| 2026-12-02 | `next-devtools-mcp` didaftarkan di `.mcp.json` (bagian 9). |
+| Tanggal    | Perubahan                                                                                                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-02 | `next-devtools-mcp` didaftarkan di `.mcp.json` (bagian 9).                                                                                                                                                          |
 | 2026-12-02 | MCP Studio dipublish ke `192.168.1.173:8300`; proxy host NPM `mcp-spbs-certify.ubig.web.id` + Access List MCP + Let's Encrypt. Percobaan membuka `/mcp` di Envoy dibatalkan karena membuka akses tanpa autentikasi. |
 
 ---
@@ -251,11 +251,16 @@ Terpisah dari MCP Supabase di atas. Sejak Next.js 16, `next dev` mengekspos endp
 Sudah terdaftar di [`.mcp.json`](../.mcp.json) (Claude Code akan meminta persetujuan saat pertama dipakai):
 
 ```json
-{ "mcpServers": { "next-devtools": { "command": "pnpm", "args": ["dlx", "next-devtools-mcp@latest"] } } }
+{
+  "mcpServers": {
+    "next-devtools": { "command": "pnpm", "args": ["dlx", "next-devtools-mcp@latest"] }
+  }
+}
 ```
 
 Cara pakai: jalankan `pnpm dev`, lalu agen bisa memanggil `get_errors` (error build/runtime dengan stack ter-source-map), `get_routes`, `get_logs`, `get_page_metadata`, dan `get_compilation_issues` (Turbopack; cek kompilasi semua rute tanpa `next build`).
 
 Catatan keamanan:
+
 - Endpoint hanya ada di dev server lokal, tidak ada di `next start` / production.
 - Skill resmi `next-dev-loop` (memakai `agent-browser` dan menyimpan sesi browser) sengaja **tidak** dipakai. Alasannya di [ADR 0005](adr/0005-official-nextjs-skills-not-vendored.md). Verifikasi browser memakai Playwright proyek (`pnpm test:e2e`).

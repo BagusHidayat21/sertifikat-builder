@@ -7,6 +7,7 @@
 ## Konteks
 
 Frontend dibangun ulang dari nol dengan design system baru. Stylesheet lama `globals.css` (2.406 baris, 516 `!important`) memaksa aturan ke semua elemen:
+
 - `html { font-size: 14px }`;
 - `[class*="border-"] { border-color: … !important }`;
 - `* { transition-duration: 0s !important }`;
@@ -19,6 +20,7 @@ Di App Router, stylesheet yang sudah dimuat tidak dilepas saat navigasi client. 
 ## Keputusan
 
 Kita memakai **dua root layout**:
+
 - `src/app/(site)/layout.tsx` untuk desain baru, dengan `site.css`;
 - `src/app/(legacy)/layout.tsx` untuk semua halaman lama, dengan `globals.css` lama.
 

@@ -7,6 +7,7 @@
 ## Konteks
 
 Semua 17 halaman adalah client component yang mengambil data di `useEffect`. Akibatnya:
+
 - halaman verifikasi `/cek/[nomor]`, yang paling sering dibagikan, mengirim HTML kosong, lalu memuat data dari browser (lambat, tanpa preview tautan);
 - sertifikat yang tidak ada tetap mengembalikan HTTP 200;
 - judul diatur dengan `document.title` + `setTimeout` berulang;
@@ -14,7 +15,7 @@ Semua 17 halaman adalah client component yang mengambil data di `useEffect`. Aki
 
 ## Keputusan
 
-Halaman publik dirender sebagai **Server Component**. Data diambil di server lewat DAL (ADR 0002), dan interaksi (unduh, bagikan, animasi) dipindah ke *client island* `XxxView`. Metadata lewat `generateMetadata`; 404 lewat `notFound()`; short link lewat `redirect()`.
+Halaman publik dirender sebagai **Server Component**. Data diambil di server lewat DAL (ADR 0002), dan interaksi (unduh, bagikan, animasi) dipindah ke _client island_ `XxxView`. Metadata lewat `generateMetadata`; 404 lewat `notFound()`; short link lewat `redirect()`.
 
 Rute verifikasi **tidak** memakai `loading.tsx`, karena streaming memulai respons dengan 200 sehingga `notFound()` tidak bisa lagi mengubah status.
 

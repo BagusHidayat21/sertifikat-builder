@@ -6,15 +6,15 @@ Mengikuti [panduan PWA Next.js](https://nextjs.org/docs/app/guides/progressive-w
 
 ## Komponen
 
-| File | Peran |
-|---|---|
-| [`src/app/manifest.ts`](../src/app/manifest.ts) | Web app manifest, disajikan di `/manifest.webmanifest` dan di-link otomatis oleh Next.js |
-| [`public/icons/`](../public/icons/) | Ikon: `icon-192.png`, `icon-512.png` (purpose `any`), `icon-maskable-512.png`, `apple-touch-icon.png` (180px, iOS) |
-| [`public/sw.js`](../public/sw.js) | Service worker (JavaScript biasa, tidak lewat bundler) |
-| [`public/offline.html`](../public/offline.html) | Halaman mandiri (HTML + CSS inline, dua bahasa) yang ditampilkan saat navigasi gagal karena offline |
+| File                                                                                                    | Peran                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`src/app/manifest.ts`](../src/app/manifest.ts)                                                         | Web app manifest, disajikan di `/manifest.webmanifest` dan di-link otomatis oleh Next.js                                                   |
+| [`public/icons/`](../public/icons/)                                                                     | Ikon: `icon-192.png`, `icon-512.png` (purpose `any`), `icon-maskable-512.png`, `apple-touch-icon.png` (180px, iOS)                         |
+| [`public/sw.js`](../public/sw.js)                                                                       | Service worker (JavaScript biasa, tidak lewat bundler)                                                                                     |
+| [`public/offline.html`](../public/offline.html)                                                         | Halaman mandiri (HTML + CSS inline, dua bahasa) yang ditampilkan saat navigasi gagal karena offline                                        |
 | [`src/components/shared/ServiceWorkerRegister.tsx`](../src/components/shared/ServiceWorkerRegister.tsx) | Mendaftarkan `/sw.js` (hanya di production), dipasang di kedua root layout (`src/app/(site)/layout.tsx` dan `src/app/(legacy)/layout.tsx`) |
-| [`next.config.js`](../next.config.js) | Header khusus `/sw.js`: `Cache-Control: no-cache`, CSP `script-src 'self'` |
-| [`scripts/dev/generate-pwa-icons.js`](../scripts/dev/generate-pwa-icons.js) | Membuat ulang semua ikon dari `public/favicon.png` (`pnpm pwa:icons`) |
+| [`next.config.js`](../next.config.js)                                                                   | Header khusus `/sw.js`: `Cache-Control: no-cache`, CSP `script-src 'self'`                                                                 |
+| [`scripts/dev/generate-pwa-icons.js`](../scripts/dev/generate-pwa-icons.js)                             | Membuat ulang semua ikon dari `public/favicon.png` (`pnpm pwa:icons`)                                                                      |
 
 ## Aturan service worker (jangan dilanggar)
 
@@ -33,13 +33,14 @@ Service worker tidak didaftarkan saat `pnpm dev` agar hot reload tidak membingun
 **Otomatis (sudah dijalankan saat fitur ini dibuat, memakai Chrome headless):** service worker `activated` dengan scope `/`, cache `certify-static-v1` terisi, `Page.getInstallabilityErrors` kosong, manifest tanpa galat, halaman offline tampil saat server dimatikan, dan `/api/*` tidak masuk cache.
 
 **Manual di Chrome:**
+
 1. `pnpm build && pnpm start`, buka `http://localhost:3000`.
-2. DevTools → **Application**: *Manifest* (tidak ada peringatan, ikon tampil), *Service workers* (status *activated*).
+2. DevTools → **Application**: _Manifest_ (tidak ada peringatan, ikon tampil), _Service workers_ (status _activated_).
 3. Ikon "Install" muncul di address bar. Pasang, dan aplikasi terbuka tanpa address bar.
 4. Application → Service workers → centang **Offline** (atau matikan server), muat ulang halaman mana saja: halaman "Anda sedang offline" tampil.
-5. (Opsional) Lighthouse → kategori *Progressive Web App*.
+5. (Opsional) Lighthouse → kategori _Progressive Web App_.
 
-**iOS:** Safari → Bagikan → *Add to Home Screen*. iOS memakai `apple-touch-icon.png` dan meta `apple-mobile-web-app-*` yang diatur di root layout (`src/app/(site)/layout.tsx`, `src/app/(legacy)/layout.tsx`).
+**iOS:** Safari → Bagikan → _Add to Home Screen_. iOS memakai `apple-touch-icon.png` dan meta `apple-mobile-web-app-*` yang diatur di root layout (`src/app/(site)/layout.tsx`, `src/app/(legacy)/layout.tsx`).
 
 ## Mengganti logo / nama
 

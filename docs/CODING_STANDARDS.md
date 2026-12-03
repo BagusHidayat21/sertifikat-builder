@@ -23,7 +23,7 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 - Detail error (pesan DB, stack) hanya di `console.error` server. **Jangan** dikirim ke client.
 - Di client, error ditampilkan lewat `toast.error(t("error.xxx"))`, bukan `alert()`.
 - Jangan menelan error diam-diam (`catch {}`). Minimal `console.error` dengan konteks, atau beri komentar mengapa aman diabaikan.
-- Lempar `Error` dengan pesan yang menjelaskan *apa* yang gagal dan *untuk objek apa* (`Failed to fetch template ${id}`).
+- Lempar `Error` dengan pesan yang menjelaskan _apa_ yang gagal dan _untuk objek apa_ (`Failed to fetch template ${id}`).
 
 ## 3. Logging
 
@@ -35,7 +35,7 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 ## 4. React & Next.js
 
 - Ikuti `.claude/rules/react-components.md` dan `.claude/rules/app-router.md`. Pedoman lengkap: [NEXTJS_BEST_PRACTICES.md](NEXTJS_BEST_PRACTICES.md).
-- Server Component adalah default. Gunakan `"use client"` hanya bila butuh state, efek, atau event browser, dan taruh di komponen daun (*client island*).
+- Server Component adalah default. Gunakan `"use client"` hanya bila butuh state, efek, atau event browser, dan taruh di komponen daun (_client island_).
 - Data untuk Server Component diambil lewat `features/<x>/server.ts` (`server-only` + `cache()`), bukan `supabaseClient`.
 - `params` / `searchParams` / `cookies()` / `headers()` selalu di-`await`. Ketik halaman dengan `PageProps<"/rute">`.
 - Metadata halaman lewat `export const metadata` / `generateMetadata`, bukan `document.title`.

@@ -197,6 +197,17 @@ export interface NumberingConfig {
 }
 
 /**
+ * A value worked out from other values, so nobody types it: the mean of some ids (numbers only,
+ * empty ones skipped), or the predicate (SANGAT BAIK / BAIK / KURANG BAIK) of another value.
+ * Kept in `computed` by id; a value given in the Excel file or the form still wins.
+ */
+export type ComputedValue =
+  | { average: string[]; decimals?: number }
+  | { predicate: string }
+  /** Whole months from a start date to an end date, by id (`issue_date` is the issue date). */
+  | { months: [start: string, end: string] };
+
+/**
  * Vector background for PDF output: one page of a PDF (e.g. the Word design exported without the
  * variable text). It must have the same aspect ratio as the side's PNG template image, which keeps
  * driving the editor and the PNG output.
@@ -219,6 +230,19 @@ export interface TemplateLayoutConfig {
 
   // Automatic certificate numbering (optional; without it the app uses YYMMDD + 3 digits)
   numbering?: NumberingConfig;
+
+  // Validity the issue page starts on: "none" (never expires) or a number of years. Default "3".
+  defaultValidity?: "none" | "1" | "2" | "3" | "5";
+
+  // Id of a date variable the issue date follows (an internship certificate is dated the day the
+  // internship ended). The issue page then asks for that date only, never for an issue date.
+  issueDateFrom?: string;
+
+  // Ids of `{variables}` that are dates: asked with a date picker, printed in the date format.
+  dateVariables?: string[];
+
+  // Values worked out from other values (average score, predicate), by id (optional).
+  computed?: Record<string, ComputedValue>;
 
   // Vector PDF backgrounds (optional). With them, generation also stores a sharp PDF (certificates.pdf_url).
   pdfBackground?: { certificate?: PdfBackgroundRef; score?: PdfBackgroundRef };

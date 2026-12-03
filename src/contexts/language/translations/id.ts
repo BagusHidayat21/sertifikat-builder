@@ -1664,8 +1664,12 @@ export const id = {
   "app.issue.details.datesTitle": "Tanggal",
   "app.issue.details.datesLead":
     "Tanggal terbit dan masa berlaku tercetak di sertifikat dan dipakai halaman cek.",
+  "app.issue.details.datesFromLead":
+    "Sertifikat terbit pada {field}. Masa berlaku dan format tanggal tercetak di sertifikat.",
+  "app.issue.details.issueDateFromExcel": "Mengikuti kolom {field}",
   "app.issue.details.issueDate": "Tanggal terbit",
   "app.issue.details.validity": "Masa berlaku",
+  "app.issue.details.validityNone": "Tanpa masa berlaku",
   "app.issue.details.validityYears": "{n} tahun",
   "app.issue.details.validityCustom": "Pilih tanggal sendiri",
   "app.issue.details.expiry": "Berlaku sampai",
@@ -1716,7 +1720,7 @@ export const id = {
   "app.issue.run.failed": "{count} gagal:",
   "app.issue.run.warnings": "{count} catatan",
   "app.issue.run.see": "Lihat sertifikat",
-  "app.issue.run.again": "Terbitkan lagi",
+  "app.issue.run.again": "Kembali ke Penerbitan",
   "app.issue.summary.title": "Ringkasan",
   "app.issue.summary.noTemplate": "Belum memilih template",
   "app.issue.column.name": "Nama",
@@ -1726,6 +1730,8 @@ export const id = {
   "app.issue.column.date": "Tanggal Terbit",
   "app.issue.block.template": "Pilih satu template dulu.",
   "app.issue.block.excel": "Unggah file Excel berisi data penerima.",
+  "app.issue.recipientsNotSaved":
+    "Penerima dari Excel belum tersimpan di daftar penerima. Sertifikat tetap diterbitkan.",
   "app.issue.block.mapping": "Cocokkan semua kolom yang wajib (*).",
   "app.issue.block.recipients": "Pilih atau ketik minimal satu penerima.",
   "app.issue.block.email": "Ada alamat email yang belum benar.",

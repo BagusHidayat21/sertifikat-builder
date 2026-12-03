@@ -28,6 +28,8 @@ export interface IssueField {
   side: "certificate" | "score";
   /** The layer's own text, printed when no value is given (the field is then optional). */
   fallback?: string;
+  /** The value is a date: asked with a date picker, read from Excel as a date. */
+  date?: boolean;
 }
 
 export interface IssueFields {
@@ -49,6 +51,7 @@ function collect(
   layers: TextLayerConfig[] | undefined,
   side: IssueField["side"],
   system: Set<string>,
+  dates: string[],
 ): IssueField[] {
   const ids: string[] = [];
   const fallbacks = new Map<string, string>();
@@ -68,16 +71,31 @@ function collect(
     const own = layer.defaultText?.trim();
     if (own) fallbacks.set(layer.id, own);
   }
-  return ids.map((id) => ({ id, label: fieldLabel(id), side, fallback: fallbacks.get(id) }));
+  return ids.map((id) => ({
+    id,
+    label: fieldLabel(id),
+    side,
+    fallback: fallbacks.get(id),
+    date: dates.includes(id) || undefined,
+  }));
+}
+
+function rank(dates: string[], id: string): number {
+  const index = dates.indexOf(id);
+  return index === -1 ? dates.length : index;
 }
 
 /** The values a template asks for, beyond what the generator fills itself. */
 export function issueFields(layout: TemplateLayoutConfig | null, dual: boolean): IssueFields {
   if (!layout?.certificate) return { custom: [], scores: [] };
   const system = systemVariableNames(layout);
-  const custom = collect(layout.certificate.textLayers, "certificate", system);
+  const dates = layout.dateVariables ?? [];
+  // Date fields first, in the template's order (start before end), then the rest.
+  const custom = collect(layout.certificate.textLayers, "certificate", system, dates).sort(
+    (a, b) => rank(dates, a.id) - rank(dates, b.id),
+  );
   const scores = dual
-    ? collect(layout.score?.textLayers, "score", system).filter(
+    ? collect(layout.score?.textLayers, "score", system, layout.dateVariables ?? []).filter(
         (field) => !custom.some((c) => c.id === field.id),
       )
     : [];
@@ -90,18 +108,31 @@ export interface ExcelTarget {
   id: string;
   label: string;
   required: boolean;
+  date?: boolean;
 }
 
 /** The columns an Excel file can provide, required ones first. */
-export function excelTargets(fields: IssueFields, labels: Record<string, string>): ExcelTarget[] {
+export function excelTargets(
+  fields: IssueFields,
+  labels: Record<string, string>,
+  layout?: TemplateLayoutConfig | null,
+): ExcelTarget[] {
   return [
     { id: "name", label: labels.name, required: true },
-    ...fields.custom.map((f) => ({ id: f.id, label: f.label, required: !f.fallback })),
+    ...fields.custom.map((f) => ({
+      id: f.id,
+      label: f.label,
+      required: !f.fallback,
+      date: f.date,
+    })),
     ...fields.scores.map((f) => ({ id: f.id, label: f.label, required: !f.fallback })),
     { id: "email", label: labels.email, required: false },
     { id: "certificate_no", label: labels.certificate_no, required: false },
     { id: "description", label: labels.description, required: false },
-    { id: "issue_date", label: labels.issue_date, required: false },
+    // A template dated by one of its own dates (`issueDateFrom`) has no issue date column.
+    ...(layout?.issueDateFrom
+      ? []
+      : [{ id: "issue_date", label: labels.issue_date, required: false }]),
   ];
 }
 
@@ -111,6 +142,8 @@ const ALIASES: Record<string, string[]> = {
   certificate_no: ["nomor sertifikat", "no sertifikat", "certificate number", "nomor"],
   description: ["deskripsi", "keterangan", "description"],
   issue_date: ["tanggal", "tanggal terbit", "date", "issue date"],
+  selesai_tanggal: ["tanggal selesai", "selesai", "sampai", "sampai dengan", "sampai tanggal"],
+  mulai_tanggal: ["tanggal mulai", "mulai", "mulai tanggal", "dari tanggal"],
 };
 
 /** Best column for each target: exact or alias match first, then similar names. */
@@ -176,8 +209,10 @@ export function checkRows(
         problems.push({ row, message: "valueEmpty", field: target.label });
       }
     }
-    const date = value("issue_date");
-    if (date && !toIsoDate(date)) problems.push({ row, message: "dateInvalid", field: date });
+    for (const id of ["issue_date", ...targets.filter((t) => t.date).map((t) => t.id)]) {
+      const date = value(id);
+      if (date && !toIsoDate(date)) problems.push({ row, message: "dateInvalid", field: date });
+    }
   });
   return problems;
 }
@@ -187,6 +222,8 @@ export function mapRows(
   rows: Record<string, string>[],
   mapping: Record<string, string>,
   fallbackDescription: string,
+  /** The layout's `issueDateFrom`: each row is dated by that column. */
+  issueDateFrom?: string,
 ): Array<Record<string, unknown>> {
   return rows.map((source) => {
     const row: Record<string, unknown> = { ...source };
@@ -196,16 +233,39 @@ export function mapRows(
     if (!String(row.description ?? "").trim() && fallbackDescription) {
       row.description = fallbackDescription;
     }
+    if (issueDateFrom) row.issue_date = row[issueDateFrom] ?? "";
     return row;
   });
 }
 
 /* ── Dates ─────────────────────────────────────────────────────────────────────────────────── */
 
-export type Validity = "1" | "2" | "3" | "5" | "custom";
+export type Validity = "none" | "1" | "2" | "3" | "5" | "custom";
 
-/** Expiry date for an issue date and a validity choice (YYYY-MM-DD). */
+/** The validity a template starts the issue page on: its own choice, else 3 years. */
+export function defaultValidity(layout: TemplateLayoutConfig | null | undefined): Validity {
+  return layout?.defaultValidity ?? "3";
+}
+
+/**
+ * The date a certificate number is made from. A template dated by one of its own dates (an
+ * internship's end date) numbers each certificate by that date, so for Excel the first row's date
+ * stands for the sample; otherwise it is the issue date.
+ */
+export function numberingDate(
+  layout: TemplateLayoutConfig | null | undefined,
+  excelRows: Record<string, string>[] | null,
+  mapping: Record<string, string>,
+  issueDate: string,
+): string {
+  const from = layout?.issueDateFrom;
+  if (!from || !excelRows) return issueDate;
+  return toIsoDate(String(excelRows[0]?.[mapping[from]] ?? "").trim()) || issueDate;
+}
+
+/** Expiry date for an issue date and a validity choice (YYYY-MM-DD); "" when it never expires. */
 export function expiryFor(issueDate: string, validity: Validity, custom: string): string {
+  if (validity === "none") return "";
   if (validity === "custom") return custom;
   const [y, m, d] = issueDate.split("-").map(Number);
   if (!y || !m || !d) return "";

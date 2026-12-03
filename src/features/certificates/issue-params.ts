@@ -8,6 +8,7 @@ import type { Template } from "@/features/templates";
 import type { RenderValues } from "@/lib/render/build-render-params";
 import type { QuickGenerateParams } from "./components/generate/QuickGenerateModal";
 import type { DateFormat } from "./components/generate/wizard/wizard-types";
+import { toIsoDate } from "@/lib/utils/excel-import";
 import { type IssueFields, mapRows } from "./issue-plan";
 
 export interface IssueAnswers {
@@ -48,6 +49,8 @@ export function buildIssueParams(answers: IssueAnswers): QuickGenerateParams {
     description: answers.description.trim(),
     issue_date: answers.issueDate,
     expired_date: answers.expiredDate,
+    // An empty end date here is a choice (never expires), not a missing value.
+    no_expiry: !answers.expiredDate,
   };
   const scoreIds = fields.scores.map((f) => f.id);
 
@@ -63,7 +66,12 @@ export function buildIssueParams(answers: IssueAnswers): QuickGenerateParams {
       template,
       dataSource: "excel",
       dateFormat: answers.dateFormat,
-      excelData: mapRows(answers.sheetRows, answers.mapping, dates.description),
+      excelData: mapRows(
+        answers.sheetRows,
+        answers.mapping,
+        dates.description,
+        template.layout_config?.issueDateFrom,
+      ),
       excelMainMapping: { name: answers.mapping.name, ...required(fields.custom) },
       excelScoreMapping: template.is_dual_template ? required(fields.scores) : undefined,
       certificateData: dates,
@@ -111,13 +119,20 @@ export function firstRecipientValues(
   let scoreData: Record<string, string> | undefined;
   let excelRowData: Record<string, string> | undefined;
   let description = answers.description.trim();
+  let issueDate = answers.issueDate;
 
   if (answers.source === "excel") {
-    const [row] = mapRows(answers.sheetRows.slice(0, 1), answers.mapping, description);
+    const [row] = mapRows(
+      answers.sheetRows.slice(0, 1),
+      answers.mapping,
+      description,
+      answers.template.layout_config?.issueDateFrom,
+    );
     if (!row) return null;
     const text = (id: string) => String(row[id] ?? "").trim();
     name = text("name");
     description = text("description") || description;
+    issueDate = toIsoDate(text("issue_date")) || issueDate;
     excelRowData = pick(
       Object.fromEntries(Object.entries(row).map(([k, v]) => [k, String(v ?? "")])),
       fields.custom.map((f) => f.id),
@@ -140,7 +155,7 @@ export function firstRecipientValues(
     final: {
       certificate_no: sample.certificateNo,
       description,
-      issue_date: answers.issueDate,
+      issue_date: issueDate,
       expired_date: answers.expiredDate,
     },
     dateFormat: answers.dateFormat,
@@ -152,5 +167,7 @@ export function firstRecipientValues(
       verify_url: sample.verifyUrl,
       nama_kapital: name.toLocaleUpperCase("id-ID"),
     },
+    computed: answers.template.layout_config?.computed,
+    dateVariables: answers.template.layout_config?.dateVariables,
   };
 }

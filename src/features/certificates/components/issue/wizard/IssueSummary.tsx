@@ -5,6 +5,7 @@ import { CalendarDays, FileImage, Users } from "lucide-react";
 import { useLanguage } from "@/contexts/language";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
 import type { IssueWizardState } from "../../../hooks/useIssueWizard";
+import { fieldLabel } from "../../../issue-plan";
 import type { IssueTemplateOption } from "./types";
 
 /** The running summary beside the steps: what has been chosen so far. Sticky from `xl` up. */
@@ -59,7 +60,11 @@ export function IssueSummary({
             {t("app.issue.details.issueDate")}
           </dt>
           <dd className="font-semibold text-ink">
-            {formatDateString(wizard.issueDate, wizard.dateFormat)}
+            {wizard.issueDateFrom && wizard.source === "excel"
+              ? t("app.issue.details.issueDateFromExcel", {
+                  field: fieldLabel(wizard.issueDateFrom),
+                })
+              : formatDateString(wizard.issueDate, wizard.dateFormat)}
           </dd>
         </div>
         <div className="flex items-center justify-between gap-3">
@@ -68,7 +73,9 @@ export function IssueSummary({
             {t("app.issue.details.expiry")}
           </dt>
           <dd className="font-semibold text-ink">
-            {wizard.expiredDate ? formatDateString(wizard.expiredDate, wizard.dateFormat) : "–"}
+            {wizard.expiredDate
+              ? formatDateString(wizard.expiredDate, wizard.dateFormat)
+              : t("app.issue.details.validityNone")}
           </dd>
         </div>
       </dl>

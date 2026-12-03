@@ -6,6 +6,7 @@ import type { RenderValues } from "@/lib/render/build-render-params";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
 import type { IssueWizardState } from "../../../hooks/useIssueWizard";
 import type { IssueAnswers } from "../../../issue-params";
+import { fieldLabel } from "../../../issue-plan";
 import { IssuePreview } from "./IssuePreview";
 
 interface StepReviewProps {
@@ -24,8 +25,18 @@ export function StepReview({ wizard, answers, values }: StepReviewProps) {
     [t("app.issue.review.template"), wizard.template?.name ?? "–"],
     [t("app.issue.review.recipients"), t("app.issue.review.count", { count: wizard.count })],
     [t("app.issue.review.source"), t(`app.issue.source.${wizard.source}`)],
-    [t("app.issue.details.issueDate"), formatDateString(wizard.issueDate, wizard.dateFormat)],
-    [t("app.issue.details.expiry"), formatDateString(wizard.expiredDate, wizard.dateFormat)],
+    [
+      t("app.issue.details.issueDate"),
+      wizard.issueDateFrom && wizard.source === "excel"
+        ? t("app.issue.details.issueDateFromExcel", { field: fieldLabel(wizard.issueDateFrom) })
+        : formatDateString(wizard.issueDate, wizard.dateFormat),
+    ],
+    [
+      t("app.issue.details.expiry"),
+      wizard.expiredDate
+        ? formatDateString(wizard.expiredDate, wizard.dateFormat)
+        : t("app.issue.details.validityNone"),
+    ],
   ];
 
   return (

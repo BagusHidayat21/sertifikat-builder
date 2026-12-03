@@ -1658,8 +1658,12 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.details.datesTitle": "Dates",
   "app.issue.details.datesLead":
     "The issue and expiry dates are printed and used by the check page.",
+  "app.issue.details.datesFromLead":
+    "The certificate is issued on the {field}. Validity and date format print on the certificate.",
+  "app.issue.details.issueDateFromExcel": "Follows the {field} column",
   "app.issue.details.issueDate": "Issue date",
   "app.issue.details.validity": "Valid for",
+  "app.issue.details.validityNone": "No expiry",
   "app.issue.details.validityYears": "{n} years",
   "app.issue.details.validityCustom": "Choose a date",
   "app.issue.details.expiry": "Valid until",
@@ -1710,7 +1714,7 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.run.failed": "{count} failed:",
   "app.issue.run.warnings": "{count} notes",
   "app.issue.run.see": "See certificates",
-  "app.issue.run.again": "Issue more",
+  "app.issue.run.again": "Back to Issuing",
   "app.issue.summary.title": "Summary",
   "app.issue.summary.noTemplate": "No template chosen",
   "app.issue.column.name": "Name",
@@ -1720,6 +1724,8 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.column.date": "Issue Date",
   "app.issue.block.template": "Choose a template first.",
   "app.issue.block.excel": "Upload an Excel file with the recipients.",
+  "app.issue.recipientsNotSaved":
+    "The Excel recipients could not be saved to the recipient list. Certificates are still issued.",
   "app.issue.block.mapping": "Match every required column (*).",
   "app.issue.block.recipients": "Pick or type at least one recipient.",
   "app.issue.block.email": "An email address is not valid yet.",

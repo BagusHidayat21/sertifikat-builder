@@ -10,11 +10,12 @@ import type { IssueRunState } from "../../../hooks/useIssueRun";
 interface IssueRunProps {
   state: Exclude<IssueRunState, { phase: "idle" }>;
   certificatesHref: Route;
-  onAgain: () => void;
+  /** The issue page (history and templates), where "issue more" goes back to. */
+  issueHref: Route;
 }
 
 /** Progress while certificates are drawn and saved, then what happened. */
-export function IssueRun({ state, certificatesHref, onAgain }: IssueRunProps) {
+export function IssueRun({ state, certificatesHref, issueHref }: IssueRunProps) {
   const { t } = useLanguage();
 
   if (state.phase === "running") {
@@ -114,14 +115,10 @@ export function IssueRun({ state, certificatesHref, onAgain }: IssueRunProps) {
           <FileBadge aria-hidden="true" />
           {t("app.issue.run.see")}
         </Link>
-        <button
-          type="button"
-          onClick={onAgain}
-          className={buttonStyles({ variant: "secondary", size: "sm" })}
-        >
+        <Link href={issueHref} className={buttonStyles({ variant: "secondary", size: "sm" })}>
           <RotateCcw aria-hidden="true" />
           {t("app.issue.run.again")}
-        </button>
+        </Link>
       </div>
     </div>
   );

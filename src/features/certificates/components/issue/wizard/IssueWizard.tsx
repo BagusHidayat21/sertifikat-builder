@@ -10,6 +10,7 @@ import type { Template } from "@/features/templates";
 import { useIssueRun } from "../../../hooks/useIssueRun";
 import { ISSUE_STEPS, type IssueSource, useIssueWizard } from "../../../hooks/useIssueWizard";
 import { buildIssueParams, firstRecipientValues, type IssueAnswers } from "../../../issue-params";
+import { numberingDate } from "../../../issue-plan";
 import { sampleNumbers } from "../../../numbering";
 import { IssueRun } from "./IssueRun";
 import { IssueStepper } from "./IssueStepper";
@@ -23,8 +24,14 @@ import type { IssueTemplateOption } from "./types";
 /** Sample numbers for the review preview, in the template's own formats (nothing reserved). */
 function previewNumbers(answers: IssueAnswers) {
   const numbering = answers.template.layout_config?.numbering;
-  const sample = numbering ? sampleNumbers(numbering, answers.issueDate) : null;
-  const yymmdd = answers.issueDate.slice(2).replaceAll("-", "");
+  const date = numberingDate(
+    answers.template.layout_config,
+    answers.source === "excel" ? answers.sheetRows : null,
+    answers.mapping,
+    answers.issueDate,
+  );
+  const sample = numbering ? sampleNumbers(numbering, date) : null;
+  const yymmdd = date.slice(2).replaceAll("-", "");
   return {
     certificateNo: sample?.certificateNo ?? `${yymmdd}001`,
     checkNumber: sample?.checkNumber ?? "",
@@ -35,6 +42,8 @@ function previewNumbers(answers: IssueAnswers) {
 
 interface IssueWizardProps {
   tenantId: string;
+  /** The organization's address name, for saving the recipients of an Excel issue. */
+  slug: string;
   templates: Template[];
   options: IssueTemplateOption[];
   members: Member[];
@@ -42,7 +51,7 @@ interface IssueWizardProps {
   initialSource?: IssueSource;
   /** Open on the recipients step (the template came from a card on the issue page). */
   templateChosen?: boolean;
-  hrefs: { templates: Route; recipients: Route; certificates: Route };
+  hrefs: { issue: Route; templates: Route; recipients: Route; certificates: Route };
 }
 
 /**
@@ -51,6 +60,7 @@ interface IssueWizardProps {
  */
 export function IssueWizard({
   tenantId,
+  slug,
   templates,
   options,
   members,
@@ -78,7 +88,7 @@ export function IssueWizard({
     initialStep: templateChosen ? 1 : 0,
     columnLabels,
   });
-  const run = useIssueRun(tenantId);
+  const run = useIssueRun(tenantId, slug);
 
   const answers: IssueAnswers | null = wizard.template
     ? {
@@ -120,14 +130,7 @@ export function IssueWizard({
   if (run.state.phase !== "idle") {
     return (
       <section className="rounded-2xl border border-line bg-paper">
-        <IssueRun
-          state={run.state}
-          certificatesHref={hrefs.certificates}
-          onAgain={() => {
-            run.reset();
-            wizard.reset();
-          }}
-        />
+        <IssueRun state={run.state} certificatesHref={hrefs.certificates} issueHref={hrefs.issue} />
       </section>
     );
   }

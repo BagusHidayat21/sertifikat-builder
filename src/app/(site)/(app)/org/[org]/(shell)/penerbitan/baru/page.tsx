@@ -52,6 +52,7 @@ export default async function NewIssuePage({
       />
       <IssueWizard
         tenantId={organization.id}
+        slug={organization.slug}
         templates={templates.map((item) => item.template)}
         options={templates.map(({ template: item, image }) => ({
           id: item.id,
@@ -65,6 +66,7 @@ export default async function NewIssuePage({
         templateChosen={chosen}
         initialSource={source.success ? source.data : "list"}
         hrefs={{
+          issue: orgHref(organization.slug, "penerbitan"),
           templates: orgHref(organization.slug, "template"),
           recipients: orgHref(organization.slug, "penerima"),
           certificates: orgHref(organization.slug, "sertifikat"),

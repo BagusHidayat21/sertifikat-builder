@@ -57,6 +57,7 @@ function logGenerateFailure(label: string, err: unknown) {
 
 /** Values the generator fills itself; the rest of an Excel row is template data. */
 const SYSTEM_COLUMNS = new Set([
+  "member_id",
   "name",
   "certificate_no",
   "issue_date",
@@ -164,6 +165,7 @@ export function useCertificateGenerate({
       description: string;
       issue_date: string;
       expired_date: string;
+      no_expiry?: boolean;
     },
     defaults: TemplateDefaults,
     dateFormat: string,
@@ -194,7 +196,7 @@ export function useCertificateGenerate({
       }
     }
     let finalExpiredDate = certData.expired_date?.trim();
-    if (!finalExpiredDate && certData.issue_date) {
+    if (!finalExpiredDate && certData.issue_date && !certData.no_expiry) {
       const exp = new Date(certData.issue_date);
       exp.setFullYear(exp.getFullYear() + 3);
       finalExpiredDate = exp.toISOString().split("T")[0];
@@ -222,7 +224,10 @@ export function useCertificateGenerate({
 
     const renderValues: RenderValues = {
       memberName: member.name,
-      certData: certData as unknown as Record<string, string>,
+      // Only the values printed on the certificate; flags such as `no_expiry` are not text.
+      certData: Object.fromEntries(
+        Object.entries(certData).filter(([, value]) => typeof value === "string"),
+      ) as Record<string, string>,
       final: {
         certificate_no: finalCertData.certificate_no || "",
         description: finalCertData.description || "",
@@ -233,6 +238,8 @@ export function useCertificateGenerate({
       excelRowData,
       scoreData,
       numberingVars,
+      computed: layoutConfig?.computed,
+      dateVariables: layoutConfig?.dateVariables,
     };
 
     const { cert: certFileName, xid } = generatePairedXIDFilenames();
@@ -673,8 +680,10 @@ export function useCertificateGenerate({
         for (const [index, { row, name, issueDate, expiredDate }] of rows.valid.entries()) {
           try {
             const certNo = String(row.certificate_no || row.cert_no || "");
+            // Saved recipient (see useIssueRun), or a stand-in when the row could not be saved.
+            const savedId = typeof row.member_id === "string" ? row.member_id : "";
             const tempMember: Member = {
-              id: `temp-${Date.now()}-${index}`,
+              id: savedId || `temp-${Date.now()}-${index}`,
               name,
               email: String(row.email || ""),
               organization: String(row.organization || ""),
@@ -715,6 +724,7 @@ export function useCertificateGenerate({
                 description: String(row.description || ""),
                 issue_date: issueDate,
                 expired_date: expiredDate,
+                no_expiry: params.certificateData?.no_expiry,
               },
               defaults,
               params.dateFormat,

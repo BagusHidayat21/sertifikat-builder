@@ -584,7 +584,9 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
           qrLayers: qrState.certificateQRLayers,
         },
         canvas: { width: STANDARD_CANVAS_WIDTH, height: STANDARD_CANVAS_HEIGHT },
-        version: "1.0",
+        // Keep the template's own version: 1.1 layouts carry explicit nudges, and writing "1.0" back
+        // would switch the renderer's built-in position adjustments on again.
+        version: existingLayoutRef.current?.version ?? "1.0",
         lastSavedAt: new Date().toISOString(),
         // The editor does not manage numbering or PDF backgrounds; keep what the template already has.
         ...(existingLayoutRef.current?.numbering
@@ -592,6 +594,18 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
           : {}),
         ...(existingLayoutRef.current?.pdfBackground
           ? { pdfBackground: existingLayoutRef.current.pdfBackground }
+          : {}),
+        ...(existingLayoutRef.current?.computed
+          ? { computed: existingLayoutRef.current.computed }
+          : {}),
+        ...(existingLayoutRef.current?.dateVariables
+          ? { dateVariables: existingLayoutRef.current.dateVariables }
+          : {}),
+        ...(existingLayoutRef.current?.issueDateFrom
+          ? { issueDateFrom: existingLayoutRef.current.issueDateFrom }
+          : {}),
+        ...(existingLayoutRef.current?.defaultValidity
+          ? { defaultValidity: existingLayoutRef.current.defaultValidity }
           : {}),
       };
       if (template.is_dual_template) {

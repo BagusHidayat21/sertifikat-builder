@@ -44,7 +44,7 @@ interface IssueWizardProps {
   initialSource?: IssueSource;
   /** Open on the recipients step (the template came from a card on the issue page). */
   templateChosen?: boolean;
-  hrefs: { templates: Route; recipients: Route; certificates: Route };
+  hrefs: { issue: Route; templates: Route; recipients: Route; certificates: Route };
 }
 
 /**
@@ -123,14 +123,7 @@ export function IssueWizard({
   if (run.state.phase !== "idle") {
     return (
       <section className="rounded-2xl border border-line bg-paper">
-        <IssueRun
-          state={run.state}
-          certificatesHref={hrefs.certificates}
-          onAgain={() => {
-            run.reset();
-            wizard.reset();
-          }}
-        />
+        <IssueRun state={run.state} certificatesHref={hrefs.certificates} issueHref={hrefs.issue} />
       </section>
     );
   }

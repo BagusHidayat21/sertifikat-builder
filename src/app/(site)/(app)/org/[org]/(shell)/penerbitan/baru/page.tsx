@@ -66,6 +66,7 @@ export default async function NewIssuePage({
         templateChosen={chosen}
         initialSource={source.success ? source.data : "list"}
         hrefs={{
+          issue: orgHref(organization.slug, "penerbitan"),
           templates: orgHref(organization.slug, "template"),
           recipients: orgHref(organization.slug, "penerima"),
           certificates: orgHref(organization.slug, "sertifikat"),

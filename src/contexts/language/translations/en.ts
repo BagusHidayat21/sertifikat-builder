@@ -1710,7 +1710,7 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.run.failed": "{count} failed:",
   "app.issue.run.warnings": "{count} notes",
   "app.issue.run.see": "See certificates",
-  "app.issue.run.again": "Issue more",
+  "app.issue.run.again": "Back to Issuing",
   "app.issue.summary.title": "Summary",
   "app.issue.summary.noTemplate": "No template chosen",
   "app.issue.column.name": "Name",

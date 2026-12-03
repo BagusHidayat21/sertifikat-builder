@@ -1716,7 +1716,7 @@ export const id = {
   "app.issue.run.failed": "{count} gagal:",
   "app.issue.run.warnings": "{count} catatan",
   "app.issue.run.see": "Lihat sertifikat",
-  "app.issue.run.again": "Terbitkan lagi",
+  "app.issue.run.again": "Kembali ke Penerbitan",
   "app.issue.summary.title": "Ringkasan",
   "app.issue.summary.noTemplate": "Belum memilih template",
   "app.issue.column.name": "Nama",

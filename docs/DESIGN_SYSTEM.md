@@ -16,6 +16,7 @@ Di dalam `(site)` ada dua route group, masing-masing dengan layout sendiri:
 | Group | Bingkai | Halaman |
 |---|---|---|
 | `(main)` | `SiteHeader` + `<main id="konten">` + `SiteFooter` | `/`, `/about`, `/faq`, `/search`, `/cek/...`, `/c/redirect/...` |
+| `(app)` | Di balik login. `AccountFrame` (bilah atas saja) untuk `/dashboard` dan `/akun`; `AppShell` (sidebar + bilah atas) untuk `/o/[org]/…`. Lihat §10 | `/dashboard`, `/o/[org]/...` |
 | `(auth)` | Dua kolom: form di kiri (logo, toggle, tautan kecil di bawah), `AuthShowcase` di kanan mulai `lg` | `/masuk`, `/daftar`, `/lupa-sandi`, `/atur-ulang-sandi`, `/auth/callback`, `/invite/[token]` |
 
 - URL tidak terpengaruh nama folder dalam kurung.
@@ -41,6 +42,8 @@ Semua warna lewat token. Kelas Tailwind mentah (`bg-gray-800`, `text-blue-500`) 
 | `text-brand`, `bg-brand/10` | `#127FE8` | `#4DA3FF` | Aksen, bentuk besar, ornamen. **Bukan** untuk teks kecil di atas putih (4,0:1) |
 | `bg-brand-strong` + `text-brand-on` | `#0F6FD1` + putih | `#4DA3FF` + navy | Tombol utama, tautan (≥ 5:1) |
 | `text-verified`, `bg-verified/10` | `#0B7A54` | `#34C38F` | Status "sertifikat sah" |
+| `text-warning`, `bg-warning/10` | `#925900` | `#F2B84B` | "Perlu diperiksa" (data peserta, layout berubah) |
+| `text-danger`, `bg-danger/10` | `#C43227` | `#FF7A6B` | Error dan aksi yang menghapus. Variabel shadcn `--destructive` mengikutinya |
 
 - Token disimpan sebagai kanal RGB di `site.css`, sehingga modifier opasitas berlaku (`bg-brand/10`, `text-ink/60`).
 - Variabel shadcn (`--primary`, `--border`, ...) dipetakan ke token ini, jadi `src/components/ui/*` ikut tampil benar.
@@ -153,3 +156,18 @@ Aturan:
 3. Data berulang taruh di `content.ts`, teks di `landing.<nama>.*` (id dan en).
 4. Export dari `features/marketing/index.ts`, lalu tempatkan di `src/app/(site)/(main)/page.tsx`.
 5. Cek: `pnpm check`, `pnpm build`, `pnpm test:e2e`, lalu lihat di layar 375 px dan mode gelap.
+
+## 10. Aplikasi (dashboard, `src/app/(site)/(app)`)
+
+Dashboard memakai token dan font yang sama dengan situs, tetapi lebih padat. Orang bekerja di sini setiap hari, jadi isinya lebih rapat dari halaman tamu.
+
+- **Shell** (`components/app/`):
+  - `AppShell`: sidebar `bg-surface` 16,5 rem mulai `lg`, berisi `OrgSwitcher`, `AppNavLinks`, dan tautan Cek sertifikat/Bantuan. Di bawah `lg` sidebar menjadi `AppMobileNav` (Sheet dari kiri).
+  - Bilah atas: bahasa, tema, `UserMenu`.
+  - Menu diatur di `components/app/nav.ts`; `roles` menyembunyikan item, tetapi halamannya tetap memeriksa di server.
+- **Judul halaman:** `AppPageHeader` (satu `h1` `font-display` 1,75 rem, satu kalimat penjelas, aksi di kanan).
+- **Kepadatan:** isi `text-sm`/`text-[0.9375rem]`, panel `rounded-2xl border border-line bg-paper`, tabel dan daftar dipisah `divide-y divide-line`. Tanpa bayangan, kecuali menu yang melayang (`Menu`).
+- **Angka:** angka asli dari database saja (`Intl.NumberFormat("id-ID")`). Beberapa angka digabung dalam satu panel bergaris, bukan kartu-kartu identik.
+- **Langkah berurutan** (checklist "Mulai di sini", wizard penerbitan) memakai nomor dalam lingkaran; selesai = lingkaran `verified` dengan centang.
+- **Menu tarik-turun:** `components/app/Menu.tsx` (Radix, warna dari token). `ui/dropdown-menu` masih berwarna lama sampai R6.
+- **Ciri khas:** thumbnail sertifikat asli di kartu template, baris batch, dan pratinjau. Bagian lain tenang.

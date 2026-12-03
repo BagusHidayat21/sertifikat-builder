@@ -9,7 +9,7 @@ Status per **2 Desember 2026**.
 | 1 | Fondasi: config, DAL server, file konvensi, SSR halaman verifikasi, test | **Selesai** (branch `refactor/nextjs16-foundation`) |
 | R | **Redesign frontend** dari nol, halaman demi halaman (R1–R6, lihat di bawah) | **R1 selesai** (branch `feat/redesign-landing`) |
 | 2 | i18n di server + SSR halaman publik lain | Sebagian: cookie + `getT()` selesai, sisanya ikut fase R |
-| 3 | Session di cookie (`@supabase/ssr`), guard dashboard di server, Server Actions | Rencana |
+| 3 | Session di cookie (`@supabase/ssr`), guard dashboard di server, Server Actions | **Selesai** (branch `feat/dashboard-v2`, [ADR 0007](adr/0007-session-in-cookies.md)) |
 | 4 | Cache Components & buang cache client | Rencana |
 | 5 | Kualitas berkelanjutan (lint, compiler, CSP, observability, data) | Berjalan paralel |
 
@@ -26,8 +26,8 @@ Keputusan yang mendasari: [docs/adr/](adr/). Pedoman teknis: [NEXTJS_BEST_PRACTI
 | R1 | Fondasi: root `(site)`, token warna, font, shell (header/footer), bahasa dari cookie, landing `/`, OG image, E2E + axe | **Selesai** |
 | R2 | `/about` dan `/faq` ditulis ulang di `(site)` (tanpa statistik). `/categories` dihapus dan dialihkan ke `/search` (308). `features/info` dihapus | **Selesai** |
 | R3 | `/search` publik dirender di server (nomor persis atau tautan langsung membuka `/cek`, hasil nama berhalaman). `/cek` dan `/c/redirect` di `(site)`. `/certificate/*` dialihkan ke `/cek/*` (308) | **Selesai** |
-| R4 | Halaman `/masuk`, `/daftar`, `/lupa-sandi`, `/atur-ulang-sandi`, `/auth/callback`, `/invite/[token]` di route group `(site)/(auth)`. `LoginModal` dihapus. Sisa: onboarding organisasi pertama, sebaiknya bersamaan dengan fase 3 (session di cookie) | **Sebagian** |
-| R5 | Shell dashboard baru (sidebar, header), lalu halaman dashboard satu per satu: tenants, templates (+ editor), certificates, data, profile | Rencana |
+| R4 | Halaman `/masuk`, `/daftar`, `/lupa-sandi`, `/atur-ulang-sandi`, `/auth/callback`, `/invite/[token]` di route group `(site)/(auth)`. `LoginModal` dihapus. Onboarding organisasi pertama di `/dashboard` | **Selesai** |
+| R5 | Dashboard baru di `(site)/(app)`, per organisasi (`/o/[org]/…`), berpusat pada **batch penerbitan**. Langkah:<br>D0 session cookie;<br>D1 shell, pemilih organisasi, ringkasan;<br>D2 template, editor, unduh template Excel;<br>D3 batch (wizard, cek data, ZIP, email massal);<br>D4 sertifikat;<br>D5 penerima;<br>D6 ringkasan lengkap;<br>D7 tim, pengaturan, akun;<br>D8 hapus legacy | **Berjalan**: D0–D1 selesai |
 | R6 | Hapus `(legacy)`, `globals.css`, `components/layout/`, `ThemeContext`, `ModalContext`; satu root layout lagi; migrasi Tailwind 4 | Rencana |
 
 Setiap fase: halaman dipindah dengan `git mv` ke `(site)`, ditulis ulang sesuai design system, diberi E2E + axe, lalu komponen lama yang tidak terpakai dihapus (`pnpm find:unused`).

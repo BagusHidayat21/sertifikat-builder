@@ -30,6 +30,8 @@ const config = {
           on: "rgb(var(--c-on-brand) / <alpha-value>)",
         },
         verified: "rgb(var(--c-verified) / <alpha-value>)",
+        warning: "rgb(var(--c-warning) / <alpha-value>)",
+        danger: "rgb(var(--c-danger) / <alpha-value>)",
         // CSS variables are oklch() values — use var() directly, no hsl() wrapper
         background: "var(--background)",
         foreground: "var(--foreground)",

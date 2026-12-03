@@ -54,6 +54,7 @@ E2E_BASE_URL=http://localhost:3123 E2E_CERT_NO="NOMOR/SERTIFIKAT/YANG/ADA" pnpm 
 ```
 
 - `E2E_CERT_NO` harus nomor sertifikat yang ada di database tujuan. Tanpa variabel ini, test itu di-*skip*.
+- `E2E_LOGIN_EMAIL` + `E2E_LOGIN_PASSWORD`: akun untuk test dashboard. Di stack lokal pakai akun seed (`owner@certify.local` / `certify-local-dev`). Tanpa keduanya, test yang butuh login di-*skip*. Jangan memakai akun sungguhan.
 - Jangan menjalankan E2E yang **menulis** data ke database production. Smoke test saat ini hanya membaca.
 - Laporan gagal: `playwright-report/` dan `test-results/` (di-gitignore). Trace aktif saat retry pertama.
 
@@ -73,11 +74,14 @@ Yang sudah dicakup:
   - URL tak dikenal → 404 dari `global-not-found.tsx`; `robots.txt`, `sitemap.xml`.
 - Auth (`e2e/auth.spec.ts`): `/masuk`, `/daftar`, `/lupa-sandi` render; validasi form sebelum mengirim; `?next=` hanya menerima path di situs ini; axe di dua tema.
 - `/cek/<tidak-ada>` → 404 + `noindex`. `/c/redirect/<tidak-ada>` → 404.
+- Dashboard (`e2e/app.spec.ts`):
+  - tanpa login, `/dashboard` dan `/o/…` → 307 ke `/masuk?next=…`, juga tanpa JavaScript;
+  - dengan akun uji: login membuka organisasi, menu menandai halaman aktif, organisasi orang lain → 404, daftar organisasi lewat pemilih, axe di dua tema.
 - `/cek/<ada>` → 200, nomor sertifikat ada di HTML sebelum JavaScript jalan (bukti SSR), `noindex`; `/search?q=<nomor persis>` langsung membuka `/cek/<nomor>` (butuh `E2E_CERT_NO`).
 
 Halaman yang pindah ke `(site)` (redesign) wajib punya spec sendiri dengan pola yang sama, termasuk axe di dua tema. Helper axe dan tema ada di `e2e/support/a11y.ts`. Teks diambil dari kamus (`import { id } from "../src/contexts/language/translations/id"`), bukan ditulis ulang di test.
 
-Rencana berikutnya (ROADMAP fase 5): alur login dengan akun uji, generate sertifikat di project Supabase uji, dan menjalankan E2E di CI terhadap project uji.
+Rencana berikutnya (ROADMAP fase 5): generate sertifikat di stack lokal / project Supabase uji, dan menjalankan E2E di CI terhadap project uji.
 
 ## 3. Database (pgTAP)
 

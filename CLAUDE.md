@@ -37,7 +37,7 @@ Langkah verifikasi lengkap: skill `/verify` ([.claude/skills/verify](.claude/ski
 ## Peta kode
 
 - `src/app/` — **routing saja**, dengan dua root layout ([ADR 0006](docs/adr/0006-two-root-layouts-for-redesign.md)):
-  - `(site)/` = desain baru (`site.css`). `(site)/(main)/` = halaman dengan header + footer (`/`, about, faq, search, cek, c/redirect). `(site)/(auth)/` = masuk, daftar, lupa-sandi, atur-ulang-sandi, auth/callback, invite. Halaman baru di sini.
+  - `(site)/` = desain baru (`site.css`). `(site)/(main)/` = halaman dengan header + footer (`/`, about, faq, search, cek, c/redirect). `(site)/(auth)/` = masuk, daftar, lupa-sandi, atur-ulang-sandi, auth/callback, invite. `(site)/(app)/` = dashboard baru di balik login: `/dashboard`, `/o/[org]/…` (shell di `components/app/`). Halaman baru di sini.
   - `(legacy)/(dashboard)/` = halaman dashboard lama yang dibekukan (butuh login).
   - `api/**/route.ts` = endpoint publik di internet. `page.tsx` tipis.
   - File konvensi: `global-not-found.tsx`, `global-error.tsx`, `not-found.tsx`/`error.tsx` per grup, `robots.ts`, `sitemap.ts`, `manifest.ts`, `(site)/opengraph-image.tsx`.
@@ -117,7 +117,7 @@ Aturan lengkap: [docs/SECURITY.md](docs/SECURITY.md).
 
 - Satu-satunya config Next: `next.config.js` (tetap `.js` karena pipeline deploy menyalinnya dengan nama itu). Error tipe sekarang menggagalkan build.
 - `proxy.ts` (ex-middleware) **harus di `src/`** agar terdeteksi. Ia bukan lapisan otorisasi.
-- Session Supabase ada di `localStorage`, bukan cookie → server tidak tahu siapa user. Server Component hanya bisa membaca data publik (anon). Auth server untuk API lewat `Authorization: Bearer`. Rencana migrasi: ROADMAP fase 3.
+- Session Supabase ada di **cookie** (`@supabase/ssr`, [ADR 0007](docs/adr/0007-session-in-cookies.md)). Halaman dan Server Action mengenali user lewat `src/lib/auth/session.ts` (`requireViewer`, `requireOrganization`). Itu wajib dipanggil di setiap page/action, tidak cukup di layout. API `/api/*` tetap **hanya** menerima `Authorization: Bearer` (`authFetch`); jangan membuatnya menerima cookie (CSRF). `proxy.ts` me-refresh cookie, bukan otorisasi.
 - Bahasa disimpan di cookie `ecert-language` (default `id`). Halaman `(site)` membacanya di server lewat `getT()`, sehingga dirender per request. Halaman `(legacy)` masih memilih bahasa di client setelah hydration.
 - Pindah antara halaman `(site)` dan `(legacy)` selalu full page load. Itu disengaja (ADR 0006); jangan "memperbaikinya" dengan satu root layout.
 - `certificate_no` dan `check_number` dihitung di client → rawan bentrok bila generate bersamaan. Nomor sertifikat bisa mengandung `/` (rute `/cek/[...certificate_no]`).

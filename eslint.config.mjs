@@ -69,11 +69,11 @@ const archRules = defineConfig([
   },
   {
     files: ["src/features/**", "src/components/layout/**", "src/contexts/**", "src/hooks/**"],
-    ignores: ["src/features/*/server.ts"],
+    ignores: ["src/features/*/server.ts", "src/features/*/actions.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: [serverOnly, serverDataOnly] }] },
   },
   {
-    files: ["src/components/site/**", "src/features/marketing/**"],
+    files: ["src/components/site/**", "src/components/app/**", "src/features/marketing/**"],
     ignores: ["src/features/*/server.ts"],
     rules: {
       "no-restricted-imports": ["error", { patterns: [serverOnly, serverDataOnly, legacyUi] }],
@@ -84,8 +84,9 @@ const archRules = defineConfig([
     rules: { "no-restricted-imports": ["error", { patterns: [serverOnly, legacyUi] }] },
   },
   {
-    // Feature DAL files may use the server Supabase client, but never the service role key.
-    files: ["src/features/*/server.ts"],
+    // Feature DAL files and Server Actions may use the server Supabase client, but never the
+    // service role key.
+    files: ["src/features/*/server.ts", "src/features/*/actions.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: [serverOnly] }] },
   },
 ]);

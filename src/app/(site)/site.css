@@ -23,6 +23,8 @@
     --c-brand-strong: 15 111 209; /* #0F6FD1 buttons and links (5:1 with white text) */
     --c-on-brand: 255 255 255; /* text on brand-strong */
     --c-verified: 11 122 84; /* #0B7A54 "valid certificate" */
+    --c-warning: 146 89 0; /* #925900 "needs a look" (5.3:1 on paper) */
+    --c-danger: 196 50 39; /* #C43227 errors and destructive actions (5.4:1 on paper) */
 
     /* The same palette under the names shadcn/ui components (src/components/ui) expect. */
     --background: rgb(var(--c-paper));
@@ -39,7 +41,7 @@
     --muted-foreground: rgb(var(--c-ink-soft));
     --accent: rgb(var(--c-surface));
     --accent-foreground: rgb(var(--c-ink));
-    --destructive: rgb(196 50 39);
+    --destructive: rgb(var(--c-danger));
     --border: rgb(var(--c-line));
     --input: rgb(var(--c-line));
     --ring: rgb(var(--c-brand));
@@ -61,7 +63,8 @@
     --c-brand-strong: 77 163 255;
     --c-on-brand: 11 22 38; /* dark text on the light blue button (6.9:1) */
     --c-verified: 52 195 143; /* #34C38F */
-    --destructive: rgb(255 122 107);
+    --c-warning: 242 184 75; /* #F2B84B */
+    --c-danger: 255 122 107; /* #FF7A6B */
 
     color-scheme: dark;
   }

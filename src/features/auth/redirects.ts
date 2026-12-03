@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import type { Role } from "./types";
 
-/** Roles that work in the dashboard. Everyone else starts at their profile. */
+/** Roles that work in the dashboard (the header shows "Open dashboard" for them). */
 const DASHBOARD_ROLES = new Set<Role>(["owner", "manager", "staff"]);
 
 /** Query parameter that carries the page to return to after signing in. */
@@ -21,11 +21,12 @@ export function safeNextPath(raw: string | null | undefined): Route | null {
   return raw as Route;
 }
 
-/** Where a signed-in person goes: the page they came from, or their home in the app. */
-export function destinationAfterSignIn(role: Role, next: string | null | undefined): Route {
-  const safe = safeNextPath(next);
-  if (safe) return safe;
-  return DASHBOARD_ROLES.has(role) ? "/tenants" : "/profile";
+/**
+ * Where a signed-in person goes: the page they came from, or /dashboard, which opens their
+ * organization (or explains how to get one).
+ */
+export function destinationAfterSignIn(next: string | null | undefined): Route {
+  return safeNextPath(next) ?? "/dashboard";
 }
 
 /** True for roles that use the dashboard (header shows "Open dashboard" instead of "Profile"). */

@@ -17,7 +17,7 @@ import { updatePassword } from "../service";
 export function useResetPasswordForm() {
   const router = useRouter();
   const { t } = useLanguage();
-  const { initialized, isAuthenticated, role } = useAuth();
+  const { initialized, isAuthenticated } = useAuth();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<TranslationKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -33,7 +33,7 @@ export function useResetPasswordForm() {
     try {
       await updatePassword(password);
       toast.success(t("authPage.reset.done"));
-      router.replace(destinationAfterSignIn(role, null));
+      router.replace(destinationAfterSignIn(null));
     } catch (err) {
       const message = err instanceof Error ? err.message.toLowerCase() : "";
       setError(

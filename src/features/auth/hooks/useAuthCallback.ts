@@ -4,7 +4,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabaseClient } from "@/lib/supabase/client";
 import { destinationAfterSignIn } from "../redirects";
-import { getUserAccess } from "../service";
 
 /**
  * /auth/callback: where Google sign-in, the sign-up confirmation email and the password reset
@@ -39,10 +38,7 @@ export function useAuthCallback() {
         setFailed(true);
         return;
       }
-      const role = await getUserAccess(session.user.id)
-        .then((access) => access.role)
-        .catch(() => null);
-      if (!cancelled) router.replace(destinationAfterSignIn(role, next));
+      router.replace(destinationAfterSignIn(next));
     }
 
     finish().catch((error: unknown) => {

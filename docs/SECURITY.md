@@ -99,9 +99,10 @@ Output harus kosong.
 
 Jalankan build production (`pnpm build && pnpm start`), lalu `BASE=http://localhost:3000`.
 
-Ambil token login dari DevTools console browser yang sudah login:
-```js
-JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('sb-') && k.endsWith('-auth-token')))).access_token
+Ambil token login langsung dari Supabase Auth dengan akun uji (session di browser ada di cookie, [ADR 0007](adr/0007-session-in-cookies.md)):
+```bash
+curl -s "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $ANON_KEY" \
+  -H "Content-Type: application/json" -d '{"email":"<akun uji>","password":"<sandi>"}' | jq -r .access_token
 ```
 
 Pola uji untuk setiap endpoint yang diubah:

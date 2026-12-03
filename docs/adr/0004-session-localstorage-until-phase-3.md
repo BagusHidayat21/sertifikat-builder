@@ -1,6 +1,6 @@
 # 0004. Session tetap di localStorage sampai fase 3
 
-- **Status:** Diterima
+- **Status:** Digantikan oleh [0007](0007-session-in-cookies.md)
 - **Tanggal:** 2026-12-02
 - **Terkait:** ROADMAP fase 3, [SECURITY_REMEDIATION_PLAN.md](../SECURITY_REMEDIATION_PLAN.md)
 

@@ -62,21 +62,30 @@ export function authCallbackUrl(next?: string): string {
   return next ? `${base}?next=${encodeURIComponent(next)}` : base;
 }
 
-export async function signInWithGoogle() {
+/**
+ * Starts Google or GitHub sign-in. Both come back through /auth/callback with the current page as
+ * `next`, so a sign-in started on /masuk?next=/invite/abc ends on that invite.
+ */
+async function signInWithProvider(provider: "google" | "github") {
   // Relative on purpose: /auth/callback only follows same-origin paths.
   const currentUrl = window.location.pathname + window.location.search;
   const { data, error } = await supabaseClient.auth.signInWithOAuth({
-    provider: "google",
+    provider,
     options: {
       redirectTo: authCallbackUrl(currentUrl),
       queryParams: { prompt: "select_account" },
     },
   });
-  if (error) {
-    console.error("Google OAuth error:", error);
-    throw new Error(error.message);
-  }
+  if (error) throw new Error(error.message);
   return data;
+}
+
+export function signInWithGoogle() {
+  return signInWithProvider("google");
+}
+
+export function signInWithGitHub() {
+  return signInWithProvider("github");
 }
 
 /**
@@ -95,39 +104,6 @@ export async function sendPasswordReset(email: string) {
 export async function updatePassword(password: string) {
   const { error } = await supabaseClient.auth.updateUser({ password });
   if (error) throw new Error(error.message);
-}
-
-export async function signInWithGitHub() {
-  try {
-    let redirectUrl: string | undefined;
-    if (typeof window !== "undefined") {
-      const isLocalhost =
-        window.location.hostname === "localhost" ||
-        window.location.hostname === "127.0.0.1" ||
-        window.location.hostname.includes("localhost");
-      redirectUrl = isLocalhost
-        ? `${window.location.origin}/auth/callback`
-        : process.env.NEXT_PUBLIC_AUTH_REDIRECT_URL || `${window.location.origin}/auth/callback`;
-      console.log(
-        isLocalhost
-          ? "🔧 Development mode: OAuth will redirect to localhost"
-          : "🚀 Production mode: OAuth will redirect to production URL",
-      );
-    }
-    console.log("GitHub OAuth redirect URL:", redirectUrl);
-    const { data, error } = await supabaseClient.auth.signInWithOAuth({
-      provider: "github",
-      options: { redirectTo: redirectUrl, queryParams: { prompt: "select_account" } },
-    });
-    if (error) {
-      console.error("GitHub OAuth error:", error);
-      throw new Error(error.message);
-    }
-    return data;
-  } catch (err) {
-    if (err instanceof Error) throw err;
-    throw new Error("Failed to initiate GitHub login.");
-  }
 }
 
 export type AccountAccess = { role: Role; hasSubscription: boolean };

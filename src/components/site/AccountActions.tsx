@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/language";
-import { isDashboardRole } from "@/features/auth";
 import { cn } from "@/lib/utils";
 import { buttonStyles } from "./button-styles";
 
@@ -15,25 +14,25 @@ interface AccountActionsProps {
 }
 
 /**
- * "Sign in" + "Try it free" for visitors, "Open dashboard" (or "Profile") once signed in.
- * The session lives in the browser, so the server always renders the visitor version first.
+ * "Sign in" + "Try it free" for visitors, "Open dashboard" once signed in.
+ * The public pages are rendered without reading the session (so they stay cacheable), and the
+ * signed-in version replaces the visitor version in the browser.
  */
 export function AccountActions({ stacked = false, onNavigate }: AccountActionsProps) {
   const { t } = useLanguage();
-  const { initialized, isAuthenticated, role } = useAuth();
+  const { initialized, isAuthenticated } = useAuth();
   const layout = cn("flex gap-2", stacked ? "flex-col" : "items-center");
   const width = stacked ? "w-full" : undefined;
 
   if (initialized && isAuthenticated) {
-    const toDashboard = isDashboardRole(role);
     return (
       <div className={layout}>
         <Link
-          href={toDashboard ? "/tenants" : "/profile"}
+          href="/dashboard"
           onClick={onNavigate}
           className={buttonStyles({ size: "sm", className: width })}
         >
-          {t(toDashboard ? "site.account.dashboard" : "site.account.profile")}
+          {t("site.account.dashboard")}
         </Link>
       </div>
     );

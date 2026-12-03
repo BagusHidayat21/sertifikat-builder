@@ -194,7 +194,7 @@ Formatting otomatis: `pnpm format` (Prettier; konfigurasinya di key `prettier` p
 Daftar lengkap, urutan, dan rencananya ada di [ROADMAP.md](ROADMAP.md) (fase 2–5). Ringkasan:
 
 1. **Halaman dashboard masih client component** dengan data di `useEffect`, dan masih di `(legacy)`. Semua halaman tamu sudah di `(site)`. Fase R5 dan 3.
-2. **Session di `localStorage`**, bukan cookie, sehingga server tidak tahu siapa user ([ADR 0004](adr/0004-session-localstorage-until-phase-3.md)). Fase 3.
+2. ~~Session di `localStorage`~~: selesai, session di cookie ([ADR 0007](adr/0007-session-in-cookies.md)).
 3. **Bahasa di halaman `(legacy)` dipilih di client** setelah hydration. Halaman `(site)` sudah membaca cookie di server.
 4. **Nomor sertifikat dihitung di client** (`certificates/service.ts`), rawan bentrok. ROADMAP 5.1.
 5. **Peringatan lint** (40) dan **file besar** (`useCertificateGenerate`, `CanvasEditor`, `useConfigurePage`, `text-render`). Batas: komponen ≤300 baris, hook ≤250. ROADMAP 5.2–5.3.

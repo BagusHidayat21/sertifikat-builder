@@ -24,19 +24,16 @@ describe("safeNextPath", () => {
 
 describe("destinationAfterSignIn", () => {
   it("prefers a safe next path", () => {
-    expect(destinationAfterSignIn("user", "/invite/abc")).toBe("/invite/abc");
+    expect(destinationAfterSignIn("/invite/abc")).toBe("/invite/abc");
   });
 
   it("ignores an unsafe next path", () => {
-    expect(destinationAfterSignIn("owner", "https://evil.example")).toBe("/tenants");
+    expect(destinationAfterSignIn("https://evil.example")).toBe("/dashboard");
   });
 
-  it("sends dashboard roles to the dashboard and others to their profile", () => {
-    expect(destinationAfterSignIn("owner", null)).toBe("/tenants");
-    expect(destinationAfterSignIn("manager", null)).toBe("/tenants");
-    expect(destinationAfterSignIn("staff", null)).toBe("/tenants");
-    expect(destinationAfterSignIn("user", null)).toBe("/profile");
-    expect(destinationAfterSignIn(null, null)).toBe("/profile");
+  it("sends everyone else to the dashboard, which knows what to show them", () => {
+    expect(destinationAfterSignIn(null)).toBe("/dashboard");
+    expect(destinationAfterSignIn(undefined)).toBe("/dashboard");
   });
 });
 

@@ -20,8 +20,8 @@ Dokumen ini menerjemahkan best practice Next.js 16 ke kondisi nyata Certify. Ruj
 |---|---|
 | Halaman tamu (`/`, `/about`, `/faq`, `/search`, `/cek`, `/c/redirect`) | **Server Component** di `(site)/(main)`, island client kecil (aksi unduh, menu) |
 | Halaman auth (`/masuk`, `/daftar`, lupa/atur ulang sandi, `/auth/callback`, `/invite`) | `page.tsx` server (metadata, `searchParams`) + form client di `features/auth` |
-| Dashboard | Masih client component penuh, data lewat `useEffect` (fase R5) |
-| Auth | Session di `localStorage` → server tidak tahu user. API memakai `Authorization: Bearer` |
+| Dashboard | Dibangun ulang di `(site)/(app)` (`/dashboard`, `/o/[org]/…`) sebagai Server Component; bagian yang belum pindah masih di `(legacy)` (fase R5) |
+| Auth | Session di cookie ([ADR 0007](adr/0007-session-in-cookies.md)). Halaman memakai `lib/auth/session.ts`; API tetap `Authorization: Bearer` |
 | i18n | Bahasa dipilih di client (localStorage) → metadata belum dilokalkan |
 | Caching | Belum memakai Cache Components. Ada cache client lama di `lib/cache/` |
 | Tipe | `strict`, `typedRoutes`, build gagal bila ada error tipe |
@@ -119,14 +119,14 @@ export default async function Page({ params, searchParams }: PageProps<"/tenants
 
 ## 8. Mutasi: Route Handler vs Server Action
 
-Saat ini semua mutasi lewat Route Handler (`src/app/api/**`) + `authFetch`, karena session hanya ada di browser. Aturan untuk keduanya sama:
+Mutasi dashboard baru memakai **Server Actions** di `features/<x>/actions.ts`. Route Handler (`src/app/api/**`) + `authFetch` tetap dipakai untuk unggahan besar, email, dan klien lain. Aturan untuk keduanya sama:
 
 1. Cek auth di baris pertama (helper `server-auth`).
 2. Validasi input dengan `zod`.
 3. Ambil `tenant_id` objek dari DB, lalu cek keanggotaan (IDOR).
 4. Kembalikan field minimal, error umum.
 
-Server Action baru layak dipakai setelah session pindah ke cookie (ROADMAP fase 3). Server Action adalah endpoint POST publik, jadi **tidak** cukup dilindungi oleh `proxy.ts` atau oleh tombol yang disembunyikan.
+Di Server Action, langkah 1 adalah `getViewer()`/`requireOrganization()` dari `src/lib/auth/session.ts`, lalu peran di organisasi diperiksa sebelum menulis. Server Action adalah endpoint POST publik, jadi **tidak** cukup dilindungi oleh `proxy.ts`, oleh layout, atau oleh tombol yang disembunyikan.
 
 ## 9. Caching
 

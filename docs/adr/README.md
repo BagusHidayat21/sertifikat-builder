@@ -11,6 +11,7 @@ Catatan singkat keputusan arsitektur: apa yang diputuskan, mengapa, dan konsekue
 | [0001](0001-server-first-public-pages.md) | Halaman publik server-first | Diterima |
 | [0002](0002-feature-dal-server-ts.md) | Data Access Layer per fitur di `server.ts` | Diterima |
 | [0003](0003-vitest-playwright.md) | Vitest untuk unit, Playwright untuk E2E | Diterima |
-| [0004](0004-session-localstorage-until-phase-3.md) | Session tetap di localStorage sampai fase 3 | Diterima |
+| [0004](0004-session-localstorage-until-phase-3.md) | Session tetap di localStorage sampai fase 3 | Digantikan oleh 0007 |
 | [0005](0005-official-nextjs-skills-not-vendored.md) | Skill resmi Next.js tidak di-vendor ke repo | Diterima |
 | [0006](0006-two-root-layouts-for-redesign.md) | Dua root layout untuk membangun ulang frontend | Diterima |
+| [0007](0007-session-in-cookies.md) | Session di cookie (`@supabase/ssr`) | Diterima |

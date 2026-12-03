@@ -1,0 +1,195 @@
+"use client";
+
+import { Hash } from "lucide-react";
+import { TextareaField, SelectField } from "@/components/app/fields";
+import { Field } from "@/components/site/Field";
+import { useLanguage } from "@/contexts/language";
+import { formatDateString } from "@/lib/utils/certificate-formatters";
+import { DATE_FORMATS, type DateFormat } from "../../generate/wizard/wizard-types";
+import type { IssueWizardState } from "../../../hooks/useIssueWizard";
+import { fieldLabel, type Validity } from "../../../issue-plan";
+import { sampleNumbers } from "../../../numbering";
+import { ScoreTable } from "./ScoreTable";
+
+const VALIDITY: Validity[] = ["1", "2", "3", "5", "custom"];
+
+function Section({
+  title,
+  lead,
+  children,
+}: {
+  title: string;
+  lead?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="grid gap-4 border-b border-line pb-6 last:border-b-0 last:pb-0 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
+      <div>
+        <h3 className="text-sm font-semibold text-ink">{title}</h3>
+        {lead && <p className="mt-1 text-sm leading-relaxed text-ink-soft">{lead}</p>}
+      </div>
+      <div className="min-w-0 space-y-4">{children}</div>
+    </section>
+  );
+}
+
+/** Step 3: dates, how they print, the number, and the values the template asks for. */
+export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
+  const { t } = useLanguage();
+  const { fields, layout, source } = wizard;
+  const excel = source === "excel";
+  const usesDescription = JSON.stringify(layout?.certificate?.textLayers ?? []).includes(
+    "description",
+  );
+  const numbering = layout?.numbering?.certificateNo;
+  const numberFromExcel = excel && wizard.mapping.certificate_no;
+  // Every number the template makes by itself, with an example of the first one issued today.
+  const sample = layout?.numbering ? sampleNumbers(layout.numbering, wizard.issueDate) : null;
+  const numbers: Array<[string, string]> = sample
+    ? [
+        ...(numberFromExcel
+          ? []
+          : [[t("app.issue.details.numberCertificate"), sample.certificateNo] as [string, string]]),
+        ...Object.entries(sample.variables).map(
+          ([key, value]) => [fieldLabel(key), value] as [string, string],
+        ),
+      ]
+    : [];
+  const datesWrong = Boolean(wizard.expiredDate) && wizard.expiredDate <= wizard.issueDate;
+
+  return (
+    <div className="space-y-6">
+      <Section title={t("app.issue.details.datesTitle")} lead={t("app.issue.details.datesLead")}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label={t("app.issue.details.issueDate")}
+            type="date"
+            value={wizard.issueDate}
+            onChange={(e) => wizard.setIssueDate(e.target.value)}
+            required
+          />
+          <SelectField
+            label={t("app.issue.details.validity")}
+            value={wizard.validity}
+            onChange={(e) => wizard.setValidity(e.target.value as Validity)}
+          >
+            {VALIDITY.map((value) => (
+              <option key={value} value={value}>
+                {value === "custom"
+                  ? t("app.issue.details.validityCustom")
+                  : t("app.issue.details.validityYears", { n: value })}
+              </option>
+            ))}
+          </SelectField>
+          {wizard.validity === "custom" && (
+            <Field
+              label={t("app.issue.details.expiry")}
+              type="date"
+              value={wizard.customExpiry}
+              min={wizard.issueDate}
+              onChange={(e) => wizard.setCustomExpiry(e.target.value)}
+              error={datesWrong ? t("app.issue.details.expiryError") : undefined}
+            />
+          )}
+          <SelectField
+            label={t("app.issue.details.format")}
+            value={wizard.dateFormat}
+            onChange={(e) => wizard.setDateFormat(e.target.value as DateFormat)}
+            hint={
+              wizard.expiredDate && !datesWrong
+                ? t("app.issue.details.validUntil", {
+                    date: formatDateString(wizard.expiredDate, wizard.dateFormat),
+                  })
+                : undefined
+            }
+          >
+            {DATE_FORMATS.map((format) => (
+              <option key={format} value={format}>
+                {formatDateString(wizard.issueDate || "2026-08-17", format)}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+      </Section>
+
+      <Section title={t("app.issue.details.numberTitle")} lead={t("app.issue.details.numberLead")}>
+        <p className="flex items-start gap-3 rounded-xl bg-surface px-4 py-3 text-sm text-ink">
+          <Hash className="mt-0.5 size-4 shrink-0 text-brand-strong" aria-hidden="true" />
+          <span>
+            {numberFromExcel
+              ? t("app.issue.details.numberExcel", { column: wizard.mapping.certificate_no })
+              : numbering
+                ? t("app.issue.details.numberPattern", { pattern: numbering })
+                : t("app.issue.details.numberAuto")}
+          </span>
+        </p>
+        {numbers.length > 0 && (
+          <dl className="divide-y divide-line rounded-xl border border-line text-sm">
+            {numbers.map(([label, example]) => (
+              <div key={label} className="flex items-center justify-between gap-4 px-4 py-2.5">
+                <dt className="text-ink-soft">{label}</dt>
+                <dd className="font-mono text-[0.8125rem] font-semibold text-ink">{example}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </Section>
+
+      {usesDescription && (
+        <Section title={t("app.issue.details.descriptionTitle")}>
+          <TextareaField
+            label={t("app.issue.details.description")}
+            hint={t(
+              excel ? "app.issue.details.descriptionExcel" : "app.issue.details.descriptionHint",
+            )}
+            value={wizard.description}
+            onChange={(e) => wizard.setDescription(e.target.value)}
+            maxLength={500}
+            rows={2}
+          />
+        </Section>
+      )}
+
+      {!excel && fields.custom.length > 0 && (
+        <Section
+          title={t("app.issue.details.customTitle")}
+          lead={t("app.issue.details.customLead")}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            {fields.custom.map((field) => (
+              <Field
+                key={field.id}
+                label={field.label}
+                value={wizard.custom[field.id] ?? field.fallback ?? ""}
+                onChange={(e) => wizard.setCustom({ ...wizard.custom, [field.id]: e.target.value })}
+                maxLength={200}
+                required={!field.fallback}
+                hint={field.fallback ? t("app.issue.details.fallbackHint") : undefined}
+              />
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {!excel && fields.scores.length > 0 && (
+        <Section
+          title={t("app.issue.details.scoresTitle")}
+          lead={t("app.issue.details.scoresLead")}
+        >
+          <ScoreTable
+            fields={fields.scores}
+            recipients={wizard.recipients}
+            scores={wizard.scores}
+            onChange={wizard.setScore}
+          />
+        </Section>
+      )}
+
+      {excel && (
+        <p className="rounded-xl bg-surface px-4 py-3 text-sm text-ink-soft">
+          {t("app.issue.details.excelNote")}
+        </p>
+      )}
+    </div>
+  );
+}

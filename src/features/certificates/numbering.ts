@@ -60,6 +60,21 @@ export async function allocateCertificateNumbers(
   };
 }
 
+/**
+ * What the template's numbers will look like, without reserving anything: every pattern formatted
+ * with sequence 1. For previews only; the real sequence is taken when a certificate is issued.
+ */
+export function sampleNumbers(config: NumberingConfig, issueDate: string): AllocatedNumbers {
+  const fmt = (pattern: string) => formatNumberPattern(pattern, 1, issueDate);
+  return {
+    certificateNo: fmt(config.certificateNo),
+    checkNumber: config.checkNumber ? fmt(config.checkNumber) : undefined,
+    variables: Object.fromEntries(
+      Object.entries(config.variables ?? {}).map(([key, pattern]) => [key, fmt(pattern)]),
+    ),
+  };
+}
+
 /** Public verification URL for a certificate code (certificate_no or check_number). */
 export function buildVerifyUrl(code: string): string {
   const base =

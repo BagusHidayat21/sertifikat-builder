@@ -312,7 +312,9 @@ function CertificatesContent(): ReactElement {
         onClose={() => setWizardGenerateOpen(false)}
         templates={templates}
         members={members}
-        onGenerate={(params) => handleQuickGenerate(params)}
+        onGenerate={async (params) => {
+          await handleQuickGenerate(params);
+        }}
       />
 
       <QuickGenerateModal
@@ -320,7 +322,9 @@ function CertificatesContent(): ReactElement {
         onClose={() => setQuickGenerateOpen(false)}
         templates={templates}
         members={members}
-        onGenerate={(params) => handleQuickGenerate(params)}
+        onGenerate={async (params) => {
+          await handleQuickGenerate(params);
+        }}
       />
 
       <FilterDialog

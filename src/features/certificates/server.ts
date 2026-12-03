@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { createSessionServerClient } from "@/lib/supabase/server";
 import { pageRange, PAGE_SIZE, searchPattern } from "@/lib/utils/list-params";
+import { groupIssueBatches, type IssueBatch } from "./issue-batches";
 
 export type CertificateStatus = "valid" | "expired";
 
@@ -114,3 +115,27 @@ export const listTemplateOptions = cache(
   },
 );
 
+/** How many of the newest certificates the issue history reads back. */
+const HISTORY_WINDOW = 400;
+
+/**
+ * The organization's latest issues: its newest certificates grouped into runs (see
+ * issue-batches.ts), newest first. A run cut off by the read window is left out.
+ */
+export const listRecentIssues = cache(
+  async (tenantId: string, limit = 8): Promise<IssueBatch<CertificateRow>[]> => {
+    const sb = await createSessionServerClient();
+    const { data, error } = await sb
+      .from("certificates")
+      .select(COLUMNS)
+      .eq("tenant_id", tenantId)
+      .order("created_at", { ascending: false })
+      .limit(HISTORY_WINDOW);
+    if (error) throw new Error(`Loading recent issues failed: ${error.message}`);
+
+    const rows = (data ?? []).map((row) => toRow(row as Record<string, unknown>));
+    const batches = groupIssueBatches(rows);
+    if (rows.length === HISTORY_WINDOW && batches.length > 1) batches.pop();
+    return batches.slice(0, limit);
+  },
+);

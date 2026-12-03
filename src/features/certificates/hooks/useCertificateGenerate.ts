@@ -78,7 +78,33 @@ function excelCellText(value: unknown, dateFormat: string): string {
     : text;
 }
 
-type GenerateFailure = { label: string; reason: string };
+export type GenerateFailure = { label: string; reason: string };
+
+/** How a run went, for callers that show their own progress and result (the new issue page). */
+export interface GenerateSummary {
+  total: number;
+  generated: number;
+  failures: GenerateFailure[];
+  warnings: string[];
+  /** Rows refused before anything was issued (Excel only). */
+  problems: string[];
+  /** The run stopped before starting (layout missing, nothing to issue). */
+  error?: string;
+}
+
+export interface GenerateRunOptions {
+  /** Called after each certificate (issued or failed). */
+  onProgress?: (done: number, total: number) => void;
+  /** No toasts: the caller reports progress and the result itself. */
+  silent?: boolean;
+}
+
+/** Toasts that do nothing, for silent runs. */
+const quietToast = {
+  loading: (..._args: unknown[]) => "" as string | number,
+  dismiss: (..._args: unknown[]) => undefined,
+  error: (..._args: unknown[]) => "" as string | number,
+};
 
 export function useCertificateGenerate({
   selectedTenantId,
@@ -523,8 +549,29 @@ export function useCertificateGenerate({
     return { valid, problems };
   }
 
-  const handleQuickGenerate = async (params: QuickGenerateParams) => {
-    const loadingToast = toast.loading(t("quickGenerate.generatingCertificates"));
+  const handleQuickGenerate = async (
+    params: QuickGenerateParams,
+    options: GenerateRunOptions = {},
+  ): Promise<GenerateSummary> => {
+    const { onProgress, silent = false } = options;
+    const notify = silent ? quietToast : toast;
+    const summary: GenerateSummary = {
+      total: 0,
+      generated: 0,
+      failures: [],
+      warnings: [],
+      problems: [],
+    };
+    const report = (
+      total: number,
+      generated: number,
+      failures: GenerateFailure[],
+      warnings: string[],
+    ) => {
+      Object.assign(summary, { total, generated, failures, warnings });
+      if (!silent) reportBatch(total, generated, failures, warnings);
+    };
+    const loadingToast = notify.loading(t("quickGenerate.generatingCertificates"));
     try {
       const layoutConfig = await getTemplateLayout(params.template.id);
       let defaults: TemplateDefaults | null = layoutToCertificateDefaults(
@@ -548,6 +595,8 @@ export function useCertificateGenerate({
         if (params.members && params.members.length > 0 && params.certificateData) {
           const total = params.members.length;
           let generated = 0;
+          let done = 0;
+          onProgress?.(0, total);
           const failures: GenerateFailure[] = [];
           const warnings: string[] = [];
           for (const member of params.members) {
@@ -563,17 +612,19 @@ export function useCertificateGenerate({
               );
               generated++;
               warnings.push(...result.warnings.map((w) => `${member.name}: ${w}`));
-              toast.loading(`${t("quickGenerate.generatingCertificates")} ${generated}/${total}`, {
+              notify.loading(`${t("quickGenerate.generatingCertificates")} ${generated}/${total}`, {
                 id: loadingToast,
               });
             } catch (e) {
               logGenerateFailure(member.name, e);
               failures.push({ label: member.name, reason: failureReason(e) });
               if (isBatchFatal(e)) break;
+            } finally {
+              onProgress?.(++done, total);
             }
           }
-          toast.dismiss(loadingToast);
-          reportBatch(total, generated, failures, warnings);
+          notify.dismiss(loadingToast);
+          report(total, generated, failures, warnings);
         } else if (params.member && params.certificateData) {
           let memberScoreData: Record<string, string> | undefined;
           if (
@@ -593,26 +644,30 @@ export function useCertificateGenerate({
             memberScoreData,
             layoutConfig,
           );
-          toast.dismiss(loadingToast);
-          reportBatch(1, 1, [], result.warnings);
+          notify.dismiss(loadingToast);
+          onProgress?.(1, 1);
+          report(1, 1, [], result.warnings);
         } else {
           throw new Error("No member(s) provided for certificate generation");
         }
       } else if (params.dataSource === "excel" && params.excelData) {
         const rows = prepareExcelRows(params);
         if (rows.problems.length > 0) {
-          toast.dismiss(loadingToast);
-          toast.error(
+          notify.dismiss(loadingToast);
+          summary.problems = rows.problems;
+          notify.error(
             t("certGenerate.excelInvalid")
               .replace("{count}", String(rows.problems.length))
               .replace("{details}", rows.problems.slice(0, 5).join("; ")),
             { duration: 15000 },
           );
-          return;
+          return summary;
         }
 
         const total = rows.valid.length;
         let generated = 0;
+        let done = 0;
+        onProgress?.(0, total);
         const failures: GenerateFailure[] = [];
         const warnings: string[] = [];
         for (const [index, { row, name, issueDate, expiredDate }] of rows.valid.entries()) {
@@ -669,25 +724,29 @@ export function useCertificateGenerate({
             );
             generated++;
             warnings.push(...result.warnings.map((w) => `${name}: ${w}`));
-            toast.loading(`${t("quickGenerate.generatingCertificates")} ${generated}/${total}`, {
+            notify.loading(`${t("quickGenerate.generatingCertificates")} ${generated}/${total}`, {
               id: loadingToast,
             });
           } catch (e) {
             logGenerateFailure(`Excel row ${index + 1}: ${name}`, e);
             failures.push({ label: name, reason: failureReason(e) });
             if (isBatchFatal(e)) break;
+          } finally {
+            onProgress?.(++done, total);
           }
         }
-        toast.dismiss(loadingToast);
-        reportBatch(total, generated, failures, warnings);
+        notify.dismiss(loadingToast);
+        report(total, generated, failures, warnings);
       }
       await refresh();
     } catch (error: unknown) {
-      toast.dismiss(loadingToast);
-      toast.error(error instanceof Error ? error.message : "Failed to generate certificate", {
+      summary.error = error instanceof Error ? error.message : "Failed to generate certificate";
+      notify.dismiss(loadingToast);
+      notify.error(error instanceof Error ? error.message : "Failed to generate certificate", {
         duration: 3000,
       });
     }
+    return summary;
   };
 
   return {

@@ -12,7 +12,7 @@ export async function AuthShowcase() {
   const row = specimenRows[0];
 
   return (
-    <div className="hidden overflow-hidden border-l border-line bg-surface lg:flex lg:flex-col lg:justify-center lg:px-14 xl:px-20">
+    <div className="hidden overflow-hidden border-l border-line bg-surface lg:flex lg:flex-col lg:justify-center lg:px-12 xl:px-16">
       <div className="mx-auto w-full max-w-lg">
         <div className="-rotate-1">
           <CertificateSpecimen
@@ -23,7 +23,7 @@ export async function AuthShowcase() {
             revision={0}
           />
         </div>
-        <p className="mt-12 max-w-md font-display text-2xl font-bold leading-snug text-ink">
+        <p className="mt-9 max-w-md font-display text-2xl font-bold leading-snug text-ink">
           {t("authPage.aside.title")}
         </p>
         <p className="mt-3 max-w-md leading-relaxed text-ink-soft">{t("authPage.aside.body")}</p>

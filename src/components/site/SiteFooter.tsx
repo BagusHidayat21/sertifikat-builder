@@ -11,7 +11,7 @@ export async function SiteFooter() {
 
   return (
     <footer className="border-t border-line bg-surface">
-      <Container className="grid gap-8 py-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,3fr)] md:gap-10 md:py-14">
+      <Container className="grid gap-8 py-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,3fr)] md:gap-10 md:py-10">
         <div className="max-w-xs">
           <Logo label={t("site.logo.home")} />
           <p className="mt-3 text-sm leading-relaxed text-ink-soft md:mt-4">

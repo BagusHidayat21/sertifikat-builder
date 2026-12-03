@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ForgotPasswordPage() {
   const t = await getT();
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <AuthHeading title={t("authPage.forgot.title")} lead={t("authPage.forgot.lead")} />
       <ForgotPasswordForm />
     </div>

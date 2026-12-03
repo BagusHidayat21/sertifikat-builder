@@ -34,7 +34,7 @@ export async function FeatureTabs() {
           </>
         ),
         panel: (
-          <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
+          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12">
             <div>
               <h3 className="font-display text-2xl font-bold leading-snug text-ink sm:text-[1.75rem]">
                 {t(title)}
@@ -59,7 +59,7 @@ export async function FeatureTabs() {
   );
 
   return (
-    <section id="fitur" aria-labelledby="features-title" className="py-20 lg:py-28">
+    <section id="fitur" aria-labelledby="features-title" className="py-14 lg:py-20">
       <Container>
         <SectionHeading
           id="features-title"

@@ -25,7 +25,7 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
 
-        <main id="konten" className="flex flex-1 items-center py-12">
+        <main id="konten" className="flex flex-1 items-center py-8">
           <div className="mx-auto w-full max-w-sm">{children}</div>
         </main>
 

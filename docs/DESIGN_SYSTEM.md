@@ -76,7 +76,18 @@ Skala (rem, basis 16 px; **jangan** mengubah `html { font-size }`):
 ## 4. Layout & bentuk
 
 - Lebar konten: `<Container>` (`max-w-6xl`, gutter `px-5 sm:px-8`).
-- Section: `py-20 lg:py-28`. Pemisah antar section: `border-t border-line` atau pita `bg-surface`. Tidak memakai bayangan.
+- **Kepadatan: rapat tapi tetap bernapas.** Hindari pita kosong besar, tetapi jangan sampai mepet. Skala yang dipakai:
+
+  | Jarak                                        | Kelas                                                 |
+  | -------------------------------------------- | ----------------------------------------------------- |
+  | Atas-bawah section                           | `py-14 lg:py-20` (penutup halaman: `pb-14 lg:pb-20`)  |
+  | Pita judul halaman (`PageHeader`, hero cari) | `py-10 lg:py-14`                                      |
+  | Judul section → isinya                       | `mt-9` (daftar/kartu), `mt-10` (langkah)              |
+  | Judul → lead                                 | `mt-3`                                                |
+  | Dua kolom berdampingan                       | `gap-8 lg:gap-14` (teks + gambar: `gap-10 lg:gap-14`) |
+  | Teks → tombol                                | `mt-7`                                                |
+
+- Pemisah antar section: `border-t border-line` atau pita `bg-surface`. Tidak memakai bayangan.
 - Radius berjenjang, bukan satu radius untuk semua:
 
   | Radius                | Untuk               |

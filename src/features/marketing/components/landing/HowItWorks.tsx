@@ -8,7 +8,7 @@ export async function HowItWorks() {
   const t = await getT();
 
   return (
-    <section id="cara-kerja" aria-labelledby="how-title" className="py-20 lg:py-28">
+    <section id="cara-kerja" aria-labelledby="how-title" className="py-14 lg:py-20">
       <Container>
         <SectionHeading
           id="how-title"
@@ -16,7 +16,7 @@ export async function HowItWorks() {
           lead={t("landing.how.lead")}
         />
 
-        <ol className="mt-14 grid gap-10 md:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+        <ol className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-4 lg:gap-6">
           {steps.map((step, index) => (
             <li key={step.title} className="relative">
               <div className="flex items-center gap-4">

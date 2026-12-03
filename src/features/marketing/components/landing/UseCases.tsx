@@ -9,14 +9,14 @@ export async function UseCases() {
   const t = await getT();
 
   return (
-    <section aria-labelledby="uses-title" className="py-20 lg:py-28">
+    <section aria-labelledby="uses-title" className="py-14 lg:py-20">
       <Container>
         <SectionHeading
           id="uses-title"
           title={t("landing.uses.title")}
           lead={t("landing.uses.lead")}
         />
-        <ul className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
+        <ul className="mt-9 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
           {useCases.map((useCase) => (
             <li key={useCase.title} className="rounded-2xl border border-line bg-paper p-3">
               <div

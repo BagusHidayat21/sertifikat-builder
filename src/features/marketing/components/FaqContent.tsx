@@ -40,7 +40,7 @@ export async function FaqContent() {
     <>
       <PageHeader title={t("faqPage.title")} lead={t("faqPage.lead")} />
 
-      <Container className="py-12 lg:py-16">
+      <Container className="py-10 lg:py-12">
         <FaqBrowser
           groups={groups}
           labels={{
@@ -54,16 +54,16 @@ export async function FaqContent() {
         />
       </Container>
 
-      <section aria-labelledby="faq-more" className="pb-20 pt-8 lg:pb-28 lg:pt-12">
+      <section aria-labelledby="faq-more" className="pb-14 pt-6 lg:pb-20 lg:pt-8">
         <Container>
-          <div className="rounded-[28px] border border-line bg-surface p-6 sm:p-10 lg:p-12">
+          <div className="rounded-[28px] border border-line bg-surface p-6 sm:p-8 lg:p-10">
             <h2
               id="faq-more"
               className="font-display text-2xl font-bold text-ink sm:text-[1.75rem]"
             >
               {t("faqPage.more.title")}
             </h2>
-            <ul className="mt-8 grid gap-4 md:grid-cols-2">
+            <ul className="mt-6 grid gap-4 md:grid-cols-2">
               {next.map(({ icon: Icon, title, body, href, link }) => (
                 <li
                   key={href}

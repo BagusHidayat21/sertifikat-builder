@@ -54,7 +54,7 @@ export default async function SearchPage({ searchParams }: Props) {
   return (
     <>
       <SearchHero defaultValue={raw.trim()} />
-      <Container className="py-14 lg:py-20">
+      <Container className="py-10 lg:py-14">
         <SearchBody query={query} page={parsePage(params.page)} />
       </Container>
     </>
@@ -67,7 +67,7 @@ async function SearchBody({ query, page }: { query: SearchQuery; page: number })
   const miss = (title: string, text: string, term: string) => (
     <>
       <SearchAnswer title={title} text={text} term={term} />
-      <div className="mt-16 border-t border-line pt-14 lg:mt-20 lg:pt-20">
+      <div className="mt-12 border-t border-line pt-10 lg:mt-14 lg:pt-14">
         <FindNumberGuide />
       </div>
     </>

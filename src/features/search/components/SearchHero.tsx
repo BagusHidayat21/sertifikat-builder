@@ -12,7 +12,7 @@ export async function SearchHero({ defaultValue }: { defaultValue: string }) {
   const t = await getT();
   return (
     <div className="border-b border-line bg-surface">
-      <Container className="py-14 text-center lg:py-20">
+      <Container className="py-10 text-center lg:py-14">
         <h1 className="mx-auto max-w-3xl font-display text-[clamp(2.1rem,1.5rem+2.2vw,3.25rem)] font-bold leading-[1.08] tracking-[-0.02em] text-ink">
           {t("searchPage.title")}
         </h1>
@@ -20,7 +20,7 @@ export async function SearchHero({ defaultValue }: { defaultValue: string }) {
           {t("searchPage.lead")}
         </p>
 
-        <Form action="/search" className="mx-auto mt-9 max-w-2xl text-left">
+        <Form action="/search" className="mx-auto mt-7 max-w-2xl text-left">
           <label htmlFor="search-query" className="sr-only">
             {t("searchPage.formLabel")}
           </label>
@@ -52,7 +52,7 @@ export async function SearchHero({ defaultValue }: { defaultValue: string }) {
           </p>
         </Form>
 
-        <p className="mx-auto mt-8 max-w-[44ch] text-sm font-medium text-ink sm:max-w-none">
+        <p className="mx-auto mt-6 max-w-[44ch] text-sm font-medium text-ink sm:max-w-none">
           <ShieldCheck
             className="mr-1.5 inline size-4 -translate-y-px align-middle text-verified"
             aria-hidden="true"

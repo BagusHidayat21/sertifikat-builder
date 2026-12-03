@@ -76,7 +76,7 @@ export async function CertificateCheck({ certificate, checkedAt }: CertificateCh
         checkedAtIso={checkedAt.toISOString()}
       />
 
-      <Container className="grid gap-10 py-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-14 lg:py-14">
+      <Container className="grid gap-8 py-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-12 lg:py-10">
         <div className="min-w-0">
           <h1 className="font-display text-[clamp(1.9rem,1.3rem+2vw,2.75rem)] font-bold leading-[1.1] tracking-[-0.01em] text-ink">
             {recipient}
@@ -89,7 +89,7 @@ export async function CertificateCheck({ certificate, checkedAt }: CertificateCh
             </p>
           )}
 
-          <div className="mt-8">
+          <div className="mt-6">
             {sides.length > 0 ? (
               <CertificateViewer
                 sides={sides}
@@ -98,14 +98,14 @@ export async function CertificateCheck({ certificate, checkedAt }: CertificateCh
                 labels={{ sides: t("checkPage.sides"), fullSize: t("checkPage.fullSize") }}
               />
             ) : (
-              <p className="rounded-2xl border border-dashed border-line p-10 text-center text-ink-soft">
+              <p className="rounded-2xl border border-dashed border-line p-8 text-center text-ink-soft">
                 {t("checkPage.noImage")}
               </p>
             )}
           </div>
 
           {certificate.description && (
-            <section aria-labelledby="certificate-notes" className="mt-10 max-w-[65ch]">
+            <section aria-labelledby="certificate-notes" className="mt-8 max-w-[65ch]">
               <h2 id="certificate-notes" className="text-lg font-semibold text-ink">
                 {t("checkPage.notes")}
               </h2>

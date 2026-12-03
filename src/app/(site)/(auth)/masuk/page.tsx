@@ -14,7 +14,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/masuk">) 
   const nextPath = safeNextPath(typeof next === "string" ? next : null);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <AuthHeading title={t("authPage.signIn.title")} lead={t("authPage.signIn.lead")} />
       <SignInForm next={nextPath} />
       <p className="text-sm text-ink-soft">

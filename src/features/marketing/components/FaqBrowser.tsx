@@ -119,13 +119,13 @@ export function FaqBrowser({ groups, labels }: FaqBrowserProps) {
         </nav>
       )}
 
-      <div className="mt-14 space-y-14 lg:mt-20 lg:space-y-20">
+      <div className="mt-10 space-y-10 lg:mt-12 lg:space-y-14">
         {shown.map((group) => (
           <section
             key={group.id}
             id={group.id}
             aria-labelledby={`${group.id}-title`}
-            className="scroll-mt-8 lg:grid lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)] lg:gap-16"
+            className="scroll-mt-8 lg:grid lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)] lg:gap-12"
           >
             <div className="mb-6 lg:mb-0">
               <h2 id={`${group.id}-title`} className="font-display text-2xl font-bold text-ink">

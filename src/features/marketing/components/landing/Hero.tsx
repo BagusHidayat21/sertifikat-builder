@@ -20,7 +20,7 @@ export async function Hero() {
 
   return (
     <section aria-labelledby="hero-title" className="overflow-x-clip">
-      <Container className="pt-14 text-center sm:pt-20 lg:pt-24">
+      <Container className="pt-10 text-center sm:pt-14 lg:pt-16">
         <h1
           id="hero-title"
           className="mx-auto max-w-[21ch] text-balance font-display text-[clamp(2.3rem,1.5rem+3vw,4rem)] font-bold leading-[1.05] tracking-[-0.025em] text-ink"
@@ -30,14 +30,14 @@ export async function Hero() {
         <p className="mx-auto mt-6 max-w-[54ch] text-pretty text-lg leading-relaxed text-ink-soft">
           {t("landing.hero.lead")}
         </p>
-        <div className="mt-9 flex flex-wrap justify-center gap-3">
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
           <SignUpButton />
           <Link href="/#cara-kerja" className={buttonStyles({ variant: "secondary", size: "lg" })}>
             {t("landing.hero.secondary")}
           </Link>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
           <span className="text-sm text-ink-soft">{t("landing.hero.usedFor")}</span>
           <ul className="flex flex-wrap justify-center gap-2">
             {useCases.map((useCase) => (
@@ -52,9 +52,9 @@ export async function Hero() {
         </div>
       </Container>
 
-      <Container className="mt-14 lg:mt-16">
+      <Container className="mt-10 lg:mt-12">
         {/* The stage: a quiet panel with a dot grid, like a work surface. */}
-        <div className="relative rounded-[28px] border border-line bg-surface bg-[radial-gradient(rgb(var(--c-line))_1px,transparent_1px)] px-5 pb-8 pt-10 [background-size:22px_22px] sm:px-10 lg:px-16 lg:pb-12 lg:pt-14">
+        <div className="relative rounded-[28px] border border-line bg-surface bg-[radial-gradient(rgb(var(--c-line))_1px,transparent_1px)] px-5 pb-6 pt-8 [background-size:22px_22px] sm:px-10 lg:px-14 lg:pb-10 lg:pt-10">
           <div className="mx-auto max-w-3xl">
             <SpecimenShowcase
               rows={specimenRows}
@@ -91,7 +91,7 @@ export async function Hero() {
           </div>
         </div>
 
-        <div className="mx-auto mt-10 max-w-xl pb-20 lg:pb-24">
+        <div className="mx-auto mt-8 max-w-xl pb-14 lg:pb-16">
           <VerifyForm
             labels={{
               label: t("landing.verify.label"),

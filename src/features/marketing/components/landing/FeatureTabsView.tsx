@@ -23,7 +23,7 @@ interface FeatureTabsViewProps {
  */
 export function FeatureTabsView({ label, items }: FeatureTabsViewProps) {
   return (
-    <TabsPrimitive.Root defaultValue={items[0]?.id} className="mt-12">
+    <TabsPrimitive.Root defaultValue={items[0]?.id} className="mt-9">
       <TabsPrimitive.List
         aria-label={label}
         className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
@@ -44,7 +44,7 @@ export function FeatureTabsView({ label, items }: FeatureTabsViewProps) {
           key={item.id}
           value={item.id}
           forceMount
-          className="mt-8 rounded-[28px] border border-line bg-surface p-6 data-[state=inactive]:hidden motion-safe:data-[state=active]:duration-300 motion-safe:data-[state=active]:animate-in motion-safe:data-[state=active]:fade-in-0 sm:p-10 lg:p-12"
+          className="mt-6 rounded-[28px] border border-line bg-surface p-6 data-[state=inactive]:hidden motion-safe:data-[state=active]:duration-300 motion-safe:data-[state=active]:animate-in motion-safe:data-[state=active]:fade-in-0 sm:p-8 lg:p-10"
         >
           {item.panel}
         </TabsPrimitive.Content>

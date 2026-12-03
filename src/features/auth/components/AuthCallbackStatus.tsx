@@ -14,7 +14,7 @@ export function AuthCallbackStatus() {
 
   if (failed) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-6">
         <AuthHeading
           title={t("authPage.callback.failedTitle")}
           lead={t("authPage.callback.failedBody")}

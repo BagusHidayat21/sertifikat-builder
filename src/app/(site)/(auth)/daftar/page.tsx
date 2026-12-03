@@ -14,7 +14,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/daftar">)
   const nextPath = safeNextPath(typeof next === "string" ? next : null);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <AuthHeading title={t("authPage.signUp.title")} lead={t("authPage.signUp.lead")} />
       <SignUpForm next={nextPath} />
       <p className="text-sm text-ink-soft">

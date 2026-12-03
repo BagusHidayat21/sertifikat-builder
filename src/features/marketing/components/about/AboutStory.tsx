@@ -9,14 +9,14 @@ export async function AboutStory() {
   const t = await getT();
 
   return (
-    <section aria-labelledby="about-story" className="py-20 lg:py-28">
-      <Container className="grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
+    <section aria-labelledby="about-story" className="py-14 lg:py-20">
+      <Container className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-14">
         <SectionHeading
           id="about-story"
           title={t("aboutPage.story.title")}
           className="lg:sticky lg:top-[calc(var(--site-header-height)+2rem)] lg:self-start"
         />
-        <ol className="relative space-y-12 before:absolute before:bottom-6 before:left-5 before:top-6 before:w-px before:bg-line">
+        <ol className="relative space-y-9 before:absolute before:bottom-6 before:left-5 before:top-6 before:w-px before:bg-line">
           {aboutStory.map(({ icon: Icon, title, body }, index) => {
             const answer = index === aboutStory.length - 1;
             return (

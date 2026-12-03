@@ -10,9 +10,9 @@ export async function ClosingCta() {
   const t = await getT();
 
   return (
-    <section aria-labelledby="cta-title" className="pb-20 lg:pb-28">
+    <section aria-labelledby="cta-title" className="pb-14 lg:pb-20">
       <Container>
-        <div className="relative overflow-hidden rounded-[28px] bg-brand-strong px-6 py-16 text-center text-brand-on sm:px-12 lg:py-20">
+        <div className="relative overflow-hidden rounded-[28px] bg-brand-strong px-6 py-12 text-center text-brand-on sm:px-12 lg:py-14">
           <svg
             className="absolute inset-0 size-full text-brand-on opacity-[0.12]"
             aria-hidden="true"
@@ -43,7 +43,7 @@ export async function ClosingCta() {
               {t("landing.cta.title")}
             </h2>
             <p className="mt-4 text-lg leading-relaxed opacity-90">{t("landing.cta.lead")}</p>
-            <div className="mt-9 flex flex-wrap justify-center gap-3">
+            <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link
                 href="/daftar"
                 className="inline-flex h-12 items-center rounded-[10px] bg-paper px-6 font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-surface active:scale-[0.97] focus-visible:outline-brand-on motion-reduce:active:scale-100"

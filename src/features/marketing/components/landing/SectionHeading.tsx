@@ -19,7 +19,7 @@ export function SectionHeading({ id, title, lead, className }: SectionHeadingPro
       >
         {title}
       </h2>
-      {lead && <p className="mt-4 text-lg leading-relaxed text-ink-soft">{lead}</p>}
+      {lead && <p className="mt-3 text-lg leading-relaxed text-ink-soft">{lead}</p>}
     </div>
   );
 }

@@ -14,7 +14,7 @@ export async function CertificateNotFound() {
   return (
     <>
       <div className="border-b border-line bg-surface">
-        <Container className="py-12 lg:py-16">
+        <Container className="py-10 lg:py-12">
           <span className="grid size-11 place-items-center rounded-full bg-ink/5 text-ink-soft">
             <SearchX className="size-5" aria-hidden="true" />
           </span>
@@ -24,7 +24,7 @@ export async function CertificateNotFound() {
           <p className="mt-3 max-w-[60ch] text-lg leading-relaxed text-ink-soft">
             {t("checkPage.notFound.lead")}
           </p>
-          <div className="mt-8 max-w-xl">
+          <div className="mt-6 max-w-xl">
             <VerifyForm
               labels={{
                 label: t("checkPage.notFound.retry"),
@@ -36,7 +36,7 @@ export async function CertificateNotFound() {
         </Container>
       </div>
 
-      <Container className="grid gap-10 py-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-14 lg:py-16">
+      <Container className="grid gap-8 py-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-12 lg:py-12">
         <section aria-labelledby="not-found-reasons">
           <h2 id="not-found-reasons" className="text-lg font-semibold text-ink">
             {t("checkPage.notFound.reasons")}

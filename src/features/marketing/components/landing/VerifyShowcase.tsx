@@ -18,15 +18,15 @@ export async function VerifyShowcase() {
   ];
 
   return (
-    <section id="cek" aria-labelledby="check-title" className="bg-surface py-20 lg:py-28">
-      <Container className="grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
+    <section id="cek" aria-labelledby="check-title" className="bg-surface py-14 lg:py-20">
+      <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
         <div>
           <SectionHeading
             id="check-title"
             title={t("landing.check.title")}
             lead={t("landing.check.lead")}
           />
-          <ul className="mt-8 space-y-4">
+          <ul className="mt-6 space-y-3">
             {verifyMethods.map(({ icon: Icon, text }) => (
               <li key={text} className="flex gap-3 text-ink">
                 <Icon className="mt-0.5 size-5 shrink-0 text-brand-strong" aria-hidden="true" />
@@ -36,7 +36,7 @@ export async function VerifyShowcase() {
           </ul>
           <Link
             href="/search"
-            className={buttonStyles({ variant: "secondary", size: "lg", className: "mt-10" })}
+            className={buttonStyles({ variant: "secondary", size: "lg", className: "mt-8" })}
           >
             {t("site.nav.verify")}
           </Link>

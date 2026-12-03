@@ -11,7 +11,7 @@ export async function FindNumberGuide() {
   return (
     <section
       aria-labelledby="find-number"
-      className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start"
+      className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start"
     >
       <div>
         <h2

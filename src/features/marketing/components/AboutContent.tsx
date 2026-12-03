@@ -15,7 +15,7 @@ export async function AboutContent() {
     <>
       <AboutHero />
 
-      <section aria-labelledby="about-mission" className="border-b border-line py-20 lg:py-28">
+      <section aria-labelledby="about-mission" className="border-b border-line py-14 lg:py-20">
         <Container className="text-center">
           <h2 id="about-mission" className="font-semibold text-brand-strong">
             {t("aboutPage.mission.title")}
@@ -28,16 +28,16 @@ export async function AboutContent() {
 
       <AboutStory />
 
-      <section aria-labelledby="about-principles" className="bg-surface py-20 lg:py-28">
+      <section aria-labelledby="about-principles" className="bg-surface py-14 lg:py-20">
         <Container>
           <SectionHeading
             id="about-principles"
             title={t("aboutPage.principles.title")}
             lead={t("aboutPage.principles.lead")}
           />
-          <ul className="mt-12 grid gap-4 md:grid-cols-3">
+          <ul className="mt-9 grid gap-4 md:grid-cols-3">
             {aboutPrinciples.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="rounded-2xl border border-line bg-paper p-6 lg:p-8">
+              <li key={title} className="rounded-2xl border border-line bg-paper p-6 lg:p-7">
                 <span className="grid size-11 place-items-center rounded-xl bg-brand/10 text-brand-strong">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
@@ -49,10 +49,10 @@ export async function AboutContent() {
         </Container>
       </section>
 
-      <section aria-labelledby="about-audiences" className="py-20 lg:py-28">
+      <section aria-labelledby="about-audiences" className="py-14 lg:py-20">
         <Container>
           <SectionHeading id="about-audiences" title={t("aboutPage.audiences.title")} />
-          <ul className="mt-12 grid gap-x-10 gap-y-12 md:grid-cols-3">
+          <ul className="mt-9 grid gap-x-8 gap-y-9 md:grid-cols-3">
             {audiences.map(({ icon: Icon, title, body, link, href }) => (
               <li key={title} className="border-t-2 border-ink pt-6">
                 <Icon className="size-6 text-brand-strong" aria-hidden="true" />

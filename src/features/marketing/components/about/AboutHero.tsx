@@ -20,7 +20,7 @@ export async function AboutHero() {
       aria-labelledby="about-title"
       className="overflow-x-clip border-b border-line bg-surface"
     >
-      <Container className="grid items-center gap-14 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16 lg:py-24">
+      <Container className="grid items-center gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12 lg:py-16">
         <div>
           <h1
             id="about-title"
@@ -31,7 +31,7 @@ export async function AboutHero() {
           <p className="mt-6 max-w-[54ch] text-lg leading-relaxed text-ink-soft">
             {t("aboutPage.lead")}
           </p>
-          <div className="mt-9 flex flex-wrap gap-3">
+          <div className="mt-7 flex flex-wrap gap-3">
             <SignUpButton />
             <Link href="/search" className={buttonStyles({ variant: "secondary", size: "lg" })}>
               {t("site.nav.verify")}
@@ -39,7 +39,7 @@ export async function AboutHero() {
           </div>
         </div>
 
-        <div aria-hidden="true" className="relative mx-auto w-full max-w-xl pb-10 lg:max-w-none">
+        <div aria-hidden="true" className="relative mx-auto w-full max-w-xl pb-6 lg:max-w-none">
           <div className="rotate-[-1.5deg]">
             <CertificateSpecimen
               labels={specimenLabels(t)}

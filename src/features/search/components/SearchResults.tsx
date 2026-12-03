@@ -31,7 +31,7 @@ export async function SearchResults({ term, results, total, page, pageCount }: S
       </h2>
       <p className="mt-2 text-ink-soft">{t("searchPage.results.lead")}</p>
 
-      <ul className="mt-8 space-y-4">
+      <ul className="mt-6 space-y-3">
         {results.map((result) => {
           const issued = formatCertificateDate(result.issue_date, language);
           return (

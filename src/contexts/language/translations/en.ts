@@ -1720,6 +1720,8 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.column.date": "Issue Date",
   "app.issue.block.template": "Choose a template first.",
   "app.issue.block.excel": "Upload an Excel file with the recipients.",
+  "app.issue.recipientsNotSaved":
+    "The Excel recipients could not be saved to the recipient list. Certificates are still issued.",
   "app.issue.block.mapping": "Match every required column (*).",
   "app.issue.block.recipients": "Pick or type at least one recipient.",
   "app.issue.block.email": "An email address is not valid yet.",

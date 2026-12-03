@@ -1726,6 +1726,8 @@ export const id = {
   "app.issue.column.date": "Tanggal Terbit",
   "app.issue.block.template": "Pilih satu template dulu.",
   "app.issue.block.excel": "Unggah file Excel berisi data penerima.",
+  "app.issue.recipientsNotSaved":
+    "Penerima dari Excel belum tersimpan di daftar penerima. Sertifikat tetap diterbitkan.",
   "app.issue.block.mapping": "Cocokkan semua kolom yang wajib (*).",
   "app.issue.block.recipients": "Pilih atau ketik minimal satu penerima.",
   "app.issue.block.email": "Ada alamat email yang belum benar.",

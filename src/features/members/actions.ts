@@ -146,3 +146,106 @@ export async function importRecipients(
   refresh();
   return { ok: true, added, skipped: parsed.data.length - fresh.length };
 }
+
+export interface IssuedRecipientsResult {
+  ok: boolean;
+  /** One entry per input row: the recipient's id, or null when that row could not be saved. */
+  ids: Array<string | null>;
+  /** Recipients created now (the others already existed). */
+  added: number;
+}
+
+/** Matching key of a recipient: the email, or the name when there is no email. */
+const recipientKey = (row: { email: string | null; name: string }) =>
+  row.email ? `e:${row.email}` : `n:${row.name.toLowerCase()}`;
+
+/**
+ * Saves the people of an Excel issue as recipients, so the file fills the recipient list as well as
+ * the certificates. A person already in the organization (same email, or same name when neither
+ * has an email) is reused and left untouched. Returns each row's recipient id so the certificate
+ * can point to it. A row that fails validation gets null and is issued without a recipient.
+ */
+export async function saveIssuedRecipients(
+  slug: string,
+  rows: unknown,
+): Promise<IssuedRecipientsResult> {
+  const organization = await organizationForAction(slug);
+  const list = z.array(z.unknown()).max(IMPORT_LIMIT).safeParse(rows);
+  if (!organization || !list.success) return { ok: false, ids: [], added: 0 };
+
+  const parsed = list.data.map((row) => {
+    const result = memberSchema.safeParse(row);
+    return result.success ? result.data : null;
+  });
+  const valid = parsed.filter((row) => row !== null);
+  const sb = await createSessionServerClient();
+  const known = new Map<string, string>();
+
+  const emails = [...new Set(valid.map((row) => row.email).filter(Boolean))] as string[];
+  for (let start = 0; start < emails.length; start += 200) {
+    const { data, error } = await sb
+      .from("members")
+      .select("id, email")
+      .eq("tenant_id", organization.id)
+      .in("email", emails.slice(start, start + 200));
+    if (error) {
+      console.error("[members] issue lookup failed:", error.message);
+      return { ok: false, ids: [], added: 0 };
+    }
+    for (const row of data ?? []) {
+      const key = recipientKey({ email: String(row.email).toLowerCase(), name: "" });
+      if (!known.has(key)) known.set(key, row.id as string);
+    }
+  }
+
+  const names = [...new Set(valid.filter((row) => !row.email).map((row) => row.name))];
+  for (let start = 0; start < names.length; start += 200) {
+    const { data, error } = await sb
+      .from("members")
+      .select("id, name")
+      .eq("tenant_id", organization.id)
+      .is("email", null)
+      .in("name", names.slice(start, start + 200));
+    if (error) {
+      console.error("[members] issue lookup failed:", error.message);
+      return { ok: false, ids: [], added: 0 };
+    }
+    for (const row of data ?? []) {
+      const key = recipientKey({ email: null, name: String(row.name) });
+      if (!known.has(key)) known.set(key, row.id as string);
+    }
+  }
+
+  const fresh = new Map<string, (typeof valid)[number]>();
+  for (const row of valid) {
+    const key = recipientKey(row);
+    if (!known.has(key) && !fresh.has(key)) fresh.set(key, row);
+  }
+
+  let added = 0;
+  const entries = [...fresh.entries()];
+  for (let start = 0; start < entries.length; start += 500) {
+    const chunk = entries.slice(start, start + 500);
+    const { data, error } = await sb
+      .from("members")
+      .insert(chunk.map(([, row]) => ({ ...row, tenant_id: organization.id })))
+      .select("id, email, name");
+    if (error) {
+      console.error("[members] issue insert failed:", error.message);
+      continue;
+    }
+    for (const row of data ?? []) {
+      const key = recipientKey({
+        email: row.email ? String(row.email).toLowerCase() : null,
+        name: String(row.name),
+      });
+      known.set(key, row.id as string);
+      added++;
+    }
+  }
+  return {
+    ok: true,
+    added,
+    ids: parsed.map((row) => (row ? (known.get(recipientKey(row)) ?? null) : null)),
+  };
+}

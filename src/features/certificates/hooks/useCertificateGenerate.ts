@@ -57,6 +57,7 @@ function logGenerateFailure(label: string, err: unknown) {
 
 /** Values the generator fills itself; the rest of an Excel row is template data. */
 const SYSTEM_COLUMNS = new Set([
+  "member_id",
   "name",
   "certificate_no",
   "issue_date",
@@ -676,8 +677,10 @@ export function useCertificateGenerate({
         for (const [index, { row, name, issueDate, expiredDate }] of rows.valid.entries()) {
           try {
             const certNo = String(row.certificate_no || row.cert_no || "");
+            // Saved recipient (see useIssueRun), or a stand-in when the row could not be saved.
+            const savedId = typeof row.member_id === "string" ? row.member_id : "";
             const tempMember: Member = {
-              id: `temp-${Date.now()}-${index}`,
+              id: savedId || `temp-${Date.now()}-${index}`,
               name,
               email: String(row.email || ""),
               organization: String(row.organization || ""),

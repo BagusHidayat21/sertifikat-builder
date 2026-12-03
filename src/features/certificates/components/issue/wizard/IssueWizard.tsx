@@ -35,6 +35,8 @@ function previewNumbers(answers: IssueAnswers) {
 
 interface IssueWizardProps {
   tenantId: string;
+  /** The organization's address name, for saving the recipients of an Excel issue. */
+  slug: string;
   templates: Template[];
   options: IssueTemplateOption[];
   members: Member[];
@@ -51,6 +53,7 @@ interface IssueWizardProps {
  */
 export function IssueWizard({
   tenantId,
+  slug,
   templates,
   options,
   members,
@@ -78,7 +81,7 @@ export function IssueWizard({
     initialStep: templateChosen ? 1 : 0,
     columnLabels,
   });
-  const run = useIssueRun(tenantId);
+  const run = useIssueRun(tenantId, slug);
 
   const answers: IssueAnswers | null = wizard.template
     ? {

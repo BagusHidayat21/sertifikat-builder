@@ -52,6 +52,7 @@ export default async function NewIssuePage({
       />
       <IssueWizard
         tenantId={organization.id}
+        slug={organization.slug}
         templates={templates.map((item) => item.template)}
         options={templates.map(({ template: item, image }) => ({
           id: item.id,

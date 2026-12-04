@@ -27,7 +27,7 @@ export function StepReview({ wizard, answers, values }: StepReviewProps) {
     [t("app.issue.review.source"), t(`app.issue.source.${wizard.source}`)],
     [
       t("app.issue.details.issueDate"),
-      wizard.issueDateFrom && wizard.source === "excel"
+      wizard.issueDateFrom && wizard.fromSheet
         ? t("app.issue.details.issueDateFromExcel", { field: fieldLabel(wizard.issueDateFrom) })
         : formatDateString(wizard.issueDate, wizard.dateFormat),
     ],
@@ -75,7 +75,13 @@ export function StepReview({ wizard, answers, values }: StepReviewProps) {
                 {t("app.issue.review.more", { count: problems.length - PROBLEMS_SHOWN })}
               </p>
             )}
-            <p className="mt-2 text-xs text-ink-soft">{t("app.issue.review.fixExcel")}</p>
+            <p className="mt-2 text-xs text-ink-soft">
+              {t(
+                wizard.source === "paste"
+                  ? "app.issue.review.fixPaste"
+                  : "app.issue.review.fixExcel",
+              )}
+            </p>
           </div>
         ) : (
           <p className="flex items-start gap-2.5 rounded-xl bg-brand/5 px-4 py-3 text-sm text-ink">

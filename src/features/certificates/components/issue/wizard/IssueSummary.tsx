@@ -60,7 +60,7 @@ export function IssueSummary({
             {t("app.issue.details.issueDate")}
           </dt>
           <dd className="font-semibold text-ink">
-            {wizard.issueDateFrom && wizard.source === "excel"
+            {wizard.issueDateFrom && wizard.fromSheet
               ? t("app.issue.details.issueDateFromExcel", {
                   field: fieldLabel(wizard.issueDateFrom),
                 })

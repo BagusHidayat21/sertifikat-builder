@@ -3,12 +3,13 @@
 import { Download, FileSpreadsheet, Loader2, RefreshCw, Upload } from "lucide-react";
 import { type DragEvent, useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { inputStyles } from "@/components/site/Field";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { cn } from "@/lib/utils";
+import { MAX_SHEET_ROWS } from "../../../hooks/useIssueRecipients";
 import type { ExcelSheet } from "../../../hooks/useIssueWizard";
 import { type ExcelTarget, guessMapping } from "../../../issue-plan";
+import { ColumnMapping } from "./ColumnMapping";
 
 interface ExcelSourceProps {
   targets: ExcelTarget[];
@@ -19,7 +20,6 @@ interface ExcelSourceProps {
   templateName: string;
 }
 
-const MAX_ROWS = 2000;
 const MAX_BYTES = 5 * 1024 * 1024;
 
 /** Upload a spreadsheet, then confirm which column feeds which value (guessed for you). */
@@ -50,8 +50,8 @@ export function ExcelSource({
         toast.error(t("app.issue.excel.empty"));
         return;
       }
-      if (rows.length > MAX_ROWS) {
-        toast.error(t("app.issue.excel.tooMany", { max: MAX_ROWS }));
+      if (rows.length > MAX_SHEET_ROWS) {
+        toast.error(t("app.issue.excel.tooMany", { max: MAX_SHEET_ROWS }));
         return;
       }
       const columns = Object.keys(rows[0]);
@@ -140,7 +140,6 @@ export function ExcelSource({
     );
   }
 
-  const first = sheet.rows[0] ?? {};
   return (
     <div className="space-y-4">
       {picker}
@@ -164,63 +163,13 @@ export function ExcelSource({
         </button>
       </div>
 
-      <div>
-        <h3 className="text-sm font-semibold text-ink">{t("app.issue.excel.mapTitle")}</h3>
-        <p className="mt-0.5 text-sm text-ink-soft">{t("app.issue.excel.mapLead")}</p>
-        <div className="mt-3 overflow-hidden rounded-xl border border-line">
-          <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] gap-4 border-b border-line bg-surface/50 px-4 py-2 text-xs font-semibold text-ink-soft sm:grid">
-            <span>{t("app.issue.excel.colValue")}</span>
-            <span>{t("app.issue.excel.colColumn")}</span>
-            <span>{t("app.issue.excel.colExample")}</span>
-          </div>
-          <ul className="divide-y divide-line">
-            {targets.map((target) => {
-              const column = mapping[target.id] ?? "";
-              const missing = target.required && !column;
-              return (
-                <li
-                  key={target.id}
-                  className="grid gap-2 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] sm:items-center sm:gap-4"
-                >
-                  <span className="text-sm font-semibold text-ink">
-                    {target.label}
-                    {target.required ? (
-                      <span className="ml-1 text-danger" aria-hidden="true">
-                        *
-                      </span>
-                    ) : (
-                      <span className="ml-1.5 text-xs font-normal text-ink-soft">
-                        {t("app.issue.optional")}
-                      </span>
-                    )}
-                  </span>
-                  <label>
-                    <span className="sr-only">
-                      {t("app.issue.excel.columnFor", { field: target.label })}
-                    </span>
-                    <select
-                      value={column}
-                      onChange={(e) => onMapping({ ...mapping, [target.id]: e.target.value })}
-                      aria-invalid={missing || undefined}
-                      className={cn(inputStyles, "h-10 pr-8 text-sm", missing && "border-warning")}
-                    >
-                      <option value="">{t("app.issue.excel.notUsed")}</option>
-                      {sheet.columns.map((col) => (
-                        <option key={col} value={col}>
-                          {col}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <span className="truncate text-sm text-ink-soft">
-                    {column ? first[column] || "–" : "–"}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </div>
+      <ColumnMapping
+        targets={targets}
+        columns={sheet.columns}
+        example={sheet.rows[0] ?? {}}
+        mapping={mapping}
+        onMapping={onMapping}
+      />
     </div>
   );
 }

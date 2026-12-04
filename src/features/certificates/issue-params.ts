@@ -9,11 +9,11 @@ import type { RenderValues } from "@/lib/render/build-render-params";
 import type { QuickGenerateParams } from "./components/generate/QuickGenerateModal";
 import type { DateFormat } from "./components/generate/wizard/wizard-types";
 import { toIsoDate } from "@/lib/utils/excel-import";
-import { type IssueFields, mapRows } from "./issue-plan";
+import { type IssueFields, isSheetSource, mapRows } from "./issue-plan";
 
 export interface IssueAnswers {
   template: Template;
-  source: "list" | "excel" | "manual";
+  source: "list" | "excel" | "paste" | "manual";
   fields: IssueFields;
   /** Picked or typed recipients (list and manual sources). */
   recipients: Array<{ key: string; name: string; email: string }>;
@@ -54,7 +54,7 @@ export function buildIssueParams(answers: IssueAnswers): QuickGenerateParams {
   };
   const scoreIds = fields.scores.map((f) => f.id);
 
-  if (answers.source === "excel") {
+  if (isSheetSource(answers.source)) {
     // Only columns without a fallback text: the generator refuses rows where these are empty.
     const required = (list: IssueFields["custom"]) =>
       Object.fromEntries(
@@ -121,7 +121,7 @@ export function firstRecipientValues(
   let description = answers.description.trim();
   let issueDate = answers.issueDate;
 
-  if (answers.source === "excel") {
+  if (isSheetSource(answers.source)) {
     const [row] = mapRows(
       answers.sheetRows.slice(0, 1),
       answers.mapping,

@@ -5,7 +5,10 @@ import { QRLayerSection } from "@/features/templates/components/configure/QRLaye
 import { TextLayerProperties } from "@/features/templates/components/configure/TextLayerProperties";
 import type { Template } from "@/features/templates";
 import type { TextLayer } from "@/features/templates/hooks/useConfigurePage";
-import type { PhotoLayerConfig, QRCodeLayerConfig } from "@/types/template-layout";
+import type { PhotoLayerConfig, PrintSettings, QRCodeLayerConfig } from "@/types/template-layout";
+import { printLayerOf } from "@/lib/render/print-mode";
+import { PrintLayerSelect } from "./PrintLayerSelect";
+import { PrintSettingsSection } from "./PrintSettingsSection";
 
 interface ConfigureSidebarProps {
   template: Template;
@@ -46,6 +49,14 @@ interface ConfigureSidebarProps {
   addQRCodeLayer: () => void;
   updateQRLayer: (id: string, updates: Partial<QRCodeLayerConfig>) => void;
   deleteQRLayer: (id: string) => void;
+
+  /** Printing on pre-printed paper (whole template); the new editor only. */
+  print?: {
+    settings: PrintSettings;
+    onChange: (settings: PrintSettings) => void;
+    onCalibration: () => void;
+    calibrating: boolean;
+  };
 
   t: (key: string) => string;
 }
@@ -89,9 +100,12 @@ export function ConfigureSidebar({
   addQRCodeLayer,
   updateQRLayer,
   deleteQRLayer,
+  print,
 
   t,
 }: ConfigureSidebarProps) {
+  const selectedPhoto = photoLayers.find((l) => l.id === selectedPhotoLayerId);
+  const selectedQR = qrLayers.find((l) => l.id === selectedQRLayerId);
   return (
     <div
       className="lg:w-1/3 lg:flex-shrink-0 order-2 lg:order-2 fixed lg:static lg:top-auto left-0 right-0 lg:left-auto lg:right-auto bottom-0 lg:bottom-auto z-10 lg:z-auto px-3 sm:px-4 md:px-6 lg:px-0"
@@ -169,6 +183,13 @@ export function ConfigureSidebar({
             t={t}
           />
         )}
+        {selectedLayer && (
+          <PrintLayerSelect
+            value={printLayerOf(selectedLayer, "text")}
+            onChange={(layer) => updateLayer(selectedLayer.id, { layer })}
+            t={t}
+          />
+        )}
 
         {/* Photo Layers */}
         <PhotoLayerSection
@@ -184,6 +205,13 @@ export function ConfigureSidebar({
           deletePhotoLayer={deletePhotoLayer}
           t={t}
         />
+        {selectedPhoto && (
+          <PrintLayerSelect
+            value={printLayerOf(selectedPhoto, "photo")}
+            onChange={(layer) => updatePhotoLayer(selectedPhoto.id, { layer })}
+            t={t}
+          />
+        )}
 
         {/* QR Code Layers */}
         <QRLayerSection
@@ -198,6 +226,15 @@ export function ConfigureSidebar({
           deleteQRLayer={deleteQRLayer}
           t={t}
         />
+        {selectedQR && (
+          <PrintLayerSelect
+            value={printLayerOf(selectedQR, "qr")}
+            onChange={(layer) => updateQRLayer(selectedQR.id, { layer })}
+            t={t}
+          />
+        )}
+
+        {print && <PrintSettingsSection {...print} t={t} />}
       </div>
     </div>
   );

@@ -1558,6 +1558,24 @@ export const en: Record<TranslationKey, string> = {
   "app.templates.deleted": "Template deleted.",
   "app.editor.metaTitle": "Layout: {name}",
   "app.editor.back": "Back to templates",
+  "app.editor.print.title": "Printing on pre-printed paper",
+  "app.editor.print.lead":
+    "For paper whose design is printed already: the printer adds only the certificate's content.",
+  "app.editor.print.monochrome": "Print all text and lines in black",
+  "app.editor.print.offsetX": "Move right (mm)",
+  "app.editor.print.offsetY": "Move down (mm)",
+  "app.editor.print.offsetHint":
+    "Negative numbers move left or up. Applies to the print version only.",
+  "app.editor.print.calibration": "Download calibration test page",
+  "app.editor.print.calibrationHint":
+    "Print 1 sheet on the pre-printed paper, then compare the rulers and crosshairs with the paper's edges.",
+  "app.editor.print.calibrationFailed": "Could not make the test page.",
+  "app.editor.print.save": "Save print settings",
+  "app.editor.print.saved": "Print settings saved.",
+  "app.editor.print.saveFailed": "Could not save the print settings.",
+  "app.editor.layer.label": "When printing on pre-printed paper",
+  "app.editor.layer.overlay": "Printed by the printer",
+  "app.editor.layer.preprinted": "Already on the paper",
   "app.editor.loading": "Opening the editor…",
   "app.editor.hint": "Drag items on the canvas, adjust them in the right panel, then save.",
   "app.issue.lead":

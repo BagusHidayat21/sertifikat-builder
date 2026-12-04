@@ -1560,6 +1560,24 @@ export const id = {
   "app.templates.deleted": "Template dihapus.",
   "app.editor.metaTitle": "Atur letak: {name}",
   "app.editor.back": "Kembali ke daftar template",
+  "app.editor.print.title": "Cetak di kertas blanko",
+  "app.editor.print.lead":
+    "Untuk kertas yang desainnya sudah tercetak: printer hanya mencetak isi sertifikat.",
+  "app.editor.print.monochrome": "Cetak semua teks dan garis hitam",
+  "app.editor.print.offsetX": "Geser ke kanan (mm)",
+  "app.editor.print.offsetY": "Geser ke bawah (mm)",
+  "app.editor.print.offsetHint":
+    "Angka negatif menggeser ke kiri atau atas. Hanya berlaku untuk versi cetak.",
+  "app.editor.print.calibration": "Unduh halaman uji kalibrasi",
+  "app.editor.print.calibrationHint":
+    "Cetak 1 lembar di kertas blanko, lalu cocokkan penggaris dan tanda silang dengan tepi kertas.",
+  "app.editor.print.calibrationFailed": "Gagal membuat halaman uji.",
+  "app.editor.print.save": "Simpan pengaturan cetak",
+  "app.editor.print.saved": "Pengaturan cetak disimpan.",
+  "app.editor.print.saveFailed": "Gagal menyimpan pengaturan cetak.",
+  "app.editor.layer.label": "Saat dicetak di kertas blanko",
+  "app.editor.layer.overlay": "Dicetak printer",
+  "app.editor.layer.preprinted": "Sudah ada di kertas",
   "app.editor.loading": "Membuka editor…",
   "app.editor.hint": "Seret elemen di kanvas, atur detailnya di panel kanan, lalu simpan.",
   "app.issue.lead":

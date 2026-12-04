@@ -104,6 +104,11 @@ export function issueFields(layout: TemplateLayoutConfig | null, dual: boolean):
 
 /* ── Excel ─────────────────────────────────────────────────────────────────────────────────── */
 
+/** Sources whose recipients come as a table of rows (an Excel file or pasted cells). */
+export function isSheetSource(source: string): source is "excel" | "paste" {
+  return source === "excel" || source === "paste";
+}
+
 export interface ExcelTarget {
   id: string;
   label: string;
@@ -184,7 +189,7 @@ export function guessMapping(columns: string[], targets: ExcelTarget[]): Record<
 }
 
 export interface RowProblem {
-  /** 1-based row number as the spreadsheet shows it (the header is row 1). */
+  /** 1-based row number as the spreadsheet (or the pasted text) shows it; a header is row 1. */
   row: number;
   message: "nameEmpty" | "valueEmpty" | "dateInvalid";
   field?: string;
@@ -195,10 +200,12 @@ export function checkRows(
   rows: Record<string, string>[],
   mapping: Record<string, string>,
   targets: ExcelTarget[],
+  /** Row number of the first data row: 2 below a header, 1 for pasted rows without one. */
+  firstRow = 2,
 ): RowProblem[] {
   const problems: RowProblem[] = [];
   rows.forEach((source, index) => {
-    const row = index + 2;
+    const row = index + firstRow;
     const value = (id: string) => (mapping[id] ? String(source[mapping[id]] ?? "").trim() : "");
     if (!value("name")) {
       problems.push({ row, message: "nameEmpty" });

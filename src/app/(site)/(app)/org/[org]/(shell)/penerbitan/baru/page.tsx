@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("app.action.issue") };
 }
 
-const SOURCES = ["list", "excel", "manual"] as const;
+const SOURCES = ["list", "excel", "paste", "manual"] as const;
 
 /** Issue certificates: template, recipients, details, review, then progress, on one page. */
 export default async function NewIssuePage({

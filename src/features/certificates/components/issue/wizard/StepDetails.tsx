@@ -36,8 +36,8 @@ function Section({
 /** Step 3: dates, how they print, the number, and the values the template asks for. */
 export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
   const { t } = useLanguage();
-  const { fields, layout, source } = wizard;
-  const excel = source === "excel";
+  const { fields, layout } = wizard;
+  const excel = wizard.fromSheet;
   const usesDescription = JSON.stringify(layout?.certificate?.textLayers ?? []).includes(
     "description",
   );

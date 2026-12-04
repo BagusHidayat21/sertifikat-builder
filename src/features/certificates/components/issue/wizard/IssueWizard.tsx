@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import { ArrowLeft, ArrowRight, Stamp } from "lucide-react";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import type { Member } from "@/features/members";
@@ -10,7 +10,7 @@ import type { Template } from "@/features/templates";
 import { useIssueRun } from "../../../hooks/useIssueRun";
 import { ISSUE_STEPS, type IssueSource, useIssueWizard } from "../../../hooks/useIssueWizard";
 import { buildIssueParams, firstRecipientValues, type IssueAnswers } from "../../../issue-params";
-import { numberingDate } from "../../../issue-plan";
+import { isSheetSource, numberingDate } from "../../../issue-plan";
 import { buildVerifyUrl, sampleNumbers } from "../../../numbering";
 import { IssueRun } from "./IssueRun";
 import { IssueStepper } from "./IssueStepper";
@@ -26,7 +26,7 @@ function previewNumbers(answers: IssueAnswers) {
   const numbering = answers.template.layout_config?.numbering;
   const date = numberingDate(
     answers.template.layout_config,
-    answers.source === "excel" ? answers.sheetRows : null,
+    isSheetSource(answers.source) ? answers.sheetRows : null,
     answers.mapping,
     answers.issueDate,
   );
@@ -80,6 +80,10 @@ export function IssueWizard({
     }),
     [t],
   );
+  const untitledColumn = useCallback(
+    (position: number) => t("app.issue.paste.untitled", { n: position }),
+    [t],
+  );
   const wizard = useIssueWizard({
     templates,
     members,
@@ -87,6 +91,7 @@ export function IssueWizard({
     initialSource,
     initialStep: templateChosen ? 1 : 0,
     columnLabels,
+    untitledColumn,
   });
   const run = useIssueRun(tenantId, slug);
 

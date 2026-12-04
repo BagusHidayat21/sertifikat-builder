@@ -1,13 +1,14 @@
 "use client";
 
 import type { Route } from "next";
-import { FileSpreadsheet, PenLine, Users } from "lucide-react";
+import { ClipboardPaste, FileSpreadsheet, PenLine, Users } from "lucide-react";
 import { useLanguage } from "@/contexts/language";
 import type { Member } from "@/features/members";
 import { cn } from "@/lib/utils";
 import type { IssueSource, IssueWizardState } from "../../../hooks/useIssueWizard";
 import { ExcelSource } from "./ExcelSource";
 import { ManualSource } from "./ManualSource";
+import { PasteSource } from "./PasteSource";
 import { RecipientPicker } from "./RecipientPicker";
 
 interface StepRecipientsProps {
@@ -19,17 +20,18 @@ interface StepRecipientsProps {
 const SOURCES: Array<{ value: IssueSource; icon: typeof Users }> = [
   { value: "list", icon: Users },
   { value: "excel", icon: FileSpreadsheet },
+  { value: "paste", icon: ClipboardPaste },
   { value: "manual", icon: PenLine },
 ];
 
-/** Step 2: who gets a certificate, from saved recipients, an Excel file, or typed in. */
+/** Step 2: who gets a certificate: saved recipients, an Excel file, pasted rows, or typed in. */
 export function StepRecipients({ wizard, members, recipientsHref }: StepRecipientsProps) {
   const { t } = useLanguage();
   return (
     <div className="space-y-5">
       <fieldset>
         <legend className="text-sm text-ink-soft">{t("app.issue.source.lead")}</legend>
-        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {SOURCES.map(({ value, icon: Icon }) => {
             const checked = wizard.source === value;
             return (
@@ -88,6 +90,14 @@ export function StepRecipients({ wizard, members, recipientsHref }: StepRecipien
           mapping={wizard.mapping}
           onMapping={wizard.setMapping}
           templateName={wizard.template?.name ?? ""}
+        />
+      )}
+      {wizard.source === "paste" && (
+        <PasteSource
+          paste={wizard.paste}
+          targets={wizard.targets}
+          mapping={wizard.mapping}
+          onMapping={wizard.setMapping}
         />
       )}
       {wizard.source === "manual" && (

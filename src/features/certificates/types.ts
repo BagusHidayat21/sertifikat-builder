@@ -99,6 +99,8 @@ export interface CreateCertificateData {
   score_thumbnail_url?: string; // WebP score preview (dual templates)
   text_layers?: TextLayer[];
   merged_image?: string; // Support for merged image (data URL)
+  /** Short id for /c/{xid}, chosen before uploading so the files are named after it. */
+  xid?: string;
 }
 
 export interface UpdateCertificateData {

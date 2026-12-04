@@ -61,7 +61,7 @@ export async function createCertificate(
     score_thumbnail_url: certificateData.score_thumbnail_url || null,
     text_layers: certificateData.text_layers || [],
     public_id: generatePublicId(),
-    xid: generateXID(),
+    xid: certificateData.xid || generateXID(),
     is_public: true,
   };
 

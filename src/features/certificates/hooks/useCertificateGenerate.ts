@@ -280,12 +280,13 @@ export function useCertificateGenerate({
       return r.url as string;
     }
 
-    // Phase 2: Upload certificate image to Storage
+    // Phase 2: Upload certificate image to Storage, under the certificate's own xid (given to the
+    // row below), so these are its final files: nothing is uploaded twice or left behind.
     let certImgUrl: string;
     let certThumbUrl: string;
     try {
       certImgUrl = await uploadWithRetry(certImgDataUrl, certFileName);
-      certThumbUrl = await uploadWithRetry(certThumb, `preview/${xid}_cert.webp`);
+      certThumbUrl = await uploadWithRetry(certThumb, `${xid}_cert.webp`);
     } catch (uploadErr) {
       if (uploadErr instanceof UploadRejectedError) throw uploadErr;
       throw new Error(`[Upload Phase] ${String(uploadErr)}`);
@@ -302,6 +303,7 @@ export function useCertificateGenerate({
       template_id: template.id,
       member_id: member.id.startsWith("temp-") ? undefined : member.id,
       tenant_id: selectedTenantId || undefined,
+      xid,
       text_layers: textLayers.map((l) => {
         const b = {
           id: l.id,
@@ -346,25 +348,6 @@ export function useCertificateGenerate({
       scoreData,
       numberingVars,
     });
-
-    // Phase 4: Re-render with final XID in QR code, then re-upload final files
-    try {
-      const xidFromDb = savedCertificate.xid;
-      const finalCertImgDataUrl = await renderCertificateToDataURL(frontRender);
-      const finalThumb = await generateThumbnail(finalCertImgDataUrl, {
-        format: "webp",
-        quality: 0.85,
-        maxWidth: 1200,
-      });
-      const finalPngUrl = await uploadWithRetry(finalCertImgDataUrl, `${xidFromDb}_cert.png`);
-      const finalWebpUrl = await uploadWithRetry(finalThumb, `${xidFromDb}_cert.webp`);
-      await supabaseClient
-        .from("certificates")
-        .update({ certificate_image_url: finalPngUrl, certificate_thumbnail_url: finalWebpUrl })
-        .eq("id", savedCertificate.id);
-    } catch (e) {
-      console.error("⚠️ [Post-save Phase] Re-render/upload error:", e);
-    }
 
     if (template.score_image_url) {
       try {

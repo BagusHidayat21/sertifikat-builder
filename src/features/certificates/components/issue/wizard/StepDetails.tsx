@@ -48,7 +48,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
   // Every number the template makes by itself, with an example of the first one issued today.
   const numberDate = numberingDate(
     layout,
-    excel ? (wizard.sheet?.rows ?? null) : null,
+    excel ? wizard.sheetRows : null,
     wizard.mapping,
     wizard.issueDate,
   );

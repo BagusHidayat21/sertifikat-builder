@@ -1,6 +1,6 @@
 /**
- * Turns the answers of the issue page into the generator's parameters, and the first recipient
- * into render values for the review preview. Pure: no DOM, no I/O.
+ * Turns the answers of the issue page into the generator's parameters, and one recipient into
+ * render values for the review preview. Pure: no DOM, no I/O.
  */
 
 import type { Member } from "@/features/members";
@@ -18,6 +18,7 @@ export interface IssueAnswers {
   /** Picked or typed recipients (list and manual sources). */
   recipients: Array<{ key: string; name: string; email: string }>;
   members: Member[];
+  /** The sheet rows that will be issued (all of them, or the chosen run). */
   sheetRows: Record<string, string>[];
   mapping: Record<string, string>;
   issueDate: string;
@@ -101,8 +102,11 @@ export function buildIssueParams(answers: IssueAnswers): QuickGenerateParams {
   };
 }
 
-/** Render values of the first recipient, with a sample number (the real one is made at issue). */
-export function firstRecipientValues(
+/**
+ * Render values of the recipient at `index` (0 = the first one issued), with a sample number:
+ * the real one is made at issue.
+ */
+export function recipientValues(
   answers: IssueAnswers,
   sample: {
     certificateNo: string;
@@ -111,6 +115,7 @@ export function firstRecipientValues(
     /** Numbered template variables (e.g. registration_no), formatted as samples. */
     variables: Record<string, string>;
   },
+  index = 0,
 ): RenderValues | null {
   const { fields } = answers;
   const scoreIds = fields.scores.map((f) => f.id);
@@ -123,7 +128,7 @@ export function firstRecipientValues(
 
   if (isSheetSource(answers.source)) {
     const [row] = mapRows(
-      answers.sheetRows.slice(0, 1),
+      answers.sheetRows.slice(index, index + 1),
       answers.mapping,
       description,
       answers.template.layout_config?.issueDateFrom,
@@ -139,14 +144,14 @@ export function firstRecipientValues(
     );
     scoreData = pick(Object.fromEntries(scoreIds.map((id) => [id, text(id)])), scoreIds);
   } else {
-    const first = answers.recipients[0];
-    if (!first) return null;
-    name = first.name.trim();
+    const recipient = answers.recipients[index];
+    if (!recipient) return null;
+    name = recipient.name.trim();
     certData = pick(
       answers.custom,
       fields.custom.map((f) => f.id),
     );
-    scoreData = pick(answers.scores[first.key], scoreIds);
+    scoreData = pick(answers.scores[recipient.key], scoreIds);
   }
 
   return {

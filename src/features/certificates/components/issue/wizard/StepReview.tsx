@@ -8,23 +8,51 @@ import type { IssueWizardState } from "../../../hooks/useIssueWizard";
 import type { IssueAnswers } from "../../../issue-params";
 import { fieldLabel } from "../../../issue-plan";
 import { IssuePreview } from "./IssuePreview";
+import { PreviewPager } from "./PreviewPager";
+import { RowRangePicker } from "./RowRangePicker";
 
 interface StepReviewProps {
   wizard: IssueWizardState;
   answers: IssueAnswers;
   values: RenderValues | null;
+  /** Which of the people being issued the preview shows (0 = the first). */
+  previewIndex: number;
+  onPreviewIndex: (index: number) => void;
 }
 
 const PROBLEMS_SHOWN = 8;
 
-/** Step 4: what will happen, problems that block it, and the first certificate as it will look. */
-export function StepReview({ wizard, answers, values }: StepReviewProps) {
+/**
+ * Step 4: what will happen, problems that block it, and each certificate as it will look,
+ * stepped through one person at a time.
+ */
+export function StepReview({
+  wizard,
+  answers,
+  values,
+  previewIndex,
+  onPreviewIndex,
+}: StepReviewProps) {
   const { t } = useLanguage();
-  const { problems } = wizard;
+  const { problems, span, sheet } = wizard;
+  // Only a run of the sheet's rows is issued: say which, so a wrong range is caught here.
+  const partOfSheet = wizard.fromSheet && span && sheet && !wizard.range.all;
   const facts: Array<[string, string]> = [
     [t("app.issue.review.template"), wizard.template?.name ?? "–"],
     [t("app.issue.review.recipients"), t("app.issue.review.count", { count: wizard.count })],
     [t("app.issue.review.source"), t(`app.issue.source.${wizard.source}`)],
+    ...(partOfSheet
+      ? [
+          [
+            t("app.issue.range.title"),
+            t("app.issue.review.rangeValue", {
+              from: span.start,
+              to: span.end,
+              total: sheet.rows.length,
+            }),
+          ] as [string, string],
+        ]
+      : []),
     [
       t("app.issue.details.issueDate"),
       wizard.issueDateFrom && wizard.fromSheet
@@ -91,7 +119,33 @@ export function StepReview({ wizard, answers, values }: StepReviewProps) {
         )}
       </div>
 
-      <IssuePreview answers={answers} values={values} />
+      <div className="space-y-3">
+        {wizard.fromSheet && sheet && (
+          <RowRangePicker
+            sheet={sheet}
+            pasted={wizard.source === "paste"}
+            range={wizard.range}
+            span={span}
+            onRange={(next) => {
+              wizard.setRange(next);
+              onPreviewIndex(0);
+            }}
+          />
+        )}
+        {wizard.count > 1 && (
+          <PreviewPager
+            index={previewIndex}
+            total={wizard.count}
+            record={wizard.fromSheet && span ? span.start + previewIndex : null}
+            onIndex={onPreviewIndex}
+          />
+        )}
+        <IssuePreview
+          answers={answers}
+          values={values}
+          revision={`${span?.start ?? 0}-${span?.end ?? 0}-${previewIndex}`}
+        />
+      </div>
     </div>
   );
 }

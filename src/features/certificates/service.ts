@@ -101,24 +101,3 @@ export async function invalidateCertificatesCache(): Promise<void> {
     }
   }
 }
-
-// ─── Storage cleanup ─────────────────────────────────────────────────────────
-
-export async function deleteCertificateStorageFiles(
-  certificateImageUrl: string | null,
-  scoreImageUrl: string | null,
-): Promise<void> {
-  const filesToDelete: string[] = [];
-  if (certificateImageUrl) {
-    const match = certificateImageUrl.match(/certificates\/([^?]+)/);
-    if (match?.[1]) filesToDelete.push(match[1]);
-  }
-  if (scoreImageUrl) {
-    const match = scoreImageUrl.match(/certificates\/([^?]+)/);
-    if (match?.[1]) filesToDelete.push(match[1]);
-  }
-  if (filesToDelete.length > 0) {
-    await supabaseClient.storage.from("certificates").remove(filesToDelete);
-    // Don't throw on storage error — DB deletion takes priority
-  }
-}

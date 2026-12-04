@@ -37,5 +37,4 @@ export {
   generateCheckNumber,
   getCurrentUserTenantRoleForCertificate,
   invalidateCertificatesCache,
-  deleteCertificateStorageFiles,
 } from "./service";

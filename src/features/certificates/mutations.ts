@@ -1,3 +1,4 @@
+import { authFetch } from "@/lib/api/auth-fetch";
 import { supabaseClient } from "@/lib/supabase/client";
 import type { Certificate, CreateCertificateData, UpdateCertificateData } from "./types";
 import { getCertificate, getCertificateByNumber } from "./queries";
@@ -6,7 +7,6 @@ import {
   generatePublicId,
   getCurrentUserTenantRoleForCertificate,
   invalidateCertificatesCache,
-  deleteCertificateStorageFiles,
 } from "./service";
 import { generateXID } from "@/lib/utils/generate-xid";
 
@@ -61,7 +61,7 @@ export async function createCertificate(
     score_thumbnail_url: certificateData.score_thumbnail_url || null,
     text_layers: certificateData.text_layers || [],
     public_id: generatePublicId(),
-    xid: generateXID(),
+    xid: certificateData.xid || generateXID(),
     is_public: true,
   };
 
@@ -136,24 +136,10 @@ export async function updateCertificate(
 
 // ─── Delete ───────────────────────────────────────────────────────────────────
 
+/** Deletes a certificate and its files, through the server (the bucket is server-only). */
 export async function deleteCertificate(id: string): Promise<void> {
-  const certificate = await getCertificate(id);
-  if (!certificate) throw new Error("Certificate not found");
-
-  const {
-    data: { session },
-    error: sessionError,
-  } = await supabaseClient.auth.getSession();
-  if (sessionError) throw new Error(`Authentication error: ${sessionError.message}`);
-  if (!session) throw new Error("No active session. Please Login again.");
-
-  await deleteCertificateStorageFiles(
-    certificate.certificate_image_url,
-    certificate.score_image_url,
-  );
-
-  const { error } = await supabaseClient.from("certificates").delete().eq("id", id);
-  if (error) throw new Error(`Failed to delete certificate: ${error.message}`);
+  const response = await authFetch(`/api/certificates/${id}`, { method: "DELETE" });
+  if (!response.ok) throw new Error(`Failed to delete certificate (${response.status})`);
   await invalidateCertificatesCache();
 }
 

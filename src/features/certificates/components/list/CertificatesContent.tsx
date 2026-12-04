@@ -135,7 +135,7 @@ export async function CertificatesContent({
             />
           )
         ) : (
-          <CertificatePanelProvider slug={organization.slug} canManage={canManage}>
+          <CertificatePanelProvider canManage={canManage}>
             <CertificateSelectionBar
               pageIds={rows.map((row) => row.id)}
               allIds={allIds}

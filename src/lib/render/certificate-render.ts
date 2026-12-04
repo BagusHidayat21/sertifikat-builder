@@ -137,6 +137,8 @@ export interface RenderLineLayer {
   xPercent: number;
   yPercent: number;
   widthPercent: number;
+  /** Vertical rule of this length (0-1 of the height); x is then the centre of the stroke. */
+  heightPercent?: number;
   /** Pixels at the 1500px reference width. */
   thickness: number;
   color: string;
@@ -331,12 +333,21 @@ export async function drawCertificateLayers(
       const thickness = Math.max(0.5, line.thickness * scaleFactor);
       ctx.fillStyle = (!line.keepColor && options.ink) || line.color || "#000000";
       // fillRect, so the vector PDF records it as a rectangle (see recording-context).
-      ctx.fillRect(
-        line.xPercent * finalWidth,
-        line.yPercent * finalHeight - thickness / 2,
-        line.widthPercent * finalWidth,
-        thickness,
-      );
+      if (line.heightPercent) {
+        ctx.fillRect(
+          line.xPercent * finalWidth - thickness / 2,
+          line.yPercent * finalHeight,
+          thickness,
+          line.heightPercent * finalHeight,
+        );
+      } else {
+        ctx.fillRect(
+          line.xPercent * finalWidth,
+          line.yPercent * finalHeight - thickness / 2,
+          line.widthPercent * finalWidth,
+          thickness,
+        );
+      }
     } else if (layerWrapper.type === "photo") {
       // ===== RENDER PHOTO LAYER =====
       const photoLayer = layerWrapper.data as RenderPhotoLayer;

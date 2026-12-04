@@ -145,17 +145,20 @@ export interface QRCodeLayerConfig {
 }
 
 /**
- * A straight horizontal rule (the line under a name, a signature line). Positions are fractions of
- * the template image; the thickness is in pixels at the 1500px reference width, like font sizes.
+ * A straight rule (the line under a name, a signature line, the lines of a table). Positions are
+ * fractions of the template image; the thickness is in pixels at the 1500px reference width, like
+ * font sizes. Horizontal by default; with `heightPercent` it is vertical.
  */
 export interface LineLayerConfig {
   id: string;
-  /** Left end, 0-1 of the width. */
+  /** Horizontal: left end. Vertical: centre of the stroke. 0-1 of the width. */
   xPercent: number;
-  /** Centre of the stroke, 0-1 of the height. */
+  /** Horizontal: centre of the stroke. Vertical: top end. 0-1 of the height. */
   yPercent: number;
-  /** Length, 0-1 of the width. */
+  /** Horizontal length, 0-1 of the width (ignored when vertical). */
   widthPercent: number;
+  /** Vertical length, 0-1 of the height: makes the rule vertical. */
+  heightPercent?: number;
   thickness: number;
   color: string;
   visible?: boolean;

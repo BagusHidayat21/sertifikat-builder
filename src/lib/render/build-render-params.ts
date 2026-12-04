@@ -333,6 +333,7 @@ export function mapLineLayers(layers: LineLayerConfig[] | undefined): RenderLine
       xPercent: l.xPercent,
       yPercent: l.yPercent,
       widthPercent: l.widthPercent,
+      ...(l.heightPercent ? { heightPercent: l.heightPercent } : {}),
       thickness: l.thickness,
       color: l.color,
       layer: l.layer,

@@ -360,6 +360,29 @@ export function drawWrappedText(
  * @param layerFontStyle Layer's fontStyle to inherit when span doesn't have its own
  * @param layerFontWeight Layer's fontWeight to inherit when span doesn't have its own
  */
+interface SpanFonts {
+  baseFontSize: number;
+  scaleFactor: number;
+  layerFontStyle: string;
+  layerFontWeight: string;
+  letterSpacing: number;
+}
+
+/** Width of a run of spans, each in its own font (sizes scaled like when drawn). */
+function spansWidth(ctx: CanvasRenderingContext2D, spans: RichText, fonts: SpanFonts): number {
+  let width = 0;
+  for (const span of spans) {
+    // CRITICAL: Scale span fontSize if provided, otherwise use base (already scaled)
+    const size = span.fontSize ? Math.round(span.fontSize * fonts.scaleFactor) : fonts.baseFontSize;
+    const style = span.fontStyle || fonts.layerFontStyle || "normal";
+    const weight = span.fontWeight || fonts.layerFontWeight || "normal";
+    ctx.font = `${style} ${weight} ${size}px ${span.fontFamily || "Arial"}`;
+    width += ctx.measureText(span.text).width;
+    if (fonts.letterSpacing) width += Math.max(0, span.text.length - 1) * fonts.letterSpacing;
+  }
+  return width;
+}
+
 export function drawRichText(
   ctx: CanvasRenderingContext2D,
   richText: RichText,
@@ -398,7 +421,7 @@ export function drawRichText(
   // Convert rich text to plain text for wrapping calculation
   const plainText = richText.map((span) => span.text).join("");
 
-  // Calculate wrapping using base font
+  // Wrap by words; widths come from the spans (see rangeWidth below)
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
 
@@ -408,12 +431,16 @@ export function drawRichText(
   let currentLine = "";
   let currentOffset = 0;
 
+  // Each span is measured in its own font: a bold run is wider than the layer's base font.
+  const fonts = { baseFontSize, scaleFactor, layerFontStyle, layerFontWeight, letterSpacing };
+  const rangeWidth = (start: number, end: number) =>
+    spansWidth(ctx, extractSpansForRange(richText, start, end), fonts);
+
   // Build lines with their corresponding spans
   for (const word of words) {
     const testLine = currentLine ? `${currentLine} ${word}` : word;
-    const metrics = ctx.measureText(testLine);
 
-    if (metrics.width > maxWidth && currentLine) {
+    if (rangeWidth(currentOffset, currentOffset + testLine.length) > maxWidth && currentLine) {
       // Line is full, push it
       const lineLength = currentLine.length;
       const spansForLine = extractSpansForRange(
@@ -478,22 +505,7 @@ export function drawRichText(
     // ... (rest of the code remains the same)
 
     // Calculate line width for alignment
-    let lineWidth = 0;
-    line.spans.forEach((span) => {
-      // CRITICAL: Scale span fontSize if provided, otherwise use base (already scaled)
-      const spanFontSize = span.fontSize ? Math.round(span.fontSize * scaleFactor) : baseFontSize;
-      const spanFontStyle = span.fontStyle || layerFontStyle || "normal";
-      const spanFontWeight = span.fontWeight || layerFontWeight || "normal";
-      const spanFont = `${spanFontStyle} ${spanFontWeight} ${spanFontSize}px ${span.fontFamily || "Arial"}`;
-      ctx.font = spanFont;
-      const baseWidth = ctx.measureText(span.text).width;
-      if (letterSpacing) {
-        const gaps = Math.max(0, span.text.length - 1);
-        lineWidth += baseWidth + gaps * letterSpacing;
-      } else {
-        lineWidth += baseWidth;
-      }
-    });
+    const lineWidth = spansWidth(ctx, line.spans, fonts);
 
     if (lineWidth > widestLine) widestLine = lineWidth;
 

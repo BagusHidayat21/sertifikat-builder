@@ -61,10 +61,12 @@ export async function loadFontsForTextLayers(
     }
   }
 
+  // Always load(): it resolves at once for loaded faces, while check() can report true for a face
+  // that is still loading (Chromium), which let the first render measure with a fallback font.
   await Promise.all(
     [...specs].map(async (spec) => {
       try {
-        if (!document.fonts.check(spec)) await document.fonts.load(spec);
+        await document.fonts.load(spec);
       } catch {
         // Font may not be available; the canvas falls back to a system font.
       }

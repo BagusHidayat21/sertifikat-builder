@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 import type { Route } from "next";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -14,6 +14,7 @@ import type {
   TemplateLayoutConfig,
   TextLayerConfig,
   PhotoLayerConfig,
+  PrintSettings,
 } from "@/types/template-layout";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { useLanguage } from "@/contexts/language";
@@ -112,6 +113,8 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
   const dragState = useConfigureDrag(dragCtx);
 
   const existingLayoutRef = useRef<Awaited<ReturnType<typeof getTemplateLayout>> | null>(null);
+  // Printing on pre-printed paper: edited in the sidebar, saved with the layout.
+  const [printSettings, setPrintSettings] = useState<PrintSettings>({});
   const lastCertDimensionsRef = useRef<{ width: number; height: number } | null>(null);
   const lastScoreDimensionsRef = useRef<{ width: number; height: number } | null>(null);
 
@@ -218,6 +221,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
             } as TextLayerConfig);
         }
         existingLayoutRef.current = existingLayout;
+        setPrintSettings(existingLayout?.print ?? {});
 
         const certImgUrl = (imgUrl || tpl.certificate_image_url || tpl.image_path) as string;
         if (certImgUrl) {
@@ -582,6 +586,10 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
           }),
           photoLayers: photoState.certificatePhotoLayers,
           qrLayers: qrState.certificateQRLayers,
+          // Lines are not drawn in this editor: keep the ones the template has.
+          ...(existingLayoutRef.current?.certificate?.lineLayers
+            ? { lineLayers: existingLayoutRef.current.certificate.lineLayers }
+            : {}),
         },
         canvas: { width: STANDARD_CANVAS_WIDTH, height: STANDARD_CANVAS_HEIGHT },
         // Keep the template's own version: 1.1 layouts carry explicit nudges, and writing "1.0" back
@@ -607,6 +615,8 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
         ...(existingLayoutRef.current?.defaultValidity
           ? { defaultValidity: existingLayoutRef.current.defaultValidity }
           : {}),
+        ...(existingLayoutRef.current?.page ? { page: existingLayoutRef.current.page } : {}),
+        ...(Object.keys(printSettings).length > 0 ? { print: printSettings } : {}),
       };
       if (template.is_dual_template) {
         layoutConfig.score = {
@@ -620,6 +630,9 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
           }),
           photoLayers: photoState.scorePhotoLayers,
           qrLayers: qrState.scoreQRLayers,
+          ...(existingLayoutRef.current?.score?.lineLayers
+            ? { lineLayers: existingLayoutRef.current.score.lineLayers }
+            : {}),
         };
       }
       await saveTemplateLayout(template.id, layoutConfig);
@@ -639,6 +652,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     photoState.scorePhotoLayers,
     qrState.certificateQRLayers,
     qrState.scoreQRLayers,
+    printSettings,
     t,
     router,
     exitHref,
@@ -653,6 +667,8 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     ...dragState,
     initializeDefaultCertificateLayers,
     handleSave,
+    printSettings,
+    setPrintSettings,
     t,
     router,
   };

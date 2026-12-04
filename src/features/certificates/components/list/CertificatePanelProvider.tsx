@@ -7,6 +7,7 @@ import { useLanguage } from "@/contexts/language";
 import { deleteCertificate } from "../../actions";
 import { CertificatePreviewSheet } from "./CertificatePreviewSheet";
 import { EditCertificateHost } from "./EditCertificateHost";
+import { PrintOverlayDialog, type PrintRequest } from "./PrintOverlayDialog";
 import { SendCertificateDialog } from "./SendCertificateDialog";
 import type { CertificateView } from "./types";
 
@@ -15,12 +16,24 @@ type Panel = "preview" | "send" | "edit" | "delete";
 interface CertificatePanelApi {
   open: (panel: Panel, certificate: CertificateView) => void;
   copyLink: (certificate: CertificateView) => Promise<void>;
+  /** The print version for pre-printed paper of one certificate or a whole issue run. */
+  openPrint: (request: PrintRequest) => void;
+  /** Owners and managers: edit, delete and the print version. */
   canManage: boolean;
+  /** Certificates ticked in the list (owners and managers), for one print PDF. */
+  selected: ReadonlySet<string>;
+  toggle: (id: string) => void;
+  /** Ticks (or unticks) all of `ids` at once. */
+  select: (ids: readonly string[], on: boolean) => void;
+  clearSelection: () => void;
 }
 
 const CertificatePanelContext = createContext<CertificatePanelApi | null>(null);
 
-/** The panels of the certificate list: preview, send, edit, delete. Rows only ask to open one. */
+/**
+ * The panels of the certificate list (preview, send, edit, delete, print) and the rows ticked for
+ * printing. Rows only ask to open one.
+ */
 export function useCertificatePanel(): CertificatePanelApi {
   const api = useContext(CertificatePanelContext);
   if (!api) throw new Error("useCertificatePanel needs a CertificatePanelProvider");
@@ -45,6 +58,8 @@ export function CertificatePanelProvider({
   const { t } = useLanguage();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [certificate, setCertificate] = useState<CertificateView | null>(null);
+  const [printRequest, setPrintRequest] = useState<PrintRequest | null>(null);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
 
   const open = useCallback((next: Panel, target: CertificateView) => {
     setCertificate(target);
@@ -64,11 +79,45 @@ export function CertificatePanelProvider({
     [t],
   );
 
-  const api = useMemo(() => ({ open, copyLink, canManage }), [open, copyLink, canManage]);
+  const openPrint = useCallback(
+    (request: PrintRequest) => {
+      if (canManage) setPrintRequest(request);
+    },
+    [canManage],
+  );
+  const toggle = useCallback((id: string) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }, []);
+  const select = useCallback((ids: readonly string[], on: boolean) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  }, []);
+  const clearSelection = useCallback(() => setSelected(new Set()), []);
+
+  const api = useMemo(
+    () => ({ open, copyLink, openPrint, canManage, selected, toggle, select, clearSelection }),
+    [open, copyLink, openPrint, canManage, selected, toggle, select, clearSelection],
+  );
 
   return (
     <CertificatePanelContext.Provider value={api}>
       {children}
+      {canManage && (
+        <PrintOverlayDialog
+          request={printRequest}
+          onOpenChange={(next) => !next && setPrintRequest(null)}
+        />
+      )}
       {certificate && (
         <>
           <CertificatePreviewSheet

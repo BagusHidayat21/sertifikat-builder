@@ -64,6 +64,28 @@ function toRow(row: Record<string, unknown>): CertificateRow {
   };
 }
 
+interface Filterable<Q> {
+  or(filters: string): Q;
+  eq(column: string, value: string): Q;
+  lt(column: string, value: string): Q;
+}
+
+/** The list's search and filters, shared by the page and the "every match" id list. */
+function withFilters<Q extends Filterable<Q>>(query: Q, filters: CertificateFilters): Q {
+  let out = query;
+  const pattern = searchPattern(filters.q);
+  if (pattern) {
+    out = out.or(
+      `name.ilike.${pattern},certificate_no.ilike.${pattern},check_number.ilike.${pattern}`,
+    );
+  }
+  if (filters.template) out = out.eq("template_id", filters.template);
+  const today = todayInJakarta();
+  if (filters.status === "expired") out = out.lt("expired_date", today);
+  if (filters.status === "valid") out = out.or(`expired_date.is.null,expired_date.gte.${today}`);
+  return out;
+}
+
 /** One page of an organization's certificates, newest first, with search and filters. */
 export const listCertificates = cache(
   async (
@@ -72,24 +94,15 @@ export const listCertificates = cache(
   ): Promise<{ rows: CertificateRow[]; total: number }> => {
     const sb = await createSessionServerClient();
     const { from, to } = pageRange(filters.page, PAGE_SIZE);
-    let query = sb
-      .from("certificates")
-      .select(COLUMNS, { count: "exact" })
-      .eq("tenant_id", tenantId)
-      .order("created_at", { ascending: false })
-      .range(from, to);
-
-    const pattern = searchPattern(filters.q);
-    if (pattern) {
-      query = query.or(
-        `name.ilike.${pattern},certificate_no.ilike.${pattern},check_number.ilike.${pattern}`,
-      );
-    }
-    if (filters.template) query = query.eq("template_id", filters.template);
-    const today = todayInJakarta();
-    if (filters.status === "expired") query = query.lt("expired_date", today);
-    if (filters.status === "valid")
-      query = query.or(`expired_date.is.null,expired_date.gte.${today}`);
+    const query = withFilters(
+      sb
+        .from("certificates")
+        .select(COLUMNS, { count: "exact" })
+        .eq("tenant_id", tenantId)
+        .order("created_at", { ascending: false })
+        .range(from, to),
+      filters,
+    );
 
     const { data, error, count } = await query;
     if (error) throw new Error(`Loading certificates failed: ${error.message}`);
@@ -98,6 +111,27 @@ export const listCertificates = cache(
       total: count ?? 0,
       rows: (data ?? []).map((row) => toRow(row as Record<string, unknown>)),
     };
+  },
+);
+
+/** Most certificates "select every match" takes at once (one print PDF). */
+export const SELECT_ALL_LIMIT = 1000;
+
+/** Ids of every certificate matching the list's search and filters (all pages), newest first. */
+export const listCertificateIds = cache(
+  async (tenantId: string, filters: CertificateFilters): Promise<string[]> => {
+    const sb = await createSessionServerClient();
+    const { data, error } = await withFilters(
+      sb
+        .from("certificates")
+        .select("id")
+        .eq("tenant_id", tenantId)
+        .order("created_at", { ascending: false })
+        .range(0, SELECT_ALL_LIMIT - 1),
+      filters,
+    );
+    if (error) throw new Error(`Loading certificate ids failed: ${error.message}`);
+    return (data ?? []).map((row) => (row as { id: string }).id);
   },
 );
 

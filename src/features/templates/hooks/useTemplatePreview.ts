@@ -8,7 +8,7 @@ import {
 } from "@/lib/render/build-render-params";
 import { renderCertificate } from "@/lib/render/certificate-render";
 import { certificateOrigin } from "@/lib/utils/site-url";
-import type { PhotoLayerConfig, QRCodeLayerConfig } from "@/types/template-layout";
+import type { LineLayerConfig, PhotoLayerConfig, QRCodeLayerConfig } from "@/types/template-layout";
 import { buildPreviewValues } from "../preview-sample";
 import type { TextLayer } from "./configure/types";
 
@@ -18,6 +18,7 @@ export interface PreviewSideInput {
   textLayers: TextLayer[];
   photoLayers: PhotoLayerConfig[];
   qrLayers: QRCodeLayerConfig[];
+  lineLayers?: LineLayerConfig[];
 }
 
 export interface RenderedSide {
@@ -98,6 +99,7 @@ export function useTemplatePreview({
             textLayers: input.textLayers,
             photoLayers: input.photoLayers,
             qrLayers: input.qrLayers,
+            lineLayers: input.lineLayers,
             values,
             verifyUrl,
             legacyAdjustments,

@@ -9,13 +9,19 @@
  */
 
 import type { RichText } from "@/types/rich-text";
-import type { ComputedValue, QRCodeLayerConfig } from "@/types/template-layout";
+import type {
+  ComputedValue,
+  LineLayerConfig,
+  PrintLayer,
+  QRCodeLayerConfig,
+} from "@/types/template-layout";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
 import { toIsoDate } from "@/lib/utils/excel-import";
 import { replaceVariables, replaceVariablesInRichText } from "@/lib/utils/variable-parser";
 import { computeValues } from "./computed-values";
 import type {
   RenderCertificateParams,
+  RenderLineLayer,
   RenderPhotoLayer,
   RenderQRLayer,
   RenderTextLayer,
@@ -39,11 +45,14 @@ export interface TextLayerSource {
   maxWidth?: number;
   lineHeight?: number;
   letterSpacing?: number;
+  shrinkToFit?: boolean;
   nudge?: { x: number; y: number };
   defaultText?: string;
   richText?: RichText;
   hasInlineFormatting?: boolean;
   visible?: boolean;
+  layer?: PrintLayer;
+  keepColor?: boolean;
 }
 
 export type PhotoLayerSource = RenderPhotoLayer;
@@ -255,9 +264,12 @@ export function resolveTextLayers(
         maxWidth: layer.maxWidth,
         lineHeight: layer.lineHeight,
         letterSpacing: layer.letterSpacing,
+        shrinkToFit: layer.shrinkToFit,
         nudge: layer.nudge,
         richText,
         hasInlineFormatting: layer.hasInlineFormatting,
+        layer: layer.layer,
+        keepColor: layer.keepColor,
       };
     });
 }
@@ -281,6 +293,7 @@ export function mapPhotoLayers(layers: PhotoLayerSource[] | undefined): RenderPh
     rotation: l.rotation,
     crop: l.crop,
     mask: l.mask,
+    layer: l.layer,
   }));
 }
 
@@ -307,7 +320,24 @@ export function mapQrLayers(
     backgroundColor: l.backgroundColor,
     errorCorrectionLevel: l.errorCorrectionLevel,
     margin: l.margin,
+    layer: l.layer,
+    keepColor: l.keepColor,
   }));
+}
+
+export function mapLineLayers(layers: LineLayerConfig[] | undefined): RenderLineLayer[] {
+  return (layers || [])
+    .filter((l) => l.visible !== false)
+    .map((l) => ({
+      id: l.id,
+      xPercent: l.xPercent,
+      yPercent: l.yPercent,
+      widthPercent: l.widthPercent,
+      thickness: l.thickness,
+      color: l.color,
+      layer: l.layer,
+      keepColor: l.keepColor,
+    }));
 }
 
 export interface BuildSideInput {
@@ -318,6 +348,7 @@ export interface BuildSideInput {
   textLayers: TextLayerSource[];
   photoLayers?: PhotoLayerSource[];
   qrLayers?: QRCodeLayerConfig[];
+  lineLayers?: LineLayerConfig[];
   values: RenderValues;
   verifyUrl: string;
   /** Pass `usesLegacyAdjustments(layout)`; false for layouts that carry explicit `nudge` values. */
@@ -330,6 +361,7 @@ export function buildSideRenderParams(input: BuildSideInput): RenderCertificateP
     textLayers: resolveTextLayers(input.textLayers, input.side, input.values),
     photoLayers: mapPhotoLayers(input.photoLayers),
     qrLayers: mapQrLayers(input.qrLayers, input.verifyUrl),
+    lineLayers: mapLineLayers(input.lineLayers),
     templateId: input.templateId,
     templateName: input.templateName,
     ...(input.legacyAdjustments === false ? { legacyAdjustments: false } : {}),

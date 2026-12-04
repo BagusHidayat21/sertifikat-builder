@@ -6,6 +6,8 @@
 
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { RichText } from "@/types/rich-text";
+import type { PrintLayer } from "@/types/template-layout";
+import { isDrawnIn, printLayerOf, type RenderMode } from "./print-mode";
 import { loadFontsForTextLayers } from "./utils/font-loader";
 import { loadImage } from "./utils/image-loader";
 import { drawWrappedText, drawRichText, type TextBlockBox } from "./utils/text-render";
@@ -28,10 +30,16 @@ export interface RenderTextLayer {
   maxWidth?: number;
   lineHeight?: number;
   letterSpacing?: number; // Optional letterSpacing property
+  /** One line always: text wider than `maxWidth` is set smaller instead of wrapping (e.g. long names). */
+  shrinkToFit?: boolean;
   richText?: RichText; // Rich text with inline formatting
   hasInlineFormatting?: boolean; // Whether layer uses rich text
   /** Explicit offset in template pixels at the 1500px reference width (scaled with the canvas). */
   nudge?: { x: number; y: number };
+  /** Printed on blank paper or already on it (see print-mode). */
+  layer?: PrintLayer;
+  /** Print version: keeps its own colour even when the template prints in black ink only. */
+  keepColor?: boolean;
 }
 
 /**
@@ -79,6 +87,9 @@ export interface RenderPhotoLayer {
   // Visual effects
   opacity: number;
   rotation: number;
+
+  /** Printed on blank paper or already on it (see print-mode). */
+  layer?: PrintLayer;
 }
 
 /**
@@ -113,6 +124,25 @@ export interface RenderQRLayer {
   // Visual effects
   opacity: number;
   rotation: number;
+
+  /** Printed on blank paper or already on it (see print-mode). */
+  layer?: PrintLayer;
+  /** Print version: keeps its own colour even when the template prints in black ink only. */
+  keepColor?: boolean;
+}
+
+/** A straight horizontal rule; see LineLayerConfig. */
+export interface RenderLineLayer {
+  id: string;
+  xPercent: number;
+  yPercent: number;
+  widthPercent: number;
+  /** Pixels at the 1500px reference width. */
+  thickness: number;
+  color: string;
+  layer?: PrintLayer;
+  /** Print version: keeps its own colour even when the template prints in black ink only. */
+  keepColor?: boolean;
 }
 
 export interface RenderCertificateParams {
@@ -120,6 +150,7 @@ export interface RenderCertificateParams {
   textLayers: RenderTextLayer[];
   photoLayers?: RenderPhotoLayer[]; // Optional: Photo/image layers
   qrLayers?: RenderQRLayer[]; // Optional: QR code layers
+  lineLayers?: RenderLineLayer[];
   width?: number; // Optional: If not provided, use template's natural width
   height?: number; // Optional: If not provided, use template's natural height
   templateId?: string; // Optional: Template identifier (for per-template tweaks)
@@ -208,9 +239,25 @@ export async function drawCertificateLayers(
   params: RenderCertificateParams,
   finalWidth: number,
   finalHeight: number,
-  options: { skipQr?: boolean } = {},
+  options: {
+    skipQr?: boolean;
+    /** `print` leaves out what is already on pre-printed paper; positions stay the same. */
+    mode?: RenderMode;
+    /**
+     * Single-ink printing (e.g. "#000000"): text and lines are drawn in this colour, except layers
+     * marked `keepColor`. Positions are unchanged.
+     */
+    ink?: string;
+  } = {},
 ): Promise<LayerBox[]> {
-  const { textLayers, photoLayers, qrLayers, templateId, templateName } = params;
+  const mode = options.mode ?? "full";
+  const photoLayers = params.photoLayers?.filter((l) => isDrawnIn(mode, printLayerOf(l, "photo")));
+  const qrLayers = params.qrLayers?.filter((l) => isDrawnIn(mode, printLayerOf(l, "qr")));
+  const textLayers = params.textLayers.filter((l) => isDrawnIn(mode, printLayerOf(l, "text")));
+  const lineLayers = (params.lineLayers ?? []).filter((l) =>
+    isDrawnIn(mode, printLayerOf(l, "line")),
+  );
+  const { templateId, templateName } = params;
   const legacy = params.legacyAdjustments !== false;
   const boxes: LayerBox[] = [];
 
@@ -231,9 +278,9 @@ export async function drawCertificateLayers(
 
   // Prepare all layers with zIndex for sorting
   interface LayerToRender {
-    type: "photo" | "text" | "qr";
+    type: "photo" | "text" | "qr" | "line";
     zIndex: number;
-    data: RenderPhotoLayer | RenderTextLayer | RenderQRLayer;
+    data: RenderPhotoLayer | RenderTextLayer | RenderQRLayer | RenderLineLayer;
   }
 
   const layersToRender: LayerToRender[] = [];
@@ -269,12 +316,28 @@ export async function drawCertificateLayers(
     });
   }
 
+  // Lines sit above photos and below text.
+  lineLayers.forEach((layer) => {
+    layersToRender.push({ type: "line", zIndex: 90, data: layer });
+  });
+
   // Sort layers by zIndex (ascending)
   layersToRender.sort((a, b) => a.zIndex - b.zIndex);
 
   // Render all layers in order
   for (const layerWrapper of layersToRender) {
-    if (layerWrapper.type === "photo") {
+    if (layerWrapper.type === "line") {
+      const line = layerWrapper.data as RenderLineLayer;
+      const thickness = Math.max(0.5, line.thickness * scaleFactor);
+      ctx.fillStyle = (!line.keepColor && options.ink) || line.color || "#000000";
+      // fillRect, so the vector PDF records it as a rectangle (see recording-context).
+      ctx.fillRect(
+        line.xPercent * finalWidth,
+        line.yPercent * finalHeight - thickness / 2,
+        line.widthPercent * finalWidth,
+        thickness,
+      );
+    } else if (layerWrapper.type === "photo") {
       // ===== RENDER PHOTO LAYER =====
       const photoLayer = layerWrapper.data as RenderPhotoLayer;
       try {
@@ -295,7 +358,16 @@ export async function drawCertificateLayers(
       }
     } else {
       // ===== RENDER TEXT LAYER =====
-      const layer = layerWrapper.data as RenderTextLayer;
+      const source = layerWrapper.data as RenderTextLayer;
+      // Single-ink printing: the layer and its inline runs take the ink, unless it keeps its colour.
+      const layer: RenderTextLayer =
+        options.ink && !source.keepColor
+          ? {
+              ...source,
+              color: options.ink,
+              richText: source.richText?.map((span) => ({ ...span, color: undefined })),
+            }
+          : source;
 
       // Skip empty text
       if (!layer.text) {
@@ -360,8 +432,9 @@ export async function drawCertificateLayers(
       const baseFontSize = Math.max(1, layer.fontSize || 16);
       const scaledFontSizeBase = baseFontSize * scaleFactor;
 
-      // Default: use integer font sizes for consistency
-      let scaledFontSize = Math.round(scaledFontSizeBase);
+      // Legacy layouts were tuned with whole-pixel sizes; newer ones keep the exact size, so a size
+      // given in points (e.g. from a Word draft) prints at that size.
+      let scaledFontSize = legacy ? Math.round(scaledFontSizeBase) : scaledFontSizeBase;
 
       // UBIG-only: fine-tune font size for `date_new` so generated output
       // matches the configure preview. We use a 0.5px step (slightly smaller
@@ -378,6 +451,17 @@ export async function drawCertificateLayers(
       const fontStyle = isDecoration ? "normal" : style; // italic/oblique/normal
 
       ctx.font = `${fontStyle} ${fontWeight} ${scaledFontSize}px ${fontFamily}`;
+
+      if (layer.shrinkToFit && !(layer.richText && layer.hasInlineFormatting)) {
+        const spacing = (layer.letterSpacing || 0) * scaleFactor;
+        const width =
+          ctx.measureText(layer.text).width + Math.max(0, layer.text.length - 1) * spacing;
+        if (width > scaledMaxWidth) {
+          // A hair under the width, so the wrapping below never sees a rounding overflow.
+          scaledFontSize *= (scaledMaxWidth / width) * 0.999;
+          ctx.font = `${fontStyle} ${fontWeight} ${scaledFontSize}px ${fontFamily}`;
+        }
+      }
 
       // Process critical layers
       if (layer.id === "name" || layer.id === "certificate_no" || layer.id === "issue_date") {

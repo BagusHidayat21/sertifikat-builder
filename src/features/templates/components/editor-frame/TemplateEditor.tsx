@@ -9,6 +9,7 @@ import { ConfigureSidebar } from "@/features/templates/components/configure/Conf
 import { buttonStyles } from "@/components/site/button-styles";
 import { registerCertificateFonts } from "@/lib/render/certificate-fonts";
 import { useConfigurePage } from "@/features/templates/hooks/useConfigurePage";
+import { usePrintCalibration } from "@/features/templates/hooks/usePrintCalibration";
 import { getTemplateImageUrl, getTemplateScoreImageUrl } from "../../service";
 import type { PreviewSideInput } from "../../hooks/useTemplatePreview";
 import { TemplatePreviewDialog } from "./TemplatePreviewDialog";
@@ -93,8 +94,19 @@ export function TemplateEditor({ templateId, exitHref, labels }: TemplateEditorP
     certificateQRLayers,
     scoreQRLayers,
     certificateImageDimensions,
+    printSettings,
+    setPrintSettings,
     t,
   } = useConfigurePage({ templateId, exitHref });
+  const calibration = usePrintCalibration({
+    template: template ?? null,
+    textLayers: certificateTextLayers,
+    photoLayers: certificatePhotoLayers,
+    qrLayers: certificateQRLayers,
+    previewTexts,
+    settings: printSettings,
+    t,
+  });
 
   if (loading || !template) {
     return (
@@ -121,6 +133,7 @@ export function TemplateEditor({ templateId, exitHref, labels }: TemplateEditorP
             textLayers: certificateTextLayers,
             photoLayers: certificatePhotoLayers,
             qrLayers: certificateQRLayers,
+            lineLayers: template.layout_config?.certificate?.lineLayers,
           },
         ]
       : []),
@@ -132,6 +145,7 @@ export function TemplateEditor({ templateId, exitHref, labels }: TemplateEditorP
             textLayers: scoreTextLayers,
             photoLayers: scorePhotoLayers,
             qrLayers: scoreQRLayers,
+            lineLayers: template.layout_config?.score?.lineLayers,
           },
         ]
       : []),
@@ -245,6 +259,12 @@ export function TemplateEditor({ templateId, exitHref, labels }: TemplateEditorP
               addQRCodeLayer={addQRCodeLayer}
               updateQRLayer={updateQRLayer}
               deleteQRLayer={deleteQRLayer}
+              print={{
+                settings: printSettings,
+                onChange: setPrintSettings,
+                onCalibration: () => void calibration.download(),
+                calibrating: calibration.busy,
+              }}
               t={t}
             />
           </div>

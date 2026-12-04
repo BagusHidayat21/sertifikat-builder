@@ -1,6 +1,7 @@
 /**
  * Values a template works out from the ones the person gave, so they are never typed by hand
- * (an average score, the predicate that follows it). Pure: no DOM, no I/O.
+ * (an average score, the predicate that follows it, a total of hours, a name in capitals). Pure:
+ * no DOM, no I/O.
  */
 
 import type { ComputedValue } from "@/types/template-layout";
@@ -74,6 +75,20 @@ function evaluate(
     if (numbers.length === 0) return null;
     const mean = numbers.reduce((sum, n) => sum + n, 0) / numbers.length;
     return formatScore(mean, rule.decimals ?? 1);
+  }
+  if ("sum" in rule) {
+    const numbers = rule.sum
+      .map((source) => parseScore(known[source]))
+      .filter((n): n is number => n !== null);
+    if (numbers.length === 0) return null;
+    return formatScore(
+      numbers.reduce((total, n) => total + n, 0),
+      rule.decimals ?? 1,
+    );
+  }
+  if ("upper" in rule) {
+    const text = String(known[rule.upper] ?? "").trim();
+    return text ? text.toLocaleUpperCase("id-ID") : null;
   }
   if ("months" in rule) {
     const [from, to] = rule.months.map(

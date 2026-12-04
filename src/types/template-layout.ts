@@ -250,7 +250,11 @@ export type ComputedValue =
   | { average: string[]; decimals?: number }
   | { predicate: string }
   /** Whole months from a start date to an end date, by id (`issue_date` is the issue date). */
-  | { months: [start: string, end: string] };
+  | { months: [start: string, end: string] }
+  /** Sum of the numbers given (empty ones skipped), e.g. hours per topic; whole when it is whole. */
+  | { sum: string[]; decimals?: number }
+  /** A value in capitals (e.g. an activity name in a title). */
+  | { upper: string };
 
 /**
  * Vector background for PDF output: one page of a PDF (e.g. the Word design exported without the

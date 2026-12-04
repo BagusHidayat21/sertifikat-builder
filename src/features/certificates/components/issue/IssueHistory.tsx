@@ -79,7 +79,7 @@ export async function IssueHistory({ slug, canManage, batches }: IssueHistoryPro
           body={t("app.issue.history.emptyBody")}
         />
       ) : (
-        <CertificatePanelProvider slug={slug} canManage={canManage}>
+        <CertificatePanelProvider canManage={canManage}>
           <ul className="divide-y divide-line border-t border-line">
             {batches.map((batch) => {
               const [latest] = batch.items;

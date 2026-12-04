@@ -1,10 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { useLanguage } from "@/contexts/language";
-import { deleteCertificate } from "../../actions";
+import { authFetch } from "@/lib/api/auth-fetch";
 import { CertificatePreviewSheet } from "./CertificatePreviewSheet";
 import { EditCertificateHost } from "./EditCertificateHost";
 import { PrintOverlayDialog, type PrintRequest } from "./PrintOverlayDialog";
@@ -41,7 +42,6 @@ export function useCertificatePanel(): CertificatePanelApi {
 }
 
 interface CertificatePanelProviderProps {
-  slug: string;
   canManage: boolean;
   children: ReactNode;
 }
@@ -50,12 +50,9 @@ interface CertificatePanelProviderProps {
  * Holds which certificate is open in which panel, so the list renders one set of dialogs instead
  * of one per row. The preview sheet can hand over to send/edit/delete without closing the list.
  */
-export function CertificatePanelProvider({
-  slug,
-  canManage,
-  children,
-}: CertificatePanelProviderProps) {
+export function CertificatePanelProvider({ canManage, children }: CertificatePanelProviderProps) {
   const { t } = useLanguage();
+  const router = useRouter();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [certificate, setCertificate] = useState<CertificateView | null>(null);
   const [printRequest, setPrintRequest] = useState<PrintRequest | null>(null);
@@ -141,9 +138,15 @@ export function CertificatePanelProvider({
               body={t("app.certs.deleteBody", { number: certificate.certificateNo })}
               confirmLabel={t("common.delete")}
               onConfirm={async () => {
-                const { ok } = await deleteCertificate(slug, certificate.id);
-                if (ok) toast.success(t("app.certs.deleted"));
-                else toast.error(t("app.error.delete"));
+                // The route removes the row and its files (the bucket is server-only).
+                const response = await authFetch(`/api/certificates/${certificate.id}`, {
+                  method: "DELETE",
+                }).catch(() => null);
+                const ok = Boolean(response?.ok);
+                if (ok) {
+                  toast.success(t("app.certs.deleted"));
+                  router.refresh();
+                } else toast.error(t("app.error.delete"));
                 return ok;
               }}
             />

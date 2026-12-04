@@ -1496,6 +1496,24 @@ export const en: Record<TranslationKey, string> = {
   "app.certs.open": "Open check page",
   "app.certs.downloadImage": "Download image",
   "app.certs.downloadPdf": "Download PDF",
+  "app.certs.downloadPrint": "Download print version (blank paper)",
+  "app.print.title": "Print version for pre-printed paper",
+  "app.print.lead":
+    "Only the certificate's content without the paper's design, to print on paper whose design is printed already. Positions match the full certificate exactly.",
+  "app.print.count": "{count} certificates",
+  "app.print.sides": "Pages to print",
+  "app.print.front": "Front only (1 page per certificate)",
+  "app.print.both": "Front and score page",
+  "app.print.tip":
+    "Test on 1 sheet first. If the printer is off, set the print offset in the template editor (Printing on pre-printed paper).",
+  "app.print.download": "Download print PDF",
+  "app.print.preparing": "Loading data…",
+  "app.print.working": "Drawing {done} of {total} pages…",
+  "app.print.done": "Print PDF ready: {pages} pages.",
+  "app.print.none": "None of these certificates can be drawn for printing.",
+  "app.print.skipped":
+    "{count} certificates were skipped because they cannot be drawn again: {numbers}",
+  "app.print.failed": "Could not make the print PDF.",
   "app.certs.copyLink": "Copy check link",
   "app.certs.linkCopied": "Check link copied.",
   "app.certs.sendEmail": "Send by email",
@@ -1824,5 +1842,6 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.history.noTemplate": "Deleted template",
   "app.issue.history.hidden": "{count} more recipients not shown.",
   "app.issue.history.again": "Issue again",
+  "app.issue.history.print": "Print version ({count})",
   "app.issue.history.viewAll": "All certificates of this template",
 };

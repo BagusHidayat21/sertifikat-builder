@@ -46,6 +46,18 @@ export async function getCertificate(id: string): Promise<Certificate | null> {
   return data;
 }
 
+/** The certificates of a print job, in the order asked (RLS: the viewer's organizations only). */
+export async function getCertificatesByIds(ids: readonly string[]): Promise<Certificate[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await supabaseClient
+    .from("certificates")
+    .select(CERT_SELECT)
+    .in("id", [...ids]);
+  if (error) throw new Error(`Failed to fetch certificates: ${error.message}`);
+  const byId = new Map((data as Certificate[]).map((row) => [row.id, row]));
+  return ids.map((id) => byId.get(id)).filter((row): row is Certificate => Boolean(row));
+}
+
 export async function getCertificateByNumber(identifier: string): Promise<Certificate | null> {
   const { data: certByNo, error: errByNo } = await supabaseClient
     .from("certificates")

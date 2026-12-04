@@ -11,6 +11,7 @@ import {
   Mail,
   MoreHorizontal,
   Pencil,
+  Printer,
   Trash2,
 } from "lucide-react";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/app/Menu";
@@ -78,6 +79,19 @@ export function CertificateActions({ certificate }: { certificate: CertificateVi
             {t("app.certs.open")}
           </a>
         </MenuItem>
+        {panel.canManage && (
+          <MenuItem
+            onSelect={() =>
+              panel.openPrint({
+                certificateIds: [certificate.id],
+                label: certificate.certificateNo,
+              })
+            }
+          >
+            <Printer className="text-ink-soft" aria-hidden="true" />
+            {t("app.certs.downloadPrint")}
+          </MenuItem>
+        )}
         {panel.canManage && (
           <>
             <MenuSeparator />

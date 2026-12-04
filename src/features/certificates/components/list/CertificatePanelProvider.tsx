@@ -7,6 +7,7 @@ import { useLanguage } from "@/contexts/language";
 import { deleteCertificate } from "../../actions";
 import { CertificatePreviewSheet } from "./CertificatePreviewSheet";
 import { EditCertificateHost } from "./EditCertificateHost";
+import { PrintOverlayDialog, type PrintRequest } from "./PrintOverlayDialog";
 import { SendCertificateDialog } from "./SendCertificateDialog";
 import type { CertificateView } from "./types";
 
@@ -15,12 +16,18 @@ type Panel = "preview" | "send" | "edit" | "delete";
 interface CertificatePanelApi {
   open: (panel: Panel, certificate: CertificateView) => void;
   copyLink: (certificate: CertificateView) => Promise<void>;
+  /** The print version for pre-printed paper of one certificate or a whole issue run. */
+  openPrint: (request: PrintRequest) => void;
+  /** Owners and managers: edit, delete and the print version. */
   canManage: boolean;
 }
 
 const CertificatePanelContext = createContext<CertificatePanelApi | null>(null);
 
-/** The panels of the certificate list: preview, send, edit, delete. Rows only ask to open one. */
+/**
+ * The panels of the certificate list (preview, send, edit, delete, print). Rows only ask to open
+ * one.
+ */
 export function useCertificatePanel(): CertificatePanelApi {
   const api = useContext(CertificatePanelContext);
   if (!api) throw new Error("useCertificatePanel needs a CertificatePanelProvider");
@@ -45,6 +52,7 @@ export function CertificatePanelProvider({
   const { t } = useLanguage();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [certificate, setCertificate] = useState<CertificateView | null>(null);
+  const [printRequest, setPrintRequest] = useState<PrintRequest | null>(null);
 
   const open = useCallback((next: Panel, target: CertificateView) => {
     setCertificate(target);
@@ -64,11 +72,27 @@ export function CertificatePanelProvider({
     [t],
   );
 
-  const api = useMemo(() => ({ open, copyLink, canManage }), [open, copyLink, canManage]);
+  const openPrint = useCallback(
+    (request: PrintRequest) => {
+      if (canManage) setPrintRequest(request);
+    },
+    [canManage],
+  );
+
+  const api = useMemo(
+    () => ({ open, copyLink, openPrint, canManage }),
+    [open, copyLink, openPrint, canManage],
+  );
 
   return (
     <CertificatePanelContext.Provider value={api}>
       {children}
+      {canManage && (
+        <PrintOverlayDialog
+          request={printRequest}
+          onOpenChange={(next) => !next && setPrintRequest(null)}
+        />
+      )}
       {certificate && (
         <>
           <CertificatePreviewSheet

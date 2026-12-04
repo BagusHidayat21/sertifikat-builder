@@ -15,6 +15,21 @@ export async function getRenderData(certificateId: string): Promise<CertificateR
   return data.data as CertificateRenderData;
 }
 
+/** Render data of many certificates at once, by certificate id (missing ones are left out). */
+export async function getRenderDataMany(
+  certificateIds: readonly string[],
+): Promise<Map<string, CertificateRenderData>> {
+  const out = new Map<string, CertificateRenderData>();
+  if (certificateIds.length === 0) return out;
+  const { data, error } = await supabaseClient
+    .from("certificate_render_data")
+    .select("certificate_id, data")
+    .in("certificate_id", [...certificateIds]);
+  if (error || !data) return out;
+  for (const row of data) out.set(row.certificate_id as string, row.data as CertificateRenderData);
+  return out;
+}
+
 let warned = false;
 
 /** Best effort: failing to store render data must never fail the generation that just succeeded. */

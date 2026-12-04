@@ -14,6 +14,7 @@ import type { CertificateRow } from "../../server";
 import { CertificatePreviewTrigger } from "../list/CertificateActions";
 import { CertificatePanelProvider } from "../list/CertificatePanelProvider";
 import { toCertificateView } from "../list/to-view";
+import { PrintBatchButton } from "./PrintBatchButton";
 
 /** Recipients listed when an issue is opened; the rest are on the certificates page. */
 const ITEMS_SHOWN = 20;
@@ -177,6 +178,10 @@ export async function IssueHistory({ slug, canManage, batches }: IssueHistoryPro
                             {t("app.issue.history.hidden", { count: hidden })}
                           </span>
                         )}
+                        <PrintBatchButton
+                          certificateIds={batch.items.map((item) => item.id)}
+                          label={`${latest.templateName ?? "sertifikat"} ${batch.issueDate}`}
+                        />
                         {batch.templateId && (
                           <>
                             <Link

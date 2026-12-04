@@ -1498,6 +1498,24 @@ export const id = {
   "app.certs.open": "Buka halaman cek",
   "app.certs.downloadImage": "Unduh gambar",
   "app.certs.downloadPdf": "Unduh PDF",
+  "app.certs.downloadPrint": "Unduh versi cetak (blanko)",
+  "app.print.title": "Versi cetak untuk kertas blanko",
+  "app.print.lead":
+    "Hanya isi sertifikat tanpa desain kertas, untuk dicetak di kertas blanko yang desainnya sudah tercetak. Posisinya sama persis dengan sertifikat lengkap.",
+  "app.print.count": "{count} sertifikat",
+  "app.print.sides": "Halaman yang dicetak",
+  "app.print.front": "Depan saja (1 halaman per sertifikat)",
+  "app.print.both": "Depan dan halaman nilai",
+  "app.print.tip":
+    "Uji dulu di 1 lembar. Kalau printer meleset, atur geser cetak di editor template (Cetak di kertas blanko).",
+  "app.print.download": "Unduh PDF cetak",
+  "app.print.preparing": "Menyiapkan data…",
+  "app.print.working": "Menggambar {done} dari {total} halaman…",
+  "app.print.done": "PDF cetak siap: {pages} halaman.",
+  "app.print.none": "Tidak ada sertifikat yang bisa dibuat versi cetaknya.",
+  "app.print.skipped":
+    "{count} sertifikat dilewati karena datanya tidak bisa digambar ulang: {numbers}",
+  "app.print.failed": "Gagal membuat PDF cetak.",
   "app.certs.copyLink": "Salin tautan cek",
   "app.certs.linkCopied": "Tautan cek disalin.",
   "app.certs.sendEmail": "Kirim lewat email",
@@ -1828,6 +1846,7 @@ export const id = {
   "app.issue.history.noTemplate": "Template terhapus",
   "app.issue.history.hidden": "{count} penerima lain tidak ditampilkan.",
   "app.issue.history.again": "Terbitkan lagi",
+  "app.issue.history.print": "Versi cetak ({count})",
   "app.issue.history.viewAll": "Semua sertifikat template ini",
 } satisfies Record<string, string>;
 

@@ -11,7 +11,7 @@ import { useIssueRun } from "../../../hooks/useIssueRun";
 import { ISSUE_STEPS, type IssueSource, useIssueWizard } from "../../../hooks/useIssueWizard";
 import { buildIssueParams, firstRecipientValues, type IssueAnswers } from "../../../issue-params";
 import { numberingDate } from "../../../issue-plan";
-import { sampleNumbers } from "../../../numbering";
+import { buildVerifyUrl, sampleNumbers } from "../../../numbering";
 import { IssueRun } from "./IssueRun";
 import { IssueStepper } from "./IssueStepper";
 import { IssueSummary } from "./IssueSummary";
@@ -35,7 +35,7 @@ function previewNumbers(answers: IssueAnswers) {
   return {
     certificateNo: sample?.certificateNo ?? `${yymmdd}001`,
     checkNumber: sample?.checkNumber ?? "",
-    verifyUrl: `${window.location.origin}/cek/contoh`,
+    verifyUrl: buildVerifyUrl("contoh"),
     variables: sample?.variables ?? {},
   };
 }

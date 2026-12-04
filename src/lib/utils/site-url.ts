@@ -15,3 +15,14 @@ export function getSiteUrl(raw: string | undefined = process.env.NEXT_PUBLIC_APP
     return DEV_FALLBACK;
   }
 }
+
+/**
+ * Origin that certificate links (QR codes, /cek URLs) point at: NEXT_PUBLIC_APP_URL, else the
+ * current browser origin. Use it for anything printed on a certificate, previews included, so a
+ * certificate issued from a local build never carries localhost.
+ */
+export function certificateOrigin(): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL;
+  if (configured) return getSiteUrl(configured);
+  return typeof window !== "undefined" ? window.location.origin : "";
+}

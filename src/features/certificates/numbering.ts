@@ -2,6 +2,7 @@
  * Template-driven certificate numbering (see NumberingConfig in @/types/template-layout).
  */
 import { supabaseClient } from "@/lib/supabase/client";
+import { certificateOrigin } from "@/lib/utils/site-url";
 import type { NumberingConfig, TemplateLayoutConfig } from "@/types/template-layout";
 
 export interface AllocatedNumbers {
@@ -77,10 +78,7 @@ export function sampleNumbers(config: NumberingConfig, issueDate: string): Alloc
 
 /** Public verification URL for a certificate code (certificate_no or check_number). */
 export function buildVerifyUrl(code: string): string {
-  const base =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    (typeof window !== "undefined" ? window.location.origin : "");
-  return `${base.replace(/\/$/, "")}/cek/${code.split("/").map(encodeURIComponent).join("/")}`;
+  return `${certificateOrigin()}/cek/${code.split("/").map(encodeURIComponent).join("/")}`;
 }
 
 /**

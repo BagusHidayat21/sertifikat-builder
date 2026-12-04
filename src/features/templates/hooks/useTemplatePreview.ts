@@ -7,6 +7,7 @@ import {
   type RenderValues,
 } from "@/lib/render/build-render-params";
 import { renderCertificate } from "@/lib/render/certificate-render";
+import { certificateOrigin } from "@/lib/utils/site-url";
 import type { PhotoLayerConfig, QRCodeLayerConfig } from "@/types/template-layout";
 import { buildPreviewValues } from "../preview-sample";
 import type { TextLayer } from "./configure/types";
@@ -73,7 +74,7 @@ export function useTemplatePreview({
     setState({ status: "rendering" });
 
     const verifyUrl =
-      given?.numberingVars.verify_url || `${window.location.origin}/cek/CERT-2026-0001`;
+      given?.numberingVars.verify_url || `${certificateOrigin()}/cek/CERT-2026-0001`;
     const values =
       given ??
       buildPreviewValues({

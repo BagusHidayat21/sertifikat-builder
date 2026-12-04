@@ -7,6 +7,17 @@ import { RichText } from "./rich-text";
  */
 export type PrintLayer = "preprinted" | "overlay";
 
+/**
+ * When a layer is drawn, by the values of a certificate: every `filled` value has text and every
+ * `empty` value has none (computed values count). E.g. the lines of table row 4 show when
+ * `materi_4` is filled; the total row sits under the last filled row (`materi_4` filled,
+ * `materi_5` empty). Missing means always.
+ */
+export interface ShowWhen {
+  filled?: string[];
+  empty?: string[];
+}
+
 export interface TextLayerConfig {
   id: string;
   x: number;
@@ -34,6 +45,8 @@ export interface TextLayerConfig {
   letterSpacing?: number; // Letter spacing in pixels (positive = lebih renggang, negative = lebih rapat)
   /** One line always: text wider than `maxWidth` is set smaller instead of wrapping (e.g. long names). */
   shrinkToFit?: boolean;
+  /** Drawn only for certificates whose values match (see ShowWhen). */
+  showWhen?: ShowWhen;
 
   /**
    * Explicit offset in template pixels at the 1500px reference width (scaled with the canvas).
@@ -162,6 +175,8 @@ export interface LineLayerConfig {
   thickness: number;
   color: string;
   visible?: boolean;
+  /** Drawn only for certificates whose values match (see ShowWhen). */
+  showWhen?: ShowWhen;
   /** Printed on blank paper or already on it (default: printed). */
   layer?: PrintLayer;
   /** Print version: keeps its own colour even when the template prints in black ink only. */

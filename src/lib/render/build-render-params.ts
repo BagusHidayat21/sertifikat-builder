@@ -14,6 +14,7 @@ import type {
   LineLayerConfig,
   PrintLayer,
   QRCodeLayerConfig,
+  ShowWhen,
 } from "@/types/template-layout";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
 import { toIsoDate } from "@/lib/utils/excel-import";
@@ -53,6 +54,7 @@ export interface TextLayerSource {
   visible?: boolean;
   layer?: PrintLayer;
   keepColor?: boolean;
+  showWhen?: ShowWhen;
 }
 
 export type PhotoLayerSource = RenderPhotoLayer;
@@ -234,6 +236,16 @@ function normaliseBackLayer(l: TextLayerSource): TextLayerSource {
   };
 }
 
+/** Whether a layer with this condition is drawn for these values (see ShowWhen). */
+export function isShown(
+  showWhen: ShowWhen | undefined,
+  variableData: Record<string, string>,
+): boolean {
+  if (!showWhen) return true;
+  const has = (id: string) => String(variableData[id] ?? "").trim() !== "";
+  return (showWhen.filled ?? []).every(has) && !(showWhen.empty ?? []).some(has);
+}
+
 export function resolveTextLayers(
   layers: TextLayerSource[],
   side: CertificateSide,
@@ -241,7 +253,7 @@ export function resolveTextLayers(
 ): RenderTextLayer[] {
   const variableData = buildVariableData(values);
   return layers
-    .filter((l) => l.visible !== false)
+    .filter((l) => l.visible !== false && isShown(l.showWhen, variableData))
     .map((source) => {
       const layer = side === "score" ? normaliseBackLayer(source) : source;
       const { text, richText } =
@@ -325,9 +337,13 @@ export function mapQrLayers(
   }));
 }
 
-export function mapLineLayers(layers: LineLayerConfig[] | undefined): RenderLineLayer[] {
+/** Line layers to draw; with `variableData`, only those whose `showWhen` matches. */
+export function mapLineLayers(
+  layers: LineLayerConfig[] | undefined,
+  variableData?: Record<string, string>,
+): RenderLineLayer[] {
   return (layers || [])
-    .filter((l) => l.visible !== false)
+    .filter((l) => l.visible !== false && (!variableData || isShown(l.showWhen, variableData)))
     .map((l) => ({
       id: l.id,
       xPercent: l.xPercent,
@@ -362,7 +378,7 @@ export function buildSideRenderParams(input: BuildSideInput): RenderCertificateP
     textLayers: resolveTextLayers(input.textLayers, input.side, input.values),
     photoLayers: mapPhotoLayers(input.photoLayers),
     qrLayers: mapQrLayers(input.qrLayers, input.verifyUrl),
-    lineLayers: mapLineLayers(input.lineLayers),
+    lineLayers: mapLineLayers(input.lineLayers, buildVariableData(input.values)),
     templateId: input.templateId,
     templateName: input.templateName,
     ...(input.legacyAdjustments === false ? { legacyAdjustments: false } : {}),

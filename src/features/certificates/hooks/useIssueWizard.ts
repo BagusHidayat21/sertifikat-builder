@@ -109,6 +109,8 @@ export function useIssueWizard({
         if (missingCustom.length > 0 || missingScores > 0) return "app.issue.block.values";
         return null;
       case "review":
+        // The rows to issue are chosen above the review preview.
+        if (fromSheet && !people.span) return "app.issue.block.range";
         return people.problems.length > 0 ? "app.issue.block.problems" : null;
     }
   };

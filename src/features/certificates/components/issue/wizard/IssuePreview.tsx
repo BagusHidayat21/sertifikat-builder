@@ -16,13 +16,16 @@ import { cn } from "@/lib/utils";
 import { usesLegacyAdjustments } from "@/types/template-layout";
 import type { IssueAnswers } from "../../../issue-params";
 
-/** The first certificate of the issue, drawn by the issuing renderer before anything is saved. */
+/** One certificate of the issue, drawn by the issuing renderer before anything is saved. */
 export function IssuePreview({
   answers,
   values,
+  revision,
 }: {
   answers: IssueAnswers;
   values: RenderValues | null;
+  /** Changes with the person shown, so their certificate is drawn. */
+  revision: string;
 }) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<"certificate" | "score">("certificate");
@@ -64,6 +67,7 @@ export function IssuePreview({
     sides,
     previewTexts: {},
     values: values ?? undefined,
+    revision,
     legacyAdjustments: usesLegacyAdjustments(layout),
   });
   const rendered = preview.status === "ready" ? preview.sides : [];
@@ -114,6 +118,8 @@ export function IssuePreview({
               </span>
             </span>
           </button>
+        ) : !values ? (
+          <p className="text-sm text-ink-soft">{t("app.issue.block.range")}</p>
         ) : preview.status === "failed" ? (
           <p className="flex items-center gap-2 text-sm text-danger">
             <AlertTriangle className="size-4" aria-hidden="true" />

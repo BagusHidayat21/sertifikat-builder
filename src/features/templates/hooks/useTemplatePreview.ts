@@ -42,6 +42,8 @@ interface UseTemplatePreviewOptions {
   previewTexts: Record<string, string>;
   /** Real values to draw instead of the sample ones (e.g. the first recipient of an issue). */
   values?: RenderValues;
+  /** Changes when `values` are another person's: the preview is drawn again for them. */
+  revision?: string | number;
   /** Layouts saved before version 1.1 need the renderer's built-in nudges (default). */
   legacyAdjustments?: boolean;
 }
@@ -61,6 +63,7 @@ export function useTemplatePreview({
   sides,
   previewTexts,
   values: given,
+  revision = 0,
   legacyAdjustments,
 }: UseTemplatePreviewOptions): PreviewState {
   const [state, setState] = useState<PreviewState>({ status: "idle" });
@@ -120,9 +123,10 @@ export function useTemplatePreview({
     return () => {
       cancelled = true;
     };
-    // Render once per opening: edits cannot happen while the dialog covers the editor.
+    // Render once per opening (edits cannot happen while the dialog covers the editor), and again
+    // when another person's values are shown.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, revision]);
 
   return state;
 }

@@ -2,14 +2,14 @@
 
 import type { Route } from "next";
 import { ArrowLeft, ArrowRight, Stamp } from "lucide-react";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import type { Member } from "@/features/members";
 import type { Template } from "@/features/templates";
 import { useIssueRun } from "../../../hooks/useIssueRun";
 import { ISSUE_STEPS, type IssueSource, useIssueWizard } from "../../../hooks/useIssueWizard";
-import { buildIssueParams, firstRecipientValues, type IssueAnswers } from "../../../issue-params";
+import { buildIssueParams, type IssueAnswers, recipientValues } from "../../../issue-params";
 import { isSheetSource, numberingDate } from "../../../issue-plan";
 import { buildVerifyUrl, sampleNumbers } from "../../../numbering";
 import { IssueRun } from "./IssueRun";
@@ -94,6 +94,8 @@ export function IssueWizard({
     untitledColumn,
   });
   const run = useIssueRun(tenantId, slug);
+  // Which of the recipients being issued the review preview shows (0 = the first).
+  const [previewIndex, setPreviewIndex] = useState(0);
 
   const answers: IssueAnswers | null = wizard.template
     ? {
@@ -102,7 +104,7 @@ export function IssueWizard({
         fields: wizard.fields,
         recipients: wizard.recipients,
         members,
-        sheetRows: wizard.sheet?.rows ?? [],
+        sheetRows: wizard.sheetRows,
         mapping: wizard.mapping,
         issueDate: wizard.issueDate,
         expiredDate: wizard.expiredDate,
@@ -114,19 +116,27 @@ export function IssueWizard({
     : null;
   const reviewing = ISSUE_STEPS[wizard.step] === "review";
   const values = useMemo(
-    () => (answers && reviewing ? firstRecipientValues(answers, previewNumbers(answers)) : null),
-    // Drawn once per visit of the review step; answers cannot change while it is open.
+    () =>
+      answers && reviewing ? recipientValues(answers, previewNumbers(answers), previewIndex) : null,
+    // Drawn per visit of the review step, per chosen rows and per person shown; nothing else can
+    // change while the review step is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [reviewing, wizard.template?.id],
+    [reviewing, wizard.template?.id, wizard.span?.start, wizard.span?.end, previewIndex],
   );
 
   const blocker = wizard.blocker(wizard.step);
   const last = wizard.step === ISSUE_STEPS.length - 1;
 
+  /** Opens a step; the preview starts again from the first person on the next review. */
+  function goTo(index: number) {
+    setPreviewIndex(0);
+    wizard.setStep(index);
+  }
+
   function next() {
     if (blocker) return;
     if (!last) {
-      wizard.setStep(wizard.step + 1);
+      goTo(wizard.step + 1);
       return;
     }
     if (answers) void run.start(buildIssueParams(answers), wizard.count);
@@ -151,7 +161,7 @@ export function IssueWizard({
           <IssueStepper
             current={wizard.step}
             blockedBefore={wizard.blockedBefore}
-            onSelect={(index) => wizard.setStep(index)}
+            onSelect={goTo}
           />
         </div>
 
@@ -170,14 +180,20 @@ export function IssueWizard({
           )}
           {step === "details" && <StepDetails wizard={wizard} />}
           {step === "review" && answers && (
-            <StepReview wizard={wizard} answers={answers} values={values} />
+            <StepReview
+              wizard={wizard}
+              answers={answers}
+              values={values}
+              previewIndex={previewIndex}
+              onPreviewIndex={setPreviewIndex}
+            />
           )}
         </div>
 
         <div className="flex flex-col-reverse gap-3 border-t border-line bg-surface/50 px-5 py-3.5 sm:flex-row sm:items-center">
           <button
             type="button"
-            onClick={() => wizard.setStep(wizard.step - 1)}
+            onClick={() => goTo(wizard.step - 1)}
             disabled={wizard.step === 0}
             className={buttonStyles({ variant: "secondary", size: "sm" })}
           >

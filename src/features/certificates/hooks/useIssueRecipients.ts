@@ -10,6 +10,7 @@ import {
   isSheetSource,
   type ManualRecipient,
 } from "../issue-plan";
+import { ALL_ROWS, type RowRange, rowSpan, rowsIn } from "../row-range";
 import { usePasteSheet } from "./usePasteSheet";
 
 export type IssueSource = "list" | "excel" | "paste" | "manual";
@@ -62,6 +63,8 @@ export function useIssueRecipients({
   const [fileMapping, setFileMapping] = useState<Record<string, string>>({});
   const [manual, setManual] = useState<ManualRecipient[]>(() => [blankManualRow()]);
   const paste = usePasteSheet(targets, untitledColumn);
+  // The chosen rows belong to one sheet: another file or paste starts again from all of them.
+  const [chosenRange, setChosenRange] = useState({ key: "", range: ALL_ROWS });
 
   const fromSheet = isSheetSource(source);
   const pasted = paste.sheet;
@@ -71,6 +74,18 @@ export function useIssueRecipients({
   }, [source, fileSheet, pasted]);
   const mapping = source === "paste" ? paste.mapping : fileMapping;
   const setMapping = source === "paste" ? paste.setMapping : setFileMapping;
+  const total = sheet?.rows.length ?? 0;
+  const sheetKey = `${source}:${sheet?.fileName ?? ""}:${total}`;
+  const range = chosenRange.key === sheetKey ? chosenRange.range : ALL_ROWS;
+  const setRange = (next: RowRange) => setChosenRange({ key: sheetKey, range: next });
+  const span = sheet ? rowSpan(range, total) : null;
+  const spanStart = span?.start ?? 0;
+  const spanEnd = span?.end ?? 0;
+  /** The sheet rows that will be issued: all, or the chosen run of them. */
+  const sheetRows = useMemo(
+    () => (sheet ? rowsIn(sheet.rows, spanEnd ? { start: spanStart, end: spanEnd } : null) : []),
+    [sheet, spanStart, spanEnd],
+  );
 
   const recipients: IssueRecipient[] = useMemo(() => {
     if (source === "list") {
@@ -84,12 +99,16 @@ export function useIssueRecipients({
     return [];
   }, [source, selected, members, manual]);
 
+  // Problems name the row of the source (file or pasted text), counted from the first chosen one.
   const problems = useMemo(
-    () => (sheet ? checkRows(sheet.rows, mapping, targets, sheet.firstRow) : []),
-    [sheet, mapping, targets],
+    () =>
+      sheet && spanStart
+        ? checkRows(sheetRows, mapping, targets, (sheet.firstRow ?? 2) + spanStart - 1)
+        : [],
+    [sheet, sheetRows, spanStart, mapping, targets],
   );
   const unmapped = targets.filter((target) => target.required && !mapping[target.id]);
-  const count = fromSheet ? (sheet?.rows.length ?? 0) : recipients.length;
+  const count = fromSheet ? sheetRows.length : recipients.length;
   const badEmails =
     source === "manual" ? recipients.filter((r) => r.email && !isEmail(r.email)) : [];
 
@@ -117,6 +136,7 @@ export function useIssueRecipients({
     setSheet(null);
     setFileMapping({});
     paste.clear();
+    setChosenRange({ key: "", range: ALL_ROWS });
     setManual([blankManualRow()]);
   }
 
@@ -128,6 +148,10 @@ export function useIssueRecipients({
     setSelected,
     sheet,
     setSheet,
+    range,
+    setRange,
+    span,
+    sheetRows,
     mapping,
     setMapping,
     paste,

@@ -47,6 +47,8 @@ export interface TextLayerConfig {
   shrinkToFit?: boolean;
   /** Drawn only for certificates whose values match (see ShowWhen). */
   showWhen?: ShowWhen;
+  /** The value may be left empty when issuing (nothing is printed then), e.g. table rows 2-8. */
+  optional?: boolean;
 
   /**
    * Explicit offset in template pixels at the 1500px reference width (scaled with the canvas).

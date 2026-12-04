@@ -30,6 +30,13 @@ export interface IssueField {
   fallback?: string;
   /** The value is a date: asked with a date picker, read from Excel as a date. */
   date?: boolean;
+  /** May be left empty: nothing is printed then (the layer is `optional`, e.g. table rows 2-8). */
+  optional?: boolean;
+}
+
+/** Whether a field must be given: not when the layer prints its own text or may stay empty. */
+export function isRequired(field: Pick<IssueField, "fallback" | "optional">): boolean {
+  return !field.fallback && !field.optional;
 }
 
 export interface IssueFields {
@@ -55,19 +62,23 @@ function collect(
 ): IssueField[] {
   const ids: string[] = [];
   const fallbacks = new Map<string, string>();
+  // A value is optional only when every layer that prints it says so.
+  const required = new Set<string>();
+  const note = (id: string, layer: TextLayerConfig) => {
+    if (!ids.includes(id)) ids.push(id);
+    if (!layer.optional) required.add(id);
+  };
   for (const layer of layers ?? []) {
     const variables = extractVariablesFromLayer(layer);
     if (variables.length > 0) {
       // A layer with `{variables}` is filled through them, not by its own id.
       for (const variable of variables) {
-        if (!system.has(variable) && !AUTO_IDS.has(variable) && !ids.includes(variable)) {
-          ids.push(variable);
-        }
+        if (!system.has(variable) && !AUTO_IDS.has(variable)) note(variable, layer);
       }
       continue;
     }
     if (layer.useDefaultText || AUTO_IDS.has(layer.id) || system.has(layer.id)) continue;
-    if (!ids.includes(layer.id)) ids.push(layer.id);
+    note(layer.id, layer);
     const own = layer.defaultText?.trim();
     if (own) fallbacks.set(layer.id, own);
   }
@@ -77,6 +88,7 @@ function collect(
     side,
     fallback: fallbacks.get(id),
     date: dates.includes(id) || undefined,
+    optional: !required.has(id) || undefined,
   }));
 }
 
@@ -127,10 +139,10 @@ export function excelTargets(
     ...fields.custom.map((f) => ({
       id: f.id,
       label: f.label,
-      required: !f.fallback,
+      required: isRequired(f),
       date: f.date,
     })),
-    ...fields.scores.map((f) => ({ id: f.id, label: f.label, required: !f.fallback })),
+    ...fields.scores.map((f) => ({ id: f.id, label: f.label, required: isRequired(f) })),
     { id: "email", label: labels.email, required: false },
     { id: "certificate_no", label: labels.certificate_no, required: false },
     { id: "description", label: labels.description, required: false },
@@ -298,7 +310,7 @@ export function isEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
-/** Values the person still has to type ("" counts as missing; fields with own text are optional). */
+/** Values the person still has to type ("" counts as missing; see isRequired). */
 export function missingValues(fields: IssueField[], values: Record<string, string>): IssueField[] {
-  return fields.filter((field) => !field.fallback && !values[field.id]?.trim());
+  return fields.filter((field) => isRequired(field) && !values[field.id]?.trim());
 }

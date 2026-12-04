@@ -1,5 +1,12 @@
 import { RichText } from "./rich-text";
 
+/**
+ * Where a layer ends up when certificates are printed on pre-printed blank paper ("blanko"):
+ * `preprinted` is already on the paper (drawn only in the full version), `overlay` is printed by
+ * the printer (drawn in both). Missing means the default for the kind of layer (see print-mode).
+ */
+export type PrintLayer = "preprinted" | "overlay";
+
 export interface TextLayerConfig {
   id: string;
   x: number;
@@ -25,12 +32,19 @@ export interface TextLayerConfig {
   textDecoration?: "none" | "underline" | "line-through" | "overline";
   textShadow?: string;
   letterSpacing?: number; // Letter spacing in pixels (positive = lebih renggang, negative = lebih rapat)
+  /** One line always: text wider than `maxWidth` is set smaller instead of wrapping (e.g. long names). */
+  shrinkToFit?: boolean;
 
   /**
    * Explicit offset in template pixels at the 1500px reference width (scaled with the canvas).
    * Layouts at version 1.1+ use it instead of the renderer's built-in vertical nudges.
    */
   nudge?: { x: number; y: number };
+
+  /** Printed on blank paper or already on it (default: printed). */
+  layer?: PrintLayer;
+  /** Print version: keeps its own colour even when the template prints in black ink only. */
+  keepColor?: boolean;
 
   // UI state (not persisted to database)
   isDragging?: boolean; // Temporary state during drag operations
@@ -82,6 +96,9 @@ export interface PhotoLayerConfig {
   originalHeight?: number;
 
   storagePath?: string; // Supabase Storage path
+
+  /** Printed on blank paper or already on it (default: logos and decorations are on it). */
+  layer?: PrintLayer;
 }
 export interface QRCodeLayerConfig {
   id: string;
@@ -120,6 +137,32 @@ export interface QRCodeLayerConfig {
   margin?: number;
 
   visible?: boolean;
+
+  /** Printed on blank paper or already on it (default: printed). */
+  layer?: PrintLayer;
+  /** Print version: keeps its own colour even when the template prints in black ink only. */
+  keepColor?: boolean;
+}
+
+/**
+ * A straight horizontal rule (the line under a name, a signature line). Positions are fractions of
+ * the template image; the thickness is in pixels at the 1500px reference width, like font sizes.
+ */
+export interface LineLayerConfig {
+  id: string;
+  /** Left end, 0-1 of the width. */
+  xPercent: number;
+  /** Centre of the stroke, 0-1 of the height. */
+  yPercent: number;
+  /** Length, 0-1 of the width. */
+  widthPercent: number;
+  thickness: number;
+  color: string;
+  visible?: boolean;
+  /** Printed on blank paper or already on it (default: printed). */
+  layer?: PrintLayer;
+  /** Print version: keeps its own colour even when the template prints in black ink only. */
+  keepColor?: boolean;
 }
 
 /**
@@ -159,6 +202,7 @@ export interface CertificateModeConfig {
   textLayers: TextLayerConfig[];
   photoLayers?: PhotoLayerConfig[]; // New: Professional photo layer system
   qrLayers?: QRCodeLayerConfig[]; // QR Code layers
+  lineLayers?: LineLayerConfig[];
   overlayImages?: OverlayImageConfig[]; // Legacy support
 }
 
@@ -166,6 +210,7 @@ export interface ScoreModeConfig {
   textLayers: TextLayerConfig[];
   photoLayers?: PhotoLayerConfig[]; // New: Professional photo layer system
   qrLayers?: QRCodeLayerConfig[]; // QR Code layers
+  lineLayers?: LineLayerConfig[];
   overlayImages?: OverlayImageConfig[]; // Legacy support
   fontSettings?: ScoreFontSettings;
 }
@@ -218,6 +263,26 @@ export interface PdfBackgroundRef {
   page: number;
 }
 
+/** The paper a certificate is printed on, in millimetres (e.g. A4 landscape: 297 × 210). */
+export interface PageSize {
+  widthMm: number;
+  heightMm: number;
+}
+
+/** Printing on pre-printed blank paper ("blanko"): only the overlay layers are printed. */
+export interface PrintSettings {
+  /** Print every text, line and QR code in black (default true). */
+  forceMonochrome?: boolean;
+  /** Printer calibration, in millimetres, applied to the print version only (+ = right / down). */
+  offsetXMm?: number;
+  offsetYMm?: number;
+  /**
+   * Whether each side's template image is on the paper already. Default: preprinted. A plain
+   * back page whose tables live in the image is `overlay`, so it is printed whole.
+   */
+  background?: { certificate?: PrintLayer; score?: PrintLayer };
+}
+
 export interface TemplateLayoutConfig {
   // Certificate mode layout (required)
   certificate?: CertificateModeConfig;
@@ -246,6 +311,12 @@ export interface TemplateLayoutConfig {
 
   // Vector PDF backgrounds (optional). With them, generation also stores a sharp PDF (certificates.pdf_url).
   pdfBackground?: { certificate?: PdfBackgroundRef; score?: PdfBackgroundRef };
+
+  // Physical page size of PDFs (optional; default A4 in the image's orientation).
+  page?: PageSize;
+
+  // Printing on pre-printed blank paper (optional).
+  print?: PrintSettings;
 
   // Metadata
   version: string; // "1.0" (renderer applies built-in nudges) or "1.1" (explicit `nudge` values)

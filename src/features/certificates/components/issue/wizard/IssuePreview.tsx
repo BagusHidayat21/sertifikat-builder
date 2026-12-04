@@ -43,6 +43,7 @@ export function IssuePreview({
         textLayers: layout.certificate.textLayers,
         photoLayers: layout.certificate.photoLayers ?? [],
         qrLayers: layout.certificate.qrLayers ?? [],
+        lineLayers: layout.certificate.lineLayers,
       });
     }
     const back = template.is_dual_template
@@ -55,6 +56,7 @@ export function IssuePreview({
         textLayers: layout.score.textLayers,
         photoLayers: layout.score.photoLayers ?? [],
         qrLayers: layout.score.qrLayers ?? [],
+        lineLayers: layout.score.lineLayers,
       });
     }
     return list;

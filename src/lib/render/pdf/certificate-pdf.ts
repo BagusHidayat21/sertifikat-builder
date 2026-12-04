@@ -4,6 +4,10 @@
  * Each page = a vector PDF background (e.g. the Word design without the variable text) plus the
  * certificate's text, drawn with embedded fonts, and QR codes drawn as vector shapes. Text stays
  * sharp at any zoom and can be selected. Layout comes from the PNG renderer (see recording-context).
+ *
+ * The same function makes the print version for pre-printed blank paper (`mode: "print"`): the page
+ * size and every position are identical, only the paper's own design (background and preprinted
+ * layers) is left out, the ink can be forced to black and the printer's offset is applied.
  */
 
 import fontkit from "@pdf-lib/fontkit";
@@ -23,18 +27,29 @@ import {
   pushGraphicsState,
   rgb,
   type RGB,
+  StandardFonts,
   rotateDegrees,
   setCharacterSpacing,
   setFillingRgbColor,
   setFontAndSize,
   translate,
 } from "pdf-lib";
-import type { PdfBackgroundRef } from "@/types/template-layout";
+import type { PageSize, PdfBackgroundRef, PrintLayer } from "@/types/template-layout";
 import {
   drawCertificateLayers,
   type RenderCertificateParams,
   type RenderQRLayer,
 } from "../certificate-render";
+import {
+  isDrawnIn,
+  mmToPt,
+  pageGeometry,
+  pageSizeOf,
+  printLayerOf,
+  type RenderMode,
+  type ResolvedPrintSettings,
+  resolvePrintSettings,
+} from "../print-mode";
 import { loadFontsForTextLayers } from "../utils/font-loader";
 import { loadImage } from "../utils/image-loader";
 import { resolveQRBox } from "../utils/qr-render";
@@ -42,7 +57,25 @@ import { createRecordingContext, type RecordedRect, type RecordedText } from "./
 import { createFontCache, parseCanvasFont, resolveFontFile, type PdfFont } from "./pdf-fonts";
 
 export interface CertificatePdfPage extends RenderCertificateParams {
-  background: PdfBackgroundRef;
+  /** Vector background; null draws the template image itself. */
+  background: PdfBackgroundRef | null;
+  /** Paper size; default: the vector background's size, else A4 turned like the image. */
+  page?: PageSize;
+  /** Whether the background is on pre-printed paper (default) or printed with the layers. */
+  backgroundLayer?: PrintLayer;
+  /** Print version: this page's template settings (else the job's `print`). */
+  print?: ResolvedPrintSettings;
+}
+
+export interface CertificatePdfOptions {
+  /** `full` (default) or `print`: only what the printer adds on pre-printed paper. */
+  mode?: RenderMode;
+  /** Print version only: black ink and the printer's offset (see print-mode). */
+  print?: ResolvedPrintSettings;
+  /** Print version only: crosshairs in the corners and millimetre rulers on the edges. */
+  calibration?: boolean;
+  /** Called after each page, for long print jobs. */
+  onProgress?: (done: number, total: number) => void;
 }
 
 /** Scale from template pixels to PDF points, plus page height for the flipped y axis. */
@@ -52,12 +85,15 @@ interface PageGeometry {
   pageH: number;
 }
 
+const BLACK = "#000000";
+
 // Text drawn by the browser is supersampled this much when it has to fall back to an image.
 const RASTER_SCALE = 4;
 
 export async function renderCertificatePdf(
   pages: CertificatePdfPage[],
   meta: { title?: string } = {},
+  options: CertificatePdfOptions = {},
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
@@ -68,26 +104,50 @@ export async function renderCertificatePdf(
   const getFont = createFontCache(doc);
   const backgrounds = new Map<string, Promise<ArrayBuffer>>();
 
-  for (const input of pages) {
-    let bgBytes = backgrounds.get(input.background.url);
-    if (!bgBytes) {
-      bgBytes = fetch(input.background.url).then((r) => {
-        if (!r.ok) throw new Error(`PDF background: HTTP ${r.status}`);
-        return r.arrayBuffer();
-      });
-      backgrounds.set(input.background.url, bgBytes);
+  const mode = options.mode ?? "full";
+  const print = mode === "print" ? (options.print ?? resolvePrintSettings(undefined)) : null;
+  for (const [index, input] of pages.entries()) {
+    let bgBytes: Promise<ArrayBuffer> | null = null;
+    if (input.background) {
+      const url = input.background.url;
+      bgBytes = backgrounds.get(url) ?? null;
+      if (!bgBytes) {
+        bgBytes = fetch(url).then((r) => {
+          if (!r.ok) throw new Error(`PDF background: HTTP ${r.status}`);
+          return r.arrayBuffer();
+        });
+        backgrounds.set(url, bgBytes);
+      }
     }
-    await addPage(doc, input, await bgBytes, getFont);
+    const pagePrint = mode === "print" ? (input.print ?? print) : null;
+    await addPage(doc, input, bgBytes ? await bgBytes : null, getFont, {
+      mode,
+      print: pagePrint,
+      calibration: Boolean(options.calibration && pagePrint),
+    });
+    options.onProgress?.(index + 1, pages.length);
   }
 
   return doc.save();
 }
 
+interface PageOptions {
+  mode: RenderMode;
+  print: ResolvedPrintSettings | null;
+  calibration: boolean;
+}
+
+/** The background's first-page size in millimetres, so pages keep it when no size is given. */
+function backgroundSize(width: number, height: number): PageSize {
+  return { widthMm: (width / 72) * 25.4, heightMm: (height / 72) * 25.4 };
+}
+
 async function addPage(
   doc: PDFDocument,
   input: CertificatePdfPage,
-  backgroundBytes: ArrayBuffer,
+  backgroundBytes: ArrayBuffer | null,
   getFont: (url: string) => Promise<PdfFont>,
+  { mode, print, calibration }: PageOptions,
 ): Promise<void> {
   await loadFontsForTextLayers(input.textLayers);
 
@@ -98,24 +158,47 @@ async function addPage(
 
   // A page's content is drawn relative to its MediaBox, whose origin is not always (0, 0) (Canva
   // exports use e.g. 8.58): embed with the whole box and move its corner to the origin.
-  const source = (await PDFDocument.load(backgroundBytes)).getPage(input.background.page);
-  const box = source.getMediaBox();
-  const background = await doc.embedPage(
-    source,
-    { left: box.x, bottom: box.y, right: box.x + box.width, top: box.y + box.height },
-    [1, 0, 0, 1, -box.x, -box.y],
-  );
-  const page = doc.addPage([background.width, background.height]);
-  page.drawPage(background, { x: 0, y: 0, width: background.width, height: background.height });
+  const source =
+    backgroundBytes && input.background
+      ? (await PDFDocument.load(backgroundBytes)).getPage(input.background.page)
+      : null;
+  const box = source?.getMediaBox();
 
-  const geo: PageGeometry = {
-    sx: background.width / width,
-    sy: background.height / height,
-    pageH: background.height,
-  };
-  if (Math.abs(geo.sx / geo.sy - 1) > 0.01) {
-    throw new Error("PDF background and template image have different aspect ratios");
+  // One page size for both modes: positions are the same millimetres on paper in either.
+  const size =
+    input.page ?? (box ? backgroundSize(box.width, box.height) : pageSizeOf(null, width, height));
+  const { sx, sy, pageW, pageH } = pageGeometry(size, width, height);
+  if (Math.abs(sx / sy - 1) > 0.01) {
+    throw new Error("Page size and template image have different aspect ratios");
   }
+  const geo: PageGeometry = { sx, sy, pageH };
+  const page = doc.addPage([pageW, pageH]);
+
+  // The paper's own design: always in the full version, in the print version only when the
+  // template says the background is printed too (a plain back page with its tables in the image).
+  if (isDrawnIn(mode, input.backgroundLayer ?? "preprinted")) {
+    if (source && box) {
+      const background = await doc.embedPage(
+        source,
+        { left: box.x, bottom: box.y, right: box.x + box.width, top: box.y + box.height },
+        [1, 0, 0, 1, -box.x, -box.y],
+      );
+      page.drawPage(background, { x: 0, y: 0, width: pageW, height: pageH });
+    } else {
+      const image = await doc.embedJpg(imageToJpeg(img, width, height));
+      page.drawImage(image, { x: 0, y: 0, width: pageW, height: pageH });
+    }
+  }
+
+  // The printer's calibration moves everything it prints, never the page.
+  const shifted = Boolean(print && (print.offsetXMm || print.offsetYMm));
+  if (print && shifted) {
+    page.pushOperators(
+      pushGraphicsState(),
+      translate(mmToPt(print.offsetXMm), -mmToPt(print.offsetYMm)),
+    );
+  }
+  const monochrome = Boolean(print?.forceMonochrome);
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -124,16 +207,23 @@ async function addPage(
   if (!target) throw new Error("Failed to get canvas context");
 
   const recorder = createRecordingContext(target);
-  await drawCertificateLayers(recorder.ctx, input, width, height, { skipQr: true });
+  // Black ink: every text and line in black, except layers that keep their colour (keepColor).
+  await drawCertificateLayers(recorder.ctx, input, width, height, {
+    skipQr: true,
+    mode,
+    ink: monochrome ? BLACK : undefined,
+  });
 
   // Photo layers stay raster; they were painted on the canvas, which is otherwise transparent.
   if (recorder.imageCount() > 0) {
     const overlay = await doc.embedPng(canvas.toDataURL("image/png"));
-    page.drawImage(overlay, { x: 0, y: 0, width: background.width, height: background.height });
+    page.drawImage(overlay, { x: 0, y: 0, width: pageW, height: pageH });
   }
 
   for (const layer of input.qrLayers ?? []) {
-    drawQRCode(page, layer, width, height, geo);
+    if (!isDrawnIn(mode, printLayerOf(layer, "qr"))) continue;
+    const ink = monochrome && !layer.keepColor;
+    drawQRCode(page, ink ? { ...layer, foregroundColor: BLACK } : layer, width, height, geo);
   }
 
   const measure = document.createElement("canvas").getContext("2d");
@@ -152,6 +242,73 @@ async function addPage(
       drawText(page, op, await getFont(fontUrl), parsed.sizePx, measure, geo);
     } catch {
       await drawTextAsImage(doc, page, op, geo);
+    }
+  }
+
+  if (calibration) await drawCalibration(doc, page, pageW, pageH);
+  if (print && shifted) page.pushOperators(popGraphicsState());
+}
+
+/** The template image as JPEG bytes (pdf-lib embeds PNG and JPEG only; templates may be WebP). */
+function imageToJpeg(img: HTMLImageElement, width: number, height: number): string {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Failed to get canvas context");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, height);
+  ctx.drawImage(img, 0, 0, width, height);
+  return canvas.toDataURL("image/jpeg", 0.92);
+}
+
+/**
+ * Test marks for one sheet of blank paper: a crosshair 10 mm in from each corner and a millimetre
+ * ruler along every edge, drawn with the printer offset like the certificate itself. Where they land
+ * on the paper tells how far the printer is off.
+ */
+async function drawCalibration(
+  doc: PDFDocument,
+  page: PDFPage,
+  pageW: number,
+  pageH: number,
+): Promise<void> {
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const ink = rgb(0, 0, 0);
+  const mm = mmToPt;
+  const line = (x1: number, y1: number, x2: number, y2: number, thickness = 0.4) =>
+    page.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness, color: ink });
+
+  const inset = mm(10);
+  const arm = mm(6);
+  for (const [cx, cy] of [
+    [inset, pageH - inset],
+    [pageW - inset, pageH - inset],
+    [inset, inset],
+    [pageW - inset, inset],
+  ]) {
+    line(cx - arm, cy, cx + arm, cy);
+    line(cx, cy - arm, cx, cy + arm);
+    page.drawCircle({ x: cx, y: cy, size: mm(2), borderColor: ink, borderWidth: 0.4 });
+  }
+
+  const widthMm = Math.floor((pageW / 72) * 25.4);
+  const heightMm = Math.floor((pageH / 72) * 25.4);
+  const tick = (n: number) => mm(n % 10 === 0 ? 5 : n % 5 === 0 ? 3 : 1.5);
+  for (let n = 0; n <= widthMm; n++) {
+    const x = mm(n);
+    line(x, pageH, x, pageH - tick(n), 0.25);
+    line(x, 0, x, tick(n), 0.25);
+    if (n % 10 === 0 && n > 0 && n < widthMm) {
+      page.drawText(String(n), { x: x + 1, y: pageH - mm(7), size: 5, font, color: ink });
+    }
+  }
+  for (let n = 0; n <= heightMm; n++) {
+    const y = pageH - mm(n);
+    line(0, y, tick(n), y, 0.25);
+    line(pageW, y, pageW - tick(n), y, 0.25);
+    if (n % 10 === 0 && n > 0 && n < heightMm) {
+      page.drawText(String(n), { x: mm(6), y: y - 2, size: 5, font, color: ink });
     }
   }
 }

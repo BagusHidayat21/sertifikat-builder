@@ -7,6 +7,17 @@ import { RichText } from "./rich-text";
  */
 export type PrintLayer = "preprinted" | "overlay";
 
+/**
+ * When a layer is drawn, by the values of a certificate: every `filled` value has text and every
+ * `empty` value has none (computed values count). E.g. the lines of table row 4 show when
+ * `materi_4` is filled; the total row sits under the last filled row (`materi_4` filled,
+ * `materi_5` empty). Missing means always.
+ */
+export interface ShowWhen {
+  filled?: string[];
+  empty?: string[];
+}
+
 export interface TextLayerConfig {
   id: string;
   x: number;
@@ -34,6 +45,10 @@ export interface TextLayerConfig {
   letterSpacing?: number; // Letter spacing in pixels (positive = lebih renggang, negative = lebih rapat)
   /** One line always: text wider than `maxWidth` is set smaller instead of wrapping (e.g. long names). */
   shrinkToFit?: boolean;
+  /** Drawn only for certificates whose values match (see ShowWhen). */
+  showWhen?: ShowWhen;
+  /** The value may be left empty when issuing (nothing is printed then), e.g. table rows 2-8. */
+  optional?: boolean;
 
   /**
    * Explicit offset in template pixels at the 1500px reference width (scaled with the canvas).
@@ -145,20 +160,25 @@ export interface QRCodeLayerConfig {
 }
 
 /**
- * A straight horizontal rule (the line under a name, a signature line). Positions are fractions of
- * the template image; the thickness is in pixels at the 1500px reference width, like font sizes.
+ * A straight rule (the line under a name, a signature line, the lines of a table). Positions are
+ * fractions of the template image; the thickness is in pixels at the 1500px reference width, like
+ * font sizes. Horizontal by default; with `heightPercent` it is vertical.
  */
 export interface LineLayerConfig {
   id: string;
-  /** Left end, 0-1 of the width. */
+  /** Horizontal: left end. Vertical: centre of the stroke. 0-1 of the width. */
   xPercent: number;
-  /** Centre of the stroke, 0-1 of the height. */
+  /** Horizontal: centre of the stroke. Vertical: top end. 0-1 of the height. */
   yPercent: number;
-  /** Length, 0-1 of the width. */
+  /** Horizontal length, 0-1 of the width (ignored when vertical). */
   widthPercent: number;
+  /** Vertical length, 0-1 of the height: makes the rule vertical. */
+  heightPercent?: number;
   thickness: number;
   color: string;
   visible?: boolean;
+  /** Drawn only for certificates whose values match (see ShowWhen). */
+  showWhen?: ShowWhen;
   /** Printed on blank paper or already on it (default: printed). */
   layer?: PrintLayer;
   /** Print version: keeps its own colour even when the template prints in black ink only. */
@@ -250,7 +270,11 @@ export type ComputedValue =
   | { average: string[]; decimals?: number }
   | { predicate: string }
   /** Whole months from a start date to an end date, by id (`issue_date` is the issue date). */
-  | { months: [start: string, end: string] };
+  | { months: [start: string, end: string] }
+  /** Sum of the numbers given (empty ones skipped), e.g. hours per topic; whole when it is whole. */
+  | { sum: string[]; decimals?: number }
+  /** A value in capitals (e.g. an activity name in a title). */
+  | { upper: string };
 
 /**
  * Vector background for PDF output: one page of a PDF (e.g. the Word design exported without the

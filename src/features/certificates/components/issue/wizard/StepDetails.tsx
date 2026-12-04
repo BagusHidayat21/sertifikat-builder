@@ -7,7 +7,7 @@ import { useLanguage } from "@/contexts/language";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
 import { DATE_FORMATS, type DateFormat } from "../../generate/wizard/wizard-types";
 import type { IssueWizardState } from "../../../hooks/useIssueWizard";
-import { fieldLabel, numberingDate, type Validity } from "../../../issue-plan";
+import { fieldLabel, isRequired, numberingDate, type Validity } from "../../../issue-plan";
 import { sampleNumbers } from "../../../numbering";
 import { ScoreTable } from "./ScoreTable";
 
@@ -102,7 +102,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
               }
               max={field.id === wizard.issueDateFrom ? undefined : wizard.issueDate || undefined}
               onChange={(e) => wizard.setCustom({ ...wizard.custom, [field.id]: e.target.value })}
-              required={!field.fallback}
+              required={isRequired(field)}
             />
           ))}
           <SelectField
@@ -202,7 +202,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
                 value={wizard.custom[field.id] ?? field.fallback ?? ""}
                 onChange={(e) => wizard.setCustom({ ...wizard.custom, [field.id]: e.target.value })}
                 maxLength={200}
-                required={!field.fallback}
+                required={isRequired(field)}
                 hint={field.fallback ? t("app.issue.details.fallbackHint") : undefined}
               />
             ))}

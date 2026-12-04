@@ -74,3 +74,29 @@ describe("computeValues order", () => {
     });
   });
 });
+
+describe("computeValues sum and upper", () => {
+  const computed = {
+    total_jam: { sum: ["jam_1", "jam_2", "jam_3", "jam_4"] },
+    kegiatan_kapital: { upper: "kegiatan" },
+  };
+
+  it("adds the numbers given and skips empty ones, whole when the total is whole", () => {
+    const out = computeValues(computed, { jam_1: "1", jam_2: "1,5", jam_3: "0.5", jam_4: "" });
+    expect(out.total_jam).toBe("3");
+  });
+
+  it("keeps a decimal comma when the total is not whole", () => {
+    expect(computeValues(computed, { jam_1: "1", jam_2: "1,5" }).total_jam).toBe("2,5");
+  });
+
+  it("gives no total without numbers, and no capitals without text", () => {
+    expect(computeValues(computed, { jam_1: "", kegiatan: "  " })).toEqual({});
+  });
+
+  it("writes a value in capitals", () => {
+    expect(computeValues(computed, { kegiatan: "Workshop Cyber Security" }).kegiatan_kapital).toBe(
+      "WORKSHOP CYBER SECURITY",
+    );
+  });
+});

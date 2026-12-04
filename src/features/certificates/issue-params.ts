@@ -9,7 +9,7 @@ import type { RenderValues } from "@/lib/render/build-render-params";
 import type { QuickGenerateParams } from "./components/generate/QuickGenerateModal";
 import type { DateFormat } from "./components/generate/wizard/wizard-types";
 import { toIsoDate } from "@/lib/utils/excel-import";
-import { type IssueFields, isSheetSource, mapRows } from "./issue-plan";
+import { type IssueFields, isRequired, isSheetSource, mapRows } from "./issue-plan";
 
 export interface IssueAnswers {
   template: Template;
@@ -56,11 +56,11 @@ export function buildIssueParams(answers: IssueAnswers): QuickGenerateParams {
   const scoreIds = fields.scores.map((f) => f.id);
 
   if (isSheetSource(answers.source)) {
-    // Only columns without a fallback text: the generator refuses rows where these are empty.
+    // Only required columns (see isRequired): the generator refuses rows where these are empty.
     const required = (list: IssueFields["custom"]) =>
       Object.fromEntries(
         list
-          .filter((field) => !field.fallback && answers.mapping[field.id])
+          .filter((field) => isRequired(field) && answers.mapping[field.id])
           .map((field) => [field.id, answers.mapping[field.id]]),
       );
     return {

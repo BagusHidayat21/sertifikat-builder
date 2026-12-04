@@ -265,3 +265,30 @@ describe("single-ink printing", () => {
     expect(plain.find((d) => d.text === "SERTIFIKAT")?.fill).toBe("#c8161e");
   });
 });
+
+describe("vertical lines", () => {
+  it("draws a rule with heightPercent downwards from its top, centred on x", async () => {
+    const { ctx, drawn } = recordingContext();
+    const vertical: RenderCertificateParams = {
+      templateImageUrl: "back.png",
+      legacyAdjustments: false,
+      textLayers: [],
+      lineLayers: [
+        {
+          id: "column",
+          xPercent: 0.25,
+          yPercent: 0.4,
+          widthPercent: 0,
+          heightPercent: 0.2,
+          thickness: 3,
+          color: "#000000",
+        },
+      ],
+    };
+    await drawCertificateLayers(ctx, vertical, 2000, 1414, { skipQr: true, mode: "full" });
+    // 3 px at the 1500 reference = 4 px on a 2000 px wide image.
+    expect(drawn).toEqual([
+      { kind: "rect", x: 498, y: 565.6, width: 4, height: 282.8, fill: "#000000" },
+    ]);
+  });
+});

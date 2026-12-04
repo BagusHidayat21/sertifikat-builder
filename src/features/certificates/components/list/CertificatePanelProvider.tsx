@@ -20,13 +20,19 @@ interface CertificatePanelApi {
   openPrint: (request: PrintRequest) => void;
   /** Owners and managers: edit, delete and the print version. */
   canManage: boolean;
+  /** Certificates ticked in the list (owners and managers), for one print PDF. */
+  selected: ReadonlySet<string>;
+  toggle: (id: string) => void;
+  /** Ticks (or unticks) all of `ids` at once. */
+  select: (ids: readonly string[], on: boolean) => void;
+  clearSelection: () => void;
 }
 
 const CertificatePanelContext = createContext<CertificatePanelApi | null>(null);
 
 /**
- * The panels of the certificate list (preview, send, edit, delete, print). Rows only ask to open
- * one.
+ * The panels of the certificate list (preview, send, edit, delete, print) and the rows ticked for
+ * printing. Rows only ask to open one.
  */
 export function useCertificatePanel(): CertificatePanelApi {
   const api = useContext(CertificatePanelContext);
@@ -53,6 +59,7 @@ export function CertificatePanelProvider({
   const [panel, setPanel] = useState<Panel | null>(null);
   const [certificate, setCertificate] = useState<CertificateView | null>(null);
   const [printRequest, setPrintRequest] = useState<PrintRequest | null>(null);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
 
   const open = useCallback((next: Panel, target: CertificateView) => {
     setCertificate(target);
@@ -78,10 +85,28 @@ export function CertificatePanelProvider({
     },
     [canManage],
   );
+  const toggle = useCallback((id: string) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }, []);
+  const select = useCallback((ids: readonly string[], on: boolean) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  }, []);
+  const clearSelection = useCallback(() => setSelected(new Set()), []);
 
   const api = useMemo(
-    () => ({ open, copyLink, openPrint, canManage }),
-    [open, copyLink, openPrint, canManage],
+    () => ({ open, copyLink, openPrint, canManage, selected, toggle, select, clearSelection }),
+    [open, copyLink, openPrint, canManage, selected, toggle, select, clearSelection],
   );
 
   return (

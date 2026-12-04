@@ -33,3 +33,13 @@ export function printFileName(label: string): string {
     .slice(0, 60);
   return `cetak-${safe || "sertifikat"}.pdf`;
 }
+
+/**
+ * Certificates in number order (numbers compared as numbers: 2610300002 before 2610300010), the
+ * order the sheets come out of the printer. Ties keep their given order.
+ */
+export function inNumberOrder<T extends { certificate_no: string }>(items: readonly T[]): T[] {
+  return [...items].sort((a, b) =>
+    a.certificate_no.localeCompare(b.certificate_no, undefined, { numeric: true }),
+  );
+}

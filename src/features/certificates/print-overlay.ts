@@ -10,7 +10,7 @@ import { getTemplate, getTemplateLayout, type Template } from "@/features/templa
 import type { CertificatePdfPage } from "@/lib/render/pdf/certificate-pdf";
 import { resolvePrintSettings } from "@/lib/render/print-mode";
 import type { TemplateLayoutConfig } from "@/types/template-layout";
-import { printPages, type PrintSides } from "./print-plan";
+import { inNumberOrder, printPages, type PrintSides } from "./print-plan";
 import { getCertificatesByIds } from "./queries";
 import { getRenderDataMany } from "./render-data";
 import { buildRerenderPlan, type RerenderPlan, rerenderBlocker } from "./rerender";
@@ -68,13 +68,13 @@ function planFor(
   });
 }
 
-/** One PDF with the print version of the given certificates, in the order given. */
+/** One PDF with the print version of the given certificates, in certificate number order. */
 export async function renderPrintJob(
   certificateIds: readonly string[],
   sides: PrintSides,
   onProgress?: (done: number, total: number) => void,
 ): Promise<PrintJobResult> {
-  const certificates = await inChunks(certificateIds, getCertificatesByIds);
+  const certificates = inNumberOrder(await inChunks(certificateIds, getCertificatesByIds));
   const renderData = new Map<string, CertificateRenderData>();
   for (let i = 0; i < certificates.length; i += CHUNK) {
     const part = await getRenderDataMany(certificates.slice(i, i + CHUNK).map((c) => c.id));

@@ -14,11 +14,14 @@ import { getSiteUrl } from "@/lib/utils/site-url";
 import {
   type CertificateFilters,
   type CertificateRow,
+  listCertificateIds,
   listCertificates,
   listTemplateOptions,
+  SELECT_ALL_LIMIT,
 } from "../../server";
 import { CertificateActions, CertificatePreviewTrigger } from "./CertificateActions";
 import { CertificatePanelProvider } from "./CertificatePanelProvider";
+import { CertificateCheckbox, CertificateSelectionBar } from "./CertificateSelection";
 import { toCertificateView } from "./to-view";
 
 const filterSelect =
@@ -33,11 +36,14 @@ export async function CertificatesContent({
   filters: CertificateFilters;
 }) {
   const [t, language] = await Promise.all([getT(), getLanguage()]);
-  const [{ rows, total }, templates] = await Promise.all([
+  const canManage = hasOrgRole(organization.role, ["owner", "manager"]);
+  const [{ rows, total }, templates, matchIds] = await Promise.all([
     listCertificates(organization.id, filters),
     listTemplateOptions(organization.id),
+    // For "select every match" (print version, owners and managers only).
+    canManage ? listCertificateIds(organization.id, filters) : Promise.resolve(null),
   ]);
-  const canManage = hasOrgRole(organization.role, ["owner", "manager"]);
+  const allIds = matchIds && total <= SELECT_ALL_LIMIT ? matchIds : null;
   const origin = getSiteUrl();
   const date = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
     day: "numeric",
@@ -130,6 +136,11 @@ export async function CertificatesContent({
           )
         ) : (
           <CertificatePanelProvider slug={organization.slug} canManage={canManage}>
+            <CertificateSelectionBar
+              pageIds={rows.map((row) => row.id)}
+              allIds={allIds}
+              total={total}
+            />
             <ul className="divide-y divide-line">
               {rows.map((row) => {
                 const certificate = view(row);
@@ -140,6 +151,7 @@ export async function CertificatesContent({
                     key={row.id}
                     className="flex items-center gap-4 px-5 py-3 hover:bg-surface/50"
                   >
+                    <CertificateCheckbox id={row.id} number={row.certificateNo} />
                     <CertificatePreviewTrigger certificate={certificate} thumbnail={thumbnail}>
                       <span className="font-mono text-[0.8125rem]">{row.certificateNo}</span>
                       {row.templateName && <> · {row.templateName}</>}

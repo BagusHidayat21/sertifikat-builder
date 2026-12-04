@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { printFileName, printPages } from "./print-plan";
+import { inNumberOrder, printFileName, printPages } from "./print-plan";
 
 const batch = [
   { certificateId: "a", hasBack: true },
@@ -36,5 +36,26 @@ describe("printFileName", () => {
     expect(printFileName("SERKOM/UBIG/JC/001/2026")).toBe("cetak-SERKOM-UBIG-JC-001-2026.pdf");
     expect(printFileName("../../etc")).toBe("cetak-..-..-etc.pdf");
     expect(printFileName("  ")).toBe("cetak-sertifikat.pdf");
+  });
+});
+
+describe("inNumberOrder", () => {
+  it("orders by certificate number, comparing numbers as numbers", () => {
+    const items = ["2610300010", "2610300002", "UBIG/9", "UBIG/10", "2610300001"].map((no) => ({
+      certificate_no: no,
+    }));
+    expect(inNumberOrder(items).map((c) => c.certificate_no)).toEqual([
+      "2610300001",
+      "2610300002",
+      "2610300010",
+      "UBIG/9",
+      "UBIG/10",
+    ]);
+  });
+
+  it("does not change the list it is given", () => {
+    const items = [{ certificate_no: "2" }, { certificate_no: "1" }];
+    inNumberOrder(items);
+    expect(items[0].certificate_no).toBe("2");
   });
 });

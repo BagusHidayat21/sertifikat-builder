@@ -28,6 +28,8 @@ export interface RenderedSide {
   height: number;
   /** Ids of text layers wider than their box. */
   overflow: string[];
+  /** Ids of single-line fitted layers that hit minimum font size and were truncated with ellipsis. */
+  truncated: string[];
 }
 
 type PreviewState =
@@ -111,6 +113,9 @@ export function useTemplatePreview({
           width: canvas.width,
           height: canvas.height,
           overflow: boxes.filter((box) => box.kind === "text" && box.overflow).map((box) => box.id),
+          truncated: boxes
+            .filter((box) => box.kind === "text" && box.truncated)
+            .map((box) => box.id),
         };
       }),
     )

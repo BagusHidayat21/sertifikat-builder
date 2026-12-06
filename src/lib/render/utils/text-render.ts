@@ -31,6 +31,8 @@ export function drawWrappedText(
   scaleFactor: number = 1,
   /** false: no built-in vertical nudges; the layout carries explicit `nudge` values instead. */
   legacyAdjustments: boolean = true,
+  /** Keep text strictly on a single line (used after `fitSingleLineText`). */
+  singleLine: boolean = false,
 ): TextBlockBox {
   const isNameLayer = layerId === "name";
 
@@ -42,8 +44,9 @@ export function drawWrappedText(
   ctx.textAlign = "left"; // Always measure with left alignment for consistent width calculation
   ctx.textBaseline = "top";
 
-  // For name layer: Prevent wrapping, keep as single line
-  if (isNameLayer && maxWidth > 0) {
+  if (singleLine) {
+    if (text) lines.push(text);
+  } else if (isNameLayer && maxWidth > 0) {
     // Measure full text width
     const fullTextMetrics = ctx.measureText(text);
     const fullTextWidth = fullTextMetrics.width;

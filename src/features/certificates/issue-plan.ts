@@ -200,41 +200,7 @@ export function guessMapping(columns: string[], targets: ExcelTarget[]): Record<
   return mapping;
 }
 
-export interface RowProblem {
-  /** 1-based row number as the spreadsheet (or the pasted text) shows it; a header is row 1. */
-  row: number;
-  message: "nameEmpty" | "valueEmpty" | "dateInvalid";
-  field?: string;
-}
-
-/** Problems that would stop rows from becoming certificates, found before anything is issued. */
-export function checkRows(
-  rows: Record<string, string>[],
-  mapping: Record<string, string>,
-  targets: ExcelTarget[],
-  /** Row number of the first data row: 2 below a header, 1 for pasted rows without one. */
-  firstRow = 2,
-): RowProblem[] {
-  const problems: RowProblem[] = [];
-  rows.forEach((source, index) => {
-    const row = index + firstRow;
-    const value = (id: string) => (mapping[id] ? String(source[mapping[id]] ?? "").trim() : "");
-    if (!value("name")) {
-      problems.push({ row, message: "nameEmpty" });
-      return;
-    }
-    for (const target of targets) {
-      if (target.required && target.id !== "name" && !value(target.id)) {
-        problems.push({ row, message: "valueEmpty", field: target.label });
-      }
-    }
-    for (const id of ["issue_date", ...targets.filter((t) => t.date).map((t) => t.id)]) {
-      const date = value(id);
-      if (date && !toIsoDate(date)) problems.push({ row, message: "dateInvalid", field: date });
-    }
-  });
-  return problems;
-}
+export { checkRows, type RowProblem } from "./row-range";
 
 /** Rows with every mapped column copied under its field id, as the generator reads them. */
 export function mapRows(

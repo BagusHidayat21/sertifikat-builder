@@ -6,6 +6,7 @@ import {
   LANGUAGE_COOKIE,
   LANGUAGE_COOKIE_MAX_AGE,
   createTranslator,
+  getDictionary,
   isLanguage,
   type Language,
   type Translate,
@@ -84,7 +85,12 @@ export function LanguageProvider({ children, initialLanguage }: LanguageProvider
     document.documentElement.lang = language;
   }, [language]);
 
-  const t = useMemo(() => createTranslator(language) as LanguageContextType["t"], [language]);
+  const dictionary = getDictionary(language);
+  const t = useMemo(
+    () => createTranslator(language) as LanguageContextType["t"],
+    // Include `dictionary` so HMR / Fast Refresh refreshes `t` when translation files change.
+    [language, dictionary],
+  );
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t }}>

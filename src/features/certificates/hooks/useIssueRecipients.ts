@@ -10,7 +10,7 @@ import {
   isSheetSource,
   type ManualRecipient,
 } from "../issue-plan";
-import { ALL_ROWS, type RowRange, rowSpan, rowsIn } from "../row-range";
+import { ALL_ROWS, resolveRowSelection, type RowRange, rowsAt, rowSpan } from "../row-range";
 import { usePasteSheet } from "./usePasteSheet";
 
 export type IssueSource = "list" | "excel" | "paste" | "manual";
@@ -78,13 +78,18 @@ export function useIssueRecipients({
   const sheetKey = `${source}:${sheet?.fileName ?? ""}:${total}`;
   const range = chosenRange.key === sheetKey ? chosenRange.range : ALL_ROWS;
   const setRange = (next: RowRange) => setChosenRange({ key: sheetKey, range: next });
+  const selection = useMemo(
+    () => (sheet ? resolveRowSelection(range, total) : null),
+    [sheet, range, total],
+  );
+  const selectedIndices = selection?.ok ? selection.indices : null;
+  const selectionKey = selectedIndices ? selectedIndices.join(",") : "";
   const span = sheet ? rowSpan(range, total) : null;
-  const spanStart = span?.start ?? 0;
-  const spanEnd = span?.end ?? 0;
-  /** The sheet rows that will be issued: all, or the chosen run of them. */
+  /** The sheet rows that will be issued: all, a contiguous run, or specific picked rows. */
   const sheetRows = useMemo(
-    () => (sheet ? rowsIn(sheet.rows, spanEnd ? { start: spanStart, end: spanEnd } : null) : []),
-    [sheet, spanStart, spanEnd],
+    () => (sheet && selectedIndices ? rowsAt(sheet.rows, selectedIndices) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sheet, selectionKey],
   );
 
   const recipients: IssueRecipient[] = useMemo(() => {
@@ -99,13 +104,14 @@ export function useIssueRecipients({
     return [];
   }, [source, selected, members, manual]);
 
-  // Problems name the row of the source (file or pasted text), counted from the first chosen one.
+  // Problems name the exact row in the source (file or pasted text) for every selected record.
   const problems = useMemo(
     () =>
-      sheet && spanStart
-        ? checkRows(sheetRows, mapping, targets, (sheet.firstRow ?? 2) + spanStart - 1)
+      sheet && selectedIndices
+        ? checkRows(sheetRows, mapping, targets, sheet.firstRow ?? 2, selectedIndices)
         : [],
-    [sheet, sheetRows, spanStart, mapping, targets],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sheet, sheetRows, selectionKey, mapping, targets],
   );
   const unmapped = targets.filter((target) => target.required && !mapping[target.id]);
   const count = fromSheet ? sheetRows.length : recipients.length;
@@ -150,6 +156,9 @@ export function useIssueRecipients({
     setSheet,
     range,
     setRange,
+    selection,
+    selectedIndices,
+    selectionKey,
     span,
     sheetRows,
     mapping,

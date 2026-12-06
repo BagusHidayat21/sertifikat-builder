@@ -4,8 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/language";
-import { saveIssuedRecipients } from "@/features/members";
+import { prepareSheetIssuance } from "../actions";
 import type { QuickGenerateParams } from "../components/generate/QuickGenerateModal";
+import type { ExcelTarget } from "../issue-plan";
+import { buildIssueParams, type IssueAnswers } from "../issue-params";
+import type { RowRange } from "../row-range";
 import { type GenerateSummary, useCertificateGenerate } from "./useCertificateGenerate";
 
 export type IssueRunState =
@@ -13,12 +16,20 @@ export type IssueRunState =
   | { phase: "running"; done: number; total: number }
   | { phase: "finished"; summary: GenerateSummary };
 
-/** Columns of an Excel row that describe the person, saved as a recipient. */
-const RECIPIENT_COLUMNS = ["name", "email", "organization", "phone", "job", "address", "city"];
+export interface SheetIssueContext {
+  /** Full un-sliced rows from the Excel file or paste; filtered and validated on the server. */
+  allRows: Record<string, string>[];
+  selection: RowRange;
+  mapping: Record<string, string>;
+  targets: ExcelTarget[];
+  firstRow: number;
+  answers: IssueAnswers;
+}
 
 /**
  * Runs an issue in the browser (draw, upload, save each certificate) and reports progress, so
  * the page can show a progress bar and a result instead of toasts. Warns before leaving mid-run.
+ * For sheet sources (Excel/paste), re-validates and filters the chosen rows on the server first.
  */
 export function useIssueRun(tenantId: string, slug: string) {
   const { t } = useLanguage();
@@ -40,39 +51,65 @@ export function useIssueRun(tenantId: string, slug: string) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [running]);
 
-  /**
-   * An Excel issue also fills the recipient list: each row becomes a recipient (an existing one is
-   * reused) and the certificate points to it. If that fails, the certificates are still issued.
-   */
-  async function withRecipients(params: QuickGenerateParams): Promise<QuickGenerateParams> {
-    if (params.dataSource !== "excel" || !params.excelData?.length) return params;
-    try {
-      const saved = await saveIssuedRecipients(
-        slug,
-        params.excelData.map((row) =>
-          Object.fromEntries(
-            RECIPIENT_COLUMNS.map((column) => [column, String(row[column] ?? "")]),
-          ),
-        ),
-      );
-      if (!saved.ok) throw new Error("recipients not saved");
-      return {
-        ...params,
-        excelData: params.excelData.map((row, index) => ({
-          ...row,
-          member_id: saved.ids[index] ?? undefined,
-        })),
-      };
-    } catch {
-      toast.warning(t("app.issue.recipientsNotSaved"));
-      return params;
+  async function resolveParams(
+    issue: QuickGenerateParams,
+    sheetContext?: SheetIssueContext,
+  ): Promise<{ params: QuickGenerateParams; total: number } | null> {
+    if (!sheetContext) return { params: issue, total: issue.members?.length ?? 0 };
+
+    const prepared = await prepareSheetIssuance(slug, {
+      rows: sheetContext.allRows,
+      selection: sheetContext.selection,
+      mapping: sheetContext.mapping,
+      targets: sheetContext.targets,
+      firstRow: sheetContext.firstRow,
+    });
+
+    if (!prepared.ok) {
+      if (prepared.error === "invalidSelection") {
+        toast.error(t("app.issue.block.range"));
+      } else if (prepared.error === "rowProblems") {
+        toast.error(t("app.issue.block.problems"));
+      } else {
+        toast.error(t("app.issue.serverValidationFailed"));
+      }
+      return null;
     }
+
+    if (!prepared.recipientsSaved) {
+      toast.warning(t("app.issue.recipientsNotSaved"));
+    }
+
+    // Build generation parameters strictly from the server-filtered rows and server-matched IDs.
+    const rebuilt = buildIssueParams({
+      ...sheetContext.answers,
+      sheetRows: prepared.rows,
+    });
+
+    const enriched: QuickGenerateParams = {
+      ...rebuilt,
+      excelData: (rebuilt.excelData ?? []).map((row, index) => ({
+        ...row,
+        member_id: prepared.memberIds[index] ?? undefined,
+      })),
+    };
+
+    return { params: enriched, total: prepared.rows.length };
   }
 
-  async function start(issue: QuickGenerateParams, total: number) {
+  async function start(
+    issue: QuickGenerateParams,
+    total: number,
+    sheetContext?: SheetIssueContext,
+  ) {
     setState({ phase: "running", done: 0, total });
-    const params = await withRecipients(issue);
-    const summary = await generate.handleQuickGenerate(params, {
+    const resolved = await resolveParams(issue, sheetContext);
+    if (!resolved) {
+      setState({ phase: "idle" });
+      return;
+    }
+    setState({ phase: "running", done: 0, total: resolved.total });
+    const summary = await generate.handleQuickGenerate(resolved.params, {
       silent: true,
       onProgress: (done, all) => setState({ phase: "running", done, total: all }),
     });

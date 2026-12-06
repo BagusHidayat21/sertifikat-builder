@@ -137,6 +137,12 @@ export function IssuePreview({
           </p>
         )}
       </div>
+      {current && current.truncated.length > 0 && (
+        <p className="flex items-start gap-2 text-xs text-ink">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />
+          {t("app.issue.nameTruncated.preview")}
+        </p>
+      )}
       {current && current.overflow.length > 0 && (
         <p className="flex items-start gap-2 text-xs text-ink">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />

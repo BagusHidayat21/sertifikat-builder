@@ -8,10 +8,12 @@
  *
  * When you change this file, bump VERSION so old caches are removed on activate.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = `certify-static-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/favicon.png"];
+const IS_LOCALHOST =
+  self.location.hostname === "localhost" || self.location.hostname === "127.0.0.1";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -44,7 +46,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  if (
+    !IS_LOCALHOST &&
+    (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/"))
+  ) {
     event.respondWith(
       caches.match(request).then(
         (hit) =>

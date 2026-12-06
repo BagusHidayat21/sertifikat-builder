@@ -9,6 +9,14 @@ import { RichText } from "@/types/rich-text";
 import type { PrintLayer } from "@/types/template-layout";
 import { isDrawnIn, printLayerOf, type RenderMode } from "./print-mode";
 import { loadFontsForTextLayers } from "./utils/font-loader";
+import {
+  buildCanvasFont,
+  FIT_FONT_SIZE_STEP,
+  fitSingleLineText,
+  isRecipientNameLayer,
+  measureTextWithSpacing,
+  MIN_FIT_FONT_SIZE,
+} from "./utils/fit-text";
 import { loadImage } from "./utils/image-loader";
 import { drawWrappedText, drawRichText, type TextBlockBox } from "./utils/text-render";
 import { renderPhotoLayer } from "./utils/photo-render";
@@ -176,6 +184,8 @@ export interface LayerBox {
   rotation?: number;
   /** Text wider than the layer's max width (names are allowed to overflow by design). */
   overflow?: boolean;
+  /** True when a single-line fitted text hit the minimum font size and was truncated with ellipsis. */
+  truncated?: boolean;
 }
 
 export interface RenderedCertificate {
@@ -461,17 +471,35 @@ export async function drawCertificateLayers(
         style === "underline" || style === "line-through" || style === "overline";
       const fontStyle = isDecoration ? "normal" : style; // italic/oblique/normal
 
-      ctx.font = `${fontStyle} ${fontWeight} ${scaledFontSize}px ${fontFamily}`;
+      const scaledLetterSpacing = (layer.letterSpacing || 0) * scaleFactor;
+      const shouldFitSingleLine =
+        Boolean(layer.shrinkToFit ?? isRecipientNameLayer({ id: layer.id })) &&
+        !(layer.richText && layer.hasInlineFormatting) &&
+        scaledMaxWidth > 0;
 
-      if (layer.shrinkToFit && !(layer.richText && layer.hasInlineFormatting)) {
-        const spacing = (layer.letterSpacing || 0) * scaleFactor;
-        const width =
-          ctx.measureText(layer.text).width + Math.max(0, layer.text.length - 1) * spacing;
-        if (width > scaledMaxWidth) {
-          // A hair under the width, so the wrapping below never sees a rounding overflow.
-          scaledFontSize *= (scaledMaxWidth / width) * 0.999;
-          ctx.font = `${fontStyle} ${fontWeight} ${scaledFontSize}px ${fontFamily}`;
-        }
+      let renderText = layer.text;
+      let truncated = false;
+      ctx.font = buildCanvasFont(fontStyle, fontWeight, scaledFontSize, fontFamily);
+
+      if (shouldFitSingleLine) {
+        const fitted = fitSingleLineText({
+          text: layer.text,
+          maxWidth: scaledMaxWidth,
+          initialFontSize: scaledFontSize,
+          minFontSize: MIN_FIT_FONT_SIZE * scaleFactor,
+          step: FIT_FONT_SIZE_STEP * scaleFactor,
+          measureWidth: (candidate, size) =>
+            measureTextWithSpacing(
+              ctx,
+              candidate,
+              buildCanvasFont(fontStyle, fontWeight, size, fontFamily),
+              scaledLetterSpacing,
+            ),
+        });
+        scaledFontSize = fitted.fontSize;
+        renderText = fitted.text;
+        truncated = fitted.truncated;
+        ctx.font = buildCanvasFont(fontStyle, fontWeight, scaledFontSize, fontFamily);
       }
 
       // Process critical layers
@@ -495,8 +523,6 @@ export async function drawCertificateLayers(
       ctx.fillStyle = layer.color || "#000000";
       ctx.textBaseline = "top";
 
-      // Scale letter spacing based on template resolution (pixels in final canvas)
-      const scaledLetterSpacing = (layer.letterSpacing || 0) * scaleFactor;
       // Render text (rich text or regular)
       let textBox: TextBlockBox;
       if (layer.richText && layer.hasInlineFormatting) {
@@ -523,7 +549,7 @@ export async function drawCertificateLayers(
       } else {
         textBox = drawWrappedText(
           ctx,
-          layer.text,
+          renderText,
           x,
           y,
           scaledMaxWidth,
@@ -536,6 +562,7 @@ export async function drawCertificateLayers(
           scaledLetterSpacing,
           scaleFactor,
           legacy,
+          shouldFitSingleLine,
         );
       }
       boxes.push({
@@ -543,6 +570,7 @@ export async function drawCertificateLayers(
         kind: "text",
         ...textBox,
         overflow: textBox.width > scaledMaxWidth + 1,
+        truncated,
       });
     }
   }

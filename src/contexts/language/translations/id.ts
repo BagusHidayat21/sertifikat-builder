@@ -1578,6 +1578,10 @@ export const id = {
   "app.templates.saved": "Info template disimpan.",
   "app.templates.editLayout": "Atur letak data",
   "app.templates.editDetails": "Ubah info",
+  "app.templates.duplicate": "Duplikat",
+  "app.templates.duplicating": "Menduplikat…",
+  "app.templates.duplicated": "Template diduplikat. Membuka editor salinan.",
+  "app.templates.duplicateFailed": "Gagal menduplikat template. Coba lagi.",
   "app.templates.finishLayout": "Selesaikan letak data",
   "app.templates.openEditor": "Buka editor {name}",
   "app.templates.deleteTitle": "Hapus template?",
@@ -1722,6 +1726,31 @@ export const id = {
   "app.issue.range.chosen": "{count} orang akan diterbitkan",
   "app.issue.range.rowsExcel": "baris {from}–{to} di file Excel",
   "app.issue.range.linesPaste": "baris {from}–{to} dari teks yang ditempel",
+  "app.issue.range.pick": "Pilih data:",
+  "app.issue.range.pickLabel": "Nomor data yang dipilih",
+  "app.issue.range.pickPlaceholder": "contoh: 1-3, 7, 10",
+  "app.issue.range.pickEmpty": "Pilih minimal satu nomor data (contoh: 7, 10 atau 1-3, 7, 10).",
+  "app.issue.range.pickInvalidToken":
+    'Format "{token}" tidak valid. Gunakan angka atau rentang seperti 1-3, 7, 10.',
+  "app.issue.range.pickReversed":
+    'Rentang "{token}" terbalik. Angka awal tidak boleh lebih besar dari angka akhir.',
+  "app.issue.range.pickOutOfBounds": "Nomor data {value} di luar jangkauan 1 sampai {total}.",
+  "app.issue.range.pickDeduplicated": "nomor ganda dinormalisasi otomatis",
+  "app.issue.range.pickSearch": "Cari nama atau nomor data (#7)",
+  "app.issue.range.pickSelectFiltered": "Pilih hasil",
+  "app.issue.range.pickUnselectFiltered": "Batal pilih hasil",
+  "app.issue.range.pickClear": "Hapus pilihan",
+  "app.issue.range.pickUnnamed": "(Tanpa nama)",
+  "app.issue.range.pickPreviewRow": "Lihat pratinjau data ke-{n}",
+  "app.issue.nameTruncated.title":
+    "{count} nama terlalu panjang dan akan dipotong dengan elipsis (…)",
+  "app.issue.nameTruncated.body":
+    "Ukuran font sudah diperkecil sampai batas minimum tetapi nama masih melebihi lebar area di template. Anda dapat mempersingkat nama atau melebarkan area nama di editor template.",
+  "app.issue.nameTruncated.itemRow": "Data ke-{row}:",
+  "app.issue.nameTruncated.preview":
+    "Nama penerima mencapai ukuran font minimum dan dipotong dengan elipsis (…) agar tetap satu baris.",
+  "app.issue.serverValidationFailed":
+    "Validasi data penerbitan di server gagal. Periksa pilihan data Anda.",
   "app.issue.manual.lead":
     "Ketik nama seperti yang akan tercetak di sertifikat. Tekan Enter untuk menambah baris.",
   "app.issue.manual.name": "Nama lengkap",
@@ -1769,6 +1798,7 @@ export const id = {
   "app.issue.review.count": "{count} orang",
   "app.issue.review.source": "Sumber data",
   "app.issue.review.rangeValue": "Data {from}–{to} dari {total}",
+  "app.issue.review.pickValue": "Data {picked} dari {total}",
   "app.issue.review.problems": "{count} masalah di data penerima",
   "app.issue.review.row": "Baris {row}:",
   "app.issue.review.problem.nameEmpty": "nama kosong.",

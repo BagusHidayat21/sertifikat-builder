@@ -33,10 +33,13 @@ export default async function TemplateEditorPage({
 
   return (
     <TemplateEditor
+      slug={organization.slug}
       templateId={template.id}
       exitHref={orgHref(organization.slug, "template")}
       labels={{
         back: t("app.editor.back"),
+        duplicate: t("app.templates.duplicate"),
+        duplicating: t("app.templates.duplicating"),
         preview: t("configure.preview"),
         save: t("configure.save"),
         saving: t("configure.saving"),

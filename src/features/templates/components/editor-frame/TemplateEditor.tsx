@@ -12,14 +12,18 @@ import { useConfigurePage } from "@/features/templates/hooks/useConfigurePage";
 import { usePrintCalibration } from "@/features/templates/hooks/usePrintCalibration";
 import { getTemplateImageUrl, getTemplateScoreImageUrl } from "../../service";
 import type { PreviewSideInput } from "../../hooks/useTemplatePreview";
+import { DuplicateTemplateButton } from "./DuplicateTemplateButton";
 import { TemplatePreviewDialog } from "./TemplatePreviewDialog";
 
 interface TemplateEditorProps {
+  slug: string;
   templateId: string;
   /** The template list: back button and destination after saving. */
   exitHref: Route;
   labels: {
     back: string;
+    duplicate: string;
+    duplicating: string;
     preview: string;
     save: string;
     saving: string;
@@ -32,7 +36,7 @@ interface TemplateEditorProps {
  * The layout editor of one template (text, photo and QR layers on the design), full screen with
  * the app's own top bar. The canvas and layer panels are the existing editor parts; the preview uses the issuing renderer.
  */
-export function TemplateEditor({ templateId, exitHref, labels }: TemplateEditorProps) {
+export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateEditorProps) {
   // The canvas shows layer text as HTML: give it the certificate fonts (this layout loads none).
   useEffect(() => registerCertificateFonts(), []);
   const {
@@ -165,6 +169,13 @@ export function TemplateEditor({ templateId, exitHref, labels }: TemplateEditorP
           <h1 className="truncate text-base font-bold text-ink sm:text-lg">{template.name}</h1>
           <p className="hidden truncate text-xs text-ink-soft sm:block">{labels.hint}</p>
         </div>
+        <DuplicateTemplateButton
+          slug={slug}
+          templateId={templateId}
+          disabled={saving}
+          label={labels.duplicate}
+          busyLabel={labels.duplicating}
+        />
         <button
           type="button"
           onClick={() => setPreviewModalOpen(true)}

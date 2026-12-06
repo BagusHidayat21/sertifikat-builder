@@ -35,14 +35,18 @@ export type TranslationValues = Record<string, string | number>;
 
 export type Translate = (key: TranslationKey, values?: TranslationValues) => string;
 
+export function getDictionary(language: Language): Record<TranslationKey, string> {
+  return dictionaries[language] ?? dictionaries[DEFAULT_LANGUAGE];
+}
+
 /**
  * Builds `t()` for one language. Unknown placeholders are left as they are, so a missing value
  * shows up as `{name}` on screen instead of silently disappearing.
  */
 export function createTranslator(language: Language): Translate {
-  const dictionary = dictionaries[language];
   return (key, values) => {
-    const text = dictionary[key] ?? key;
+    const dictionary = getDictionary(language);
+    const text = dictionary[key] ?? dictionaries[DEFAULT_LANGUAGE][key] ?? key;
     if (!values) return text;
     return text.replace(/\{(\w+)\}/g, (token, name: string) =>
       name in values ? String(values[name]) : token,

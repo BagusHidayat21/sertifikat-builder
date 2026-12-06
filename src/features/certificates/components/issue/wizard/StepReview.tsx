@@ -1,13 +1,17 @@
 "use client";
 
 import { AlertTriangle, Info } from "lucide-react";
+import { useMemo } from "react";
 import { useLanguage } from "@/contexts/language";
 import type { RenderValues } from "@/lib/render/build-render-params";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
 import type { IssueWizardState } from "../../../hooks/useIssueWizard";
+import { type NameFitCandidate, useNameFitWarnings } from "../../../hooks/useNameFitWarnings";
 import type { IssueAnswers } from "../../../issue-params";
 import { fieldLabel } from "../../../issue-plan";
+import { formatRowSelection } from "../../../row-range";
 import { IssuePreview } from "./IssuePreview";
+import { NameFitWarningBanner } from "./NameFitWarningBanner";
 import { PreviewPager } from "./PreviewPager";
 import { RowRangePicker } from "./RowRangePicker";
 
@@ -34,20 +38,50 @@ export function StepReview({
   onPreviewIndex,
 }: StepReviewProps) {
   const { t } = useLanguage();
-  const { problems, span, sheet } = wizard;
-  // Only a run of the sheet's rows is issued: say which, so a wrong range is caught here.
-  const partOfSheet = wizard.fromSheet && span && sheet && !wizard.range.all;
+  const { problems, span, sheet, selectedIndices, selection, selectionKey } = wizard;
+  // Only a subset of the sheet's rows is issued: say which, so a wrong choice is caught here.
+  const isRangeSubset = wizard.fromSheet && wizard.range.mode === "range" && span && sheet;
+  const isPickSubset = wizard.fromSheet && wizard.range.mode === "pick" && selectedIndices && sheet;
+
+  const nameColumn = wizard.mapping.name;
+  const reviewNameCandidates = useMemo<NameFitCandidate[]>(() => {
+    if (wizard.fromSheet && nameColumn && selectedIndices) {
+      return wizard.sheetRows.map((row, idx) => ({
+        row: selectedIndices[idx] ?? idx + 1,
+        name: String(row[nameColumn] ?? "").trim(),
+      }));
+    }
+    return wizard.recipients.map((r) => ({ row: null, name: r.name }));
+  }, [wizard.fromSheet, nameColumn, selectedIndices, wizard.sheetRows, wizard.recipients]);
+
+  const nameWarnings = useNameFitWarnings(
+    wizard.layout,
+    Boolean(wizard.template?.is_dual_template),
+    reviewNameCandidates,
+  );
+
   const facts: Array<[string, string]> = [
     [t("app.issue.review.template"), wizard.template?.name ?? "–"],
     [t("app.issue.review.recipients"), t("app.issue.review.count", { count: wizard.count })],
     [t("app.issue.review.source"), t(`app.issue.source.${wizard.source}`)],
-    ...(partOfSheet
+    ...(isRangeSubset
       ? [
           [
             t("app.issue.range.title"),
             t("app.issue.review.rangeValue", {
               from: span.start,
               to: span.end,
+              total: sheet.rows.length,
+            }),
+          ] as [string, string],
+        ]
+      : []),
+    ...(isPickSubset
+      ? [
+          [
+            t("app.issue.range.title"),
+            t("app.issue.review.pickValue", {
+              picked: formatRowSelection(selectedIndices),
               total: sheet.rows.length,
             }),
           ] as [string, string],
@@ -117,18 +151,25 @@ export function StepReview({
             {t("app.issue.review.keepOpen")}
           </p>
         )}
+        <NameFitWarningBanner warnings={nameWarnings} />
       </div>
 
       <div className="space-y-3">
         {wizard.fromSheet && sheet && (
           <RowRangePicker
             sheet={sheet}
+            mapping={wizard.mapping}
             pasted={wizard.source === "paste"}
             range={wizard.range}
             span={span}
+            selection={selection}
             onRange={(next) => {
               wizard.setRange(next);
               onPreviewIndex(0);
+            }}
+            onJumpToRecord={(recordNumber) => {
+              const targetIdx = selectedIndices?.indexOf(recordNumber) ?? -1;
+              if (targetIdx >= 0) onPreviewIndex(targetIdx);
             }}
           />
         )}
@@ -136,14 +177,16 @@ export function StepReview({
           <PreviewPager
             index={previewIndex}
             total={wizard.count}
-            record={wizard.fromSheet && span ? span.start + previewIndex : null}
+            record={
+              wizard.fromSheet && selectedIndices ? (selectedIndices[previewIndex] ?? null) : null
+            }
             onIndex={onPreviewIndex}
           />
         )}
         <IssuePreview
           answers={answers}
           values={values}
-          revision={`${span?.start ?? 0}-${span?.end ?? 0}-${previewIndex}`}
+          revision={`${selectionKey}-${previewIndex}`}
         />
       </div>
     </div>

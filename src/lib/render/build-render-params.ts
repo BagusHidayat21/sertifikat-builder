@@ -20,6 +20,7 @@ import { formatDateString } from "@/lib/utils/certificate-formatters";
 import { toIsoDate } from "@/lib/utils/excel-import";
 import { replaceVariables, replaceVariablesInRichText } from "@/lib/utils/variable-parser";
 import { computeValues } from "./computed-values";
+import { isRecipientNameLayer } from "./utils/fit-text";
 import type {
   RenderCertificateParams,
   RenderLineLayer,
@@ -276,7 +277,7 @@ export function resolveTextLayers(
         maxWidth: layer.maxWidth,
         lineHeight: layer.lineHeight,
         letterSpacing: layer.letterSpacing,
-        shrinkToFit: layer.shrinkToFit,
+        shrinkToFit: layer.shrinkToFit ?? isRecipientNameLayer(source),
         nudge: layer.nudge,
         richText,
         hasInlineFormatting: layer.hasInlineFormatting,

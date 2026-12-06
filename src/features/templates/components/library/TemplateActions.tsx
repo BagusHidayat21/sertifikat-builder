@@ -2,13 +2,15 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { MoreHorizontal, PenSquare, Settings2, Stamp, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Copy, Loader2, MoreHorizontal, PenSquare, Settings2, Stamp, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/app/Menu";
+import { orgHref } from "@/components/app/nav";
 import { useLanguage } from "@/contexts/language";
-import { deleteTemplate } from "../../actions";
+import { deleteTemplate, duplicateTemplate } from "../../actions";
 import { type TemplateDetails, TemplateDetailsDialog } from "./TemplateDetailsDialog";
 
 interface TemplateActionsProps {
@@ -28,17 +30,46 @@ export function TemplateActions({
   canDelete,
 }: TemplateActionsProps) {
   const { t } = useLanguage();
+  const router = useRouter();
   const [dialog, setDialog] = useState<"details" | "delete" | null>(null);
+  const [duplicating, setDuplicating] = useState(false);
   const close = (open: boolean) => !open && setDialog(null);
+
+  async function handleDuplicate() {
+    if (duplicating) return;
+    setDuplicating(true);
+    try {
+      const result = await duplicateTemplate(slug, template.id);
+      if (result.ok && result.id) {
+        toast.success(t("app.templates.duplicated"));
+        router.push(orgHref(slug, `template/${result.id}`));
+        return;
+      }
+      toast.error(t("app.templates.duplicateFailed"));
+    } catch {
+      toast.error(t("app.templates.duplicateFailed"));
+    } finally {
+      setDuplicating(false);
+    }
+  }
 
   return (
     <>
       <Menu>
         <MenuTrigger
+          disabled={duplicating}
+          aria-busy={duplicating}
           aria-label={t("app.list.actionsFor", { name: template.name })}
-          className="grid size-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-surface hover:text-ink data-[state=open]:bg-surface"
+          className="grid size-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-surface hover:text-ink disabled:opacity-60 data-[state=open]:bg-surface"
         >
-          <MoreHorizontal className="size-4" aria-hidden="true" />
+          {duplicating ? (
+            <Loader2
+              className="size-4 animate-spin motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+          ) : (
+            <MoreHorizontal className="size-4" aria-hidden="true" />
+          )}
         </MenuTrigger>
         <MenuContent align="end" className="min-w-52">
           <MenuItem asChild>
@@ -50,6 +81,10 @@ export function TemplateActions({
           <MenuItem onSelect={() => setDialog("details")}>
             <Settings2 className="text-ink-soft" aria-hidden="true" />
             {t("app.templates.editDetails")}
+          </MenuItem>
+          <MenuItem disabled={duplicating} onSelect={() => void handleDuplicate()}>
+            <Copy className="text-ink-soft" aria-hidden="true" />
+            {duplicating ? t("app.templates.duplicating") : t("app.templates.duplicate")}
           </MenuItem>
           {issueHref && (
             <MenuItem asChild>

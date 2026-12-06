@@ -121,7 +121,7 @@ export function IssueWizard({
     // Drawn per visit of the review step, per chosen rows and per person shown; nothing else can
     // change while the review step is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [reviewing, wizard.template?.id, wizard.span?.start, wizard.span?.end, previewIndex],
+    [reviewing, wizard.template?.id, wizard.selectionKey, previewIndex],
   );
 
   const blocker = wizard.blocker(wizard.step);
@@ -139,7 +139,20 @@ export function IssueWizard({
       goTo(wizard.step + 1);
       return;
     }
-    if (answers) void run.start(buildIssueParams(answers), wizard.count);
+    if (answers) {
+      const sheetContext =
+        wizard.fromSheet && wizard.sheet
+          ? {
+              allRows: wizard.sheet.rows,
+              selection: wizard.range,
+              mapping: wizard.mapping,
+              targets: wizard.targets,
+              firstRow: wizard.sheet.firstRow ?? 2,
+              answers,
+            }
+          : undefined;
+      void run.start(buildIssueParams(answers), wizard.count, sheetContext);
+    }
   }
 
   if (run.state.phase !== "idle") {

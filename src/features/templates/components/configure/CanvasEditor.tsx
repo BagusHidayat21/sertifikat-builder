@@ -5,6 +5,7 @@ import { DUMMY_DATA } from "@/features/templates/hooks/useConfigurePage";
 import { logPreviewPositioning } from "@/lib/debug/positioning-debug";
 import { QrCode } from "lucide-react";
 import { supabaseClient } from "@/lib/supabase/client";
+import { fitLayerSingleLine, isRecipientNameLayer } from "@/lib/render/utils/fit-text";
 import type { TextLayerConfig, PhotoLayerConfig, QRCodeLayerConfig } from "@/types/template-layout";
 import type { Template } from "@/features/templates";
 
@@ -383,6 +384,22 @@ export function CanvasEditor({
                     layer.id === "certificate_no" ||
                     layer.id === "issue_date" ||
                     (configMode === "score" && layer.id === "Nilai / Prestasi");
+                  const shouldFitSingleLine =
+                    Boolean(layer.shrinkToFit ?? isRecipientNameLayer(layer)) &&
+                    !(layer.richText && layer.hasInlineFormatting) &&
+                    Boolean(layer.maxWidth);
+                  const fitted = shouldFitSingleLine
+                    ? fitLayerSingleLine({
+                        text: plainText,
+                        maxWidth: layer.maxWidth ?? 300,
+                        fontSize: layer.fontSize,
+                        fontFamily: layer.fontFamily,
+                        fontWeight: layer.fontWeight,
+                        fontStyle: layer.fontStyle,
+                        letterSpacing: layer.letterSpacing,
+                      })
+                    : null;
+                  const effectiveFontSize = fitted ? fitted.fontSize : layer.fontSize;
                   const templateScale = templateWidth / STANDARD_CANVAS_WIDTH;
                   const domScale = isDesktop ? templateScale : templateScale * canvasScale;
                   let widthCompensation = 1;
@@ -404,14 +421,14 @@ export function CanvasEditor({
                       <div
                         className={`relative cursor-move transition-all ${isSelected ? "bg-blue-50/30" : 'before:content-[""] before:absolute before:inset-[-12px] before:z-[-1]'}`}
                         style={{
-                          fontSize: `${layer.fontSize * domScale}px`,
+                          fontSize: `${effectiveFontSize * domScale}px`,
                           width: layer.maxWidth
                             ? `${layer.maxWidth * domScale * widthCompensation}px`
                             : "auto",
                           maxWidth: layer.maxWidth
                             ? `${layer.maxWidth * domScale * widthCompensation}px`
                             : "none",
-                          minHeight: `${layer.fontSize * (layer.lineHeight || 1.2) * domScale}px`,
+                          minHeight: `${effectiveFontSize * (layer.lineHeight || 1.2) * domScale}px`,
                           letterSpacing: layer.letterSpacing
                             ? `${layer.letterSpacing * domScale}px`
                             : undefined,
@@ -431,16 +448,19 @@ export function CanvasEditor({
                               : layer.textDecoration || "none";
                           })(),
                           textAlign: isSpecialNoWrap ? "left" : layer.textAlign || "left",
-                          whiteSpace: isSpecialNoWrap
-                            ? "nowrap"
-                            : layer.maxWidth
-                              ? "normal"
-                              : "nowrap",
+                          whiteSpace:
+                            isSpecialNoWrap || shouldFitSingleLine
+                              ? "nowrap"
+                              : layer.maxWidth
+                                ? "normal"
+                                : "nowrap",
                           lineHeight: layer.lineHeight || 1.2,
                           textOverflow: isSpecialNoWrap ? "ellipsis" : "clip",
                           overflow: isSpecialNoWrap ? "hidden" : "visible",
-                          wordWrap: isSpecialNoWrap ? "normal" : "break-word",
-                          overflowWrap: isSpecialNoWrap ? "normal" : "break-word",
+                          wordWrap:
+                            isSpecialNoWrap || shouldFitSingleLine ? "normal" : "break-word",
+                          overflowWrap:
+                            isSpecialNoWrap || shouldFitSingleLine ? "normal" : "break-word",
                           userSelect: "none",
                           padding: "0px",
                           border: isSelected ? "5px dashed #3b82f6" : "5px dashed transparent",
@@ -470,7 +490,7 @@ export function CanvasEditor({
                           }
                         }}
                       >
-                        {renderText()}
+                        {fitted ? fitted.text : renderText()}
                       </div>
                       {isSelected && (
                         <>

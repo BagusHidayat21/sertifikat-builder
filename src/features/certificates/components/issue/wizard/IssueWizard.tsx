@@ -167,7 +167,7 @@ export function IssueWizard({
 
   const step = ISSUE_STEPS[wizard.step];
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <section
         aria-label={t("app.action.issue")}
         className="min-w-0 overflow-hidden rounded-2xl border border-line bg-paper"

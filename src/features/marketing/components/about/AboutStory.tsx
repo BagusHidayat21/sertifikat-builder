@@ -10,7 +10,7 @@ export async function AboutStory() {
 
   return (
     <section aria-labelledby="about-story" className="py-14 lg:py-20">
-      <Container className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-14">
+      <Container className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-14">
         <SectionHeading
           id="about-story"
           title={t("aboutPage.story.title")}

@@ -91,14 +91,14 @@ export function EditCertificateDialog({ edit, t }: EditCertificateDialogProps) {
 
         {draft && editing && (
           <form
-            className="grid gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]"
+            className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]"
             onSubmit={(e) => {
               e.preventDefault();
               void edit.submit();
             }}
             noValidate
           >
-            <div className="space-y-3">
+            <div className="min-w-0 space-y-3">
               {context === null && (
                 <div
                   role="status"

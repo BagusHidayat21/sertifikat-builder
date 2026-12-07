@@ -60,11 +60,11 @@ export async function TemplatesContent({
             />
           )
         ) : (
-          <ul className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <ul className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3 2xl:grid-cols-4">
             {templates.map((template) => (
               <li
                 key={template.id}
-                className="group flex flex-col overflow-hidden rounded-xl border border-line bg-paper transition-colors hover:border-ink/25"
+                className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-paper transition-colors hover:border-ink/25"
               >
                 <Link
                   href={editorHref(template.id)}

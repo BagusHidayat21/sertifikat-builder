@@ -34,7 +34,7 @@ export async function FeatureTabs() {
           </>
         ),
         panel: (
-          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12">
             <div className="min-w-0">
               <h3 className="text-2xl font-bold leading-snug text-ink sm:text-[1.75rem]">
                 {t(title)}

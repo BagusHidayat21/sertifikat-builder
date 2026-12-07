@@ -178,7 +178,7 @@ function DetailsForm({
       <div className={`${dialogBody} space-y-5`}>
         {problem === "failed" && <FormAlert tone="error">{t("app.error.save")}</FormAlert>}
         {problem === "file" && <FormAlert tone="error">{t("app.templates.fileError")}</FormAlert>}
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <Field
             label={t("app.templates.name")}
             name="name"

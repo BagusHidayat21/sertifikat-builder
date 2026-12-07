@@ -117,7 +117,7 @@ export function StepReview({
   ];
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
       <div className="min-w-0 space-y-4">
         <dl className="divide-y divide-line rounded-xl border border-line">
           {facts.map(([label, value]) => (

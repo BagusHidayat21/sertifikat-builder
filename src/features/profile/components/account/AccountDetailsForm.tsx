@@ -21,7 +21,7 @@ export function AccountDetailsForm({ fullName, username, email }: AccountDetails
   return (
     <form onSubmit={form.submit} noValidate className="space-y-5">
       {form.failed && <FormAlert tone="error">{t("app.account.error.save")}</FormAlert>}
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Field
           label={t("app.account.profile.name")}
           name="full_name"

@@ -35,7 +35,7 @@ export async function AboutContent() {
             title={t("aboutPage.principles.title")}
             lead={t("aboutPage.principles.lead")}
           />
-          <ul className="mt-9 grid gap-4 md:grid-cols-3">
+          <ul className="mt-9 grid grid-cols-1 gap-4 md:grid-cols-3">
             {aboutPrinciples.map(({ icon: Icon, title, body }) => (
               <li key={title} className="rounded-2xl border border-line bg-paper p-6 lg:p-7">
                 <span className="grid size-11 place-items-center rounded-xl bg-brand/10 text-brand-strong">
@@ -52,7 +52,7 @@ export async function AboutContent() {
       <section aria-labelledby="about-audiences" className="py-14 lg:py-20">
         <Container>
           <SectionHeading id="about-audiences" title={t("aboutPage.audiences.title")} />
-          <ul className="mt-9 grid gap-x-8 gap-y-9 md:grid-cols-3">
+          <ul className="mt-9 grid grid-cols-1 gap-x-8 gap-y-9 md:grid-cols-3">
             {audiences.map(({ icon: Icon, title, body, link, href }) => (
               <li key={title} className="border-t-2 border-ink pt-6">
                 <Icon className="size-6 text-brand-strong" aria-hidden="true" />

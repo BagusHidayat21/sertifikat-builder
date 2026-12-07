@@ -36,7 +36,7 @@ export async function CertificateNotFound() {
         </Container>
       </div>
 
-      <Container className="grid gap-8 py-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-12 lg:py-12">
+      <Container className="grid grid-cols-1 gap-8 py-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-12 lg:py-12">
         <section aria-labelledby="not-found-reasons">
           <h2 id="not-found-reasons" className="text-lg font-semibold text-ink">
             {t("checkPage.notFound.reasons")}

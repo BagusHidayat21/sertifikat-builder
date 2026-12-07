@@ -11,7 +11,7 @@ export async function LandingFaq() {
 
   return (
     <section aria-labelledby="faq-title" className="border-t border-line py-14 lg:py-20">
-      <Container className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-14">
+      <Container className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-14">
         <div>
           <SectionHeading id="faq-title" title={t("landing.faq.title")} />
           <Link

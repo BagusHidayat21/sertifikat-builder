@@ -23,8 +23,8 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="grid gap-4 border-b border-line pb-6 last:border-b-0 last:pb-0 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
-      <div>
+    <section className="grid grid-cols-1 gap-4 border-b border-line pb-6 last:border-b-0 last:pb-0 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
+      <div className="min-w-0">
         <h3 className="text-sm font-semibold text-ink">{title}</h3>
         {lead && <p className="mt-1 text-sm leading-relaxed text-ink-soft">{lead}</p>}
       </div>
@@ -86,7 +86,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
             : t("app.issue.details.datesLead")
         }
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {!wizard.issueDateFrom && (
             <Field
               label={t("app.issue.details.issueDate")}
@@ -234,7 +234,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
           title={t("app.issue.details.customTitle")}
           lead={t("app.issue.details.customLead")}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {otherFields.map((field) => (
               <Field
                 key={field.id}

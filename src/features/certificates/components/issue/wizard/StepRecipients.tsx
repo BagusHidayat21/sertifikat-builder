@@ -76,14 +76,14 @@ export function StepRecipients({ wizard, members, recipientsHref }: StepRecipien
     <div className="space-y-5">
       <fieldset>
         <legend className="text-sm text-ink-soft">{t("app.issue.source.lead")}</legend>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {SOURCES.map(({ value, icon: Icon, labelKey, hintKey }) => {
             const checked = wizard.source === value;
             return (
               <label
                 key={value}
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors",
+                  "flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors",
                   "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand",
                   checked
                     ? "border-brand bg-brand/5 ring-1 ring-brand"

@@ -27,7 +27,10 @@ export function CertificateRecord({ heading, rows, download }: CertificateRecord
       </h2>
       <dl className="mt-4 divide-y divide-line border-t border-line">
         {rows.map((row) => (
-          <div key={row.label} className="grid gap-0.5 py-3 sm:grid-cols-[8.5rem_1fr] sm:gap-4">
+          <div
+            key={row.label}
+            className="grid grid-cols-1 gap-0.5 py-3 sm:grid-cols-[8.5rem_1fr] sm:gap-4"
+          >
             <dt className="text-sm text-ink-soft">{row.label}</dt>
             <dd className="break-words text-[0.9375rem] font-medium text-ink">
               {row.number ? <NumberWithBreaks value={row.value} /> : row.value}

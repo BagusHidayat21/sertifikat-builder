@@ -176,8 +176,8 @@ export async function IssueHistory({
                   ? (`${orgHref(slug, "sertifikat")}?template=${batch.templateId}` as Route)
                   : null;
               return (
-                <li key={batch.key}>
-                  <details className="group/issue">
+                <li key={batch.key} className="min-w-0">
+                  <details className="group/issue min-w-0">
                     <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface/50 sm:gap-4 sm:px-5 [&::-webkit-details-marker]:hidden">
                       <span
                         aria-hidden="true"
@@ -242,7 +242,7 @@ export async function IssueHistory({
                           return (
                             <li
                               key={item.id}
-                              className="flex items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-5 sm:pl-24"
+                              className="flex min-w-0 items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-5 sm:pl-24"
                             >
                               <CertificatePreviewTrigger
                                 certificate={certificate}

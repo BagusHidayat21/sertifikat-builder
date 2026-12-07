@@ -7,7 +7,7 @@ export async function CheckAnother({ host }: { host: string }) {
   const t = await getT();
   return (
     <section aria-labelledby="check-another" className="border-t border-line bg-surface">
-      <Container className="grid gap-6 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-12 lg:py-12">
+      <Container className="grid grid-cols-1 gap-6 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-12 lg:py-12">
         <div>
           <h2 id="check-another" className="text-2xl font-bold text-ink">
             {t("checkPage.another.title")}

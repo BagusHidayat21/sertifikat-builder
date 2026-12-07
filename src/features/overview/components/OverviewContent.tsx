@@ -65,7 +65,7 @@ export async function OverviewContent({ viewer, organization }: OverviewContentP
       />
       <div className="space-y-5">
         <OverviewStats counts={overview.counts} />
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
           <div className="min-w-0 space-y-5">
             <IssuanceChart slug={organization.slug} months={overview.issuance} />
             <RecentCertificates

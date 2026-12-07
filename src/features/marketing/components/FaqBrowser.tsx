@@ -97,7 +97,7 @@ export function FaqBrowser({ groups, labels }: FaqBrowserProps) {
 
       {!searching && (
         <nav aria-label={labels.groupsNav} className="mt-6">
-          <ul className="grid gap-4 md:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {groups.map((group) => (
               <li key={group.id}>
                 <a

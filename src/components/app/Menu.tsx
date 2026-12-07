@@ -15,21 +15,25 @@ export const MenuGroup = DropdownMenu.Group;
 export function MenuContent({
   className,
   sideOffset = 6,
+  portal = true,
   ...props
-}: ComponentProps<typeof DropdownMenu.Content>) {
-  return (
-    <DropdownMenu.Portal>
-      <DropdownMenu.Content
-        sideOffset={sideOffset}
-        className={cn(
-          "z-50 min-w-56 overflow-hidden rounded-xl border border-line bg-paper p-1.5 text-sm text-ink shadow-[0_12px_32px_-12px_rgb(14_42_71/0.35)]",
-          "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 motion-safe:data-[side=bottom]:slide-in-from-top-1 motion-safe:data-[side=top]:slide-in-from-bottom-1 motion-reduce:animate-none",
-          className,
-        )}
-        {...props}
-      />
-    </DropdownMenu.Portal>
+}: ComponentProps<typeof DropdownMenu.Content> & {
+  /** Render via Portal (default). Set false inside a modal Sheet so outside-click detection keeps working. */
+  portal?: boolean;
+}) {
+  const content = (
+    <DropdownMenu.Content
+      sideOffset={sideOffset}
+      className={cn(
+        "pointer-events-auto z-[60] min-w-56 overflow-hidden rounded-xl border border-line bg-paper p-1.5 text-sm text-ink shadow-[0_12px_32px_-12px_rgb(14_42_71/0.35)]",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 motion-safe:data-[side=bottom]:slide-in-from-top-1 motion-safe:data-[side=top]:slide-in-from-bottom-1 motion-reduce:animate-none",
+        className,
+      )}
+      {...props}
+    />
   );
+
+  return portal ? <DropdownMenu.Portal>{content}</DropdownMenu.Portal> : content;
 }
 
 export function MenuItem({ className, ...props }: ComponentProps<typeof DropdownMenu.Item>) {

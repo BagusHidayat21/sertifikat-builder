@@ -7,18 +7,25 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import type { OrgRole } from "@/lib/auth/session-types";
 import { AppNavLinks } from "./AppNavLinks";
+import { OrgSwitcher, type OrgSwitcherItem } from "./OrgSwitcher";
 
 interface AppMobileNavProps {
   slug: string;
   role: OrgRole;
-  /** The organization switcher, rendered by the server and placed at the top of the panel. */
-  switcher: ReactNode;
+  organizations: OrgSwitcherItem[];
+  canCreate: boolean;
   /** Check certificate and help links, placed at the foot of the panel. */
   utilities: ReactNode;
 }
 
 /** Below `lg` the sidebar becomes a panel opened from the top bar. */
-export function AppMobileNav({ slug, role, switcher, utilities }: AppMobileNavProps) {
+export function AppMobileNav({
+  slug,
+  role,
+  organizations,
+  canCreate,
+  utilities,
+}: AppMobileNavProps) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
 
@@ -44,7 +51,15 @@ export function AppMobileNav({ slug, role, switcher, utilities }: AppMobileNavPr
             <X aria-hidden="true" />
           </SheetClose>
         </div>
-        <div className="shrink-0 px-3 pt-4">{switcher}</div>
+        <div className="shrink-0 px-3 pt-4">
+          <OrgSwitcher
+            organizations={organizations}
+            currentSlug={slug}
+            canCreate={canCreate}
+            portal={false}
+            onNavigate={() => setOpen(false)}
+          />
+        </div>
         <nav aria-label={t("app.nav.label")} className="min-h-0 flex-1 overflow-y-auto px-3 py-5">
           <AppNavLinks slug={slug} role={role} onNavigate={() => setOpen(false)} />
         </nav>

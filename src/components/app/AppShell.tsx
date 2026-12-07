@@ -31,17 +31,15 @@ const utilityLink =
  */
 export async function AppShell({ viewer, organization, organizations, children }: AppShellProps) {
   const t = await getT();
+  const orgItems = organizations.map(({ slug, name, role, logoUrl }) => ({
+    slug,
+    name,
+    role,
+    logoUrl,
+  }));
+  const canCreate = viewer.role === "owner";
   const switcher = (
-    <OrgSwitcher
-      organizations={organizations.map(({ slug, name, role, logoUrl }) => ({
-        slug,
-        name,
-        role,
-        logoUrl,
-      }))}
-      currentSlug={organization.slug}
-      canCreate={viewer.role === "owner"}
-    />
+    <OrgSwitcher organizations={orgItems} currentSlug={organization.slug} canCreate={canCreate} />
   );
   const utilities = (
     <ul className="space-y-0.5">
@@ -87,7 +85,8 @@ export async function AppShell({ viewer, organization, organizations, children }
           <AppMobileNav
             slug={organization.slug}
             role={organization.role}
-            switcher={switcher}
+            organizations={orgItems}
+            canCreate={canCreate}
             utilities={utilities}
           />
           <div className="lg:hidden">

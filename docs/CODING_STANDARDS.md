@@ -40,6 +40,7 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 - `params` / `searchParams` / `cookies()` / `headers()` selalu di-`await`. Ketik halaman dengan `PageProps<"/rute">`.
 - Metadata halaman lewat `export const metadata` / `generateMetadata`, bukan `document.title`.
 - 404 lewat `notFound()`, redirect lewat `redirect()`.
+- **Pencarian & filter otomatis dengan debounce.** Input pencarian dan filter daftar tidak boleh mewajibkan user menekan Enter, tetapi **wajib di-debounce** agar tidak membebani server: `300–400 ms` untuk pencarian berbasis URL/server (seperti `ListSearchForm` dan `SearchHeroForm`, pakai `router.replace(..., { scroll: false })` dan lewati navigasi jika query sama) dan `150–200 ms` lewat `useDebounce` (`@/hooks/useDebounce`) untuk filter di memori client. Filter diskrit (`<select>`, checkbox) langsung diterapkan saat berubah, sedangkan tombol/Enter tetap bisa dipakai untuk submit instan.
 - **Optimasi butuh bukti.** Jangan menambah `memo`, `useMemo`, `useCallback`, prefetch agresif, atau cache custom tanpa masalah performa yang terukur (React DevTools Profiler / Lighthouse). Kode lama punya banyak optimasi spekulatif. Jangan menirunya.
 - Jangan membuat layer cache sendiri. Gunakan cache bawaan Next/browser atau satu solusi yang disepakati.
 - Komponen > 300 baris atau hook > 250 baris dipecah.

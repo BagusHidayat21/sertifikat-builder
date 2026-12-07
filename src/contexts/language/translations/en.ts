@@ -1510,15 +1510,23 @@ export const en: Record<TranslationKey, string> = {
     "Only the certificate's content without the paper's design, to print on paper whose design is printed already. Positions match the full certificate exactly.",
   "app.print.count": "{count} certificates",
   "app.print.sides": "Pages to print",
-  "app.print.front": "Front only (1 page per certificate)",
-  "app.print.both": "Front and score page",
+  "app.print.front": "Front only (1 PDF file)",
+  "app.print.back": "Back / score page only (1 PDF file)",
+  "app.print.separate": "Front & back separate (2 PDF files: fronts file + backs file)",
+  "app.print.both": "Front & back combined (1 PDF file, for duplex printing)",
   "app.print.tip":
     "Test on 1 sheet first. If the printer is off, set the print offset in the template editor (Printing on pre-printed paper).",
   "app.print.download": "Download print PDF",
   "app.print.preparing": "Loading data…",
   "app.print.working": "Drawing {done} of {total} pages…",
   "app.print.done": "Print PDF ready: {pages} pages.",
+  "app.print.doneSeparate": "2 print PDFs ready ({pages} total pages): front and back separated.",
   "app.print.none": "None of these certificates can be drawn for printing.",
+  "app.print.noBack": "None of the selected certificates have a back/score page.",
+  "app.print.redownloadFront": "Download front ({pages} pp)",
+  "app.print.redownloadBack": "Download back ({pages} pp)",
+  "app.print.separateHint":
+    "Both files started downloading. If the browser blocked the second file, use the buttons below.",
   "app.print.skipped":
     "{count} certificates were skipped because they cannot be drawn again: {numbers}",
   "app.print.failed": "Could not make the print PDF.",
@@ -1529,6 +1537,10 @@ export const en: Record<TranslationKey, string> = {
   "app.certs.deleteBody":
     "Certificate {number} and its images will be deleted. Its check page will stop working.",
   "app.certs.deleted": "Certificate deleted.",
+  "app.certs.deleteStorageFailed":
+    "Could not remove the certificate files from storage, so the certificate was not deleted. Please try again.",
+  "app.certs.deletePartial":
+    "The certificate files were removed, but the database record could not be deleted. Try deleting again to finish.",
   "app.certs.send.title": "Send certificate",
   "app.certs.send.lead": "{name}'s certificate image is attached to the email.",
   "app.certs.send.to": "Recipient email",
@@ -1790,6 +1802,15 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.details.scoreOf": "{field} for {name}",
   "app.issue.details.excelNote":
     "Names, scores and other values come from the Excel file as matched.",
+  "app.issue.details.signaturesTitle": "Signatures",
+  "app.issue.details.signaturesLead":
+    "Choose whether digital signatures are drawn on the certificate.",
+  "app.issue.details.includeSignatures": "Include digital signatures",
+  "app.issue.details.includeSignaturesHint":
+    "Turn off if the certificate will be signed manually after printing.",
+  "app.issue.review.signatures": "Signatures",
+  "app.issue.review.signaturesOn": "Included",
+  "app.issue.review.signaturesOff": "Without signatures",
   "app.issue.review.template": "Template",
   "app.issue.review.recipients": "Recipients",
   "app.issue.review.count": "{count} people",

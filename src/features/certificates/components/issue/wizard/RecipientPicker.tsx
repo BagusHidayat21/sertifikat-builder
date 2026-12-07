@@ -8,6 +8,7 @@ import { inputStyles } from "@/components/site/Field";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import type { Member } from "@/features/members";
+import { useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/lib/utils";
 
 interface RecipientPickerProps {
@@ -28,14 +29,15 @@ export function RecipientPicker({
 }: RecipientPickerProps) {
   const { t } = useLanguage();
   const [q, setQ] = useState("");
+  const debouncedQ = useDebounce(q, 200);
   const picked = useMemo(() => new Set(selected), [selected]);
   const shown = useMemo(() => {
-    const needle = q.trim().toLowerCase();
+    const needle = debouncedQ.trim().toLowerCase();
     if (!needle) return members;
     return members.filter((m) =>
       [m.name, m.email, m.organization].some((v) => v?.toLowerCase().includes(needle)),
     );
-  }, [members, q]);
+  }, [members, debouncedQ]);
   const allShownPicked = shown.length > 0 && shown.every((m) => picked.has(m.id));
 
   if (members.length === 0) {

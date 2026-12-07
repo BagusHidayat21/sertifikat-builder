@@ -2,6 +2,7 @@
 
 import { Search, X } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
+import { useDebounce } from "@/hooks/useDebounce";
 import { FaqList, type FaqListItem } from "./FaqList";
 
 export interface FaqBrowserGroup {
@@ -38,7 +39,8 @@ const normalize = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "")
 export function FaqBrowser({ groups, labels }: FaqBrowserProps) {
   const inputId = useId();
   const [query, setQuery] = useState("");
-  const words = normalize(query).split(/\s+/).filter(Boolean);
+  const debouncedQuery = useDebounce(query, 200);
+  const words = normalize(debouncedQuery).split(/\s+/).filter(Boolean);
   const searching = words.length > 0;
 
   // A few dozen questions at most: filtering on every key press is cheap.

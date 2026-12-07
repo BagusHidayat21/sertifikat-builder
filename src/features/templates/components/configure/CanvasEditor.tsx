@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
+import { proxiedTemplateAssetUrl } from "@/lib/render/utils/template-asset-url";
 import { DUMMY_DATA } from "@/features/templates/hooks/useConfigurePage";
 import { logPreviewPositioning } from "@/lib/debug/positioning-debug";
 import { QrCode } from "lucide-react";
@@ -549,7 +550,8 @@ export function CanvasEditor({
                 })}
 
               {/* Photo Layers */}
-              {photoLayers
+              {[...photoLayers]
+                .filter((layer) => layer.visible !== false)
                 .sort((a, b) => a.zIndex - b.zIndex)
                 .map((layer) => {
                   const layerXPercent =
@@ -609,9 +611,10 @@ export function CanvasEditor({
                       }}
                     >
                       <Image
-                        src={layer.src}
+                        src={proxiedTemplateAssetUrl(layer.src)}
                         alt={layer.id}
                         fill
+                        unoptimized
                         style={{
                           width: "100%",
                           height: "100%",

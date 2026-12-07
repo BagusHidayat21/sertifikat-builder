@@ -14,10 +14,8 @@ import { getSiteUrl } from "@/lib/utils/site-url";
 import {
   type CertificateFilters,
   type CertificateRow,
-  listCertificateIds,
   listCertificates,
   listTemplateOptions,
-  SELECT_ALL_LIMIT,
 } from "../../server";
 import { CertificateActions, CertificatePreviewTrigger } from "./CertificateActions";
 import { CertificatePanelProvider } from "./CertificatePanelProvider";
@@ -37,13 +35,10 @@ export async function CertificatesContent({
 }) {
   const [t, language] = await Promise.all([getT(), getLanguage()]);
   const canManage = hasOrgRole(organization.role, ["owner", "manager"]);
-  const [{ rows, total }, templates, matchIds] = await Promise.all([
+  const [{ rows, total }, templates] = await Promise.all([
     listCertificates(organization.id, filters),
     listTemplateOptions(organization.id),
-    // For "select every match" (print version, owners and managers only).
-    canManage ? listCertificateIds(organization.id, filters) : Promise.resolve(null),
   ]);
-  const allIds = matchIds && total <= SELECT_ALL_LIMIT ? matchIds : null;
   const origin = getSiteUrl();
   const date = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
     day: "numeric",
@@ -138,8 +133,9 @@ export async function CertificatesContent({
           <CertificatePanelProvider canManage={canManage}>
             <CertificateSelectionBar
               pageIds={rows.map((row) => row.id)}
-              allIds={allIds}
               total={total}
+              organizationSlug={organization.slug}
+              filters={{ q: filters.q, template: filters.template, status: filters.status }}
             />
             <ul className="divide-y divide-line">
               {rows.map((row) => {

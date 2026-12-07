@@ -21,6 +21,8 @@ export interface QuickGenerateParams {
   scoreDataMap?: Record<string, Record<string, string>>;
   excelMainMapping?: Record<string, string>;
   excelScoreMapping?: Record<string, string>;
+  /** Whether to include `signature` photo layers on generated certificates (default: true). */
+  includeSignatures?: boolean;
 }
 
 export interface QuickGenerateState {

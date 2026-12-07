@@ -19,9 +19,11 @@ import {
   type RenderCertificateParams,
 } from "@/lib/render/certificate-render";
 import { generateThumbnail } from "@/lib/utils/thumbnail";
+import { filterPhotoLayers } from "@/lib/render/utils/template-asset-url";
 import { usesLegacyAdjustments, type TemplateLayoutConfig } from "@/types/template-layout";
 import { layoutToCertificateDefaults } from "./layout-defaults";
 import { buildVerifyUrl } from "./numbering";
+import { storagePathOf } from "./storage-paths";
 import type { Certificate, CertificateRenderData, UpdateCertificateData } from "./types";
 import { bytesToDataUrl, uploadWithRetry } from "./upload";
 
@@ -50,6 +52,8 @@ export interface RerenderInput {
   layout: TemplateLayoutConfig;
   renderData: CertificateRenderData;
   edits: RerenderEdits;
+  /** Override whether digital signatures are drawn (defaults to renderData.includeSignatures ?? true). */
+  includeSignatures?: boolean;
 }
 
 /** Why a certificate cannot be rendered again. Null means it can. */
@@ -139,6 +143,7 @@ export async function buildRerenderPlan(input: RerenderInput): Promise<RerenderP
   const templateImageUrl = await getTemplateImageUrl(template);
   if (!templateImageUrl) throw new Error(`Template image not found for ${template.name}`);
   const legacyAdjustments = usesLegacyAdjustments(layout);
+  const includeSignatures = input.includeSignatures ?? renderData.includeSignatures ?? true;
 
   const front = buildSideRenderParams({
     side: "certificate",
@@ -152,13 +157,17 @@ export async function buildRerenderPlan(input: RerenderInput): Promise<RerenderP
     values,
     verifyUrl,
     legacyAdjustments,
+    includeSignatures,
   });
 
   let back: RenderCertificateParams | null = null;
   let backHasLayers = false;
   if (template.score_image_url) {
     const scoreLayout = layout.score;
-    backHasLayers = !!scoreLayout && scoreLayout.textLayers.length > 0;
+    backHasLayers =
+      Boolean(scoreLayout) &&
+      (scoreLayout!.textLayers.length > 0 ||
+        filterPhotoLayers(scoreLayout!.photoLayers, includeSignatures).length > 0);
     back = backHasLayers
       ? buildSideRenderParams({
           side: "score",
@@ -172,6 +181,7 @@ export async function buildRerenderPlan(input: RerenderInput): Promise<RerenderP
           values,
           verifyUrl,
           legacyAdjustments,
+          includeSignatures,
         })
       : {
           templateImageUrl: getTemplateScoreImageUrl(template) ?? template.score_image_url,
@@ -219,17 +229,9 @@ export async function renderRerenderPreview(plan: RerenderPlan): Promise<Rerende
   };
 }
 
-/** Storage path of a stored file, read from its public URL; the fallback names a brand-new file. */
+/** Storage path of a stored file in `certificates`; the fallback names a brand-new file. */
 function storageName(url: string | null | undefined, fallback: string): string {
-  if (url) {
-    try {
-      const match = new URL(url).pathname.match(/\/object\/public\/[^/]+\/(.+)$/);
-      if (match) return decodeURIComponent(match[1]);
-    } catch {
-      // Relative or malformed URL: use the fallback name.
-    }
-  }
-  return fallback;
+  return storagePathOf(url) ?? fallback;
 }
 
 export type RerenderResult = Pick<

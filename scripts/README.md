@@ -12,7 +12,7 @@ Syarat umum:
 |---|---|---|
 | [`dev/`](dev/) | Alat bantu developer, tidak menyentuh database | `pnpm clean`, `pnpm find:unused`, `pnpm pwa:icons`, `pnpm test:rls` |
 | [`admin/`](admin/) | Mengelola role, subscription, dan status aktif akun di tabel `profiles` | `pnpm user:role`, `user:status`, `user:list` |
-| [`storage/`](storage/) | Memeriksa/memperbaiki Supabase Storage dan thumbnail | `pnpm check:storage`, `pnpm thumbnails:regenerate` |
+| [`storage/`](storage/) | Memeriksa/memperbaiki Supabase Storage, file yatim, dan thumbnail | `pnpm check:storage`, `pnpm storage:cleanup-orphans`, `pnpm thumbnails:regenerate` |
 | [`migrations/`](migrations/) | Migrasi **data sekali jalan** (bukan migrasi skema) | `pnpm migrate:storage`, `pnpm migrate:xid` |
 | [`sql/`](sql/) | SQL lepas yang **bukan** migrasi: adopsi baseline (sekali pakai), seed owner project uji | tidak ada, dijalankan manual |
 

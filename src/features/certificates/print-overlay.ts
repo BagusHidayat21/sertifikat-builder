@@ -10,26 +10,30 @@ import { getTemplate, getTemplateLayout, type Template } from "@/features/templa
 import type { CertificatePdfPage } from "@/lib/render/pdf/certificate-pdf";
 import { resolvePrintSettings } from "@/lib/render/print-mode";
 import type { TemplateLayoutConfig } from "@/types/template-layout";
-import { inNumberOrder, printPages, type PrintSides } from "./print-plan";
+import {
+  inNumberOrder,
+  printDocuments,
+  type PrintFileSuffix,
+  type PrintSides,
+  type PrintSource,
+} from "./print-plan";
 import { getCertificatesByIds } from "./queries";
 import { getRenderDataMany } from "./render-data";
 import { buildRerenderPlan, type RerenderPlan, rerenderBlocker } from "./rerender";
 import type { Certificate, CertificateRenderData } from "./types";
 
-/** Ids per request: long `in (...)` lists make URLs some proxies refuse. */
-const CHUNK = 100;
+export interface PrintPdfFile {
+  /** File suffix ("depan" | "belakang"), or undefined for a combined duplex PDF. */
+  suffix?: PrintFileSuffix;
+  bytes: Uint8Array;
+  pages: number;
+}
 
 export interface PrintJobResult {
-  bytes: Uint8Array;
+  files: PrintPdfFile[];
   pages: number;
   /** Numbers of certificates that could not be drawn again (no render data, template gone). */
   skipped: string[];
-}
-
-async function inChunks<T>(ids: readonly string[], load: (part: string[]) => Promise<T[]>) {
-  const out: T[] = [];
-  for (let i = 0; i < ids.length; i += CHUNK) out.push(...(await load(ids.slice(i, i + CHUNK))));
-  return out;
 }
 
 async function loadTemplates(certificates: Certificate[]) {
@@ -57,6 +61,8 @@ function planFor(
     template,
     layout,
     renderData,
+    // Print version for pre-printed paper stays blank for wet-ink signing (no digital signatures).
+    includeSignatures: false,
     // Nothing is edited: the certificate as it stands.
     edits: {
       certificate_no: certificate.certificate_no,
@@ -68,22 +74,25 @@ function planFor(
   });
 }
 
-/** One PDF with the print version of the given certificates, in certificate number order. */
+/** One or two PDFs (separate front & back) with the print version of the given certificates, in certificate number order. */
 export async function renderPrintJob(
   certificateIds: readonly string[],
   sides: PrintSides,
   onProgress?: (done: number, total: number) => void,
 ): Promise<PrintJobResult> {
-  const certificates = inNumberOrder(await inChunks(certificateIds, getCertificatesByIds));
-  const renderData = new Map<string, CertificateRenderData>();
-  for (let i = 0; i < certificates.length; i += CHUNK) {
-    const part = await getRenderDataMany(certificates.slice(i, i + CHUNK).map((c) => c.id));
-    part.forEach((value, key) => renderData.set(key, value));
-  }
-  const templates = await loadTemplates(certificates);
+  const certificates = inNumberOrder(await getCertificatesByIds(certificateIds));
+  const [renderData, templates] = await Promise.all([
+    getRenderDataMany(certificates.map((c) => c.id)),
+    loadTemplates(certificates),
+  ]);
 
   const skipped: string[] = [];
-  const sources: CertificatePdfPage[][] = [];
+  const prepared = new Map<
+    string,
+    { front: CertificatePdfPage; back: CertificatePdfPage | null }
+  >();
+  const sources: PrintSource[] = [];
+
   for (const certificate of certificates) {
     const data = renderData.get(certificate.id) ?? null;
     const { template = null, layout = null } = templates.get(certificate.template_id ?? "") ?? {};
@@ -103,21 +112,40 @@ export async function renderPrintJob(
     // The back is worth a page when something is printed on it.
     const backPrinted =
       Boolean(plan.back) && (plan.backHasLayers || settings.background.score === "overlay");
-    const order = printPages([{ certificateId: certificate.id, hasBack: backPrinted }], sides);
-    sources.push(
-      order.map(({ side }) =>
-        side === "score" && plan.back ? page("score", plan.back) : page("certificate", plan.front),
-      ),
-    );
+    prepared.set(certificate.id, {
+      front: page("certificate", plan.front),
+      back: backPrinted && plan.back ? page("score", plan.back) : null,
+    });
+    sources.push({ certificateId: certificate.id, hasBack: backPrinted });
   }
 
-  const pages = sources.flat();
-  if (pages.length === 0) return { bytes: new Uint8Array(), pages: 0, skipped };
+  const plans = printDocuments(sources, sides);
+  const totalPages = plans.reduce((sum, item) => sum + item.pages.length, 0);
+  if (totalPages === 0) return { files: [], pages: 0, skipped };
+
   const { renderCertificatePdf } = await import("@/lib/render/pdf/certificate-pdf");
-  const bytes = await renderCertificatePdf(
-    pages,
-    { title: "Certify print" },
-    { mode: "print", onProgress },
-  );
-  return { bytes, pages: pages.length, skipped };
+  const files: PrintPdfFile[] = [];
+  let completed = 0;
+
+  for (const plan of plans) {
+    const pdfPages = plan.pages
+      .map(({ certificateId, side }) => {
+        const entry = prepared.get(certificateId);
+        if (!entry) return null;
+        return side === "score" ? entry.back : entry.front;
+      })
+      .filter((p): p is CertificatePdfPage => Boolean(p));
+    if (pdfPages.length === 0) continue;
+    const offset = completed;
+    const title = plan.suffix ? `Certify print (${plan.suffix})` : "Certify print";
+    const bytes = await renderCertificatePdf(
+      pdfPages,
+      { title },
+      { mode: "print", onProgress: (done) => onProgress?.(offset + done, totalPages) },
+    );
+    completed += pdfPages.length;
+    files.push({ suffix: plan.suffix, bytes, pages: pdfPages.length });
+  }
+
+  return { files, pages: completed, skipped };
 }

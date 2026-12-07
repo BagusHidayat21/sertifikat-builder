@@ -1,4 +1,5 @@
 import { supabaseClient } from "@/lib/supabase/client";
+import { mapInChunks, POSTGREST_IN_CHUNK } from "@/lib/utils/chunk";
 import type { Certificate, SearchFilters, PublicSearchFilters } from "./types";
 import { CERT_SELECT, CERT_SELECT_FULL, CERT_SELECT_PUBLIC } from "./selects";
 
@@ -49,12 +50,24 @@ export async function getCertificate(id: string): Promise<Certificate | null> {
 /** The certificates of a print job, in the order asked (RLS: the viewer's organizations only). */
 export async function getCertificatesByIds(ids: readonly string[]): Promise<Certificate[]> {
   if (ids.length === 0) return [];
-  const { data, error } = await supabaseClient
-    .from("certificates")
-    .select(CERT_SELECT)
-    .in("id", [...ids]);
-  if (error) throw new Error(`Failed to fetch certificates: ${error.message}`);
-  const byId = new Map((data as Certificate[]).map((row) => [row.id, row]));
+  const uniqueIds = [...new Set(ids)];
+  const chunks = await mapInChunks(uniqueIds, POSTGREST_IN_CHUNK, 4, async (part) => {
+    let lastError: { message: string } | null = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { data, error } = await supabaseClient
+        .from("certificates")
+        .select(CERT_SELECT)
+        .in("id", part);
+      if (!error) return (data ?? []) as Certificate[];
+      lastError = error;
+      if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+    }
+    throw new Error(`Failed to fetch certificates: ${lastError?.message ?? "Unknown error"}`);
+  });
+  const byId = new Map<string, Certificate>();
+  for (const rows of chunks) {
+    for (const row of rows) byId.set(row.id, row);
+  }
   return ids.map((id) => byId.get(id)).filter((row): row is Certificate => Boolean(row));
 }
 

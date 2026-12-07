@@ -32,6 +32,7 @@ paths:
 - Panggilan ke `/api/*` yang butuh login: `authFetch` dari `@/lib/api/auth-fetch`.
 - Gambar: `next/image` dengan `width/height` atau `fill` + `sizes`. Jangan `<img>` untuk gambar besar.
 - Efek: setiap `useEffect` yang memasang listener/timer wajib mengembalikan cleanup. Request async di efek wajib dibatalkan (`AbortController` atau flag `cancelled`).
+- Pencarian & filter: input pencarian/filter harus berjalan **otomatis tanpa wajib tekan Enter** (tetap dukung Enter/submit langsung bila ditekan), tetapi **wajib memakai debounce** (`300–400 ms` untuk pencarian ke server/URL seperti `ListSearchForm` & `SearchHeroForm`, `150–200 ms` untuk filter client lewat `useDebounce` dari `@/hooks/useDebounce`) agar tidak menembak server per karakter. Hindari request ulang bila query tidak berubah, terapkan `minLength` untuk pencarian publik, dan jalankan filter dropdown (`<select>`) langsung saat nilai berubah.
 - Jangan set `document.title`. Pakai `export const metadata` / `generateMetadata` di layout/page server.
 - Jangan manipulasi `document.body.style` secara global dari halaman. Gunakan class/layout.
 

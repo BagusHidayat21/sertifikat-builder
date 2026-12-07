@@ -4,6 +4,7 @@ import { z } from "zod";
 import { saveIssuedRecipients } from "@/features/members";
 import { organizationForAction } from "@/lib/auth/session";
 import { checkRows, resolveRowSelection, rowsAt } from "./row-range";
+import { listCertificateIds } from "./server";
 
 const MAX_SHEET_ROWS = 2000;
 const RECIPIENT_COLUMNS = ["name", "email", "organization", "phone", "job", "address", "city"];
@@ -131,4 +132,33 @@ export async function prepareSheetIssuance(
     memberIds,
     recipientsSaved,
   };
+}
+
+const matchingIdsSchema = z.object({
+  q: z.string().max(200).default(""),
+  template: z.string().max(100).default(""),
+  status: z.enum(["", "valid", "expired"]).default(""),
+});
+
+/**
+ * Fetches every certificate id matching the current list search and filters (paginated across
+ * all rows with no 1,000-row cap). Owners and managers only (matches print-version access).
+ */
+export async function listMatchingCertificateIds(
+  slug: string,
+  rawFilters: unknown,
+): Promise<{ ok: boolean; ids: string[] }> {
+  const organization = await organizationForAction(slug, ["owner", "manager"]);
+  if (!organization) return { ok: false, ids: [] };
+
+  const parsed = matchingIdsSchema.safeParse(rawFilters);
+  if (!parsed.success) return { ok: false, ids: [] };
+
+  try {
+    const ids = await listCertificateIds(organization.id, { ...parsed.data, page: 1 });
+    return { ok: true, ids };
+  } catch (err) {
+    console.error("[certificates] listMatchingCertificateIds failed:", err);
+    return { ok: false, ids: [] };
+  }
 }

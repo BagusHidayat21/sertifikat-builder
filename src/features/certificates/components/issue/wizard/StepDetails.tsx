@@ -174,6 +174,30 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
         )}
       </Section>
 
+      {wizard.hasSignatures && (
+        <Section
+          title={t("app.issue.details.signaturesTitle")}
+          lead={t("app.issue.details.signaturesLead")}
+        >
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-paper px-4 py-3 text-sm">
+            <input
+              type="checkbox"
+              checked={wizard.includeSignatures}
+              onChange={(e) => wizard.setIncludeSignatures(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-brand"
+            />
+            <span>
+              <span className="block font-semibold text-ink">
+                {t("app.issue.details.includeSignatures")}
+              </span>
+              <span className="mt-0.5 block text-xs text-ink-soft">
+                {t("app.issue.details.includeSignaturesHint")}
+              </span>
+            </span>
+          </label>
+        </Section>
+      )}
+
       {usesDescription && (
         <Section title={t("app.issue.details.descriptionTitle")}>
           <TextareaField

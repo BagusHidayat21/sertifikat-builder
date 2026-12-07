@@ -21,6 +21,7 @@ import { toIsoDate } from "@/lib/utils/excel-import";
 import { replaceVariables, replaceVariablesInRichText } from "@/lib/utils/variable-parser";
 import { computeValues } from "./computed-values";
 import { isRecipientNameLayer } from "./utils/fit-text";
+import { filterPhotoLayers, proxiedTemplateAssetUrl } from "./utils/template-asset-url";
 import type {
   RenderCertificateParams,
   RenderLineLayer,
@@ -58,7 +59,7 @@ export interface TextLayerSource {
   showWhen?: ShowWhen;
 }
 
-export type PhotoLayerSource = RenderPhotoLayer;
+export type PhotoLayerSource = RenderPhotoLayer & { visible?: boolean };
 
 /** The values of one certificate: everything a layer can be bound to. */
 export interface RenderValues {
@@ -287,11 +288,14 @@ export function resolveTextLayers(
     });
 }
 
-export function mapPhotoLayers(layers: PhotoLayerSource[] | undefined): RenderPhotoLayer[] {
-  return (layers || []).map((l) => ({
+export function mapPhotoLayers(
+  layers: PhotoLayerSource[] | undefined,
+  includeSignatures = true,
+): RenderPhotoLayer[] {
+  return filterPhotoLayers(layers, includeSignatures).map((l) => ({
     id: l.id,
     type: l.type,
-    src: l.src,
+    src: proxiedTemplateAssetUrl(l.src),
     x: l.x,
     y: l.y,
     xPercent: l.xPercent,
@@ -371,13 +375,15 @@ export interface BuildSideInput {
   verifyUrl: string;
   /** Pass `usesLegacyAdjustments(layout)`; false for layouts that carry explicit `nudge` values. */
   legacyAdjustments?: boolean;
+  /** Whether to draw `type: "signature"` photo layers (default: true). */
+  includeSignatures?: boolean;
 }
 
 export function buildSideRenderParams(input: BuildSideInput): RenderCertificateParams {
   return {
     templateImageUrl: input.templateImageUrl,
     textLayers: resolveTextLayers(input.textLayers, input.side, input.values),
-    photoLayers: mapPhotoLayers(input.photoLayers),
+    photoLayers: mapPhotoLayers(input.photoLayers, input.includeSignatures ?? true),
     qrLayers: mapQrLayers(input.qrLayers, input.verifyUrl),
     lineLayers: mapLineLayers(input.lineLayers, buildVariableData(input.values)),
     templateId: input.templateId,

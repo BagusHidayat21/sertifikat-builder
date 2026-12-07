@@ -112,6 +112,7 @@ export function IssueWizard({
         description: wizard.description,
         custom: wizard.custom,
         scores: wizard.scores,
+        includeSignatures: wizard.includeSignatures,
       }
     : null;
   const reviewing = ISSUE_STEPS[wizard.step] === "review";

@@ -15,7 +15,9 @@ import QRCode from "qrcode";
 import {
   PDFArray,
   PDFDocument,
+  type PDFEmbeddedPage,
   type PDFHexString,
+  type PDFImage,
   PDFNumber,
   PDFOperator,
   PDFOperatorNames,
@@ -90,6 +92,133 @@ const BLACK = "#000000";
 // Text drawn by the browser is supersampled this much when it has to fall back to an image.
 const RASTER_SCALE = 4;
 
+// Yield periodically so large print jobs (hundreds/thousands of pages) keep progress painting.
+const YIELD_EVERY_PAGES = 5;
+
+interface PdfJobResources {
+  getFont: (url: string) => Promise<PdfFont>;
+  getImage: (url: string) => Promise<HTMLImageElement>;
+  getBackgroundPage: (
+    ref: PdfBackgroundRef,
+  ) => Promise<{ page: PDFPage; box: { x: number; y: number; width: number; height: number } }>;
+  getEmbeddedBackground: (ref: PdfBackgroundRef) => Promise<PDFEmbeddedPage>;
+  getEmbeddedJpg: (
+    url: string,
+    img: HTMLImageElement,
+    width: number,
+    height: number,
+  ) => Promise<PDFImage>;
+  ensureFontsLoaded: (textLayers: CertificatePdfPage["textLayers"]) => Promise<void>;
+  scratchCanvas: HTMLCanvasElement;
+  scratchCtx: CanvasRenderingContext2D;
+  measureCtx: CanvasRenderingContext2D;
+  dispose: () => void;
+}
+
+function fontSpecKeys(textLayers: CertificatePdfPage["textLayers"]): string[] {
+  const keys: string[] = [];
+  for (const layer of textLayers) {
+    keys.push(
+      `${layer.fontStyle ?? "normal"}|${layer.fontWeight ?? "normal"}|${layer.fontSize ?? 16}|${layer.fontFamily ?? "Arial"}`,
+    );
+    for (const span of layer.richText ?? []) {
+      keys.push(
+        `${span.fontStyle ?? "normal"}|${span.fontWeight ?? layer.fontWeight ?? "normal"}|${span.fontSize ?? layer.fontSize ?? 16}|${span.fontFamily ?? "Arial"}`,
+      );
+    }
+  }
+  return keys;
+}
+
+function createJobResources(doc: PDFDocument): PdfJobResources {
+  const getFont = createFontCache(doc);
+  const images = new Map<string, Promise<HTMLImageElement>>();
+  const sourceDocs = new Map<string, Promise<PDFDocument>>();
+  const embeddedPages = new Map<string, Promise<PDFEmbeddedPage>>();
+  const embeddedJpgs = new Map<string, Promise<PDFImage>>();
+  const loadedFontSpecs = new Set<string>();
+
+  const scratchCanvas = document.createElement("canvas");
+  const scratchCtx = scratchCanvas.getContext("2d");
+  if (!scratchCtx) throw new Error("Failed to get canvas context");
+
+  const measureCanvas = document.createElement("canvas");
+  const measureCtx = measureCanvas.getContext("2d");
+  if (!measureCtx) throw new Error("Failed to get canvas context");
+
+  const getBackgroundDoc = (url: string): Promise<PDFDocument> => {
+    let cached = sourceDocs.get(url);
+    if (!cached) {
+      cached = fetch(url)
+        .then((r) => {
+          if (!r.ok) throw new Error(`PDF background: HTTP ${r.status}`);
+          return r.arrayBuffer();
+        })
+        .then((bytes) => PDFDocument.load(bytes));
+      sourceDocs.set(url, cached);
+    }
+    return cached;
+  };
+
+  const getBackgroundPage = async (ref: PdfBackgroundRef) => {
+    const sourceDoc = await getBackgroundDoc(ref.url);
+    const page = sourceDoc.getPage(ref.page);
+    return { page, box: page.getMediaBox() };
+  };
+
+  return {
+    getFont,
+    getImage(url) {
+      let cached = images.get(url);
+      if (!cached) {
+        cached = loadImage(url);
+        images.set(url, cached);
+      }
+      return cached;
+    },
+    getBackgroundPage,
+    getEmbeddedBackground(ref) {
+      const key = `${ref.url}#${ref.page}`;
+      let cached = embeddedPages.get(key);
+      if (!cached) {
+        cached = getBackgroundPage(ref).then(({ page, box }) =>
+          doc.embedPage(
+            page,
+            { left: box.x, bottom: box.y, right: box.x + box.width, top: box.y + box.height },
+            [1, 0, 0, 1, -box.x, -box.y],
+          ),
+        );
+        embeddedPages.set(key, cached);
+      }
+      return cached;
+    },
+    getEmbeddedJpg(url, img, width, height) {
+      const key = `${url}#${width}x${height}`;
+      let cached = embeddedJpgs.get(key);
+      if (!cached) {
+        cached = doc.embedJpg(imageToJpeg(img, width, height));
+        embeddedJpgs.set(key, cached);
+      }
+      return cached;
+    },
+    async ensureFontsLoaded(textLayers) {
+      const keys = fontSpecKeys(textLayers);
+      if (keys.every((k) => loadedFontSpecs.has(k))) return;
+      await loadFontsForTextLayers(textLayers);
+      for (const k of keys) loadedFontSpecs.add(k);
+    },
+    scratchCanvas,
+    scratchCtx,
+    measureCtx,
+    dispose() {
+      scratchCanvas.width = 0;
+      scratchCanvas.height = 0;
+      measureCanvas.width = 0;
+      measureCanvas.height = 0;
+    },
+  };
+}
+
 export async function renderCertificatePdf(
   pages: CertificatePdfPage[],
   meta: { title?: string } = {},
@@ -101,31 +230,25 @@ export async function renderCertificatePdf(
   doc.setProducer("Certify");
   if (meta.title) doc.setTitle(meta.title);
 
-  const getFont = createFontCache(doc);
-  const backgrounds = new Map<string, Promise<ArrayBuffer>>();
-
+  const resources = createJobResources(doc);
   const mode = options.mode ?? "full";
   const print = mode === "print" ? (options.print ?? resolvePrintSettings(undefined)) : null;
-  for (const [index, input] of pages.entries()) {
-    let bgBytes: Promise<ArrayBuffer> | null = null;
-    if (input.background) {
-      const url = input.background.url;
-      bgBytes = backgrounds.get(url) ?? null;
-      if (!bgBytes) {
-        bgBytes = fetch(url).then((r) => {
-          if (!r.ok) throw new Error(`PDF background: HTTP ${r.status}`);
-          return r.arrayBuffer();
-        });
-        backgrounds.set(url, bgBytes);
+
+  try {
+    for (const [index, input] of pages.entries()) {
+      const pagePrint = mode === "print" ? (input.print ?? print) : null;
+      await addPage(doc, input, resources, {
+        mode,
+        print: pagePrint,
+        calibration: Boolean(options.calibration && pagePrint),
+      });
+      options.onProgress?.(index + 1, pages.length);
+      if ((index + 1) % YIELD_EVERY_PAGES === 0) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
       }
     }
-    const pagePrint = mode === "print" ? (input.print ?? print) : null;
-    await addPage(doc, input, bgBytes ? await bgBytes : null, getFont, {
-      mode,
-      print: pagePrint,
-      calibration: Boolean(options.calibration && pagePrint),
-    });
-    options.onProgress?.(index + 1, pages.length);
+  } finally {
+    resources.dispose();
   }
 
   return doc.save();
@@ -145,24 +268,20 @@ function backgroundSize(width: number, height: number): PageSize {
 async function addPage(
   doc: PDFDocument,
   input: CertificatePdfPage,
-  backgroundBytes: ArrayBuffer | null,
-  getFont: (url: string) => Promise<PdfFont>,
+  resources: PdfJobResources,
   { mode, print, calibration }: PageOptions,
 ): Promise<void> {
-  await loadFontsForTextLayers(input.textLayers);
+  await resources.ensureFontsLoaded(input.textLayers);
 
   // Layer coordinates are relative to the PNG template, so its pixel size defines the layout space.
-  const img = await loadImage(input.templateImageUrl);
+  const img = await resources.getImage(input.templateImageUrl);
   const width = input.width ?? img.naturalWidth;
   const height = input.height ?? img.naturalHeight;
 
   // A page's content is drawn relative to its MediaBox, whose origin is not always (0, 0) (Canva
   // exports use e.g. 8.58): embed with the whole box and move its corner to the origin.
-  const source =
-    backgroundBytes && input.background
-      ? (await PDFDocument.load(backgroundBytes)).getPage(input.background.page)
-      : null;
-  const box = source?.getMediaBox();
+  const bgInfo = input.background ? await resources.getBackgroundPage(input.background) : null;
+  const box = bgInfo?.box;
 
   // One page size for both modes: positions are the same millimetres on paper in either.
   const size =
@@ -177,15 +296,11 @@ async function addPage(
   // The paper's own design: always in the full version, in the print version only when the
   // template says the background is printed too (a plain back page with its tables in the image).
   if (isDrawnIn(mode, input.backgroundLayer ?? "preprinted")) {
-    if (source && box) {
-      const background = await doc.embedPage(
-        source,
-        { left: box.x, bottom: box.y, right: box.x + box.width, top: box.y + box.height },
-        [1, 0, 0, 1, -box.x, -box.y],
-      );
+    if (input.background && bgInfo) {
+      const background = await resources.getEmbeddedBackground(input.background);
       page.drawPage(background, { x: 0, y: 0, width: pageW, height: pageH });
     } else {
-      const image = await doc.embedJpg(imageToJpeg(img, width, height));
+      const image = await resources.getEmbeddedJpg(input.templateImageUrl, img, width, height);
       page.drawImage(image, { x: 0, y: 0, width: pageW, height: pageH });
     }
   }
@@ -200,19 +315,28 @@ async function addPage(
   }
   const monochrome = Boolean(print?.forceMonochrome);
 
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const target = canvas.getContext("2d");
-  if (!target) throw new Error("Failed to get canvas context");
+  const canvas = resources.scratchCanvas;
+  const target = resources.scratchCtx;
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  } else {
+    target.setTransform(1, 0, 0, 1, 0, 0);
+    target.clearRect(0, 0, width, height);
+  }
 
+  target.save();
   const recorder = createRecordingContext(target);
-  // Black ink: every text and line in black, except layers that keep their colour (keepColor).
-  await drawCertificateLayers(recorder.ctx, input, width, height, {
-    skipQr: true,
-    mode,
-    ink: monochrome ? BLACK : undefined,
-  });
+  try {
+    // Black ink: every text and line in black, except layers that keep their colour (keepColor).
+    await drawCertificateLayers(recorder.ctx, input, width, height, {
+      skipQr: true,
+      mode,
+      ink: monochrome ? BLACK : undefined,
+    });
+  } finally {
+    target.restore();
+  }
 
   // Photo layers stay raster; they were painted on the canvas, which is otherwise transparent.
   if (recorder.imageCount() > 0) {
@@ -226,8 +350,7 @@ async function addPage(
     drawQRCode(page, ink ? { ...layer, foregroundColor: BLACK } : layer, width, height, geo);
   }
 
-  const measure = document.createElement("canvas").getContext("2d");
-  if (!measure) throw new Error("Failed to get canvas context");
+  const measure = resources.measureCtx;
 
   for (const op of recorder.ops) {
     if (op.kind === "rect") {
@@ -239,9 +362,9 @@ async function addPage(
     const fontUrl = parsed && op.identity ? resolveFontFile(parsed) : null;
     try {
       if (!parsed || !fontUrl) throw new Error("font not embeddable");
-      drawText(page, op, await getFont(fontUrl), parsed.sizePx, measure, geo);
+      drawText(page, op, await resources.getFont(fontUrl), parsed.sizePx, measure, geo);
     } catch {
-      await drawTextAsImage(doc, page, op, geo);
+      await drawTextAsImage(doc, page, op, measure, geo);
     }
   }
 
@@ -254,12 +377,17 @@ function imageToJpeg(img: HTMLImageElement, width: number, height: number): stri
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Failed to get canvas context");
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, width, height);
-  ctx.drawImage(img, 0, 0, width, height);
-  return canvas.toDataURL("image/jpeg", 0.92);
+  try {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Failed to get canvas context");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(img, 0, 0, width, height);
+    return canvas.toDataURL("image/jpeg", 0.92);
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 }
 
 /**
@@ -399,10 +527,9 @@ async function drawTextAsImage(
   doc: PDFDocument,
   page: PDFPage,
   op: RecordedText,
+  probe: CanvasRenderingContext2D,
   geo: PageGeometry,
 ): Promise<void> {
-  const probe = document.createElement("canvas").getContext("2d");
-  if (!probe) return;
   probe.font = op.font;
   probe.textAlign = op.align;
   probe.textBaseline = op.baseline;
@@ -417,17 +544,24 @@ async function drawTextAsImage(
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(w * RASTER_SCALE);
   canvas.height = Math.ceil(h * RASTER_SCALE);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  ctx.scale(RASTER_SCALE, RASTER_SCALE);
-  ctx.font = op.font;
-  ctx.textAlign = op.align;
-  ctx.textBaseline = op.baseline;
-  ctx.fillStyle = op.fill;
-  ctx.globalAlpha = op.alpha;
-  ctx.fillText(op.text, op.x - x0, op.y - y0);
+  let dataUrl: string;
+  try {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.scale(RASTER_SCALE, RASTER_SCALE);
+    ctx.font = op.font;
+    ctx.textAlign = op.align;
+    ctx.textBaseline = op.baseline;
+    ctx.fillStyle = op.fill;
+    ctx.globalAlpha = op.alpha;
+    ctx.fillText(op.text, op.x - x0, op.y - y0);
+    dataUrl = canvas.toDataURL("image/png");
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 
-  const image = await doc.embedPng(canvas.toDataURL("image/png"));
+  const image = await doc.embedPng(dataUrl);
   page.drawImage(image, {
     x: x0 * geo.sx,
     y: geo.pageH - (y0 + h) * geo.sy,

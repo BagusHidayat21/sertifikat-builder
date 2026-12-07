@@ -99,6 +99,18 @@ export function StepReview({
         ? formatDateString(wizard.expiredDate, wizard.dateFormat)
         : t("app.issue.details.validityNone"),
     ],
+    ...(wizard.hasSignatures
+      ? [
+          [
+            t("app.issue.review.signatures"),
+            t(
+              wizard.includeSignatures
+                ? "app.issue.review.signaturesOn"
+                : "app.issue.review.signaturesOff",
+            ),
+          ] as [string, string],
+        ]
+      : []),
   ];
 
   return (
@@ -183,10 +195,23 @@ export function StepReview({
             onIndex={onPreviewIndex}
           />
         )}
+        {wizard.hasSignatures && (
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm">
+            <span className="font-semibold text-ink">
+              {t("app.issue.details.includeSignatures")}
+            </span>
+            <input
+              type="checkbox"
+              checked={wizard.includeSignatures}
+              onChange={(e) => wizard.setIncludeSignatures(e.target.checked)}
+              className="size-4 shrink-0 accent-brand"
+            />
+          </label>
+        )}
         <IssuePreview
           answers={answers}
           values={values}
-          revision={`${selectionKey}-${previewIndex}`}
+          revision={`${selectionKey}-${previewIndex}-${wizard.includeSignatures ? "sig1" : "sig0"}`}
         />
       </div>
     </div>

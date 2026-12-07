@@ -1,4 +1,5 @@
 import { supabaseClient } from "@/lib/supabase/client";
+import { mapInChunks, POSTGREST_IN_CHUNK } from "@/lib/utils/chunk";
 import type { CertificateRenderData } from "./types";
 
 /**
@@ -21,12 +22,28 @@ export async function getRenderDataMany(
 ): Promise<Map<string, CertificateRenderData>> {
   const out = new Map<string, CertificateRenderData>();
   if (certificateIds.length === 0) return out;
-  const { data, error } = await supabaseClient
-    .from("certificate_render_data")
-    .select("certificate_id, data")
-    .in("certificate_id", [...certificateIds]);
-  if (error || !data) return out;
-  for (const row of data) out.set(row.certificate_id as string, row.data as CertificateRenderData);
+  const uniqueIds = [...new Set(certificateIds)];
+  const chunks = await mapInChunks(uniqueIds, POSTGREST_IN_CHUNK, 4, async (part) => {
+    let lastError: { code?: string; message: string } | null = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { data, error } = await supabaseClient
+        .from("certificate_render_data")
+        .select("certificate_id, data")
+        .in("certificate_id", part);
+      if (!error) return data ?? [];
+      if (error.code === "42P01" || error.code === "PGRST205") return [];
+      lastError = error;
+      if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+    }
+    throw new Error(
+      `Failed to fetch certificate render data: ${lastError?.message ?? "Unknown error"}`,
+    );
+  });
+  for (const rows of chunks) {
+    for (const row of rows) {
+      out.set(row.certificate_id as string, row.data as CertificateRenderData);
+    }
+  }
   return out;
 }
 

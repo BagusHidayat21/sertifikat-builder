@@ -1,9 +1,11 @@
 /**
- * Which pages a print-version PDF holds, in order: one page per certificate (its front, for one
- * sheet of pre-printed paper each), or front then score page for printing both sides. Pure.
+ * Which pages a print-version PDF holds, in order: front only, back (score) only, two separate PDFs
+ * (all fronts in one file and all backs in another, for 1-sided printers), or front then score page
+ * interleaved in one PDF for duplex printers. Pure.
  */
 
-export type PrintSides = "front" | "both";
+export type PrintSides = "front" | "back" | "separate" | "both";
+export type PrintFileSuffix = "depan" | "belakang";
 
 export interface PrintSource {
   certificateId: string;
@@ -16,22 +18,60 @@ export interface PrintPage {
   side: "certificate" | "score";
 }
 
-export function printPages(items: readonly PrintSource[], sides: PrintSides): PrintPage[] {
+export interface PrintDocumentPlan {
+  /** File name suffix when a single side is isolated, else undefined for combined duplex PDFs. */
+  suffix?: PrintFileSuffix;
+  pages: PrintPage[];
+}
+
+export function printPages(
+  items: readonly PrintSource[],
+  sides: Exclude<PrintSides, "separate">,
+): PrintPage[] {
+  if (sides === "front") {
+    return items.map(({ certificateId }) => ({ certificateId, side: "certificate" as const }));
+  }
+  if (sides === "back") {
+    return items
+      .filter(({ hasBack }) => hasBack)
+      .map(({ certificateId }) => ({ certificateId, side: "score" as const }));
+  }
   return items.flatMap(({ certificateId, hasBack }) => [
     { certificateId, side: "certificate" as const },
-    ...(sides === "both" && hasBack ? [{ certificateId, side: "score" as const }] : []),
+    ...(hasBack ? [{ certificateId, side: "score" as const }] : []),
   ]);
 }
 
+/** Splits a print job into 1 PDF (front, back, or combined duplex) or 2 separate PDFs (front + back). */
+export function printDocuments(
+  items: readonly PrintSource[],
+  sides: PrintSides,
+): PrintDocumentPlan[] {
+  if (sides === "separate") {
+    const front = printPages(items, "front");
+    const back = printPages(items, "back");
+    const docs: PrintDocumentPlan[] = [];
+    if (front.length > 0) docs.push({ suffix: "depan", pages: front });
+    if (back.length > 0) docs.push({ suffix: "belakang", pages: back });
+    return docs;
+  }
+  const pages = printPages(items, sides);
+  if (pages.length === 0) return [];
+  const suffix: PrintFileSuffix | undefined =
+    sides === "front" ? "depan" : sides === "back" ? "belakang" : undefined;
+  return [{ suffix, pages }];
+}
+
 /** File name for a print PDF: "cetak-" plus the certificate number or batch label, made safe. */
-export function printFileName(label: string): string {
+export function printFileName(label: string, suffix?: PrintFileSuffix): string {
   const safe = label
     .normalize("NFKD")
     .replace(/[^\w.-]+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 60);
-  return `cetak-${safe || "sertifikat"}.pdf`;
+  const base = safe || "sertifikat";
+  return suffix ? `cetak-${base}-${suffix}.pdf` : `cetak-${base}.pdf`;
 }
 
 /**

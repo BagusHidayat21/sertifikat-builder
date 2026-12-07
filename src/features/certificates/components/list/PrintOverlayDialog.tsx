@@ -1,13 +1,13 @@
 "use client";
 
-import { Loader2, Printer } from "lucide-react";
+import { Download, Loader2, Printer } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { saveBytes } from "@/lib/utils/download-file";
-import type { PrintSides } from "../../print-plan";
+import type { PrintFileSuffix, PrintSides } from "../../print-plan";
 import { printFileName } from "../../print-plan";
 
 export interface PrintRequest {
@@ -21,23 +21,38 @@ interface PrintOverlayDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const SIDES: PrintSides[] = ["front", "both"];
+interface ReadyFile {
+  fileName: string;
+  suffix?: PrintFileSuffix;
+  bytes: Uint8Array;
+  pages: number;
+}
+
+const SIDES: PrintSides[] = ["front", "back", "separate", "both"];
 
 /**
- * Downloads the print version of one certificate or a whole issue run: one PDF, one page per
- * certificate (or front and score page), drawn on demand in this browser and never stored.
+ * Downloads the print version of one certificate or a whole issue run: one PDF (front, back, or
+ * duplex) or two separate PDFs (front file + back file), drawn on demand in this browser.
  */
 export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialogProps) {
   const { t } = useLanguage();
   const [sides, setSides] = useState<PrintSides>("front");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [readyFiles, setReadyFiles] = useState<ReadyFile[] | null>(null);
   const count = request?.certificateIds.length ?? 0;
+
+  function handleOpenChange(next: boolean) {
+    if (busy) return;
+    if (!next) setReadyFiles(null);
+    onOpenChange(next);
+  }
 
   async function download() {
     if (!request || busy) return;
     setBusy(true);
     setProgress(null);
+    setReadyFiles(null);
     try {
       const { renderPrintJob } = await import("../../print-overlay");
       const result = await renderPrintJob(request.certificateIds, sides, (done, total) =>
@@ -51,13 +66,28 @@ export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialog
           }),
         );
       }
-      if (result.pages === 0) {
-        toast.error(t("app.print.none"));
+      if (result.files.length === 0) {
+        toast.error(sides === "back" ? t("app.print.noBack") : t("app.print.none"));
         return;
       }
-      saveBytes(result.bytes, printFileName(request.label));
-      toast.success(t("app.print.done", { pages: result.pages }));
-      onOpenChange(false);
+
+      const generated: ReadyFile[] = result.files.map((file) => ({
+        ...file,
+        fileName: printFileName(request.label, file.suffix),
+      }));
+
+      for (const [index, file] of generated.entries()) {
+        if (index > 0) await new Promise((resolve) => setTimeout(resolve, 250));
+        saveBytes(file.bytes, file.fileName);
+      }
+
+      if (generated.length > 1) {
+        setReadyFiles(generated);
+        toast.success(t("app.print.doneSeparate", { pages: result.pages }));
+      } else {
+        toast.success(t("app.print.done", { pages: result.pages }));
+        onOpenChange(false);
+      }
     } catch (error) {
       console.error("[print] Failed to make the print PDF:", error);
       toast.error(t("app.print.failed"));
@@ -70,7 +100,7 @@ export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialog
   return (
     <AppDialog
       open={Boolean(request)}
-      onOpenChange={(next) => !busy && onOpenChange(next)}
+      onOpenChange={handleOpenChange}
       title={t("app.print.title")}
       description={t("app.print.lead")}
     >
@@ -86,7 +116,10 @@ export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialog
                   name="print-sides"
                   value={value}
                   checked={sides === value}
-                  onChange={() => setSides(value)}
+                  onChange={() => {
+                    setSides(value);
+                    setReadyFiles(null);
+                  }}
                   disabled={busy}
                   className="size-4 accent-brand"
                 />
@@ -95,6 +128,26 @@ export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialog
             ))}
           </div>
         </fieldset>
+        {readyFiles && readyFiles.length > 1 && (
+          <div className="mt-4 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+            <p className="text-ink-soft">{t("app.print.separateHint")}</p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {readyFiles.map((file) => (
+                <button
+                  key={file.fileName}
+                  type="button"
+                  onClick={() => saveBytes(file.bytes, file.fileName)}
+                  className={buttonStyles({ variant: "secondary", size: "sm" })}
+                >
+                  <Download aria-hidden="true" />
+                  {file.suffix === "belakang"
+                    ? t("app.print.redownloadBack", { pages: file.pages })
+                    : t("app.print.redownloadFront", { pages: file.pages })}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <p className="mt-4 rounded-xl bg-surface px-4 py-3 text-sm text-ink-soft">
           {t("app.print.tip")}
         </p>

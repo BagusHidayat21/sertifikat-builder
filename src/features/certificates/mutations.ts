@@ -1,7 +1,7 @@
 import { authFetch } from "@/lib/api/auth-fetch";
 import { supabaseClient } from "@/lib/supabase/client";
 import type { Certificate, CreateCertificateData, UpdateCertificateData } from "./types";
-import { getCertificate, getCertificateByNumber } from "./queries";
+import { getCertificateByNumber } from "./queries";
 import {
   generateCertificateNumber,
   generatePublicId,
@@ -78,29 +78,38 @@ export async function createCertificate(
 
 // ─── Update ───────────────────────────────────────────────────────────────────
 
+interface CertificateMutationResponse {
+  ok?: boolean;
+  status?: string;
+  error?: string;
+  certificate?: Certificate;
+  failedPaths?: string[];
+  deletedPaths?: string[];
+  failedCleanupPaths?: string[];
+}
+
+export class CertificateDeleteError extends Error {
+  readonly status?: string;
+  readonly failedPaths: string[];
+  readonly deletedPaths: string[];
+
+  constructor(
+    message: string,
+    details?: { status?: string; failedPaths?: string[]; deletedPaths?: string[] },
+  ) {
+    super(message);
+    this.name = "CertificateDeleteError";
+    this.status = details?.status;
+    this.failedPaths = details?.failedPaths ?? [];
+    this.deletedPaths = details?.deletedPaths ?? [];
+  }
+}
+
 export async function updateCertificate(
   id: string,
   certificateData: UpdateCertificateData,
 ): Promise<Certificate> {
-  const currentCertificate = await getCertificate(id);
-  if (!currentCertificate) throw new Error("Certificate not found");
-
-  if (currentCertificate.tenant_id) {
-    const role = await getCurrentUserTenantRoleForCertificate(currentCertificate.tenant_id);
-    if (!role) throw new Error("You are not a member of this tenant");
-    if (role === "staff") throw new Error("Staff cannot edit certificates in this tenant");
-  }
-
-  if (
-    certificateData.certificate_no &&
-    certificateData.certificate_no !== currentCertificate.certificate_no
-  ) {
-    const existing = await getCertificateByNumber(certificateData.certificate_no);
-    if (existing && existing.id !== id)
-      throw new Error(`Certificate with number ${certificateData.certificate_no} already exists`);
-  }
-
-  const updateData: Partial<Certificate> = {
+  const payload: Record<string, unknown> = {
     certificate_no: certificateData.certificate_no,
     name: certificateData.name,
     description: certificateData.description,
@@ -117,21 +126,22 @@ export async function updateCertificate(
     text_layers: certificateData.text_layers,
   };
 
-  Object.keys(updateData).forEach((key) => {
-    if (updateData[key as keyof Certificate] === undefined)
-      delete updateData[key as keyof Certificate];
+  for (const key of Object.keys(payload)) {
+    if (payload[key] === undefined) delete payload[key];
+  }
+
+  const response = await authFetch(`/api/certificates/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
   });
+  const body = (await response.json().catch(() => null)) as CertificateMutationResponse | null;
 
-  const { data, error } = await supabaseClient
-    .from("certificates")
-    .update(updateData)
-    .eq("id", id)
-    .select(CERT_SELECT_FULL)
-    .single();
-
-  if (error) throw new Error(`Failed to update certificate: ${error.message}`);
+  if (!response.ok || !body?.ok || !body.certificate) {
+    throw new Error(body?.error ?? `Failed to update certificate (${response.status})`);
+  }
   await invalidateCertificatesCache();
-  return data;
+  return body.certificate;
 }
 
 // ─── Delete ───────────────────────────────────────────────────────────────────
@@ -139,7 +149,17 @@ export async function updateCertificate(
 /** Deletes a certificate and its files, through the server (the bucket is server-only). */
 export async function deleteCertificate(id: string): Promise<void> {
   const response = await authFetch(`/api/certificates/${id}`, { method: "DELETE" });
-  if (!response.ok) throw new Error(`Failed to delete certificate (${response.status})`);
+  const body = (await response.json().catch(() => null)) as CertificateMutationResponse | null;
+  if (!response.ok || !body?.ok) {
+    throw new CertificateDeleteError(
+      body?.error ?? `Failed to delete certificate (${response.status})`,
+      {
+        status: body?.status,
+        failedPaths: body?.failedPaths,
+        deletedPaths: body?.deletedPaths,
+      },
+    );
+  }
   await invalidateCertificatesCache();
 }
 

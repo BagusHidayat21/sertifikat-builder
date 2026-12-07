@@ -27,6 +27,8 @@ export interface IssueAnswers {
   description: string;
   custom: Record<string, string>;
   scores: Record<string, Record<string, string>>;
+  /** Whether to draw digital signature photo layers (default: true). */
+  includeSignatures?: boolean;
 }
 
 /** A typed-in recipient as the generator's member shape (no member row behind it). */
@@ -76,6 +78,7 @@ export function buildIssueParams(answers: IssueAnswers): QuickGenerateParams {
       excelMainMapping: { name: answers.mapping.name, ...required(fields.custom) },
       excelScoreMapping: template.is_dual_template ? required(fields.scores) : undefined,
       certificateData: dates,
+      includeSignatures: answers.includeSignatures ?? true,
     };
   }
 
@@ -99,6 +102,7 @@ export function buildIssueParams(answers: IssueAnswers): QuickGenerateParams {
       ),
     },
     scoreDataMap: scoreIds.length > 0 ? scoreDataMap : undefined,
+    includeSignatures: answers.includeSignatures ?? true,
   };
 }
 

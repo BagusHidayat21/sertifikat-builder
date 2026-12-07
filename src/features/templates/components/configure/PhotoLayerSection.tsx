@@ -10,8 +10,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Trash2, Upload } from "lucide-react";
+import { Eye, EyeOff, Trash2, Upload } from "lucide-react";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
+import { proxiedTemplateAssetUrl } from "@/lib/render/utils/template-asset-url";
 import type { PhotoLayerConfig } from "@/types/template-layout";
 
 interface PhotoLayerSectionProps {
@@ -96,11 +97,12 @@ export function PhotoLayerSection({
               <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
                 <div className="w-8 h-8 rounded overflow-hidden flex-shrink-0 bg-gray-100 dark:bg-gray-800">
                   <Image
-                    src={layer.src}
+                    src={proxiedTemplateAssetUrl(layer.src)}
                     alt={layer.id}
                     width={32}
                     height={32}
-                    className="w-full h-full object-cover"
+                    unoptimized
+                    className="w-full h-full object-contain"
                   />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -109,17 +111,35 @@ export function PhotoLayerSection({
                   </div>
                 </div>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  deletePhotoLayer(layer.id);
-                }}
-                className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/30 h-7 w-7 sm:h-8 sm:w-auto sm:px-2 p-0 flex-shrink-0"
-              >
-                <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
-              </Button>
+              <div className="flex items-center gap-1 flex-shrink-0">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={layer.visible === false ? "Show layer" : "Hide layer"}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    updatePhotoLayer(layer.id, { visible: layer.visible === false });
+                  }}
+                  className="text-gray-600 hover:text-gray-900 dark:text-gray-300 h-7 w-7 sm:h-8 sm:w-8 p-0 flex-shrink-0"
+                >
+                  {layer.visible === false ? (
+                    <EyeOff className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  ) : (
+                    <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    deletePhotoLayer(layer.id);
+                  }}
+                  className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/30 h-7 w-7 sm:h-8 sm:w-auto sm:px-2 p-0 flex-shrink-0"
+                >
+                  <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                </Button>
+              </div>
             </div>
           );
         })}

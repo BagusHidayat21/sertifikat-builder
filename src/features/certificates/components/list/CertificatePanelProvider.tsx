@@ -138,15 +138,26 @@ export function CertificatePanelProvider({ canManage, children }: CertificatePan
               body={t("app.certs.deleteBody", { number: certificate.certificateNo })}
               confirmLabel={t("common.delete")}
               onConfirm={async () => {
-                // The route removes the row and its files (the bucket is server-only).
+                // The route removes Storage files first, then the DB row (the bucket is server-only).
                 const response = await authFetch(`/api/certificates/${certificate.id}`, {
                   method: "DELETE",
                 }).catch(() => null);
-                const ok = Boolean(response?.ok);
+                const payload = (await response?.json().catch(() => null)) as {
+                  ok?: boolean;
+                  status?: string;
+                } | null;
+                const ok = Boolean(response?.ok && payload?.ok);
                 if (ok) {
                   toast.success(t("app.certs.deleted"));
                   router.refresh();
-                } else toast.error(t("app.error.delete"));
+                } else if (payload?.status === "storage_failed") {
+                  toast.error(t("app.certs.deleteStorageFailed"));
+                } else if (payload?.status === "partial") {
+                  toast.error(t("app.certs.deletePartial"));
+                  router.refresh();
+                } else {
+                  toast.error(t("app.error.delete"));
+                }
                 return ok;
               }}
             />

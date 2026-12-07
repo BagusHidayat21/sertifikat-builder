@@ -42,7 +42,7 @@ export function RecipientDetailDialog({
         {rows.map(([label, value]) => (
           <div
             key={label}
-            className="grid gap-1 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:gap-4"
+            className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:gap-4"
           >
             <dt className="text-sm text-ink-soft">{label}</dt>
             <dd className="whitespace-pre-line break-words text-sm font-medium text-ink">

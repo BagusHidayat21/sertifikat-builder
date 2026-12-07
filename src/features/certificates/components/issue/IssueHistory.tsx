@@ -176,9 +176,9 @@ export async function IssueHistory({
                   ? (`${orgHref(slug, "sertifikat")}?template=${batch.templateId}` as Route)
                   : null;
               return (
-                <li key={batch.key}>
-                  <details className="group/issue">
-                    <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-3.5 transition-colors hover:bg-surface/50 [&::-webkit-details-marker]:hidden">
+                <li key={batch.key} className="min-w-0">
+                  <details className="group/issue min-w-0">
+                    <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface/50 sm:gap-4 sm:px-5 [&::-webkit-details-marker]:hidden">
                       <span
                         aria-hidden="true"
                         className="relative hidden h-12 w-16 shrink-0 sm:block"
@@ -242,7 +242,7 @@ export async function IssueHistory({
                           return (
                             <li
                               key={item.id}
-                              className="flex items-center gap-4 px-5 py-2.5 sm:pl-24"
+                              className="flex min-w-0 items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-5 sm:pl-24"
                             >
                               <CertificatePreviewTrigger
                                 certificate={certificate}
@@ -267,7 +267,7 @@ export async function IssueHistory({
                           );
                         })}
                       </ul>
-                      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line px-5 py-3 text-sm sm:pl-24">
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line px-4 py-3 text-sm sm:px-5 sm:pl-24">
                         {hidden > 0 && (
                           <span className="text-ink-soft">
                             {t("app.issue.history.hidden", { count: hidden })}

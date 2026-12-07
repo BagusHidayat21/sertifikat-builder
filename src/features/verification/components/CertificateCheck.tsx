@@ -76,7 +76,7 @@ export async function CertificateCheck({ certificate, checkedAt }: CertificateCh
         checkedAtIso={checkedAt.toISOString()}
       />
 
-      <Container className="grid gap-8 py-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-12 lg:py-10">
+      <Container className="grid grid-cols-1 gap-8 py-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-12 lg:py-10">
         <div className="min-w-0">
           <h1 className="text-[clamp(1.9rem,1.3rem+2vw,2.75rem)] font-bold leading-[1.1] tracking-[-0.01em] text-ink">
             {recipient}

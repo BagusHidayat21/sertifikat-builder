@@ -19,7 +19,7 @@ export async function VerifyShowcase() {
 
   return (
     <section id="cek" aria-labelledby="check-title" className="bg-surface py-14 lg:py-20">
-      <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+      <Container className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-14">
         <div>
           <SectionHeading
             id="check-title"

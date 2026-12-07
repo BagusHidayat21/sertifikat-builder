@@ -60,7 +60,7 @@ export async function FaqContent() {
             <h2 id="faq-more" className="text-2xl font-bold text-ink sm:text-[1.75rem]">
               {t("faqPage.more.title")}
             </h2>
-            <ul className="mt-6 grid gap-4 md:grid-cols-2">
+            <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
               {next.map(({ icon: Icon, title, body, href, link }) => (
                 <li
                   key={href}

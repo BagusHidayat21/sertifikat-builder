@@ -21,7 +21,7 @@ export function AccountDetailsForm({ fullName, username, email }: AccountDetails
   return (
     <form onSubmit={form.submit} noValidate className="space-y-5">
       {form.failed && <FormAlert tone="error">{t("app.account.error.save")}</FormAlert>}
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Field
           label={t("app.account.profile.name")}
           name="full_name"
@@ -55,7 +55,7 @@ export function AccountDetailsForm({ fullName, username, email }: AccountDetails
         hint={t("app.account.profile.emailHint")}
         className="md:max-w-[calc(50%-0.625rem)]"
       />
-      <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
         {form.dirty && !form.saving && (
           <span className="text-sm text-ink-soft" role="status">
             {t("app.account.profile.unsaved")}

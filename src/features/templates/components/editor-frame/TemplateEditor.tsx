@@ -156,8 +156,8 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
   ];
 
   return (
-    <div className="min-h-dvh bg-surface text-ink">
-      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-3 border-b border-line bg-paper/90 px-3 backdrop-blur-md sm:h-16 sm:px-5">
+    <div className="min-h-dvh overflow-x-clip bg-surface text-ink">
+      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-2 border-b border-line bg-paper/90 px-3 backdrop-blur-md sm:h-16 sm:gap-3 sm:px-5">
         <Link
           href={exitHref}
           aria-label={labels.back}

@@ -30,7 +30,7 @@ export function Panel({
       aria-labelledby={id}
       className={cn("flex flex-col rounded-2xl border border-line bg-paper", className)}
     >
-      <header className="flex items-start justify-between gap-4 px-5 pb-1 pt-4">
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 pb-1 pt-4 sm:px-5">
         <div className="min-w-0">
           <h2 id={id} className="text-[0.9375rem] font-semibold text-ink">
             {title}
@@ -39,7 +39,9 @@ export function Panel({
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </header>
-      <div className={cn("flex-1", flush ? "pt-3" : "px-5 pb-5 pt-3")}>{children}</div>
+      <div className={cn("min-w-0 flex-1", flush ? "pt-3" : "px-4 pb-5 pt-3 sm:px-5")}>
+        {children}
+      </div>
     </section>
   );
 }

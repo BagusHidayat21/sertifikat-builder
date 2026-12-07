@@ -12,7 +12,7 @@ export async function EditorVisual() {
 
   return (
     <Window title={t("landing.specimen.title")}>
-      <div className="grid sm:grid-cols-[minmax(0,1fr)_11rem]">
+      <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_11rem]">
         <div className="bg-surface p-4 sm:p-6">
           {/* Paper stays light in dark mode. */}
           <div className="theme-light relative aspect-[1.414] rounded-md border border-line bg-paper p-[6%] text-center shadow-sm">

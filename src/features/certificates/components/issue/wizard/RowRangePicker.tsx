@@ -98,7 +98,7 @@ export function RowRangePicker({
   const radio = "size-4 shrink-0 accent-brand";
   const number = cn(inputStyles, "h-9 w-20 px-2 text-center text-sm");
   return (
-    <fieldset className="rounded-xl border border-line px-3.5 pb-3 pt-1">
+    <fieldset className="min-w-0 rounded-xl border border-line px-3 pb-3 pt-1 sm:px-3.5">
       <legend className="px-1 text-sm font-semibold text-ink">{t("app.issue.range.title")}</legend>
 
       <div className="space-y-2.5 text-sm text-ink">
@@ -183,7 +183,10 @@ export function RowRangePicker({
               onFocus={choosePick}
               onChange={(event) => onRange({ ...range, mode: "pick", pick: event.target.value })}
               aria-invalid={range.mode === "pick" && invalid}
-              className={cn(inputStyles, "h-9 min-w-44 flex-1 px-3 text-sm")}
+              className={cn(
+                inputStyles,
+                "h-9 w-full min-w-0 px-3 text-sm sm:w-auto sm:min-w-44 sm:flex-1",
+              )}
             />
           </div>
 

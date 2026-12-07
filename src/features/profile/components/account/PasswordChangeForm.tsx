@@ -17,7 +17,7 @@ export function PasswordChangeForm() {
   return (
     <form onSubmit={form.submit} noValidate className="space-y-5">
       {general && form.error && <FormAlert tone="error">{t(form.error)}</FormAlert>}
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Field
           label={t("authPage.field.newPassword")}
           type="password"

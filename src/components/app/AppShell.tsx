@@ -83,7 +83,7 @@ export async function AppShell({ viewer, organization, organizations, children }
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-paper/85 px-4 backdrop-blur-md sm:px-5 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-line bg-paper/85 px-4 backdrop-blur-md sm:gap-3 sm:px-5 lg:px-6">
           <AppMobileNav
             slug={organization.slug}
             role={organization.role}
@@ -107,7 +107,10 @@ export async function AppShell({ viewer, organization, organizations, children }
             />
           </div>
         </header>
-        <main id="konten" className="w-full flex-1 px-4 pb-10 pt-5 sm:px-5 lg:px-6 lg:pt-6">
+        <main
+          id="konten"
+          className="w-full min-w-0 flex-1 overflow-x-clip px-4 pb-10 pt-5 sm:px-5 lg:px-6 lg:pt-6"
+        >
           {children}
         </main>
       </div>

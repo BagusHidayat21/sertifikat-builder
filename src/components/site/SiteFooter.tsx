@@ -11,7 +11,7 @@ export async function SiteFooter() {
 
   return (
     <footer className="border-t border-line bg-surface">
-      <Container className="grid gap-8 py-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,3fr)] md:gap-10 md:py-10">
+      <Container className="grid grid-cols-1 gap-8 py-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,3fr)] md:gap-10 md:py-10">
         <div className="max-w-xs">
           <Logo label={t("site.logo.home")} />
           <p className="mt-3 text-sm leading-relaxed text-ink-soft md:mt-4">
@@ -19,8 +19,8 @@ export async function SiteFooter() {
           </p>
         </div>
 
-        {/* Side by side from the smallest screen, so the footer stays short on phones. */}
-        <div className="grid grid-cols-3 gap-x-4 sm:gap-x-8">
+        {/* Two columns on narrow phones, three side-by-side from 420px up so the footer stays compact. */}
+        <div className="grid grid-cols-2 gap-x-4 gap-y-6 min-[420px]:grid-cols-3 sm:gap-x-8">
           {footerNav.map((group) => (
             <nav key={group.title} aria-label={t(group.title)}>
               <h2 className="text-sm font-semibold text-ink">{t(group.title)}</h2>

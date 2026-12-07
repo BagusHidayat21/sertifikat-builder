@@ -23,8 +23,10 @@ export function ParticipantSheet({ labels, rows, activeIndex, action }: Particip
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-paper text-left shadow-[0_12px_32px_-12px_rgb(14_42_71/0.35)]">
       <div className="flex items-center gap-2 border-b border-line bg-surface px-3 py-2">
-        <FileSpreadsheet className="size-3.5 text-verified" aria-hidden="true" />
-        <span className="text-xs font-semibold text-ink">{labels.file}</span>
+        <FileSpreadsheet className="size-3.5 shrink-0 text-verified" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ink">
+          {labels.file}
+        </span>
         {action}
       </div>
       <table className="w-full whitespace-nowrap text-[0.7rem] sm:text-xs">

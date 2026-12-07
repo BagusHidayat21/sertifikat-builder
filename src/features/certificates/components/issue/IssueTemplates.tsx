@@ -68,9 +68,9 @@ export async function IssueTemplates({ slug, templates }: IssueTemplatesProps) {
           />
         </div>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {shown.map((template) => (
-            <li key={template.id}>
+            <li key={template.id} className="min-w-0">
               <Link
                 href={issueWith(template.id)}
                 aria-label={t("app.issue.templates.useNamed", { name: template.name })}
@@ -122,7 +122,7 @@ export async function IssueTemplates({ slug, templates }: IssueTemplatesProps) {
             </li>
           ))}
           {hidden > 0 && (
-            <li>
+            <li className="min-w-0">
               <Link
                 href={orgHref(slug, "penerbitan/baru")}
                 className="flex h-full min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line px-4 py-6 text-center transition-colors hover:border-brand hover:bg-brand/5"

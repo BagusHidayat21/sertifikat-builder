@@ -107,9 +107,9 @@ export function ListSearchForm({
       role="search"
       onChange={handleFormChange}
       onSubmit={handleSubmit}
-      className="flex flex-col gap-2 border-b border-line px-5 py-3 sm:flex-row sm:items-center"
+      className="flex flex-col gap-2 border-b border-line px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:px-5"
     >
-      <label className="relative min-w-0 flex-1">
+      <label className="relative w-full min-w-0 sm:min-w-[13rem] sm:flex-1">
         <span className="sr-only">{placeholder}</span>
         <Search
           className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft"

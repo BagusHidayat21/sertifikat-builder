@@ -41,9 +41,9 @@ export function ColumnMapping({
             return (
               <li
                 key={target.id}
-                className="grid gap-2 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] sm:items-center sm:gap-4"
+                className="grid grid-cols-1 gap-2 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] sm:items-center sm:gap-4"
               >
-                <span className="text-sm font-semibold text-ink">
+                <span className="min-w-0 text-sm font-semibold text-ink">
                   {target.label}
                   {target.required ? (
                     <span className="ml-1 text-danger" aria-hidden="true">
@@ -55,7 +55,7 @@ export function ColumnMapping({
                     </span>
                   )}
                 </span>
-                <label>
+                <label className="min-w-0">
                   <span className="sr-only">
                     {t("app.issue.excel.columnFor", { field: target.label })}
                   </span>
@@ -63,7 +63,11 @@ export function ColumnMapping({
                     value={column}
                     onChange={(e) => onMapping({ ...mapping, [target.id]: e.target.value })}
                     aria-invalid={missing || undefined}
-                    className={cn(inputStyles, "h-10 pr-8 text-sm", missing && "border-warning")}
+                    className={cn(
+                      inputStyles,
+                      "h-10 min-w-0 pr-8 text-sm",
+                      missing && "border-warning",
+                    )}
                   >
                     <option value="">{t("app.issue.excel.notUsed")}</option>
                     {columns.map((col) => (

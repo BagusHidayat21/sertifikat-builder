@@ -20,7 +20,7 @@ export async function AboutHero() {
       aria-labelledby="about-title"
       className="overflow-x-clip border-b border-line bg-surface"
     >
-      <Container className="grid items-center gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12 lg:py-16">
+      <Container className="grid grid-cols-1 items-center gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12 lg:py-16">
         <div>
           <h1
             id="about-title"

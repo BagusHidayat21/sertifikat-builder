@@ -23,8 +23,8 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="grid gap-4 border-b border-line pb-6 last:border-b-0 last:pb-0 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
-      <div>
+    <section className="grid grid-cols-1 gap-4 border-b border-line pb-6 last:border-b-0 last:pb-0 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
+      <div className="min-w-0">
         <h3 className="text-sm font-semibold text-ink">{title}</h3>
         {lead && <p className="mt-1 text-sm leading-relaxed text-ink-soft">{lead}</p>}
       </div>
@@ -86,7 +86,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
             : t("app.issue.details.datesLead")
         }
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {!wizard.issueDateFrom && (
             <Field
               label={t("app.issue.details.issueDate")}
@@ -176,9 +176,14 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
         {numbers.length > 0 && (
           <dl className="divide-y divide-line rounded-xl border border-line text-sm">
             {numbers.map(([label, example]) => (
-              <div key={label} className="flex items-center justify-between gap-4 px-4 py-2.5">
+              <div
+                key={label}
+                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5"
+              >
                 <dt className="text-ink-soft">{label}</dt>
-                <dd className="font-mono text-[0.8125rem] font-semibold text-ink">{example}</dd>
+                <dd className="min-w-0 break-all text-right font-mono text-[0.8125rem] font-semibold text-ink">
+                  {example}
+                </dd>
               </div>
             ))}
           </dl>
@@ -229,7 +234,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
           title={t("app.issue.details.customTitle")}
           lead={t("app.issue.details.customLead")}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {otherFields.map((field) => (
               <Field
                 key={field.id}

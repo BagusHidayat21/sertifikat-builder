@@ -85,7 +85,7 @@ export function IssueRun({ state, certificatesHref, issueHref }: IssueRunProps) 
               <p className="font-semibold text-danger">
                 {t("app.issue.run.failed", { count: failed })}
               </p>
-              <ul className="mt-1.5 space-y-1 text-ink">
+              <ul className="mt-1.5 space-y-1 break-words text-ink">
                 {summary.failures.slice(0, 8).map((failure, index) => (
                   <li key={`${failure.label}-${index}`}>
                     <span className="font-semibold">{failure.label}</span>: {failure.reason}
@@ -102,7 +102,7 @@ export function IssueRun({ state, certificatesHref, issueHref }: IssueRunProps) 
           <p className="font-semibold">
             {t("app.issue.run.warnings", { count: summary.warnings.length })}
           </p>
-          <ul className="mt-1.5 space-y-1">
+          <ul className="mt-1.5 space-y-1 break-words">
             {summary.warnings.slice(0, 5).map((warning, index) => (
               <li key={`${warning}-${index}`}>{warning}</li>
             ))}

@@ -88,8 +88,8 @@ export function CanvasEditor({
             : "600px"
           : templateImageDimensions &&
               templateImageDimensions.height > templateImageDimensions.width
-            ? "55vh"
-            : "38vh",
+            ? "55dvh"
+            : "38dvh",
         height: isDesktop ? "fit-content" : "auto",
         alignSelf: isDesktop ? "flex-start" : "auto",
       }}

@@ -118,7 +118,7 @@ export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
         <input type="hidden" name="logo" value={logo} />
       </div>
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Field
           label={t("app.settings.name")}
           name="name"

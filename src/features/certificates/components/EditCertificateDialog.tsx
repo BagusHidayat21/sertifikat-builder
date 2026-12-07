@@ -83,7 +83,7 @@ export function EditCertificateDialog({ edit, t }: EditCertificateDialogProps) {
         if (!open) void edit.requestClose();
       }}
     >
-      <DialogContent className="max-h-[95vh] w-full max-w-6xl overflow-y-auto p-4 sm:p-6">
+      <DialogContent className="max-h-[95dvh] w-[calc(100vw-1.5rem)] max-w-6xl overflow-y-auto overflow-x-hidden p-4 sm:w-full sm:p-6">
         <DialogHeader>
           <DialogTitle>{t("certificates.editCertificate")}</DialogTitle>
           <DialogDescription className="sr-only">{editing?.certificate_no}</DialogDescription>
@@ -91,14 +91,14 @@ export function EditCertificateDialog({ edit, t }: EditCertificateDialogProps) {
 
         {draft && editing && (
           <form
-            className="grid gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]"
+            className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]"
             onSubmit={(e) => {
               e.preventDefault();
               void edit.submit();
             }}
             noValidate
           >
-            <div className="space-y-3">
+            <div className="min-w-0 space-y-3">
               {context === null && (
                 <div
                   role="status"
@@ -128,7 +128,7 @@ export function EditCertificateDialog({ edit, t }: EditCertificateDialogProps) {
               {field("certificate_no", t("certificates.certificateNo").replace(/:$/, ""))}
               {field("name", t("certificates.recipientName"))}
               {field("description", t("certificates.description"))}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {field("issue_date", t("certificates.issueDate").replace(/:$/, ""), "date")}
                 {field("expired_date", t("certificates.expiredDate"), "date")}
               </div>
@@ -160,7 +160,7 @@ export function EditCertificateDialog({ edit, t }: EditCertificateDialogProps) {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 border-t border-border pt-3 lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 lg:col-span-2">
               <span className="text-xs text-muted-foreground">
                 {!edit.hasChanges && t("certificates.edit.noChanges")}
               </span>

@@ -36,14 +36,14 @@ export function StepTemplate({ templates, value, onChange, templatesHref }: Step
   return (
     <fieldset>
       <legend className="text-sm text-ink-soft">{t("app.issue.template.lead")}</legend>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {templates.map(({ id, name, category, image, dual }) => {
           const checked = id === value;
           return (
             <label
               key={id}
               className={cn(
-                "group relative cursor-pointer overflow-hidden rounded-xl border bg-paper transition-colors",
+                "group relative min-w-0 cursor-pointer overflow-hidden rounded-xl border bg-paper transition-colors",
                 "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand",
                 checked ? "border-brand ring-1 ring-brand" : "border-line hover:border-ink/30",
               )}

@@ -29,7 +29,7 @@ export function CertificateActions({ certificate }: { certificate: CertificateVi
     <Menu>
       <MenuTrigger
         aria-label={t("app.list.actionsFor", { name: certificate.name })}
-        className="grid size-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-surface hover:text-ink data-[state=open]:bg-surface"
+        className="grid size-8 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-surface hover:text-ink data-[state=open]:bg-surface"
       >
         <MoreHorizontal className="size-4" aria-hidden="true" />
       </MenuTrigger>

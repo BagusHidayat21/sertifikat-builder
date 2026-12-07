@@ -76,7 +76,7 @@ function RecipientForm({
           <FormAlert tone="error">{t("app.error.forbidden")}</FormAlert>
         )}
         {recipient && <input type="hidden" name="id" value={recipient.id} />}
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <Field
             label={t("app.recipients.field.name")}
             name="name"

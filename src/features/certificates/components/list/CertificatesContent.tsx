@@ -103,7 +103,10 @@ export async function CertificatesContent({
     const expired = certificate.expired;
     const thumbnail = imageSrc(row.thumbnailUrl ?? row.imageUrl);
     return (
-      <li key={row.id} className="flex items-center gap-4 px-5 py-3 hover:bg-surface/50">
+      <li
+        key={row.id}
+        className="flex items-center gap-3 px-4 py-3 hover:bg-surface/50 sm:gap-4 sm:px-5"
+      >
         <CertificateCheckbox id={row.id} number={row.certificateNo} />
         <CertificatePreviewTrigger certificate={certificate} thumbnail={thumbnail}>
           <span className="font-mono text-[0.8125rem]">{row.certificateNo}</span>
@@ -156,7 +159,7 @@ export async function CertificatesContent({
 
       <section
         aria-label={t("app.nav.certificates")}
-        className="rounded-2xl border border-line bg-paper"
+        className="overflow-x-clip rounded-2xl border border-line bg-paper"
       >
         <ListSearch
           q={filters.q}
@@ -196,7 +199,7 @@ export async function CertificatesContent({
           />
         </ListSearch>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2 text-xs sm:px-5">
           <div className="flex items-center gap-2 text-ink-soft">
             <span>{t("app.batch.totalCount", { count: total })}</span>
             {filters.batch && (
@@ -282,14 +285,16 @@ export async function CertificatesContent({
                   const groupFilterValue = group.batchName ?? UNGROUPED_BATCH;
                   return (
                     <div key={group.batchName ?? "__ungrouped__"}>
-                      <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface/60 px-5 py-2.5 text-sm">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-surface/60 px-4 py-2.5 text-sm sm:px-5">
                         <GroupSelectCheckbox
                           ids={group.items.map((item) => item.id)}
                           label={t("app.batch.selectGroup", { name: groupLabel })}
                         />
                         <Folder className="size-4 shrink-0 text-brand-strong" aria-hidden="true" />
-                        <span className="font-semibold text-ink">{groupLabel}</span>
-                        <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-brand-strong">
+                        <span className="min-w-0 break-words font-semibold text-ink">
+                          {groupLabel}
+                        </span>
+                        <span className="shrink-0 rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-brand-strong">
                           {t("app.issue.history.count", { count: group.items.length })}
                         </span>
                         {filters.batch !== groupFilterValue && (
@@ -298,7 +303,7 @@ export async function CertificatesContent({
                               ...keep,
                               batch: groupFilterValue,
                             })}
-                            className="ml-auto text-xs font-semibold text-brand hover:underline"
+                            className="ml-auto shrink-0 text-xs font-semibold text-brand hover:underline"
                           >
                             {t("app.batch.filterThisGroup")}
                           </Link>

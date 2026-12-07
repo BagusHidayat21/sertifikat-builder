@@ -65,7 +65,7 @@ export async function OverviewContent({ viewer, organization }: OverviewContentP
       />
       <div className="space-y-5">
         <OverviewStats counts={overview.counts} />
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
           <div className="min-w-0 space-y-5">
             <IssuanceChart slug={organization.slug} months={overview.issuance} />
             <RecentCertificates
@@ -76,7 +76,7 @@ export async function OverviewContent({ viewer, organization }: OverviewContentP
           {/* While setting up, the next step comes first on narrow screens. */}
           <div
             className={cn(
-              "grid gap-5 md:grid-cols-2 xl:grid-cols-1",
+              "grid min-w-0 gap-5 md:grid-cols-2 xl:grid-cols-1",
               overview.checklist.next && "order-first xl:order-none",
             )}
           >

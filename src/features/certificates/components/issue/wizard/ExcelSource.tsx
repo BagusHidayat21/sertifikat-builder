@@ -143,7 +143,7 @@ export function ExcelSource({
   return (
     <div className="space-y-4">
       {picker}
-      <div className="flex items-center gap-3 rounded-xl border border-line px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line px-4 py-3 sm:flex-nowrap">
         <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-verified/10 text-verified">
           <FileSpreadsheet className="size-5" aria-hidden="true" />
         </span>

@@ -167,12 +167,12 @@ export function IssueWizard({
 
   const step = ISSUE_STEPS[wizard.step];
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <section
         aria-label={t("app.action.issue")}
-        className="overflow-hidden rounded-2xl border border-line bg-paper"
+        className="min-w-0 overflow-hidden rounded-2xl border border-line bg-paper"
       >
-        <div className="border-b border-line px-5 py-4">
+        <div className="border-b border-line px-4 py-4 sm:px-5">
           <IssueStepper
             current={wizard.step}
             blockedBefore={wizard.blockedBefore}
@@ -180,7 +180,7 @@ export function IssueWizard({
           />
         </div>
 
-        <div className="px-5 py-5">
+        <div className="px-4 py-5 sm:px-5">
           <h2 className="mb-4 text-lg font-bold text-ink">{t(`app.issue.title.${step}`)}</h2>
           {step === "template" && (
             <StepTemplate
@@ -205,7 +205,7 @@ export function IssueWizard({
           )}
         </div>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-line bg-surface/50 px-5 py-3.5 sm:flex-row sm:items-center">
+        <div className="flex flex-col-reverse gap-3 border-t border-line bg-surface/50 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
           <button
             type="button"
             onClick={() => goTo(wizard.step - 1)}

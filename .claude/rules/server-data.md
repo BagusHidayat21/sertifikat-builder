@@ -15,3 +15,4 @@ paths:
 - `server.ts` **tidak** diekspor dari `index.ts` fitur. Yang mengimpornya: `src/app/**` (page, layout, route, generateMetadata) dan modul server lain.
 - Validasi parameter URL sebelum dipakai di query (pola, panjang). Contoh: pembeda UUID vs XID di `getPublicCertificateByShortId`.
 - Setelah fase 3 (session cookie), fungsi yang membaca data milik user memakai client ber-session dan memeriksa keanggotaan tenant di sini.
+- **Anti N+1 & paralelisasi**: jalankan query independen dengan `Promise.all`, pilih kolom eksplisit, dan hindari loop `count`/query per bucket (gabungkan jadi 1 query ringan + agregasi memori dengan fallback bila > 1.000 baris; lihat `.claude/rules/supabase-and-database.md`).

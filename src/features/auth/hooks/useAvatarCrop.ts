@@ -26,19 +26,21 @@ export function useAvatarCrop(
 
   // upload state
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const [pendingAvatarFile, setPendingAvatarFile] = useState<string | null>(null);
+  const pendingAvatarFileRef = useRef<string | null>(null);
 
   // ── cleanup pending file on unmount ───────────────────────────────────────
   useEffect(() => {
     return () => {
-      if (pendingAvatarFile) {
+      const pending = pendingAvatarFileRef.current;
+      if (pending) {
+        pendingAvatarFileRef.current = null;
         supabaseClient.storage
           .from("profile")
-          .remove([pendingAvatarFile])
+          .remove([pending])
           .catch((err) => console.error("Failed to cleanup avatar on unmount:", err));
       }
     };
-  }, [pendingAvatarFile]);
+  }, []);
 
   // ── handleFileSelect ──────────────────────────────────────────────────────
   const handleFileSelect = useCallback(
@@ -107,7 +109,7 @@ export function useAvatarCrop(
       ctx.scale(imageScale, imageScale);
 
       const aspect = img.width / img.height;
-      const coverSize = outputSize * 1.5;
+      const coverSize = outputSize;
       const drawWidth = aspect > 1 ? coverSize * aspect : coverSize;
       const drawHeight = aspect > 1 ? coverSize : coverSize / aspect;
       ctx.drawImage(img, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
@@ -130,8 +132,8 @@ export function useAvatarCrop(
       const {
         data: { publicUrl },
       } = supabaseClient.storage.from("profile").getPublicUrl(uploadData.path);
+      pendingAvatarFileRef.current = uploadData.path;
       onUploaded(publicUrl);
-      setPendingAvatarFile(uploadData.path);
       toast.success(t("profile.messages.photoUploaded"));
     } catch (err) {
       console.error("Avatar upload error:", err);
@@ -181,7 +183,9 @@ export function useAvatarCrop(
   const handleMouseUp = useCallback(() => setIsDragging(false), []);
 
   // ── clear pending (call after successful profile save) ────────────────────
-  const clearPendingAvatar = useCallback(() => setPendingAvatarFile(null), []);
+  const clearPendingAvatar = useCallback(() => {
+    pendingAvatarFileRef.current = null;
+  }, []);
 
   return {
     canvasRef,

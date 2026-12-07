@@ -14,6 +14,7 @@ export {
   getCertificates,
   getCertificate,
   getCertificateByNumber,
+  getExistingCertificateNumbers,
   getCertificateByXID,
   getCertificateByPublicId,
   getCertificatesByMember,
@@ -24,6 +25,7 @@ export {
   publicSearchCertificates,
   getCertificateCategories,
 } from "./queries";
+export type { CreateCertificateOptions } from "./mutations";
 export {
   createCertificate,
   updateCertificate,

@@ -3,9 +3,10 @@ import "server-only";
 import { cache } from "react";
 import { createSessionServerClient } from "@/lib/supabase/server";
 import { pageRange, PAGE_SIZE, searchPattern } from "@/lib/utils/list-params";
-import { groupIssueBatches, type IssueBatch } from "./issue-batches";
+import { groupIssueBatches, UNGROUPED_BATCH, type IssueBatch } from "./issue-batches";
 
 export type CertificateStatus = "valid" | "expired";
+export type CertificateListView = "list" | "grouped";
 
 export interface CertificateFilters {
   q: string;
@@ -13,6 +14,24 @@ export interface CertificateFilters {
   /** Template id, or "" for every template. */
   template: string;
   status: CertificateStatus | "";
+  /** Batch/group name, UNGROUPED_BATCH ("__none__"), or "" for every batch. */
+  batch: string;
+}
+
+export interface IssueHistoryFilters {
+  q: string;
+  template: string;
+  batch: string;
+}
+
+export interface BatchOption {
+  name: string;
+  count: number;
+}
+
+export interface BatchOptionsResult {
+  batches: BatchOption[];
+  ungroupedCount: number;
 }
 
 /** A certificate as the dashboard lists it (tenant members only). */
@@ -23,6 +42,7 @@ export interface CertificateRow {
   email: string | null;
   templateId: string | null;
   templateName: string | null;
+  batchName: string | null;
   category: string | null;
   issueDate: string;
   expiredDate: string | null;
@@ -35,7 +55,7 @@ export interface CertificateRow {
 }
 
 const COLUMNS =
-  "id, certificate_no, name, template_id, category, issue_date, expired_date, certificate_image_url, certificate_thumbnail_url, score_image_url, pdf_url, xid, created_at, members(email), templates(name)";
+  "id, certificate_no, name, template_id, batch_name, category, issue_date, expired_date, certificate_image_url, certificate_thumbnail_url, score_image_url, pdf_url, xid, created_at, members(email), templates(name)";
 
 /** Today in Indonesia (WIB) as YYYY-MM-DD, the day certificates expire on. */
 export function todayInJakarta(now = new Date()): string {
@@ -52,6 +72,7 @@ function toRow(row: Record<string, unknown>): CertificateRow {
     email: member?.email ?? null,
     templateId: (row.template_id as string | null) ?? null,
     templateName: template?.name ?? null,
+    batchName: (row.batch_name as string | null) ?? null,
     category: (row.category as string | null) ?? null,
     issueDate: row.issue_date as string,
     expiredDate: (row.expired_date as string | null) ?? null,
@@ -68,18 +89,29 @@ interface Filterable<Q> {
   or(filters: string): Q;
   eq(column: string, value: string): Q;
   lt(column: string, value: string): Q;
+  is(column: string, value: null): Q;
 }
 
-/** The list's search and filters, shared by the page and the "every match" id list. */
-function withFilters<Q extends Filterable<Q>>(query: Q, filters: CertificateFilters): Q {
+/** The list's search and filters, shared by the page, "every match" ids, and issue history. */
+function withFilters<Q extends Filterable<Q>>(
+  query: Q,
+  filters: Pick<CertificateFilters, "q" | "template" | "batch"> & {
+    status?: CertificateStatus | "";
+  },
+): Q {
   let out = query;
   const pattern = searchPattern(filters.q);
   if (pattern) {
     out = out.or(
-      `name.ilike.${pattern},certificate_no.ilike.${pattern},check_number.ilike.${pattern}`,
+      `name.ilike.${pattern},certificate_no.ilike.${pattern},check_number.ilike.${pattern},batch_name.ilike.${pattern}`,
     );
   }
   if (filters.template) out = out.eq("template_id", filters.template);
+  if (filters.batch === UNGROUPED_BATCH) {
+    out = out.is("batch_name", null);
+  } else if (filters.batch) {
+    out = out.eq("batch_name", filters.batch);
+  }
   const today = todayInJakarta();
   if (filters.status === "expired") out = out.lt("expired_date", today);
   if (filters.status === "valid") out = out.or(`expired_date.is.null,expired_date.gte.${today}`);
@@ -156,27 +188,80 @@ export const listTemplateOptions = cache(
   },
 );
 
-/** How many of the newest certificates the issue history reads back. */
-const HISTORY_WINDOW = 400;
+/** Distinct batch/group names of an organization's certificates (newest first) with counts. */
+export const listBatchOptions = cache(async (tenantId: string): Promise<BatchOptionsResult> => {
+  const sb = await createSessionServerClient();
+  const counts = new Map<string, BatchOption>();
+  let ungroupedCount = 0;
 
-/**
- * The organization's latest issues: its newest certificates grouped into runs (see
- * issue-batches.ts), newest first. A run cut off by the read window is left out.
- */
-export const listRecentIssues = cache(
-  async (tenantId: string, limit = 8): Promise<IssueBatch<CertificateRow>[]> => {
-    const sb = await createSessionServerClient();
+  for (let offset = 0; ; offset += ID_PAGE_SIZE) {
     const { data, error } = await sb
       .from("certificates")
-      .select(COLUMNS)
+      .select("batch_name")
       .eq("tenant_id", tenantId)
       .order("created_at", { ascending: false })
-      .limit(HISTORY_WINDOW);
-    if (error) throw new Error(`Loading recent issues failed: ${error.message}`);
+      .order("id", { ascending: false })
+      .range(offset, offset + ID_PAGE_SIZE - 1);
+    if (error) throw new Error(`Loading batch options failed: ${error.message}`);
+    const page = (data ?? []) as { batch_name: string | null }[];
+    for (const row of page) {
+      const name = row.batch_name?.trim();
+      if (!name) {
+        ungroupedCount++;
+        continue;
+      }
+      const key = name.toLocaleLowerCase("id-ID");
+      const existing = counts.get(key);
+      if (existing) {
+        existing.count++;
+      } else {
+        counts.set(key, { name, count: 1 });
+      }
+    }
+    if (page.length < ID_PAGE_SIZE) break;
+  }
 
-    const rows = (data ?? []).map((row) => toRow(row as Record<string, unknown>));
+  return { batches: [...counts.values()], ungroupedCount };
+});
+
+/** How many of the newest certificates unfiltered issue history reads back. */
+const HISTORY_WINDOW = 2000;
+
+/**
+ * The organization's issues: certificates grouped by `batch_name` (or by template + date + short
+ * gap when unnamed), newest first. Supports backend search & filter by query, template, and batch.
+ */
+export const listRecentIssues = cache(
+  async (
+    tenantId: string,
+    filters: IssueHistoryFilters = { q: "", template: "", batch: "" },
+    limit = 20,
+  ): Promise<IssueBatch<CertificateRow>[]> => {
+    const sb = await createSessionServerClient();
+    const filtered = Boolean(filters.q || filters.template || filters.batch);
+    const maxRows = filtered ? Number.POSITIVE_INFINITY : HISTORY_WINDOW;
+    const rows: CertificateRow[] = [];
+
+    for (let offset = 0; rows.length < maxRows; offset += ID_PAGE_SIZE) {
+      const end = Math.min(offset + ID_PAGE_SIZE - 1, maxRows - 1);
+      const { data, error } = await withFilters(
+        sb
+          .from("certificates")
+          .select(COLUMNS)
+          .eq("tenant_id", tenantId)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(offset, end),
+        filters,
+      );
+      if (error) throw new Error(`Loading recent issues failed: ${error.message}`);
+      const page = (data ?? []).map((row) => toRow(row as Record<string, unknown>));
+      rows.push(...page);
+      if (page.length < ID_PAGE_SIZE) break;
+    }
+
     const batches = groupIssueBatches(rows);
-    if (rows.length === HISTORY_WINDOW && batches.length > 1) batches.pop();
-    return batches.slice(0, limit);
+    if (!filtered && rows.length === HISTORY_WINDOW && batches.length > 1) batches.pop();
+    return filtered ? batches : batches.slice(0, limit);
   },
 );

@@ -6,6 +6,7 @@ export {
   getTemplates,
   getTemplatesForTenant,
   getTemplate,
+  getTemplatesByIds,
   getTemplateLayout,
   isTemplateReadyForQuickGenerate,
 } from "./queries";

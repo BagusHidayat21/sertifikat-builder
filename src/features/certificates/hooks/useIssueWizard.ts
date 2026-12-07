@@ -63,6 +63,7 @@ export function useIssueWizard({
   const [customExpiry, setCustomExpiry] = useState("");
   const [dateFormat, setDateFormat] = useState<DateFormat>("dd-indonesian-yyyy");
   const [description, setDescription] = useState("");
+  const [batchName, setBatchName] = useState("");
   const [custom, setCustom] = useState<Record<string, string>>({});
   const [scores, setScores] = useState<Record<string, Record<string, string>>>({});
   const [includeSignatures, setIncludeSignatures] = useState(true);
@@ -149,6 +150,7 @@ export function useIssueWizard({
   function reset() {
     setStep(0);
     people.clearRecipients();
+    setBatchName("");
     setCustom({});
     setScores({});
   }
@@ -175,6 +177,8 @@ export function useIssueWizard({
     setDateFormat,
     description,
     setDescription,
+    batchName,
+    setBatchName,
     custom,
     setCustom,
     scores,

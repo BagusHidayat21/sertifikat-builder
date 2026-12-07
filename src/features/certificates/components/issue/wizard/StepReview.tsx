@@ -62,6 +62,9 @@ export function StepReview({
 
   const facts: Array<[string, string]> = [
     [t("app.issue.review.template"), wizard.template?.name ?? "–"],
+    ...(wizard.batchName.trim()
+      ? [[t("app.batch.reviewLabel"), wizard.batchName.trim()] as [string, string]]
+      : []),
     [t("app.issue.review.recipients"), t("app.issue.review.count", { count: wizard.count })],
     [t("app.issue.review.source"), t(`app.issue.source.${wizard.source}`)],
     ...(isRangeSubset

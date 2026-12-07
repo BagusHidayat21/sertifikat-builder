@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { confirmToast } from "@/components/shared/ConfirmToast";
-import { getTemplate, getTemplateLayout, type Template } from "@/features/templates";
+import { getTemplate, type Template } from "@/features/templates";
 import type { TemplateLayoutConfig } from "@/types/template-layout";
 import { certificateImageSrc } from "../image-src";
 import { getRenderData, saveRenderData } from "../render-data";
@@ -158,7 +158,7 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
         getRenderData(editingId),
         editingTemplateId ? getTemplate(editingTemplateId).catch(() => null) : null,
       ]);
-      const layout = template ? await getTemplateLayout(template.id).catch(() => null) : null;
+      const layout = template?.layout_config ?? null;
       if (cancelled) return;
       setLoaded({
         certificateId: editingId,

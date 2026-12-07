@@ -2,10 +2,12 @@ import "server-only";
 
 import { cache } from "react";
 import { createSessionServerClient } from "@/lib/supabase/server";
-import { checklistFrom, monthRanges, type OverviewCounts } from "./service";
+import { bucketCreatedAtByMonth, checklistFrom, monthRanges, type OverviewCounts } from "./service";
 
 /** Months shown in the issuance chart, the current one included. */
 export const CHART_MONTHS = 6;
+
+const SINGLE_QUERY_ROW_CAP = 1000;
 
 export interface RecentCertificate {
   id: string;
@@ -39,17 +41,16 @@ export const getOverview = cache(async (tenantId: string, now = new Date()) => {
   };
   const head = { count: "exact", head: true } as const;
   const months = monthRanges(now, CHART_MONTHS);
+  const windowStart = months[0].start.toISOString();
+  const windowEnd = months[months.length - 1].end.toISOString();
 
-  const [templates, readyTemplates, certificates, recipients, team, perMonth, recent, shelf] =
+  const [templateRows, certificates, recipients, team, windowCerts, recent, shelf] =
     await Promise.all([
-      count(sb.from("templates").select("id", head).eq("tenant_id", tenantId)),
-      count(
-        sb
-          .from("templates")
-          .select("id", head)
-          .eq("tenant_id", tenantId)
-          .eq("is_layout_configured", true),
-      ),
+      sb
+        .from("templates")
+        .select("is_layout_configured", { count: "exact" })
+        .eq("tenant_id", tenantId)
+        .limit(SINGLE_QUERY_ROW_CAP),
       count(sb.from("certificates").select("id", head).eq("tenant_id", tenantId)),
       count(sb.from("members").select("id", head).eq("tenant_id", tenantId)),
       count(
@@ -59,18 +60,13 @@ export const getOverview = cache(async (tenantId: string, now = new Date()) => {
           .eq("tenant_id", tenantId)
           .eq("status", "active"),
       ),
-      Promise.all(
-        months.map(({ start, end }) =>
-          count(
-            sb
-              .from("certificates")
-              .select("id", head)
-              .eq("tenant_id", tenantId)
-              .gte("created_at", start.toISOString())
-              .lt("created_at", end.toISOString()),
-          ),
-        ),
-      ),
+      sb
+        .from("certificates")
+        .select("created_at", { count: "exact" })
+        .eq("tenant_id", tenantId)
+        .gte("created_at", windowStart)
+        .lt("created_at", windowEnd)
+        .limit(SINGLE_QUERY_ROW_CAP),
       sb
         .from("certificates")
         .select(
@@ -87,8 +83,44 @@ export const getOverview = cache(async (tenantId: string, now = new Date()) => {
         .limit(4),
     ]);
 
+  if (templateRows.error) throw new Error("Counting for the overview failed");
+  if (windowCerts.error) throw new Error("Counting for the overview failed");
   if (recent.error) throw new Error("Loading recent certificates failed");
   if (shelf.error) throw new Error("Loading templates failed");
+
+  const fetchedTemplates = templateRows.data ?? [];
+  const templates = templateRows.count ?? fetchedTemplates.length;
+  const readyTemplates =
+    templates <= fetchedTemplates.length
+      ? fetchedTemplates.filter((row) => Boolean(row.is_layout_configured)).length
+      : await count(
+          sb
+            .from("templates")
+            .select("id", head)
+            .eq("tenant_id", tenantId)
+            .eq("is_layout_configured", true),
+        );
+
+  const fetchedWindowCerts = windowCerts.data ?? [];
+  const windowTotal = windowCerts.count ?? fetchedWindowCerts.length;
+  const perMonth =
+    windowTotal <= fetchedWindowCerts.length
+      ? bucketCreatedAtByMonth(
+          fetchedWindowCerts.map((row) => row.created_at as string),
+          months,
+        )
+      : await Promise.all(
+          months.map(({ start, end }) =>
+            count(
+              sb
+                .from("certificates")
+                .select("id", head)
+                .eq("tenant_id", tenantId)
+                .gte("created_at", start.toISOString())
+                .lt("created_at", end.toISOString()),
+            ),
+          ),
+        );
 
   const counts: OverviewCounts = {
     templates,

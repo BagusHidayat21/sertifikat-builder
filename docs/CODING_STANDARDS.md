@@ -50,6 +50,7 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 - Ikuti `.claude/rules/supabase-and-database.md`.
 - Baca/tulis dari client hanya lewat fungsi di `features/<x>/queries.ts` / `mutations.ts`, bukan `supabaseClient.from(...)` langsung di komponen.
 - Pilih kolom secara eksplisit di query yang hasilnya ditampilkan publik.
+- **Anti N+1**: jangan menjalankan query Supabase di dalam loop; batch dengan `.in()` + `mapInChunks(..., POSTGREST_IN_CHUNK, ...)` (`@/lib/utils/chunk`), gabungkan multi-phase write menjadi 1 `INSERT` bila aset sudah siap, buffer `upsert` massal, dan agregasi time-series dalam 1 query (detail lengkap di `.claude/rules/supabase-and-database.md`).
 - Operasi multi-langkah yang harus atomik (generate nomor + insert) sebaiknya menjadi fungsi Postgres (RPC), bukan beberapa query dari client.
 
 ## 5b. Testing

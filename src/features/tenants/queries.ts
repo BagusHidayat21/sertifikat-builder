@@ -1,5 +1,6 @@
 import { supabaseClient } from "@/lib/supabase/client";
 import { authFetch } from "@/lib/api/auth-fetch";
+import { POSTGREST_IN_CHUNK } from "@/lib/utils/chunk";
 import type { Tenant, TenantMember, TenantInvite, TenantRole } from "./types";
 
 // ─── Tenant queries ───────────────────────────────────────────────────────────
@@ -142,4 +143,59 @@ export async function checkTenantHasData(tenantId: string): Promise<boolean> {
     supabaseClient.from("members").select("id").eq("tenant_id", tenantId).limit(1),
   ]);
   return checks.some((r) => (r.data?.length ?? 0) > 0);
+}
+
+const EXISTENCE_PAGE_LIMIT = 1000;
+
+/**
+ * Marks which tenant IDs have at least one row in `table`, skipping IDs already in `found`.
+ * If a batch hits PostgREST's 1,000-row cap, already-found tenants are excluded and only the
+ * remaining unresolved IDs are re-queried so large tenants never mask smaller ones.
+ */
+async function markTenantsWithRows(
+  table: "templates" | "members" | "certificates",
+  tenantIds: readonly string[],
+  found: Set<string>,
+): Promise<void> {
+  let remaining = tenantIds.filter((id) => !found.has(id));
+  while (remaining.length > 0) {
+    const chunk = remaining.slice(0, POSTGREST_IN_CHUNK);
+    const { data, error } = await supabaseClient
+      .from(table)
+      .select("tenant_id")
+      .in("tenant_id", chunk)
+      .limit(EXISTENCE_PAGE_LIMIT);
+    if (error) throw new Error(`Failed to check ${table} for tenants: ${error.message}`);
+
+    const rows = (data ?? []) as { tenant_id: string | null }[];
+    let added = 0;
+    for (const row of rows) {
+      if (row.tenant_id && !found.has(row.tenant_id)) {
+        found.add(row.tenant_id);
+        added++;
+      }
+    }
+
+    if (rows.length < EXISTENCE_PAGE_LIMIT || added === 0) {
+      remaining = remaining.slice(chunk.length).filter((id) => !found.has(id));
+    } else {
+      remaining = remaining.filter((id) => !found.has(id));
+    }
+  }
+}
+
+/**
+ * Returns the subset of `tenantIds` that own at least one template, member, or certificate,
+ * using batched `.in()` checks instead of 3 queries per tenant.
+ */
+export async function getTenantsWithData(tenantIds: readonly string[]): Promise<Set<string>> {
+  const found = new Set<string>();
+  const uniqueIds = [...new Set(tenantIds.filter(Boolean))];
+  if (uniqueIds.length === 0) return found;
+
+  // Check smallest/most-common tables first so already-found tenants are skipped in heavier tables.
+  await markTenantsWithRows("templates", uniqueIds, found);
+  await markTenantsWithRows("members", uniqueIds, found);
+  await markTenantsWithRows("certificates", uniqueIds, found);
+  return found;
 }

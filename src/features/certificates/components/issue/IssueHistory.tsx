@@ -1,35 +1,49 @@
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, FileImage, History, RotateCcw } from "lucide-react";
+import { ArrowRight, ChevronDown, FileImage, Folder, History, RotateCcw } from "lucide-react";
 import { EmptyState } from "@/components/app/EmptyState";
+import { FilterCombobox, type FilterOption } from "@/components/app/FilterCombobox";
+import { ListSearch } from "@/components/app/ListSearch";
 import { Panel, panelLinkClass } from "@/components/app/Panel";
 import { orgHref } from "@/components/app/nav";
+import { buttonStyles } from "@/components/site/button-styles";
 import { getLanguage, getT } from "@/contexts/language/server";
 import { imageSrc } from "@/features/verification";
 import { cn } from "@/lib/utils";
 import { getSiteUrl } from "@/lib/utils/site-url";
-import type { IssueBatch } from "../../issue-batches";
-import type { CertificateRow } from "../../server";
+import { UNGROUPED_BATCH, type IssueBatch } from "../../issue-batches";
+import type { BatchOptionsResult, CertificateRow, IssueHistoryFilters } from "../../server";
 import { CertificatePreviewTrigger } from "../list/CertificateActions";
 import { CertificatePanelProvider } from "../list/CertificatePanelProvider";
 import { toCertificateView } from "../list/to-view";
+import { BatchRenameButton } from "./BatchRenameButton";
 import { PrintBatchButton } from "./PrintBatchButton";
 
-/** Recipients listed when an issue is opened; the rest are on the certificates page. */
-const ITEMS_SHOWN = 20;
+/** Recipients listed inside an opened issue (scrollable); the rest are on the certificates page. */
+const ITEMS_SHOWN = 50;
 
 interface IssueHistoryProps {
   slug: string;
   canManage: boolean;
   batches: IssueBatch<CertificateRow>[];
+  filters: IssueHistoryFilters;
+  templateOptions: { id: string; name: string }[];
+  batchOptions: BatchOptionsResult;
 }
 
 /**
- * "Issue history": certificates made together shown as one issue (template, how many, who, when).
- * Opening an issue lists its recipients; each opens in the certificate side panel.
+ * "Issue history": certificates grouped by their batch/group name (or template + date + short gap
+ * when unnamed), searchable and filterable at the backend with scrollable filter dropdowns.
  */
-export async function IssueHistory({ slug, canManage, batches }: IssueHistoryProps) {
+export async function IssueHistory({
+  slug,
+  canManage,
+  batches,
+  filters,
+  templateOptions,
+  batchOptions,
+}: IssueHistoryProps) {
   const [t, language] = await Promise.all([getT(), getLanguage()]);
   const locale = language === "id" ? "id-ID" : "en-GB";
   const issuedAt = new Intl.DateTimeFormat(locale, {
@@ -47,6 +61,7 @@ export async function IssueHistory({ slug, canManage, batches }: IssueHistoryPro
     timeZone: "UTC",
   });
   const origin = getSiteUrl();
+  const filtered = Boolean(filters.q || filters.template || filters.batch);
   const names = (items: CertificateRow[]) => {
     const first = items
       .slice(0, 2)
@@ -57,6 +72,28 @@ export async function IssueHistory({ slug, canManage, batches }: IssueHistoryPro
       : first;
   };
 
+  const batchFilterOptions: FilterOption[] = [
+    ...batchOptions.batches.map((b) => ({ value: b.name, label: b.name, count: b.count })),
+    ...(batchOptions.ungroupedCount > 0
+      ? [
+          {
+            value: UNGROUPED_BATCH,
+            label: t("app.batch.ungrouped"),
+            count: batchOptions.ungroupedCount,
+          },
+        ]
+      : []),
+  ];
+  const templateFilterOptions: FilterOption[] = templateOptions.map((tpl) => ({
+    value: tpl.id,
+    label: tpl.name,
+  }));
+  const hasAnyCerts =
+    batches.length > 0 ||
+    filtered ||
+    batchOptions.batches.length > 0 ||
+    batchOptions.ungroupedCount > 0;
+
   return (
     <Panel
       id="issue-history"
@@ -64,7 +101,7 @@ export async function IssueHistory({ slug, canManage, batches }: IssueHistoryPro
       description={t("app.issue.history.lead")}
       flush
       action={
-        batches.length > 0 && (
+        hasAnyCerts && (
           <Link href={orgHref(slug, "sertifikat")} className={panelLinkClass}>
             {t("app.recent.all")}
             <ArrowRight aria-hidden="true" />
@@ -72,21 +109,72 @@ export async function IssueHistory({ slug, canManage, batches }: IssueHistoryPro
         )
       }
     >
+      {hasAnyCerts && (
+        <div className="border-t border-line">
+          <ListSearch q={filters.q} placeholder={t("app.batch.historySearch")}>
+            <FilterCombobox
+              name="batch"
+              label={t("app.batch.filterLabel")}
+              value={filters.batch}
+              allLabel={t("app.batch.allBatches")}
+              options={batchFilterOptions}
+              searchPlaceholder={t("app.batch.searchOptions")}
+              emptyLabel={t("app.batch.noOptions")}
+              className="sm:w-52"
+            />
+            <FilterCombobox
+              name="template"
+              label={t("app.certs.filter.template")}
+              value={filters.template}
+              allLabel={t("app.certs.filter.allTemplates")}
+              options={templateFilterOptions}
+              searchPlaceholder={t("app.batch.searchOptions")}
+              emptyLabel={t("app.batch.noOptions")}
+              align="right"
+              className="sm:w-48"
+            />
+          </ListSearch>
+        </div>
+      )}
+
       {batches.length === 0 ? (
-        <EmptyState
-          icon={History}
-          title={t("app.issue.history.emptyTitle")}
-          body={t("app.issue.history.emptyBody")}
-        />
+        filtered ? (
+          <EmptyState
+            icon={History}
+            title={t("app.certs.noMatch")}
+            body={t("app.list.noMatchBody")}
+            action={
+              <Link
+                href={orgHref(slug, "penerbitan")}
+                className={buttonStyles({ variant: "secondary", size: "sm" })}
+              >
+                {t("app.certs.clearFilters")}
+              </Link>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={History}
+            title={t("app.issue.history.emptyTitle")}
+            body={t("app.issue.history.emptyBody")}
+          />
+        )
       ) : (
         <CertificatePanelProvider canManage={canManage}>
-          <ul className="divide-y divide-line border-t border-line">
+          <ul className="divide-y divide-line">
             {batches.map((batch) => {
               const [latest] = batch.items;
               const thumbnail = imageSrc(latest?.thumbnailUrl ?? latest?.imageUrl);
               const many = batch.items.length > 1;
               const templateName = latest?.templateName ?? t("app.issue.history.noTemplate");
+              const title = batch.batchName ?? templateName;
               const hidden = batch.items.length - ITEMS_SHOWN;
+              const batchIds = batch.items.map((item) => item.id);
+              const viewAllHref = batch.batchName
+                ? (`${orgHref(slug, "sertifikat")}?batch=${encodeURIComponent(batch.batchName)}` as Route)
+                : batch.templateId
+                  ? (`${orgHref(slug, "sertifikat")}?template=${batch.templateId}` as Route)
+                  : null;
               return (
                 <li key={batch.key}>
                   <details className="group/issue">
@@ -115,12 +203,19 @@ export async function IssueHistory({ slug, canManage, batches }: IssueHistoryPro
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
-                          <span className="truncate font-semibold text-ink">{templateName}</span>
+                          {batch.batchName && (
+                            <Folder
+                              aria-hidden="true"
+                              className="size-4 shrink-0 text-brand-strong"
+                            />
+                          )}
+                          <span className="truncate font-semibold text-ink">{title}</span>
                           <span className="shrink-0 rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-brand-strong">
                             {t("app.issue.history.count", { count: batch.items.length })}
                           </span>
                         </span>
                         <span className="mt-0.5 block truncate text-sm text-ink-soft">
+                          {batch.batchName && <>{templateName} · </>}
                           {names(batch.items)}
                         </span>
                       </span>
@@ -141,7 +236,7 @@ export async function IssueHistory({ slug, canManage, batches }: IssueHistoryPro
                     </summary>
 
                     <div className="border-t border-line bg-surface/40">
-                      <ul className="divide-y divide-line/70">
+                      <ul className="max-h-96 divide-y divide-line/70 overflow-y-auto overscroll-contain">
                         {batch.items.slice(0, ITEMS_SHOWN).map((item) => {
                           const certificate = toCertificateView(item, origin);
                           return (
@@ -179,30 +274,35 @@ export async function IssueHistory({ slug, canManage, batches }: IssueHistoryPro
                           </span>
                         )}
                         <PrintBatchButton
-                          certificateIds={batch.items.map((item) => item.id)}
-                          label={`${latest.templateName ?? "sertifikat"} ${batch.issueDate}`}
+                          certificateIds={batchIds}
+                          label={
+                            batch.batchName ??
+                            `${latest.templateName ?? "sertifikat"} ${batch.issueDate}`
+                          }
                         />
+                        {canManage && (
+                          <BatchRenameButton
+                            organizationSlug={slug}
+                            certificateIds={batchIds}
+                            currentName={batch.batchName}
+                          />
+                        )}
                         {batch.templateId && (
-                          <>
-                            <Link
-                              href={
-                                `${orgHref(slug, "penerbitan/baru")}?template=${batch.templateId}` as Route
-                              }
-                              className={panelLinkClass}
-                            >
-                              <RotateCcw aria-hidden="true" />
-                              {t("app.issue.history.again")}
-                            </Link>
-                            <Link
-                              href={
-                                `${orgHref(slug, "sertifikat")}?template=${batch.templateId}` as Route
-                              }
-                              className={panelLinkClass}
-                            >
-                              {t("app.issue.history.viewAll")}
-                              <ArrowRight aria-hidden="true" />
-                            </Link>
-                          </>
+                          <Link
+                            href={
+                              `${orgHref(slug, "penerbitan/baru")}?template=${batch.templateId}` as Route
+                            }
+                            className={panelLinkClass}
+                          >
+                            <RotateCcw aria-hidden="true" />
+                            {t("app.issue.history.again")}
+                          </Link>
+                        )}
+                        {viewAllHref && (
+                          <Link href={viewAllHref} className={panelLinkClass}>
+                            {t("app.issue.history.viewAll")}
+                            <ArrowRight aria-hidden="true" />
+                          </Link>
                         )}
                       </div>
                     </div>

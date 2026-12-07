@@ -23,8 +23,20 @@ const CERT_SELECT_FULL = `
 
 // ─── Create ───────────────────────────────────────────────────────────────────
 
+export interface CreateCertificateOptions {
+  /** Skip the extra client-side role query when the caller already verified tenant membership for a batch. */
+  skipRoleCheck?: boolean;
+  /** Skip pre-insert duplicate SELECTs and rely on the database unique constraints (23505). */
+  skipDuplicateCheck?: boolean;
+  /** Return only the certificates row without joining templates and members. */
+  minimalReturn?: boolean;
+  /** Defer client cache invalidation until a bulk run finishes. */
+  skipCacheInvalidation?: boolean;
+}
+
 export async function createCertificate(
   certificateData: CreateCertificateData,
+  options: CreateCertificateOptions = {},
 ): Promise<Certificate> {
   if (!certificateData.name?.trim() || !certificateData.issue_date) {
     throw new Error("Missing required fields: name and issue_date are required");
@@ -33,12 +45,12 @@ export async function createCertificate(
   let certificateNo = certificateData.certificate_no?.trim();
   if (!certificateNo) {
     certificateNo = await generateCertificateNumber(new Date(certificateData.issue_date));
-  } else {
+  } else if (!options.skipDuplicateCheck) {
     const existing = await getCertificateByNumber(certificateNo);
     if (existing) throw new Error(`Certificate with number ${certificateNo} already exists`);
   }
 
-  if (certificateData.tenant_id) {
+  if (certificateData.tenant_id && !options.skipRoleCheck) {
     const role = await getCurrentUserTenantRoleForCertificate(certificateData.tenant_id);
     if (!role) throw new Error("You are not a member of this tenant");
   }
@@ -51,6 +63,7 @@ export async function createCertificate(
     issue_date: certificateData.issue_date,
     expired_date: certificateData.expired_date || null,
     category: certificateData.category?.trim() || null,
+    batch_name: certificateData.batch_name?.trim() || null,
     template_id: certificateData.template_id || null,
     member_id: certificateData.member_id || null,
     tenant_id: certificateData.tenant_id || null,
@@ -59,20 +72,29 @@ export async function createCertificate(
     certificate_thumbnail_url: certificateData.certificate_thumbnail_url || null,
     score_image_url: certificateData.score_image_url || null,
     score_thumbnail_url: certificateData.score_thumbnail_url || null,
+    pdf_url: certificateData.pdf_url || null,
     text_layers: certificateData.text_layers || [],
     public_id: generatePublicId(),
     xid: certificateData.xid || generateXID(),
     is_public: true,
   };
 
+  const selectColumns: string = options.minimalReturn ? "*" : CERT_SELECT_FULL;
   const { data, error } = await supabaseClient
     .from("certificates")
     .insert([insertData])
-    .select(CERT_SELECT_FULL)
-    .single();
+    .select(selectColumns)
+    .single<Certificate>();
 
-  if (error) throw new Error(`Failed to create certificate: ${error.message}`);
-  await invalidateCertificatesCache();
+  if (error) {
+    if (error.code === "23505") {
+      throw new Error(`Certificate with number ${certificateNo} already exists`);
+    }
+    throw new Error(`Failed to create certificate: ${error.message}`);
+  }
+  if (!options.skipCacheInvalidation) {
+    await invalidateCertificatesCache();
+  }
   return data;
 }
 

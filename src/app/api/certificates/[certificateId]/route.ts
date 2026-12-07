@@ -66,6 +66,13 @@ const updateCertificateSchema = z
     issue_date: z.string().min(1).max(32).optional(),
     expired_date: z.string().max(32).nullable().optional(),
     category: z.string().max(200).nullable().optional(),
+    batch_name: z
+      .string()
+      .trim()
+      .max(120)
+      .nullable()
+      .optional()
+      .transform((v) => (v === "" ? null : v)),
     template_id: z.uuid().nullable().optional(),
     member_id: z.uuid().nullable().optional(),
     certificate_image_url: z.string().max(2048).nullable().optional(),

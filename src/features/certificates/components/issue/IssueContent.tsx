@@ -6,7 +6,7 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { getT } from "@/contexts/language/server";
 import { hasOrgRole, type Organization } from "@/lib/auth/session-types";
 import type { IssueBatch } from "../../issue-batches";
-import type { CertificateRow } from "../../server";
+import type { BatchOptionsResult, CertificateRow, IssueHistoryFilters } from "../../server";
 import { IssueHistory } from "./IssueHistory";
 import { type IssueTemplateCard, IssueTemplates } from "./IssueTemplates";
 
@@ -14,10 +14,20 @@ interface IssueContentProps {
   organization: Organization;
   templates: IssueTemplateCard[];
   batches: IssueBatch<CertificateRow>[];
+  filters: IssueHistoryFilters;
+  templateOptions: { id: string; name: string }[];
+  batchOptions: BatchOptionsResult;
 }
 
 /** /org/[org]/penerbitan: start an issue from a template, and look back at past issues. */
-export async function IssueContent({ organization, templates, batches }: IssueContentProps) {
+export async function IssueContent({
+  organization,
+  templates,
+  batches,
+  filters,
+  templateOptions,
+  batchOptions,
+}: IssueContentProps) {
   const t = await getT();
   const anyReady = templates.some((template) => template.ready);
 
@@ -45,6 +55,9 @@ export async function IssueContent({ organization, templates, batches }: IssueCo
           slug={organization.slug}
           canManage={hasOrgRole(organization.role, ["owner", "manager"])}
           batches={batches}
+          filters={filters}
+          templateOptions={templateOptions}
+          batchOptions={batchOptions}
         />
       </div>
     </>

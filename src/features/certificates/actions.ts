@@ -1,8 +1,11 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { saveIssuedRecipients } from "@/features/members";
 import { organizationForAction } from "@/lib/auth/session";
+import { createSessionServerClient } from "@/lib/supabase/server";
+import { chunkArray } from "@/lib/utils/chunk";
 import { checkRows, resolveRowSelection, rowsAt } from "./row-range";
 import { listCertificateIds } from "./server";
 
@@ -138,6 +141,7 @@ const matchingIdsSchema = z.object({
   q: z.string().max(200).default(""),
   template: z.string().max(100).default(""),
   status: z.enum(["", "valid", "expired"]).default(""),
+  batch: z.string().max(120).default(""),
 });
 
 /**
@@ -160,5 +164,46 @@ export async function listMatchingCertificateIds(
   } catch (err) {
     console.error("[certificates] listMatchingCertificateIds failed:", err);
     return { ok: false, ids: [] };
+  }
+}
+
+const renameBatchSchema = z.object({
+  certificateIds: z.array(z.uuid()).min(1),
+  batchName: z.string().trim().max(120),
+});
+
+/**
+ * Assigns or renames `batch_name` for a set of certificates in the active organization (empty
+ * string clears the group name). Owners and managers only.
+ */
+export async function renameCertificateBatch(
+  slug: string,
+  rawInput: unknown,
+): Promise<{ ok: boolean; updated: number }> {
+  const organization = await organizationForAction(slug, ["owner", "manager"]);
+  if (!organization) return { ok: false, updated: 0 };
+
+  const parsed = renameBatchSchema.safeParse(rawInput);
+  if (!parsed.success) return { ok: false, updated: 0 };
+
+  const uniqueIds = [...new Set(parsed.data.certificateIds)];
+  const nextName = parsed.data.batchName || null;
+
+  try {
+    const sb = await createSessionServerClient();
+    for (const chunk of chunkArray(uniqueIds, 100)) {
+      const { error } = await sb
+        .from("certificates")
+        .update({ batch_name: nextName })
+        .eq("tenant_id", organization.id)
+        .in("id", chunk);
+      if (error) throw new Error(error.message);
+    }
+    revalidatePath(`/org/${organization.slug}/sertifikat`);
+    revalidatePath(`/org/${organization.slug}/penerbitan`);
+    return { ok: true, updated: uniqueIds.length };
+  } catch (err) {
+    console.error("[certificates] renameCertificateBatch failed:", err);
+    return { ok: false, updated: 0 };
   }
 }

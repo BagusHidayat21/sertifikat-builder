@@ -37,4 +37,5 @@ Setiap `route.ts` bisa dipanggil siapa saja di internet dengan `curl`. Proteksi 
 
 - `export const runtime = "nodejs"` untuk route yang memakai `sharp`, `nodemailer`, atau `fs`.
 - Nama folder route memakai kebab-case dan kata benda (`/api/tenants/[tenantId]/members`). Operasi ditentukan oleh method HTTP, bukan nama URL baru.
+- Hindari query DB serial di dalam loop (`for ... await supabase.from(...)`): gunakan batch `.in()` / `.upsert()` dengan `POSTGREST_IN_CHUNK` atau konkurensi terbatas lewat `mapInChunks` (`@/lib/utils/chunk`).
 - Setelah mengubah route, uji minimal: tanpa token → 401, user tanpa akses → 403, user sah → 2xx.

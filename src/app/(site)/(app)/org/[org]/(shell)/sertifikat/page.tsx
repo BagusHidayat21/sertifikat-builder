@@ -22,7 +22,13 @@ export default async function CertificatesPage({
       ? query.template
       : "";
   const status = query.status === "valid" || query.status === "expired" ? query.status : "";
+  const batch = typeof query.batch === "string" ? query.batch.trim().slice(0, 120) : "";
+  const view = query.view === "grouped" ? "grouped" : "list";
   return (
-    <CertificatesContent organization={organization} filters={{ q, page, template, status }} />
+    <CertificatesContent
+      organization={organization}
+      filters={{ q, page, template, status, batch }}
+      view={view}
+    />
   );
 }

@@ -1,4 +1,5 @@
 import { supabaseClient } from "@/lib/supabase/client";
+import { mapInChunks, POSTGREST_IN_CHUNK } from "@/lib/utils/chunk";
 import type { Template } from "./types";
 import type { TemplateLayoutConfig } from "@/types/template-layout";
 
@@ -31,6 +32,22 @@ export async function getTemplate(id: string): Promise<Template | null> {
     throw new Error(`Failed to fetch template: ${error.message}`);
   }
   return data as Template;
+}
+
+/** Fetches multiple templates (including `layout_config`) in chunked `.in()` queries. */
+export async function getTemplatesByIds(ids: readonly string[]): Promise<Template[]> {
+  if (ids.length === 0) return [];
+  const uniqueIds = [...new Set(ids)];
+  const chunks = await mapInChunks(uniqueIds, POSTGREST_IN_CHUNK, 4, async (part) => {
+    const { data, error } = await supabaseClient.from("templates").select("*").in("id", part);
+    if (error) throw new Error(`Failed to fetch templates: ${error.message}`);
+    return (data ?? []) as Template[];
+  });
+  const byId = new Map<string, Template>();
+  for (const rows of chunks) {
+    for (const row of rows) byId.set(row.id, row);
+  }
+  return uniqueIds.map((id) => byId.get(id)).filter((row): row is Template => Boolean(row));
 }
 
 export async function getTemplateLayout(templateId: string): Promise<TemplateLayoutConfig | null> {

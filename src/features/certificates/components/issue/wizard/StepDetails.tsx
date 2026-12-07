@@ -67,6 +67,17 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
 
   return (
     <div className="space-y-6">
+      <Section title={t("app.batch.sectionTitle")} lead={t("app.batch.sectionLead")}>
+        <Field
+          label={t("app.batch.fieldLabel")}
+          placeholder={t("app.batch.placeholder")}
+          hint={t("app.batch.fieldHint")}
+          value={wizard.batchName}
+          onChange={(e) => wizard.setBatchName(e.target.value)}
+          maxLength={120}
+        />
+      </Section>
+
       <Section
         title={t("app.issue.details.datesTitle")}
         lead={

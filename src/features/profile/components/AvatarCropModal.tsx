@@ -80,9 +80,10 @@ export function AvatarCropModal({
                     <Image
                       src={tempImageUrl}
                       alt="Preview"
-                      width={400}
-                      height={400}
-                      className="pointer-events-none object-cover"
+                      width={256}
+                      height={256}
+                      unoptimized
+                      className="size-64 max-w-none pointer-events-none object-cover"
                     />
                   </div>
                 </div>

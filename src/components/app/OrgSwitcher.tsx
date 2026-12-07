@@ -9,22 +9,39 @@ import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } fr
 import { OrgMark } from "./OrgMark";
 import { switchOrgHref } from "./nav";
 
+export interface OrgSwitcherItem {
+  slug: string;
+  name: string;
+  role: OrgRole;
+  logoUrl: string | null;
+}
+
 interface OrgSwitcherProps {
-  organizations: { slug: string; name: string; role: OrgRole; logoUrl: string | null }[];
+  organizations: OrgSwitcherItem[];
   currentSlug: string;
   /** The viewer may create organizations (global role owner). */
   canCreate: boolean;
+  /** Render menu in a portal (default true). Set false inside a modal Sheet. */
+  portal?: boolean;
+  /** Called after selecting a link in the switcher (e.g. to close a mobile drawer). */
+  onNavigate?: () => void;
 }
 
 /** The organization being worked in, and a menu to move to another one (same section). */
-export function OrgSwitcher({ organizations, currentSlug, canCreate }: OrgSwitcherProps) {
+export function OrgSwitcher({
+  organizations,
+  currentSlug,
+  canCreate,
+  portal = true,
+  onNavigate,
+}: OrgSwitcherProps) {
   const { t } = useLanguage();
   const pathname = usePathname();
   const current = organizations.find((org) => org.slug === currentSlug);
   if (!current) return null;
 
   return (
-    <Menu>
+    <Menu modal={portal}>
       <MenuTrigger
         aria-label={t("app.org.switch")}
         className="group flex w-full items-center gap-3 rounded-xl border border-line bg-paper p-2 text-left transition-colors hover:border-ink/20 hover:bg-surface/60 data-[state=open]:border-brand/60 data-[state=open]:bg-surface/60"
@@ -45,12 +62,13 @@ export function OrgSwitcher({ organizations, currentSlug, canCreate }: OrgSwitch
       </MenuTrigger>
       <MenuContent
         align="start"
+        portal={portal}
         className="w-[max(var(--radix-dropdown-menu-trigger-width),16rem)]"
       >
         <MenuLabel>{t("app.org.yours")}</MenuLabel>
         {organizations.map((org) => (
           <MenuItem key={org.slug} asChild>
-            <Link href={switchOrgHref(pathname, currentSlug, org.slug)}>
+            <Link href={switchOrgHref(pathname, currentSlug, org.slug)} onClick={onNavigate}>
               <OrgMark name={org.name} logoUrl={org.logoUrl} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{org.name}</span>
@@ -64,14 +82,14 @@ export function OrgSwitcher({ organizations, currentSlug, canCreate }: OrgSwitch
         ))}
         <MenuSeparator />
         <MenuItem asChild>
-          <Link href="/dashboard?semua=1">
+          <Link href="/dashboard?semua=1" onClick={onNavigate}>
             <LayoutGrid className="text-ink-soft" aria-hidden="true" />
             {t("app.org.all")}
           </Link>
         </MenuItem>
         {canCreate && (
           <MenuItem asChild>
-            <Link href="/dashboard/baru">
+            <Link href="/dashboard/baru" onClick={onNavigate}>
               <Plus className="text-ink-soft" aria-hidden="true" />
               {t("app.org.create")}
             </Link>

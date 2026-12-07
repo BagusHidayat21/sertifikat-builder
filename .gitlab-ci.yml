@@ -1,8 +1,6 @@
 stages:
   - install
-  - lint
-  - typecheck
-  - test
+  - verify
   - build
   - deploy
   - notify
@@ -19,14 +17,42 @@ variables:
 default:
   tags:
     - nodejs
+  interruptible: true
+  timeout: 15m
 
-# Checks (install, lint, typecheck, test) run on main, on merge requests, and on branches without
-# an open merge request (to avoid duplicate pipelines). Build and deploy stay main-only.
+# Checks (install, lint, typecheck, test) always run unconditionally on main. On merge requests
+# and branches without an open MR, they run only when code, config, or CI files change so
+# doc-only edits (README, docs/, CLAUDE.md, .claude/, etc.) skip unnecessary check pipelines.
+# Build and deploy remain main-only.
 .check_rules:
   rules: &check_rules
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes: &code_changes
+        - src/**/*
+        - e2e/**/*
+        - public/**/*
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.json
+        - eslint.config.mjs
+        - vitest.config.mts
+        - playwright.config.ts
+        - next.config.js
+        - postcss.config.js
+        - tailwind.config.mjs
+        - components.json
+        - ecosystem.config.js
+        - .nvmrc
+        - .gitlab-ci.yml
+        - "*.ts"
+        - "*.tsx"
+        - "*.js"
+        - "*.mjs"
+        - "*.cjs"
     - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS == null'
+      changes: *code_changes
 
 # pnpm on the shell runner: use an installed pnpm, otherwise enable the version pinned in
 # package.json ("packageManager") through corepack, which ships with Node 24.
@@ -42,13 +68,74 @@ default:
     - node -v
     - pnpm -v
 
-cache:
-  key:
-    files:
-      - pnpm-lock.yaml
-  paths:
-    - .pnpm-store/
-    - .next/cache/
+# Fallback when node_modules cache misses (e.g. cold cache or multi-runner without shared cache).
+.ensure_deps:
+  before_script:
+    - |
+      if [ ! -f node_modules/next/dist/bin/next ]; then
+        echo "node_modules cache miss; restoring dependencies..."
+        pnpm install --frozen-lockfile --prefer-offline --store-dir "$PNPM_STORE_DIR"
+      fi
+
+# Per-job cache templates. Prefixing with $CI_COMMIT_REF_PROTECTED isolates protected
+# branches (main) from untrusted MR/feature caches; never cache .env* or secrets.
+.cache_pnpm_store:
+  cache: &cache_pnpm_store
+    key:
+      files:
+        - pnpm-lock.yaml
+      prefix: "pnpm-store-$CI_COMMIT_REF_PROTECTED"
+    paths:
+      - .pnpm-store/
+    policy: pull-push
+
+.cache_node_modules_rw:
+  cache: &cache_node_modules_rw
+    key:
+      files:
+        - pnpm-lock.yaml
+      prefix: "node-modules-$CI_COMMIT_REF_PROTECTED"
+    paths:
+      - node_modules/
+    policy: pull-push
+
+.cache_node_modules_ro:
+  cache: &cache_node_modules_ro
+    <<: *cache_node_modules_rw
+    policy: pull
+
+.cache_eslint:
+  cache: &cache_eslint
+    key:
+      files:
+        - pnpm-lock.yaml
+        - eslint.config.mjs
+      prefix: "eslint-$CI_COMMIT_REF_PROTECTED"
+    paths:
+      - .eslintcache
+    policy: pull-push
+
+.cache_tsbuildinfo:
+  cache: &cache_tsbuildinfo
+    key:
+      files:
+        - pnpm-lock.yaml
+        - tsconfig.json
+      prefix: "tsbuildinfo-$CI_COMMIT_REF_PROTECTED"
+    paths:
+      - .tsbuildinfo
+    policy: pull-push
+
+.cache_next:
+  cache: &cache_next
+    key:
+      files:
+        - pnpm-lock.yaml
+        - next.config.js
+      prefix: "next-cache-$CI_COMMIT_REF_PROTECTED"
+    paths:
+      - .next/cache/
+    policy: pull-push
 
 # ─────────────────────────────────────────────
 # INSTALL
@@ -56,6 +143,9 @@ cache:
 
 install:
   stage: install
+  cache:
+    - *cache_pnpm_store
+    - *cache_node_modules_rw
   before_script:
     - !reference [.pnpm_setup, before_script]
   script:
@@ -65,53 +155,57 @@ install:
     - test -d node_modules/next
     - test -f node_modules/next/dist/bin/next
     - echo "Next.js dependency OK"
-  artifacts:
-    paths:
-      - node_modules/
-    expire_in: 1 hour
   rules: *check_rules
 
 # ─────────────────────────────────────────────
-# LINT
+# VERIFY (parallel: lint, typecheck, test)
 # ─────────────────────────────────────────────
 
 lint:
-  stage: lint
+  stage: verify
+  timeout: 10m
+  cache:
+    - *cache_node_modules_ro
+    - *cache_eslint
   needs:
     - job: install
-      artifacts: true
+      artifacts: false
   before_script:
     - !reference [.pnpm_setup, before_script]
+    - !reference [.ensure_deps, before_script]
   script:
-    - pnpm lint
+    - pnpm lint --cache --cache-strategy content --cache-location .eslintcache
   rules: *check_rules
-
-# ─────────────────────────────────────────────
-# TYPECHECK
-# ─────────────────────────────────────────────
 
 typecheck:
-  stage: typecheck
+  stage: verify
+  timeout: 10m
+  cache:
+    - *cache_node_modules_ro
+    - *cache_tsbuildinfo
   needs:
     - job: install
-      artifacts: true
+      artifacts: false
   before_script:
     - !reference [.pnpm_setup, before_script]
+    - !reference [.ensure_deps, before_script]
   script:
-    - pnpm typecheck
+    - pnpm exec next typegen
+    - pnpm exec tsc --noEmit --incremental --tsBuildInfoFile .tsbuildinfo
   rules: *check_rules
 
-# ─────────────────────────────────────────────
-# TEST (unit tests, Vitest; E2E runs locally, see docs/TESTING.md)
-# ─────────────────────────────────────────────
-
+# Unit tests (Vitest; E2E runs locally, see docs/TESTING.md)
 test:
-  stage: test
+  stage: verify
+  timeout: 10m
+  cache:
+    - *cache_node_modules_ro
   needs:
     - job: install
-      artifacts: true
+      artifacts: false
   before_script:
     - !reference [.pnpm_setup, before_script]
+    - !reference [.ensure_deps, before_script]
   script:
     - pnpm test
   rules: *check_rules
@@ -122,14 +216,18 @@ test:
 
 build:
   stage: build
+  cache:
+    - *cache_node_modules_ro
+    - *cache_next
   needs:
     - job: install
-      artifacts: true
+      artifacts: false
     - job: lint
     - job: typecheck
     - job: test
   before_script:
     - !reference [.pnpm_setup, before_script]
+    - !reference [.ensure_deps, before_script]
   script:
     - echo "=== Preparing production environment ==="
     - test -n "${ENV_PRODUCTION:-}" || { echo "ENV_PRODUCTION is required"; exit 1; }
@@ -163,6 +261,9 @@ build:
       - package.json
       - pnpm-lock.yaml
       - .env.production.local
+    exclude:
+      - .next/cache/**
+      - .next/dev/**
     expire_in: 1 hour
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
@@ -173,6 +274,8 @@ build:
 
 deploy:
   stage: deploy
+  cache: []
+  interruptible: false
   resource_group: production-deploy
   timeout: 30m
   retry:
@@ -513,6 +616,12 @@ deploy:
   stage: notify
   tags:
     - nodejs
+  interruptible: false
+  timeout: 5m
+  variables:
+    GIT_STRATEGY: none
+  cache: []
+  dependencies: []
   before_script:
     - command -v curl >/dev/null || { echo "curl is required on the shell runner"; exit 1; }
   rules:

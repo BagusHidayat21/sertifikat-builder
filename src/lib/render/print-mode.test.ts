@@ -17,17 +17,17 @@ describe("printLayerOf", () => {
     expect(printLayerOf({ layer: "overlay", type: "logo" }, "photo")).toBe("overlay");
   });
 
-  it("prints text, QR codes, lines, photos and signatures by default", () => {
+  it("prints text, QR codes, lines and recipient photos by default", () => {
     expect(printLayerOf({}, "text")).toBe("overlay");
     expect(printLayerOf({}, "qr")).toBe("overlay");
     expect(printLayerOf({}, "line")).toBe("overlay");
     expect(printLayerOf({ type: "photo" }, "photo")).toBe("overlay");
-    expect(printLayerOf({ type: "signature" }, "photo")).toBe("overlay");
   });
 
-  it("treats logos and decorations as part of the paper by default", () => {
+  it("omits logos, decorations and digital signatures from the print version by default", () => {
     expect(printLayerOf({ type: "logo" }, "photo")).toBe("preprinted");
     expect(printLayerOf({ type: "decoration" }, "photo")).toBe("preprinted");
+    expect(printLayerOf({ type: "signature" }, "photo")).toBe("preprinted");
   });
 });
 

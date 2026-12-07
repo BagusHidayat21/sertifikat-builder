@@ -38,6 +38,8 @@ export interface CertificateRenderData {
   scoreData?: Record<string, string>;
   /** Numbering variables (registration numbers etc.). `verify_url` and `nama_kapital` are recomputed. */
   numberingVars: Record<string, string>;
+  /** Whether digital signature photo layers were included when issued (default: true). */
+  includeSignatures?: boolean;
 }
 
 export interface Certificate {

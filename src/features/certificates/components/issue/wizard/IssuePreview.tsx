@@ -12,6 +12,7 @@ import {
   useTemplatePreview,
 } from "@/features/templates";
 import type { RenderValues } from "@/lib/render/build-render-params";
+import { filterPhotoLayers } from "@/lib/render/utils/template-asset-url";
 import { cn } from "@/lib/utils";
 import { usesLegacyAdjustments } from "@/types/template-layout";
 import type { IssueAnswers } from "../../../issue-params";
@@ -30,7 +31,7 @@ export function IssuePreview({
   const { t } = useLanguage();
   const [tab, setTab] = useState<"certificate" | "score">("certificate");
   const [enlarged, setEnlarged] = useState(false);
-  const { template } = answers;
+  const { template, includeSignatures = true } = answers;
   const layout = template.layout_config ?? null;
 
   const sides = useMemo(() => {
@@ -41,7 +42,7 @@ export function IssuePreview({
         side: "certificate",
         imageUrl: front,
         textLayers: layout.certificate.textLayers,
-        photoLayers: layout.certificate.photoLayers ?? [],
+        photoLayers: filterPhotoLayers(layout.certificate.photoLayers, includeSignatures),
         qrLayers: layout.certificate.qrLayers ?? [],
         lineLayers: layout.certificate.lineLayers,
       });
@@ -54,13 +55,13 @@ export function IssuePreview({
         side: "score",
         imageUrl: back,
         textLayers: layout.score.textLayers,
-        photoLayers: layout.score.photoLayers ?? [],
+        photoLayers: filterPhotoLayers(layout.score.photoLayers, includeSignatures),
         qrLayers: layout.score.qrLayers ?? [],
         lineLayers: layout.score.lineLayers,
       });
     }
     return list;
-  }, [template, layout]);
+  }, [template, layout, includeSignatures]);
 
   const preview = useTemplatePreview({
     open: Boolean(values),

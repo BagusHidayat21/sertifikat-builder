@@ -1797,6 +1797,15 @@ export const id = {
   "app.issue.details.scoreOf": "{field} untuk {name}",
   "app.issue.details.excelNote":
     "Nama, nilai, dan data lain diambil dari file Excel sesuai kolom yang dicocokkan.",
+  "app.issue.details.signaturesTitle": "Tanda tangan",
+  "app.issue.details.signaturesLead":
+    "Atur apakah tanda tangan digital ikut dicetak pada sertifikat.",
+  "app.issue.details.includeSignatures": "Sertakan tanda tangan digital",
+  "app.issue.details.includeSignaturesHint":
+    "Matikan jika sertifikat akan ditandatangani secara manual setelah dicetak.",
+  "app.issue.review.signatures": "Tanda tangan",
+  "app.issue.review.signaturesOn": "Disertakan",
+  "app.issue.review.signaturesOff": "Tanpa tanda tangan",
   "app.issue.review.template": "Template",
   "app.issue.review.recipients": "Penerima",
   "app.issue.review.count": "{count} orang",

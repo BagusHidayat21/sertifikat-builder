@@ -25,13 +25,17 @@ export const mmToPt = (mm: number) => (mm / MM_PER_INCH) * PT_PER_INCH;
 
 /**
  * Where a layer sits when it carries no choice: text, QR codes and lines change per certificate or
- * are printed with them; logos and decorations belong to the paper's design.
+ * are printed with them; logos, decorations and digital signatures belong to the web/full version
+ * (left blank on pre-printed paper for wet-ink signing).
  */
 export function defaultPrintLayer(
   kind: LayerKind,
   photoType?: "photo" | "logo" | "signature" | "decoration",
 ): PrintLayer {
-  if (kind === "photo" && (photoType === "logo" || photoType === "decoration")) {
+  if (
+    kind === "photo" &&
+    (photoType === "logo" || photoType === "decoration" || photoType === "signature")
+  ) {
     return "preprinted";
   }
   return "overlay";

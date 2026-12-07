@@ -1794,6 +1794,15 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.details.scoreOf": "{field} for {name}",
   "app.issue.details.excelNote":
     "Names, scores and other values come from the Excel file as matched.",
+  "app.issue.details.signaturesTitle": "Signatures",
+  "app.issue.details.signaturesLead":
+    "Choose whether digital signatures are drawn on the certificate.",
+  "app.issue.details.includeSignatures": "Include digital signatures",
+  "app.issue.details.includeSignaturesHint":
+    "Turn off if the certificate will be signed manually after printing.",
+  "app.issue.review.signatures": "Signatures",
+  "app.issue.review.signaturesOn": "Included",
+  "app.issue.review.signaturesOff": "Without signatures",
   "app.issue.review.template": "Template",
   "app.issue.review.recipients": "Recipients",
   "app.issue.review.count": "{count} people",

@@ -112,6 +112,9 @@ export interface PhotoLayerConfig {
 
   storagePath?: string; // Supabase Storage path
 
+  /** Show or hide this photo/signature layer in the template (default: true). */
+  visible?: boolean;
+
   /** Printed on blank paper or already on it (default: logos and decorations are on it). */
   layer?: PrintLayer;
 }

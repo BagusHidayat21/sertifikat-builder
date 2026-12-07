@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Member } from "@/features/members";
 import type { Template } from "@/features/templates";
+import { hasSignatureLayers } from "@/lib/render/utils/template-asset-url";
 import type { DateFormat } from "../components/generate/wizard/wizard-types";
 import {
   defaultValidity,
@@ -64,9 +65,11 @@ export function useIssueWizard({
   const [description, setDescription] = useState("");
   const [custom, setCustom] = useState<Record<string, string>>({});
   const [scores, setScores] = useState<Record<string, Record<string, string>>>({});
+  const [includeSignatures, setIncludeSignatures] = useState(true);
 
   const template = templates.find((t) => t.id === templateId) ?? null;
   const layout = template?.layout_config ?? null;
+  const hasSignatures = useMemo(() => hasSignatureLayers(layout), [layout]);
   const fields = useMemo(
     () => issueFields(layout, Boolean(template?.is_dual_template)),
     [layout, template?.is_dual_template],
@@ -132,6 +135,7 @@ export function useIssueWizard({
     // Values belong to the template's fields: start them again for another template.
     setCustom({});
     setScores({});
+    setIncludeSignatures(true);
     people.resetMapping();
   }
 
@@ -175,6 +179,9 @@ export function useIssueWizard({
     setCustom,
     scores,
     setScore,
+    hasSignatures,
+    includeSignatures,
+    setIncludeSignatures,
     blocker,
     blockedBefore,
     reset,

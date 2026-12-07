@@ -172,6 +172,7 @@ export function useCertificateGenerate({
     scoreData?: Record<string, string>,
     layoutConfig?: TemplateLayoutConfig | null,
     excelRowData?: Record<string, string>,
+    includeSignatures = true,
   ) => {
     // Parts of the certificate that failed after the record was saved (back side, PDF).
     const warnings: string[] = [];
@@ -256,6 +257,7 @@ export function useCertificateGenerate({
       values: renderValues,
       verifyUrl,
       legacyAdjustments: usesLegacyAdjustments(layoutConfig),
+      includeSignatures,
     });
     const textLayers = frontRender.textLayers;
     // Set when the back side is rendered with layers; used for the PDF's second page.
@@ -347,12 +349,17 @@ export function useCertificateGenerate({
       excelRowData,
       scoreData,
       numberingVars,
+      includeSignatures,
     });
 
     if (template.score_image_url) {
       try {
         const scoreLayout = layoutConfig?.score;
-        if (scoreLayout && scoreLayout.textLayers && scoreLayout.textLayers.length > 0) {
+        const hasBackLayers =
+          Boolean(scoreLayout) &&
+          ((scoreLayout?.textLayers?.length ?? 0) > 0 ||
+            (scoreLayout?.photoLayers?.length ?? 0) > 0);
+        if (scoreLayout && hasBackLayers) {
           scoreRender = buildSideRenderParams({
             side: "score",
             templateId: template.id,
@@ -365,6 +372,7 @@ export function useCertificateGenerate({
             values: renderValues,
             verifyUrl,
             legacyAdjustments: usesLegacyAdjustments(layoutConfig),
+            includeSignatures,
           });
           const scoreImgDataUrl = await renderCertificateToDataURL(scoreRender);
           const scoreThumb = await generateThumbnail(scoreImgDataUrl, {
@@ -601,6 +609,8 @@ export function useCertificateGenerate({
                 params.dateFormat,
                 params.scoreDataMap?.[member.id],
                 layoutConfig,
+                undefined,
+                params.includeSignatures ?? true,
               );
               generated++;
               warnings.push(...result.warnings.map((w) => `${member.name}: ${w}`));
@@ -635,6 +645,8 @@ export function useCertificateGenerate({
             params.dateFormat,
             memberScoreData,
             layoutConfig,
+            undefined,
+            params.includeSignatures ?? true,
           );
           notify.dismiss(loadingToast);
           onProgress?.(1, 1);
@@ -716,6 +728,7 @@ export function useCertificateGenerate({
               excelScoreData,
               layoutConfig,
               excelRowData,
+              params.includeSignatures ?? true,
             );
             generated++;
             warnings.push(...result.warnings.map((w) => `${name}: ${w}`));

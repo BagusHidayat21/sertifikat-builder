@@ -76,7 +76,7 @@ export async function OverviewContent({ viewer, organization }: OverviewContentP
           {/* While setting up, the next step comes first on narrow screens. */}
           <div
             className={cn(
-              "grid gap-5 md:grid-cols-2 xl:grid-cols-1",
+              "grid min-w-0 gap-5 md:grid-cols-2 xl:grid-cols-1",
               overview.checklist.next && "order-first xl:order-none",
             )}
           >

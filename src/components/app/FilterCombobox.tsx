@@ -97,7 +97,7 @@ export function FilterCombobox({
   }
 
   return (
-    <div ref={rootRef} className={cn("relative", className)}>
+    <div ref={rootRef} className={cn("relative min-w-0", className)}>
       <input ref={hiddenRef} type="hidden" name={name} defaultValue={value} key={value} />
       <button
         type="button"
@@ -107,11 +107,11 @@ export function FilterCombobox({
         aria-controls={open ? listId : undefined}
         onClick={() => setOpen((prev) => !prev)}
         className={cn(
-          "flex h-10 w-full items-center justify-between gap-2 rounded-[10px] border border-line bg-paper px-3 text-left text-sm transition-colors hover:border-ink/30 focus:border-brand",
+          "flex h-10 w-full min-w-0 items-center justify-between gap-2 overflow-hidden rounded-[10px] border border-line bg-paper px-3 text-left text-sm transition-colors hover:border-ink/30 focus:border-brand",
           value ? "font-medium text-ink" : "text-ink-soft",
         )}
       >
-        <span className="truncate">{selectedLabel}</span>
+        <span className="min-w-0 flex-1 truncate">{selectedLabel}</span>
         <ChevronDown
           aria-hidden="true"
           className={cn(
@@ -124,7 +124,7 @@ export function FilterCombobox({
       {open && (
         <div
           className={cn(
-            "absolute top-full z-30 mt-1.5 w-full min-w-[16rem] rounded-xl border border-line bg-paper shadow-lg",
+            "absolute top-full z-30 mt-1.5 w-full min-w-0 max-w-[calc(100vw-2.5rem)] rounded-xl border border-line bg-paper shadow-lg sm:min-w-[16rem]",
             align === "right" ? "right-0" : "left-0",
           )}
         >

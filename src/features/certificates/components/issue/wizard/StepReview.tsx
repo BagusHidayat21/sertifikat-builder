@@ -118,15 +118,15 @@ export function StepReview({
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <dl className="divide-y divide-line rounded-xl border border-line">
           {facts.map(([label, value]) => (
             <div
               key={label}
-              className="flex items-center justify-between gap-4 px-4 py-2.5 text-sm"
+              className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-2.5 text-sm"
             >
-              <dt className="text-ink-soft">{label}</dt>
-              <dd className="truncate text-right font-semibold text-ink">{value}</dd>
+              <dt className="shrink-0 text-ink-soft">{label}</dt>
+              <dd className="min-w-0 break-words text-right font-semibold text-ink">{value}</dd>
             </div>
           ))}
         </dl>
@@ -169,7 +169,7 @@ export function StepReview({
         <NameFitWarningBanner warnings={nameWarnings} />
       </div>
 
-      <div className="space-y-3">
+      <div className="min-w-0 space-y-3">
         {wizard.fromSheet && sheet && (
           <RowRangePicker
             sheet={sheet}

@@ -37,7 +37,7 @@ export async function Pagination({
   return (
     <nav
       aria-label={t("app.list.pagination")}
-      className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3"
+      className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 sm:gap-3 sm:px-5"
     >
       <p className="text-sm text-ink-soft">{t("app.list.range", { from, to, total })}</p>
       <div className="flex items-center gap-2">

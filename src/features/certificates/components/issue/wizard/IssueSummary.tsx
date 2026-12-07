@@ -22,7 +22,7 @@ export function IssueSummary({
   return (
     <aside
       aria-label={t("app.issue.summary.title")}
-      className="space-y-4 rounded-2xl border border-line bg-paper p-5 xl:sticky xl:top-20"
+      className="min-w-0 space-y-4 rounded-2xl border border-line bg-paper p-4 sm:p-5 xl:sticky xl:top-20"
     >
       <h2 className="text-[0.9375rem] font-semibold text-ink">{t("app.issue.summary.title")}</h2>
 
@@ -59,7 +59,7 @@ export function IssueSummary({
             <CalendarDays className="size-4" aria-hidden="true" />
             {t("app.issue.details.issueDate")}
           </dt>
-          <dd className="font-semibold text-ink">
+          <dd className="min-w-0 break-words text-right font-semibold text-ink">
             {wizard.issueDateFrom && wizard.fromSheet
               ? t("app.issue.details.issueDateFromExcel", {
                   field: fieldLabel(wizard.issueDateFrom),
@@ -69,10 +69,10 @@ export function IssueSummary({
         </div>
         <div className="flex items-center justify-between gap-3">
           <dt className="flex items-center gap-2 text-ink-soft">
-            <CalendarDays className="size-4" aria-hidden="true" />
+            <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
             {t("app.issue.details.expiry")}
           </dt>
-          <dd className="font-semibold text-ink">
+          <dd className="min-w-0 break-words text-right font-semibold text-ink">
             {wizard.expiredDate
               ? formatDateString(wizard.expiredDate, wizard.dateFormat)
               : t("app.issue.details.validityNone")}

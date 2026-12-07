@@ -39,7 +39,7 @@ export async function AccountContent({ profile, organizations }: AccountContentP
       <AppPageHeader title={t("app.account.title")} description={t("app.account.lead")} />
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <Panel
             id="account-profile"
             title={t("app.account.profile.title")}
@@ -72,7 +72,7 @@ export async function AccountContent({ profile, organizations }: AccountContentP
           </Panel>
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <Panel
             id="account-orgs"
             title={t("app.org.yours")}
@@ -111,21 +111,21 @@ export async function AccountContent({ profile, organizations }: AccountContentP
 
           <Panel id="account-info" title={t("app.account.info.title")}>
             <dl className="space-y-3 text-sm">
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                 <dt className="flex items-center gap-2 text-ink-soft">
-                  <KeyRound className="size-4" aria-hidden="true" />
+                  <KeyRound className="size-4 shrink-0" aria-hidden="true" />
                   {t("app.account.info.method")}
                 </dt>
-                <dd className="font-semibold text-ink">
+                <dd className="min-w-0 font-semibold text-ink">
                   {t(`app.account.provider.${profile.provider}`)}
                 </dd>
               </div>
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                 <dt className="flex items-center gap-2 text-ink-soft">
-                  <CalendarDays className="size-4" aria-hidden="true" />
+                  <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
                   {t("app.account.info.joined")}
                 </dt>
-                <dd className="font-semibold text-ink">{joined ?? "–"}</dd>
+                <dd className="min-w-0 font-semibold text-ink">{joined ?? "–"}</dd>
               </div>
             </dl>
             <div className="mt-5 border-t border-line pt-4">

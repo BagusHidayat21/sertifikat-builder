@@ -73,8 +73,10 @@ export async function IssuanceChart({ slug, months }: IssuanceChartProps) {
                         )}
                         <span
                           className={cn(
-                            "pointer-events-none absolute bottom-full z-10 mb-2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-medium text-paper opacity-0 shadow-[0_8px_20px_-8px_rgb(14_42_71/0.5)] transition-opacity duration-150 group-hover:opacity-100",
-                            current && "hidden",
+                            "pointer-events-none absolute bottom-full z-10 mb-2 hidden whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-medium text-paper opacity-0 shadow-[0_8px_20px_-8px_rgb(14_42_71/0.5)] transition-opacity duration-150 group-hover:opacity-100 sm:block",
+                            index === 0 && "left-0",
+                            index >= last - 1 && "right-0",
+                            current && "!hidden",
                           )}
                         >
                           {long.format(month)}:{" "}

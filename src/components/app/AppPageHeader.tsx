@@ -12,7 +12,7 @@ export function AppPageHeader({ title, description, actions }: AppPageHeaderProp
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-[1.75rem] font-bold leading-tight tracking-[-0.01em] text-ink sm:text-[2rem]">
+        <h1 className="break-words text-[1.75rem] font-bold leading-tight tracking-[-0.01em] text-ink sm:text-[2rem]">
           {title}
         </h1>
         {description && (
@@ -21,7 +21,7 @@ export function AppPageHeader({ title, description, actions }: AppPageHeaderProp
           </p>
         )}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex max-w-full flex-wrap gap-2 sm:shrink-0">{actions}</div>}
     </div>
   );
 }

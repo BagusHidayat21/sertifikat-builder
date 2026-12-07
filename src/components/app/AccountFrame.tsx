@@ -39,7 +39,7 @@ export async function AccountFrame({ viewer, wide = false, children }: AccountFr
       <main
         id="konten"
         className={cn(
-          "mx-auto w-full flex-1 px-4 py-8 sm:px-6 lg:py-10",
+          "mx-auto w-full min-w-0 flex-1 overflow-x-clip px-4 py-8 sm:px-6 lg:py-10",
           wide ? "max-w-6xl" : "max-w-3xl",
         )}
       >

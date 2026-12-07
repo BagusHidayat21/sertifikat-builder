@@ -48,7 +48,7 @@ export async function OverviewStats({ counts }: { counts: OverviewCounts }) {
         <div
           key={label}
           className={cn(
-            "relative flex flex-col px-5 py-4",
+            "relative flex min-w-0 flex-col px-3.5 py-3.5 sm:px-5 sm:py-4",
             index % 2 === 1 && "border-l border-line",
             index >= 2 && "border-t border-line lg:border-t-0",
             index === 2 && "lg:border-l",
@@ -63,7 +63,9 @@ export async function OverviewStats({ counts }: { counts: OverviewCounts }) {
             </span>
             <dt className="text-sm font-medium text-ink-soft">{label}</dt>
           </div>
-          <dd className="mt-3 text-[2rem] font-bold leading-none tabular-nums text-ink">{value}</dd>
+          <dd className="mt-3 text-[1.625rem] font-bold leading-none tabular-nums text-ink sm:text-[2rem]">
+            {value}
+          </dd>
           {note && <dd className="mt-2 text-xs text-ink-soft">{note}</dd>}
         </div>
       ))}

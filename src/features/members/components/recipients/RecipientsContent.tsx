@@ -128,7 +128,7 @@ export async function RecipientsContent({
 
             <ul className="divide-y divide-line md:hidden">
               {rows.map((row) => (
-                <li key={row.id} className="flex items-center gap-3 px-5 py-3">
+                <li key={row.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-ink">{row.name}</p>
                     <p className="truncate text-sm text-ink-soft">

@@ -114,19 +114,14 @@ export function ConfigureSidebar({
           ? "auto"
           : templateImageDimensions &&
               templateImageDimensions.height > templateImageDimensions.width
-            ? "calc(55vh + 6.5rem)"
-            : "calc(38vh + 5.5rem)",
+            ? "calc(55dvh + 6.5rem)"
+            : "calc(38dvh + 5.5rem)",
       }}
     >
       <div
-        className="bg-white dark:bg-gray-900 rounded-lg shadow-lg border border-gray-200 dark:border-gray-800 pt-3 sm:pt-4 md:pt-6 px-3 sm:px-4 md:px-6 pb-3 space-y-4 sm:space-y-6 lg:sticky lg:top-24 lg:h-auto lg:p-6 lg:space-y-6 h-auto lg:max-h-[calc(100vh-8rem)] overflow-y-auto"
+        className="bg-white dark:bg-gray-900 rounded-lg shadow-lg border border-gray-200 dark:border-gray-800 pt-3 sm:pt-4 md:pt-6 px-3 sm:px-4 md:px-6 pb-3 space-y-4 sm:space-y-6 lg:sticky lg:top-24 lg:h-auto lg:p-6 lg:space-y-6 h-auto lg:max-h-[calc(100dvh-8rem)] overflow-y-auto"
         style={{
-          maxHeight: isDesktop
-            ? "calc(100vh - 8rem)"
-            : templateImageDimensions &&
-                templateImageDimensions.height > templateImageDimensions.width
-              ? "calc(100vh - 55vh - 6.5rem)"
-              : "calc(100vh - 38vh - 5.5rem)",
+          maxHeight: isDesktop ? "calc(100dvh - 8rem)" : "100%",
         }}
       >
         {/* Mode Switcher - Only for dual templates */}

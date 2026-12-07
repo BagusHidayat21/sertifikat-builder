@@ -176,9 +176,14 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
         {numbers.length > 0 && (
           <dl className="divide-y divide-line rounded-xl border border-line text-sm">
             {numbers.map(([label, example]) => (
-              <div key={label} className="flex items-center justify-between gap-4 px-4 py-2.5">
+              <div
+                key={label}
+                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5"
+              >
                 <dt className="text-ink-soft">{label}</dt>
-                <dd className="font-mono text-[0.8125rem] font-semibold text-ink">{example}</dd>
+                <dd className="min-w-0 break-all text-right font-mono text-[0.8125rem] font-semibold text-ink">
+                  {example}
+                </dd>
               </div>
             ))}
           </dl>

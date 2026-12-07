@@ -41,7 +41,7 @@ export async function TeamContent({
       />
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <Panel
             id="team-members"
             title={t("app.team.members")}

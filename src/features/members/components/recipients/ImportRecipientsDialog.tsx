@@ -92,12 +92,12 @@ function ImportForm({ slug, onDone }: { slug: string; onDone: () => void }) {
   return (
     <>
       <div className={`${dialogBody} space-y-4`}>
-        <div className="flex items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3">
+        <div className="flex flex-col gap-3 rounded-xl bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-ink-soft">{t("app.recipients.import.columns")}</p>
           <button
             type="button"
             onClick={() => void downloadTemplate()}
-            className={buttonStyles({ variant: "secondary", size: "sm" })}
+            className={buttonStyles({ variant: "secondary", size: "sm", className: "shrink-0" })}
           >
             <Download aria-hidden="true" />
             {t("app.recipients.import.template")}

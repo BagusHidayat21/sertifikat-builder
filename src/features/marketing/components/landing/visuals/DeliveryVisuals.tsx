@@ -20,13 +20,15 @@ export async function EmailVisual() {
       }
     >
       <dl className="divide-y divide-line border-b border-line text-sm">
-        <div className="flex gap-3 px-4 py-2.5 sm:px-6">
+        <div className="flex min-w-0 gap-3 px-4 py-2.5 sm:px-6">
           <dt className="w-14 shrink-0 text-ink-soft">{t("landing.visual.to")}</dt>
-          <dd className="truncate text-ink">{row.email}</dd>
+          <dd className="min-w-0 flex-1 truncate text-ink">{row.email}</dd>
         </div>
-        <div className="flex gap-3 px-4 py-2.5 sm:px-6">
+        <div className="flex min-w-0 gap-3 px-4 py-2.5 sm:px-6">
           <dt className="w-14 shrink-0 text-ink-soft">{t("landing.visual.subject")}</dt>
-          <dd className="truncate font-medium text-ink">{t("landing.visual.subjectValue")}</dd>
+          <dd className="min-w-0 flex-1 truncate font-medium text-ink">
+            {t("landing.visual.subjectValue")}
+          </dd>
         </div>
       </dl>
       <div className="p-4 sm:p-6">

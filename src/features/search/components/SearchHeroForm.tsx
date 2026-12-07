@@ -83,7 +83,7 @@ export function SearchHeroForm({ defaultValue, labels }: SearchHeroFormProps) {
         {labels.formLabel}
       </label>
       {/* The frame shows focus for the whole field (ring), so the input itself needs no outline. */}
-      <div className="flex items-center gap-2 rounded-2xl border border-line bg-paper p-2 pl-4 shadow-[0_1px_2px_rgb(14_42_71/0.06),0_12px_32px_-16px_rgb(14_42_71/0.25)] transition-colors focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15">
+      <div className="flex items-center gap-2 rounded-2xl border border-line bg-paper p-2 pl-3 sm:pl-4 shadow-[0_1px_2px_rgb(14_42_71/0.06),0_12px_32px_-16px_rgb(14_42_71/0.25)] transition-colors focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15">
         <Search className="size-5 shrink-0 text-ink-soft" aria-hidden="true" />
         <input
           ref={inputRef}
@@ -99,7 +99,10 @@ export function SearchHeroForm({ defaultValue, labels }: SearchHeroFormProps) {
           aria-describedby="search-hint"
           className="h-12 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-soft/80 focus:outline-none sm:text-lg"
         />
-        <button type="submit" className={buttonStyles({ size: "lg", className: "px-5 sm:px-7" })}>
+        <button
+          type="submit"
+          className={buttonStyles({ size: "lg", className: "px-3.5 text-sm sm:px-7 sm:text-base" })}
+        >
           {labels.submit}
         </button>
       </div>

@@ -18,14 +18,14 @@ export function Window({ title, aside, children, className }: WindowProps) {
         className,
       )}
     >
-      <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-        <span className="flex gap-1.5">
+      <div className="flex min-w-0 items-center gap-3 border-b border-line px-4 py-3">
+        <span className="flex shrink-0 gap-1.5">
           <span className="size-2.5 rounded-full bg-line" />
           <span className="size-2.5 rounded-full bg-line" />
           <span className="size-2.5 rounded-full bg-line" />
         </span>
-        <span className="truncate text-sm font-semibold text-ink">{title}</span>
-        {aside && <span className="ml-auto">{aside}</span>}
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{title}</span>
+        {aside && <span className="ml-auto shrink-0">{aside}</span>}
       </div>
       {children}
     </div>

@@ -22,8 +22,8 @@ export function VerifyForm({ labels, defaultValue }: VerifyFormProps) {
         <ShieldCheck className="size-4 text-verified" aria-hidden="true" />
         {labels.label}
       </label>
-      <div className="mt-3 flex gap-2">
-        <div className="relative flex-1">
+      <div className="mt-3 flex flex-col gap-2 min-[400px]:flex-row">
+        <div className="relative min-w-0 flex-1">
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-soft"
             aria-hidden="true"

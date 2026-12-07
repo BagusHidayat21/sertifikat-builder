@@ -16,7 +16,7 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <div className="flex min-h-dvh flex-col px-5 py-4 sm:px-10">
+      <div className="flex min-h-dvh min-w-0 flex-col px-5 py-4 sm:px-10">
         <header className="flex h-12 items-center justify-between">
           <Logo label={t("site.logo.home")} />
           <div className="flex items-center gap-1">

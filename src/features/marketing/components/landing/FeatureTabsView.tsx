@@ -44,7 +44,7 @@ export function FeatureTabsView({ label, items }: FeatureTabsViewProps) {
           key={item.id}
           value={item.id}
           forceMount
-          className="mt-6 rounded-[28px] border border-line bg-surface p-6 data-[state=inactive]:hidden motion-safe:data-[state=active]:duration-300 motion-safe:data-[state=active]:animate-in motion-safe:data-[state=active]:fade-in-0 sm:p-8 lg:p-10"
+          className="mt-6 rounded-[28px] border border-line bg-surface p-4 data-[state=inactive]:hidden motion-safe:data-[state=active]:duration-300 motion-safe:data-[state=active]:animate-in motion-safe:data-[state=active]:fade-in-0 sm:p-8 lg:p-10"
         >
           {item.panel}
         </TabsPrimitive.Content>

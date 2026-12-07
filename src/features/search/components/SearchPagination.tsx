@@ -22,27 +22,27 @@ export async function SearchPagination({ term, page, pageCount }: SearchPaginati
   return (
     <nav
       aria-label={t("searchPage.pagination.label")}
-      className="mt-6 flex items-center justify-between gap-4"
+      className="mt-6 flex flex-wrap items-center justify-between gap-2 sm:gap-4"
     >
       {page > 1 ? (
         <Link
           href={pageHref(term, page - 1)}
           rel="prev"
-          className={buttonStyles({ variant: "secondary", size: "md" })}
+          className={buttonStyles({ variant: "secondary", size: "sm" })}
         >
           {t("searchPage.pagination.previous")}
         </Link>
       ) : (
         <span />
       )}
-      <p className="text-sm text-ink-soft">
+      <p className="text-xs text-ink-soft sm:text-sm">
         {t("searchPage.pagination.status", { page, pages: pageCount })}
       </p>
       {page < pageCount ? (
         <Link
           href={pageHref(term, page + 1)}
           rel="next"
-          className={buttonStyles({ variant: "secondary", size: "md" })}
+          className={buttonStyles({ variant: "secondary", size: "sm" })}
         >
           {t("searchPage.pagination.next")}
         </Link>

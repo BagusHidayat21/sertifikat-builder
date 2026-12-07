@@ -19,8 +19,8 @@ export async function SiteFooter() {
           </p>
         </div>
 
-        {/* Side by side from the smallest screen, so the footer stays short on phones. */}
-        <div className="grid grid-cols-3 gap-x-4 sm:gap-x-8">
+        {/* Two columns on narrow phones, three side-by-side from 420px up so the footer stays compact. */}
+        <div className="grid grid-cols-2 gap-x-4 gap-y-6 min-[420px]:grid-cols-3 sm:gap-x-8">
           {footerNav.map((group) => (
             <nav key={group.title} aria-label={t(group.title)}>
               <h2 className="text-sm font-semibold text-ink">{t(group.title)}</h2>

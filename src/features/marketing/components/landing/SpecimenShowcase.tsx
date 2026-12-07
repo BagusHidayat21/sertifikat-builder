@@ -57,7 +57,7 @@ export function SpecimenShowcase({
       </div>
       {/* Phones: the sheet sits under the certificate, overlapping only its signature corner. */}
       <div
-        className={`relative -mt-6 w-[56%] sm:absolute sm:bottom-0 sm:left-0 sm:mt-0 sm:w-[min(22rem,88%)] lg:-left-10 ${ENTER} motion-safe:delay-300`}
+        className={`relative -mt-6 w-[78%] sm:absolute sm:bottom-0 sm:left-0 sm:mt-0 sm:w-[min(22rem,88%)] lg:-left-10 ${ENTER} motion-safe:delay-300`}
       >
         <ParticipantSheet
           labels={sheetLabels}

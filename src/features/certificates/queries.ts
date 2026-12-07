@@ -91,6 +91,36 @@ export async function getCertificateByNumber(identifier: string): Promise<Certif
   return certByCheck || null;
 }
 
+/**
+ * Checks a batch of candidate certificate/check numbers in chunked `.in()` queries and returns
+ * those already taken, avoiding 2 per-row SELECTs during bulk generation.
+ */
+export async function getExistingCertificateNumbers(
+  numbers: readonly string[],
+): Promise<Set<string>> {
+  const unique = [...new Set(numbers.map((n) => n.trim()).filter(Boolean))];
+  const taken = new Set<string>();
+  if (unique.length === 0) return taken;
+
+  await mapInChunks(unique, POSTGREST_IN_CHUNK, 4, async (part) => {
+    const [byNo, byCheck] = await Promise.all([
+      supabaseClient.from("certificates").select("certificate_no").in("certificate_no", part),
+      supabaseClient.from("certificates").select("check_number").in("check_number", part),
+    ]);
+    if (byNo.error) throw new Error(`Failed to check certificate numbers: ${byNo.error.message}`);
+    if (byCheck.error)
+      throw new Error(`Failed to check certificate numbers: ${byCheck.error.message}`);
+    for (const row of byNo.data ?? []) {
+      if (row.certificate_no) taken.add(row.certificate_no as string);
+    }
+    for (const row of byCheck.data ?? []) {
+      if (row.check_number) taken.add(row.check_number as string);
+    }
+  });
+
+  return taken;
+}
+
 export async function getCertificateByPublicId(public_id: string): Promise<Certificate | null> {
   const { data, error } = await supabaseClient
     .from("certificates")

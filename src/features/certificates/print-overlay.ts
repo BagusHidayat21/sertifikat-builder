@@ -6,7 +6,7 @@
  * the data itself is guarded by RLS (render data is readable by the organization's members only).
  */
 
-import { getTemplate, getTemplateLayout, type Template } from "@/features/templates";
+import { getTemplatesByIds, type Template } from "@/features/templates";
 import type { CertificatePdfPage } from "@/lib/render/pdf/certificate-pdf";
 import { resolvePrintSettings } from "@/lib/render/print-mode";
 import type { TemplateLayoutConfig } from "@/types/template-layout";
@@ -38,16 +38,12 @@ export interface PrintJobResult {
 
 async function loadTemplates(certificates: Certificate[]) {
   const ids = [...new Set(certificates.map((c) => c.template_id).filter(Boolean))] as string[];
-  const entries = await Promise.all(
-    ids.map(async (id) => {
-      const template = await getTemplate(id).catch(() => null);
-      const layout = template ? await getTemplateLayout(id).catch(() => null) : null;
-      return [id, { template, layout }] as const;
-    }),
-  );
-  return new Map<string, { template: Template | null; layout: TemplateLayoutConfig | null }>(
-    entries,
-  );
+  const fetched = await getTemplatesByIds(ids).catch(() => [] as Template[]);
+  const map = new Map<string, { template: Template | null; layout: TemplateLayoutConfig | null }>();
+  for (const template of fetched) {
+    map.set(template.id, { template, layout: template.layout_config ?? null });
+  }
+  return map;
 }
 
 function planFor(

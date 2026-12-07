@@ -50,6 +50,7 @@ export interface Certificate {
   issue_date: string;
   expired_date: string | null;
   category: string | null;
+  batch_name?: string | null;
   template_id: string | null;
   member_id: string | null;
   tenant_id?: string | null;
@@ -92,6 +93,7 @@ export interface CreateCertificateData {
   issue_date: string;
   expired_date?: string;
   category?: string;
+  batch_name?: string | null;
   template_id?: string;
   member_id?: string;
   tenant_id?: string;
@@ -99,6 +101,7 @@ export interface CreateCertificateData {
   certificate_thumbnail_url?: string; // WebP preview
   score_image_url?: string; // PNG score master (dual templates)
   score_thumbnail_url?: string; // WebP score preview (dual templates)
+  pdf_url?: string; // Vector PDF (all pages)
   text_layers?: TextLayer[];
   merged_image?: string; // Support for merged image (data URL)
   /** Short id for /c/{xid}, chosen before uploading so the files are named after it. */
@@ -113,6 +116,7 @@ export interface UpdateCertificateData {
   issue_date?: string;
   expired_date?: string;
   category?: string;
+  batch_name?: string | null;
   template_id?: string;
   member_id?: string;
   certificate_image_url?: string;

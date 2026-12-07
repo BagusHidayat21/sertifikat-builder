@@ -10,6 +10,7 @@ export {
   getTenantInvites,
   getTenantInviteByToken,
   checkTenantHasData,
+  getTenantsWithData,
 } from "./queries";
 export {
   createTenantForCurrentUser,

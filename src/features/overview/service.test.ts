@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   barHeight,
+  bucketCreatedAtByMonth,
   checklistFrom,
   dayPartInJakarta,
   monthRanges,
@@ -63,6 +64,27 @@ describe("monthRanges", () => {
       [2026, 1],
     ]);
     expect(ranges[2].end).toEqual(new Date(2026, 2, 1));
+  });
+});
+
+describe("bucketCreatedAtByMonth", () => {
+  it("counts timestamps using half-open [start, end) month bounds", () => {
+    const ranges = monthRanges(new Date(2026, 1, 14), 3);
+    const timestamps = [
+      new Date(2025, 10, 30, 23, 59, 59).toISOString(), // before range
+      ranges[0].start.toISOString(), // exact start of month 0
+      new Date(2025, 11, 15, 12, 0, 0).toISOString(), // month 0
+      ranges[1].start.toISOString(), // exact boundary -> month 1, not month 0
+      new Date(2026, 1, 20, 8, 30, 0).toISOString(), // month 2
+      ranges[2].end.toISOString(), // exact end -> excluded
+      "not-a-date",
+    ];
+    expect(bucketCreatedAtByMonth(timestamps, ranges)).toEqual([2, 1, 1]);
+  });
+
+  it("returns zeros for empty timestamps", () => {
+    const ranges = monthRanges(new Date(2026, 1, 14), 3);
+    expect(bucketCreatedAtByMonth([], ranges)).toEqual([0, 0, 0]);
   });
 });
 

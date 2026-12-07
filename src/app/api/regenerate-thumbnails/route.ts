@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, internalOnly } from "@/lib/auth/server-auth";
+import { mapInChunks } from "@/lib/utils/chunk";
 import { writeFile, mkdir, access } from "fs/promises";
 import path from "path";
 import sharp from "sharp";
+
+export const runtime = "nodejs";
+
+const THUMBNAIL_CONCURRENCY = 5;
+const THUMBNAIL_DIR = path.join(process.cwd(), "public", "template", "thumbnails");
 
 export async function POST(request: Request) {
   const denied = internalOnly(request);
   if (denied) return denied;
 
   try {
-    console.log("🔄 Starting thumbnail regeneration for existing templates...");
-
     const supabase = getSupabaseAdmin();
 
     // Get all templates that don't have thumbnails yet
@@ -32,55 +36,31 @@ export async function POST(request: Request) {
       );
     }
 
-    console.log(`📋 Found ${templates?.length || 0} templates to process`);
+    const list = templates ?? [];
+    await mkdir(THUMBNAIL_DIR, { recursive: true });
 
-    const results = [];
     let processed = 0;
     let errors = 0;
 
-    for (const template of templates || []) {
+    const results = await mapInChunks(list, 1, THUMBNAIL_CONCURRENCY, async ([template]) => {
       try {
-        console.log(`🔄 Processing template: ${template.name} (${template.id})`);
+        const [mainThumb, certThumb, previewThumb] = await Promise.all([
+          template.image_path && !template.thumbnail_path
+            ? generateThumbnailFromUrl(template.image_path, template.id, "main")
+            : Promise.resolve(null),
+          template.certificate_image_url && !template.thumbnail_path
+            ? generateThumbnailFromUrl(template.certificate_image_url, template.id, "certificate")
+            : Promise.resolve(null),
+          template.preview_image_path && !template.preview_thumbnail_path
+            ? generateThumbnailFromUrl(template.preview_image_path, template.id, "preview")
+            : Promise.resolve(null),
+        ]);
 
         const updates: Record<string, string> = {};
+        if (mainThumb) updates.thumbnail_path = mainThumb;
+        if (certThumb) updates.certificate_thumbnail_path = certThumb;
+        if (previewThumb) updates.preview_thumbnail_path = previewThumb;
 
-        // Process main image
-        if (template.image_path && !template.thumbnail_path) {
-          const thumbnailUrl = await generateThumbnailFromUrl(
-            template.image_path,
-            template.id,
-            "main",
-          );
-          if (thumbnailUrl) {
-            updates.thumbnail_path = thumbnailUrl;
-          }
-        }
-
-        // Process certificate image
-        if (template.certificate_image_url && !template.thumbnail_path) {
-          const thumbnailUrl = await generateThumbnailFromUrl(
-            template.certificate_image_url,
-            template.id,
-            "certificate",
-          );
-          if (thumbnailUrl) {
-            updates.certificate_thumbnail_path = thumbnailUrl;
-          }
-        }
-
-        // Process preview image
-        if (template.preview_image_path && !template.preview_thumbnail_path) {
-          const thumbnailUrl = await generateThumbnailFromUrl(
-            template.preview_image_path,
-            template.id,
-            "preview",
-          );
-          if (thumbnailUrl) {
-            updates.preview_thumbnail_path = thumbnailUrl;
-          }
-        }
-
-        // Update database if we have new thumbnails
         if (Object.keys(updates).length > 0) {
           const { error: updateError } = await supabase
             .from("templates")
@@ -88,42 +68,42 @@ export async function POST(request: Request) {
             .eq("id", template.id);
 
           if (updateError) {
-            console.error(`❌ Error updating template ${template.id}:`, updateError);
+            console.error(`Error updating template ${template.id}:`, updateError);
             errors++;
-          } else {
-            console.log(
-              `✅ Updated template ${template.name} with thumbnails:`,
-              Object.keys(updates),
-            );
-            processed++;
+            return {
+              id: template.id,
+              name: template.name,
+              thumbnails_created: Object.keys(updates),
+              error: "Database update failed",
+              success: false,
+            };
           }
+          processed++;
         }
 
-        results.push({
+        return {
           id: template.id,
           name: template.name,
           thumbnails_created: Object.keys(updates),
           success: Object.keys(updates).length > 0,
-        });
+        };
       } catch (templateError) {
-        console.error(`❌ Error processing template ${template.id}:`, templateError);
+        console.error(`Error processing template ${template.id}:`, templateError);
         errors++;
-        results.push({
+        return {
           id: template.id,
           name: template.name,
           error: templateError instanceof Error ? templateError.message : "Unknown error",
           success: false,
-        });
+        };
       }
-    }
-
-    console.log(`✅ Thumbnail regeneration completed. Processed: ${processed}, Errors: ${errors}`);
+    });
 
     return NextResponse.json({
       success: true,
       processed,
       errors,
-      total: templates?.length || 0,
+      total: list.length,
       results,
     });
   } catch (error) {
@@ -167,15 +147,10 @@ async function generateThumbnailFromUrl(
 
       // Save thumbnail
       const thumbnailFileName = `${templateId}_${type}_thumb_320x240.webp`;
-      const thumbnailDir = path.join(process.cwd(), "public", "template", "thumbnails");
-      await mkdir(thumbnailDir, { recursive: true });
-
-      const thumbnailPath = path.join(thumbnailDir, thumbnailFileName);
+      const thumbnailPath = path.join(THUMBNAIL_DIR, thumbnailFileName);
       await writeFile(thumbnailPath, thumbnailBuffer);
 
-      const thumbnailUrl = `/template/thumbnails/${thumbnailFileName}`;
-      console.log(`✅ Generated thumbnail: ${thumbnailUrl}`);
-      return thumbnailUrl;
+      return `/template/thumbnails/${thumbnailFileName}`;
     }
 
     // Handle external URLs (Supabase storage, etc.)
@@ -200,15 +175,10 @@ async function generateThumbnailFromUrl(
 
         // Save thumbnail
         const thumbnailFileName = `${templateId}_${type}_thumb_320x240.webp`;
-        const thumbnailDir = path.join(process.cwd(), "public", "template", "thumbnails");
-        await mkdir(thumbnailDir, { recursive: true });
-
-        const thumbnailPath = path.join(thumbnailDir, thumbnailFileName);
+        const thumbnailPath = path.join(THUMBNAIL_DIR, thumbnailFileName);
         await writeFile(thumbnailPath, thumbnailBuffer);
 
-        const thumbnailUrl = `/template/thumbnails/${thumbnailFileName}`;
-        console.log(`✅ Generated thumbnail from URL: ${thumbnailUrl}`);
-        return thumbnailUrl;
+        return `/template/thumbnails/${thumbnailFileName}`;
       } catch (fetchError) {
         console.error(`❌ Error processing external URL ${imageUrl}:`, fetchError);
         return null;

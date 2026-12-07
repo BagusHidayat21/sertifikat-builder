@@ -7,7 +7,7 @@ import {
   createTenantForCurrentUser,
   updateTenant,
   deleteTenant,
-  checkTenantHasData,
+  getTenantsWithData,
 } from "@/features/tenants";
 import type { Tenant } from "@/features/tenants";
 import { supabaseClient } from "@/lib/supabase/client";
@@ -65,17 +65,12 @@ export function useTenants() {
 
   // ── helpers ────────────────────────────────────────────────────────────────
   const checkTenantsData = useCallback(async (list: Tenant[]) => {
-    const withData = new Set<string>();
-    await Promise.all(
-      list.map(async (t) => {
-        try {
-          if (await checkTenantHasData(t.id)) withData.add(t.id);
-        } catch {
-          withData.add(t.id); // safe default
-        }
-      }),
-    );
-    setTenantsWithData(withData);
+    const ids = list.map((t) => t.id);
+    try {
+      setTenantsWithData(await getTenantsWithData(ids));
+    } catch {
+      setTenantsWithData(new Set(ids)); // safe default
+    }
   }, []);
 
   // ── upload image ───────────────────────────────────────────────────────────

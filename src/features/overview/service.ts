@@ -48,6 +48,30 @@ export function monthRanges(now: Date, count: number): { start: Date; end: Date 
   });
 }
 
+/** Counts ISO timestamps falling into each `[start, end)` month range, preserving `months` order. */
+export function bucketCreatedAtByMonth(
+  timestamps: readonly string[],
+  months: readonly { start: Date; end: Date }[],
+): number[] {
+  const counts = new Array<number>(months.length).fill(0);
+  if (months.length === 0 || timestamps.length === 0) return counts;
+  const bounds = months.map(({ start, end }) => ({
+    startMs: start.getTime(),
+    endMs: end.getTime(),
+  }));
+  for (const iso of timestamps) {
+    const ms = Date.parse(iso);
+    if (Number.isNaN(ms)) continue;
+    for (let i = 0; i < bounds.length; i++) {
+      if (ms >= bounds[i].startMs && ms < bounds[i].endMs) {
+        counts[i]++;
+        break;
+      }
+    }
+  }
+  return counts;
+}
+
 export type DayPart = "morning" | "midday" | "afternoon" | "evening";
 
 /** Part of the day in Indonesia (WIB) for the greeting: pagi, siang, sore, malam. */

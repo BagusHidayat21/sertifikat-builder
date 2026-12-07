@@ -49,6 +49,23 @@ export async function getRenderDataMany(
 
 let warned = false;
 
+export interface RenderDataEntry {
+  certificateId: string;
+  tenantId: string | null | undefined;
+  data: CertificateRenderData;
+}
+
+const RENDER_DATA_UPSERT_CHUNK = 50;
+
+function warnRenderDataOnce(message: string) {
+  if (warned) return;
+  warned = true;
+  console.warn(
+    `[render-data] Not saved (${message}). Re-rendering after edits needs the ` +
+      "certificate_render_data table (supabase/migrations).",
+  );
+}
+
 /** Best effort: failing to store render data must never fail the generation that just succeeded. */
 export async function saveRenderData(
   certificateId: string,
@@ -58,11 +75,19 @@ export async function saveRenderData(
   const { error } = await supabaseClient
     .from("certificate_render_data")
     .upsert({ certificate_id: certificateId, tenant_id: tenantId ?? null, data });
-  if (error && !warned) {
-    warned = true;
-    console.warn(
-      `[render-data] Not saved (${error.message}). Re-rendering after edits needs the ` +
-        "certificate_render_data table (supabase/migrations).",
-    );
-  }
+  if (error) warnRenderDataOnce(error.message);
+}
+
+/** Best-effort batched upsert for bulk generation (chunks of 50 rows). */
+export async function saveRenderDataMany(entries: readonly RenderDataEntry[]): Promise<void> {
+  if (entries.length === 0) return;
+  await mapInChunks(entries, RENDER_DATA_UPSERT_CHUNK, 2, async (part) => {
+    const rows = part.map((entry) => ({
+      certificate_id: entry.certificateId,
+      tenant_id: entry.tenantId ?? null,
+      data: entry.data,
+    }));
+    const { error } = await supabaseClient.from("certificate_render_data").upsert(rows);
+    if (error) warnRenderDataOnce(error.message);
+  });
 }

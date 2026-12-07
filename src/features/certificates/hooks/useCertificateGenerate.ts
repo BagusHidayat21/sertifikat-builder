@@ -14,8 +14,10 @@ import {
   createCertificate,
   CreateCertificateData,
   generateCertificateNumber,
+  getCurrentUserTenantRoleForCertificate,
+  getExistingCertificateNumbers,
+  invalidateCertificatesCache,
 } from "@/features/certificates";
-import { supabaseClient } from "@/lib/supabase/client";
 import {
   renderCertificateToDataURL,
   type RenderCertificateParams,
@@ -37,8 +39,11 @@ import {
   UploadRejectedError,
 } from "@/features/certificates/upload";
 import { layoutToCertificateDefaults } from "@/features/certificates/layout-defaults";
-import { saveRenderData } from "@/features/certificates/render-data";
-import { authFetch } from "@/lib/api/auth-fetch";
+import {
+  saveRenderData,
+  saveRenderDataMany,
+  type RenderDataEntry,
+} from "@/features/certificates/render-data";
 import { ImageLoadError } from "@/lib/render/utils/image-loader";
 import { QuickGenerateParams } from "@/features/certificates/components/generate/QuickGenerateModal";
 
@@ -100,6 +105,16 @@ export interface GenerateRunOptions {
   silent?: boolean;
 }
 
+const RENDER_DATA_FLUSH_SIZE = 25;
+
+interface BatchGenerateContext {
+  skipRoleCheck?: boolean;
+  skipCacheInvalidation?: boolean;
+  /** Pre-fetched taken numbers for manual Excel/member inputs; updated as certificates are created. */
+  existingNumbers?: Set<string>;
+  /** Buffers render-data rows to be upserted in batches instead of 1 query per certificate. */
+  enqueueRenderData?: (entry: RenderDataEntry) => void;
+}
 /** Toasts that do nothing, for silent runs. */
 const quietToast = {
   loading: (..._args: unknown[]) => "" as string | number,
@@ -173,18 +188,26 @@ export function useCertificateGenerate({
     layoutConfig?: TemplateLayoutConfig | null,
     excelRowData?: Record<string, string>,
     includeSignatures = true,
+    batchName?: string,
+    batchContext?: BatchGenerateContext,
   ) => {
-    // Parts of the certificate that failed after the record was saved (back side, PDF).
+    // Parts of the certificate that failed after the front side was ready (back side, PDF).
     const warnings: string[] = [];
     if (scoreData) scoreData = autoPopulatePrestasi(scoreData);
 
     let finalIssueDate = certData.issue_date?.trim();
     if (!finalIssueDate) finalIssueDate = new Date().toISOString().split("T")[0];
 
+    // Fail fast before rendering/uploading when a manual certificate number is already taken.
+    const manualNo = certData.certificate_no?.trim();
+    if (manualNo && batchContext?.existingNumbers?.has(manualNo)) {
+      throw new Error(`[Database Phase] Error: Certificate with number ${manualNo} already exists`);
+    }
+
     // Template-defined numbering (e.g. "SERKOM/UBIG/JC/{SEQ:3}/{YYYY}") reserves its sequence in the
     // database, so concurrent generations never get the same number.
     let numbered: AllocatedNumbers | null = null;
-    let finalCertificateNo = certData.certificate_no?.trim();
+    let finalCertificateNo = manualNo;
     if (!finalCertificateNo && layoutConfig?.numbering) {
       numbered = await allocateCertificateNumbers(layoutConfig.numbering, finalIssueDate);
       finalCertificateNo = numbered.certificateNo;
@@ -270,28 +293,94 @@ export function useCertificateGenerate({
       maxWidth: 1200,
     });
 
-    async function uploadToStorage(imageData: string, fileName: string) {
-      const resp = await authFetch("/api/upload-to-storage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageData, fileName }),
-      });
-      if (!resp.ok) throw new Error(`Failed to upload ${fileName}: ${await resp.text()}`);
-      const r = await resp.json();
-      if (!r.success) throw new Error(`Upload failed: ${r.error}`);
-      return r.url as string;
-    }
-
-    // Phase 2: Upload certificate image to Storage, under the certificate's own xid (given to the
-    // row below), so these are its final files: nothing is uploaded twice or left behind.
+    // Phase 2: Upload front certificate image + WebP preview in parallel under the certificate's xid.
     let certImgUrl: string;
     let certThumbUrl: string;
     try {
-      certImgUrl = await uploadWithRetry(certImgDataUrl, certFileName);
-      certThumbUrl = await uploadWithRetry(certThumb, `${xid}_cert.webp`);
+      [certImgUrl, certThumbUrl] = await Promise.all([
+        uploadWithRetry(certImgDataUrl, certFileName),
+        uploadWithRetry(certThumb, `${xid}_cert.webp`),
+      ]);
     } catch (uploadErr) {
       if (uploadErr instanceof UploadRejectedError) throw uploadErr;
       throw new Error(`[Upload Phase] ${String(uploadErr)}`);
+    }
+
+    // Phase 3: Render & upload optional back side and vector PDF before inserting, so all URLs are
+    // saved in a single INSERT instead of 2 extra UPDATE queries per certificate.
+    let scoreImgUrl: string | undefined;
+    let scoreThumbUrl: string | undefined;
+    if (template.score_image_url) {
+      try {
+        const scoreLayout = layoutConfig?.score;
+        const hasBackLayers =
+          Boolean(scoreLayout) &&
+          ((scoreLayout?.textLayers?.length ?? 0) > 0 ||
+            (scoreLayout?.photoLayers?.length ?? 0) > 0);
+        let scoreImgDataUrl: string;
+        if (scoreLayout && hasBackLayers) {
+          scoreRender = buildSideRenderParams({
+            side: "score",
+            templateId: template.id,
+            templateName: template.name,
+            templateImageUrl: getTemplateScoreImageUrl(template) ?? template.score_image_url,
+            textLayers: scoreLayout.textLayers,
+            photoLayers: scoreLayout.photoLayers,
+            qrLayers: scoreLayout.qrLayers,
+            lineLayers: scoreLayout.lineLayers,
+            values: renderValues,
+            verifyUrl,
+            legacyAdjustments: usesLegacyAdjustments(layoutConfig),
+            includeSignatures,
+          });
+          scoreImgDataUrl = await renderCertificateToDataURL(scoreRender);
+        } else {
+          scoreImgDataUrl = await renderCertificateToDataURL({
+            templateImageUrl: getTemplateScoreImageUrl(template) ?? template.score_image_url,
+            textLayers: [],
+            photoLayers: [],
+            qrLayers: [],
+            templateId: template.id,
+            templateName: template.name,
+          });
+        }
+        const scoreThumb = await generateThumbnail(scoreImgDataUrl, {
+          format: "webp",
+          quality: 0.85,
+          maxWidth: 1200,
+        });
+        [scoreImgUrl, scoreThumbUrl] = await Promise.all([
+          uploadWithRetry(scoreImgDataUrl, `${xid}_score.png`),
+          uploadWithRetry(scoreThumb, `preview/${xid}_score.webp`),
+        ]);
+      } catch (err) {
+        if (isBatchFatal(err)) throw err;
+        console.error("⚠️ Failed to generate score/back image:", err);
+        warnings.push(t("certGenerate.warnBackSide"));
+      }
+    }
+
+    let pdfUrl: string | undefined;
+    const pdfBackground = layoutConfig?.pdfBackground;
+    if (pdfBackground?.certificate) {
+      try {
+        const { renderCertificatePdf } = await import("@/lib/render/pdf/certificate-pdf");
+        const pages = [{ ...frontRender, background: pdfBackground.certificate }];
+        if (scoreRender && pdfBackground.score) {
+          pages.push({ ...scoreRender, background: pdfBackground.score });
+        }
+        const pdfBytes = await renderCertificatePdf(pages, {
+          title: `${finalCertData.certificate_no} - ${member.name.trim()}`,
+        });
+        pdfUrl = await uploadWithRetry(
+          await bytesToDataUrl(pdfBytes, "application/pdf"),
+          `${xid}.pdf`,
+        );
+      } catch (err) {
+        if (isBatchFatal(err)) throw err;
+        console.error("⚠️ Failed to generate PDF:", err);
+        warnings.push(t("certGenerate.warnPdf"));
+      }
     }
 
     const certificateDataToSave: CreateCertificateData = {
@@ -303,6 +392,7 @@ export function useCertificateGenerate({
       expired_date: finalCertData.expired_date || undefined,
       category: template.category || undefined,
       template_id: template.id,
+      batch_name: batchName?.trim() || null,
       member_id: member.id.startsWith("temp-") ? undefined : member.id,
       tenant_id: selectedTenantId || undefined,
       xid,
@@ -329,122 +419,48 @@ export function useCertificateGenerate({
       merged_image: certImgUrl,
       certificate_image_url: certImgUrl,
       certificate_thumbnail_url: certThumbUrl,
+      score_image_url: scoreImgUrl,
+      score_thumbnail_url: scoreThumbUrl,
+      pdf_url: pdfUrl,
     };
 
-    // Phase 3: Save certificate record to database
+    // Phase 4: Save complete certificate record in a single INSERT.
     let savedCertificate: Awaited<ReturnType<typeof createCertificate>>;
     try {
-      savedCertificate = await createCertificate(certificateDataToSave);
+      savedCertificate = await createCertificate(certificateDataToSave, {
+        skipRoleCheck: batchContext?.skipRoleCheck,
+        skipDuplicateCheck: true,
+        minimalReturn: true,
+        skipCacheInvalidation: batchContext?.skipCacheInvalidation,
+      });
     } catch (dbErr) {
       throw new Error(`[Database Phase] ${String(dbErr)}`);
     }
 
-    // Inputs for rendering this certificate again after an edit (best effort, migration 014).
-    await saveRenderData(savedCertificate.id, selectedTenantId, {
-      version: 1,
-      layoutSavedAt: layoutConfig?.lastSavedAt ?? null,
-      dateFormat,
-      memberName: member.name,
-      certData: renderValues.certData,
-      excelRowData,
-      scoreData,
-      numberingVars,
-      includeSignatures,
-    });
-
-    if (template.score_image_url) {
-      try {
-        const scoreLayout = layoutConfig?.score;
-        const hasBackLayers =
-          Boolean(scoreLayout) &&
-          ((scoreLayout?.textLayers?.length ?? 0) > 0 ||
-            (scoreLayout?.photoLayers?.length ?? 0) > 0);
-        if (scoreLayout && hasBackLayers) {
-          scoreRender = buildSideRenderParams({
-            side: "score",
-            templateId: template.id,
-            templateName: template.name,
-            templateImageUrl: getTemplateScoreImageUrl(template) ?? template.score_image_url,
-            textLayers: scoreLayout.textLayers,
-            photoLayers: scoreLayout.photoLayers,
-            qrLayers: scoreLayout.qrLayers,
-            lineLayers: scoreLayout.lineLayers,
-            values: renderValues,
-            verifyUrl,
-            legacyAdjustments: usesLegacyAdjustments(layoutConfig),
-            includeSignatures,
-          });
-          const scoreImgDataUrl = await renderCertificateToDataURL(scoreRender);
-          const scoreThumb = await generateThumbnail(scoreImgDataUrl, {
-            format: "webp",
-            quality: 0.85,
-            maxWidth: 1200,
-          });
-          const scorePngUrl = await uploadWithRetry(
-            scoreImgDataUrl,
-            `${savedCertificate.xid}_score.png`,
-          );
-          const scoreWebpUrl = await uploadWithRetry(scoreThumb, `preview/${xid}_score.webp`);
-          await supabaseClient
-            .from("certificates")
-            .update({ score_image_url: scorePngUrl, score_thumbnail_url: scoreWebpUrl })
-            .eq("id", savedCertificate.id);
-        } else {
-          const scoreImgDataUrl = await renderCertificateToDataURL({
-            templateImageUrl: getTemplateScoreImageUrl(template) ?? template.score_image_url,
-            textLayers: [],
-            photoLayers: [],
-            qrLayers: [],
-            templateId: template.id,
-            templateName: template.name,
-          });
-          const scoreThumb = await generateThumbnail(scoreImgDataUrl, {
-            format: "webp",
-            quality: 0.85,
-            maxWidth: 1200,
-          });
-          const scorePngUrl = await uploadWithRetry(
-            scoreImgDataUrl,
-            `${savedCertificate.xid}_score.png`,
-          );
-          const scoreWebpUrl = await uploadWithRetry(scoreThumb, `preview/${xid}_score.webp`);
-          await supabaseClient
-            .from("certificates")
-            .update({ score_image_url: scorePngUrl, score_thumbnail_url: scoreWebpUrl })
-            .eq("id", savedCertificate.id);
-        }
-      } catch (err) {
-        if (isBatchFatal(err)) throw err;
-        console.error("⚠️ Failed to generate score/back image:", err);
-        warnings.push(t("certGenerate.warnBackSide"));
-      }
+    if (batchContext?.existingNumbers && savedCertificate.certificate_no) {
+      batchContext.existingNumbers.add(savedCertificate.certificate_no);
     }
 
-    // Phase 5: sharp vector PDF, when the template provides PDF backgrounds
-    const pdfBackground = layoutConfig?.pdfBackground;
-    if (pdfBackground?.certificate) {
-      try {
-        const { renderCertificatePdf } = await import("@/lib/render/pdf/certificate-pdf");
-        const pages = [{ ...frontRender, background: pdfBackground.certificate }];
-        if (scoreRender && pdfBackground.score) {
-          pages.push({ ...scoreRender, background: pdfBackground.score });
-        }
-        const pdfBytes = await renderCertificatePdf(pages, {
-          title: `${finalCertData.certificate_no} - ${member.name.trim()}`,
-        });
-        const pdfUrl = await uploadWithRetry(
-          await bytesToDataUrl(pdfBytes, "application/pdf"),
-          `${savedCertificate.xid}.pdf`,
-        );
-        await supabaseClient
-          .from("certificates")
-          .update({ pdf_url: pdfUrl })
-          .eq("id", savedCertificate.id);
-      } catch (err) {
-        if (isBatchFatal(err)) throw err;
-        console.error("⚠️ Failed to generate PDF:", err);
-        warnings.push(t("certGenerate.warnPdf"));
-      }
+    // Inputs for rendering this certificate again after an edit (best effort, batched in bulk runs).
+    const renderEntry: RenderDataEntry = {
+      certificateId: savedCertificate.id,
+      tenantId: selectedTenantId,
+      data: {
+        version: 1,
+        layoutSavedAt: layoutConfig?.lastSavedAt ?? null,
+        dateFormat,
+        memberName: member.name,
+        certData: renderValues.certData,
+        excelRowData,
+        scoreData,
+        numberingVars,
+        includeSignatures,
+      },
+    };
+    if (batchContext?.enqueueRenderData) {
+      batchContext.enqueueRenderData(renderEntry);
+    } else {
+      await saveRenderData(renderEntry.certificateId, renderEntry.tenantId, renderEntry.data);
     }
 
     return { certificate: savedCertificate, warnings };
@@ -573,7 +589,16 @@ export function useCertificateGenerate({
     };
     const loadingToast = notify.loading(t("quickGenerate.generatingCertificates"));
     try {
-      const layoutConfig = await getTemplateLayout(params.template.id);
+      const [layoutConfig, tenantRole] = await Promise.all([
+        getTemplateLayout(params.template.id),
+        selectedTenantId
+          ? getCurrentUserTenantRoleForCertificate(selectedTenantId)
+          : Promise.resolve("verified"),
+      ]);
+      if (selectedTenantId && !tenantRole) {
+        throw new Error("You are not a member of this tenant");
+      }
+
       let defaults: TemplateDefaults | null = layoutToCertificateDefaults(
         params.template,
         layoutConfig,
@@ -599,31 +624,59 @@ export function useCertificateGenerate({
           onProgress?.(0, total);
           const failures: GenerateFailure[] = [];
           const warnings: string[] = [];
-          for (const member of params.members) {
-            try {
-              const result = await generateSingleCertificate(
-                params.template,
-                member,
-                params.certificateData,
-                defaults,
-                params.dateFormat,
-                params.scoreDataMap?.[member.id],
-                layoutConfig,
-                undefined,
-                params.includeSignatures ?? true,
-              );
-              generated++;
-              warnings.push(...result.warnings.map((w) => `${member.name}: ${w}`));
-              notify.loading(`${t("quickGenerate.generatingCertificates")} ${generated}/${total}`, {
-                id: loadingToast,
-              });
-            } catch (e) {
-              logGenerateFailure(member.name, e);
-              failures.push({ label: member.name, reason: failureReason(e) });
-              if (isBatchFatal(e)) break;
-            } finally {
-              onProgress?.(++done, total);
+          const pendingRenderData: RenderDataEntry[] = [];
+          const flushRenderData = async () => {
+            if (pendingRenderData.length === 0) return;
+            await saveRenderDataMany(pendingRenderData.splice(0, pendingRenderData.length));
+          };
+          const manualNo = params.certificateData.certificate_no?.trim();
+          const existingNumbers = manualNo
+            ? await getExistingCertificateNumbers([manualNo])
+            : new Set<string>();
+          const batchContext: BatchGenerateContext = {
+            skipRoleCheck: true,
+            skipCacheInvalidation: true,
+            existingNumbers,
+            enqueueRenderData: (entry) => pendingRenderData.push(entry),
+          };
+          try {
+            for (const member of params.members) {
+              try {
+                const result = await generateSingleCertificate(
+                  params.template,
+                  member,
+                  params.certificateData,
+                  defaults,
+                  params.dateFormat,
+                  params.scoreDataMap?.[member.id],
+                  layoutConfig,
+                  undefined,
+                  params.includeSignatures ?? true,
+                  params.batchName,
+                  batchContext,
+                );
+                generated++;
+                warnings.push(...result.warnings.map((w) => `${member.name}: ${w}`));
+                if (pendingRenderData.length >= RENDER_DATA_FLUSH_SIZE) {
+                  await flushRenderData();
+                }
+                notify.loading(
+                  `${t("quickGenerate.generatingCertificates")} ${generated}/${total}`,
+                  {
+                    id: loadingToast,
+                  },
+                );
+              } catch (e) {
+                logGenerateFailure(member.name, e);
+                failures.push({ label: member.name, reason: failureReason(e) });
+                if (isBatchFatal(e)) break;
+              } finally {
+                onProgress?.(++done, total);
+              }
             }
+          } finally {
+            await flushRenderData();
+            if (generated > 0) await invalidateCertificatesCache();
           }
           notify.dismiss(loadingToast);
           report(total, generated, failures, warnings);
@@ -637,6 +690,10 @@ export function useCertificateGenerate({
           ) {
             memberScoreData = params.scoreDataMap[params.member.id];
           }
+          const manualNo = params.certificateData.certificate_no?.trim();
+          const existingNumbers = manualNo
+            ? await getExistingCertificateNumbers([manualNo])
+            : undefined;
           const result = await generateSingleCertificate(
             params.template,
             params.member,
@@ -647,6 +704,8 @@ export function useCertificateGenerate({
             layoutConfig,
             undefined,
             params.includeSignatures ?? true,
+            params.batchName,
+            { skipRoleCheck: true, existingNumbers },
           );
           notify.dismiss(loadingToast);
           onProgress?.(1, 1);
@@ -674,74 +733,99 @@ export function useCertificateGenerate({
         onProgress?.(0, total);
         const failures: GenerateFailure[] = [];
         const warnings: string[] = [];
-        for (const [index, { row, name, issueDate, expiredDate }] of rows.valid.entries()) {
-          try {
-            const certNo = String(row.certificate_no || row.cert_no || "");
-            // Saved recipient (see useIssueRun), or a stand-in when the row could not be saved.
-            const savedId = typeof row.member_id === "string" ? row.member_id : "";
-            const tempMember: Member = {
-              id: savedId || `temp-${Date.now()}-${index}`,
-              name,
-              email: String(row.email || ""),
-              organization: String(row.organization || ""),
-              phone: String(row.phone || ""),
-              job: String(row.job || ""),
-              date_of_birth: null,
-              address: String(row.address || ""),
-              city: String(row.city || ""),
-              notes: "",
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            };
-            const excelRowData: Record<string, string> = {};
-            for (const [k, v] of Object.entries(row)) {
-              if (SYSTEM_COLUMNS.has(k)) continue;
-              const text = excelCellText(v, params.dateFormat);
-              if (text) excelRowData[k] = text;
-            }
-            let excelScoreData: Record<string, string> | undefined;
-            if (params.template.score_image_url && layoutConfig?.score) {
-              excelScoreData = {};
-              for (const layer of layoutConfig.score.textLayers || []) {
-                if (
-                  ["name", "certificate_no", "issue_date", "score_date", "description"].includes(
-                    layer.id,
-                  )
-                )
-                  continue;
-                const text = excelCellText(row[layer.id], params.dateFormat);
-                if (text) excelScoreData[layer.id] = text;
+        const pendingRenderData: RenderDataEntry[] = [];
+        const flushRenderData = async () => {
+          if (pendingRenderData.length === 0) return;
+          await saveRenderDataMany(pendingRenderData.splice(0, pendingRenderData.length));
+        };
+        const manualNumbers = rows.valid
+          .map(({ row }) => String(row.certificate_no || row.cert_no || "").trim())
+          .filter(Boolean);
+        const existingNumbers = await getExistingCertificateNumbers(manualNumbers);
+        const batchContext: BatchGenerateContext = {
+          skipRoleCheck: true,
+          skipCacheInvalidation: true,
+          existingNumbers,
+          enqueueRenderData: (entry) => pendingRenderData.push(entry),
+        };
+        try {
+          for (const [index, { row, name, issueDate, expiredDate }] of rows.valid.entries()) {
+            try {
+              const certNo = String(row.certificate_no || row.cert_no || "");
+              // Saved recipient (see useIssueRun), or a stand-in when the row could not be saved.
+              const savedId = typeof row.member_id === "string" ? row.member_id : "";
+              const tempMember: Member = {
+                id: savedId || `temp-${Date.now()}-${index}`,
+                name,
+                email: String(row.email || ""),
+                organization: String(row.organization || ""),
+                phone: String(row.phone || ""),
+                job: String(row.job || ""),
+                date_of_birth: null,
+                address: String(row.address || ""),
+                city: String(row.city || ""),
+                notes: "",
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+              };
+              const excelRowData: Record<string, string> = {};
+              for (const [k, v] of Object.entries(row)) {
+                if (SYSTEM_COLUMNS.has(k)) continue;
+                const text = excelCellText(v, params.dateFormat);
+                if (text) excelRowData[k] = text;
               }
+              let excelScoreData: Record<string, string> | undefined;
+              if (params.template.score_image_url && layoutConfig?.score) {
+                excelScoreData = {};
+                for (const layer of layoutConfig.score.textLayers || []) {
+                  if (
+                    ["name", "certificate_no", "issue_date", "score_date", "description"].includes(
+                      layer.id,
+                    )
+                  )
+                    continue;
+                  const text = excelCellText(row[layer.id], params.dateFormat);
+                  if (text) excelScoreData[layer.id] = text;
+                }
+              }
+              const result = await generateSingleCertificate(
+                params.template,
+                tempMember,
+                {
+                  certificate_no: certNo,
+                  description: String(row.description || ""),
+                  issue_date: issueDate,
+                  expired_date: expiredDate,
+                  no_expiry: params.certificateData?.no_expiry,
+                },
+                defaults,
+                params.dateFormat,
+                excelScoreData,
+                layoutConfig,
+                excelRowData,
+                params.includeSignatures ?? true,
+                params.batchName,
+                batchContext,
+              );
+              generated++;
+              warnings.push(...result.warnings.map((w) => `${name}: ${w}`));
+              if (pendingRenderData.length >= RENDER_DATA_FLUSH_SIZE) {
+                await flushRenderData();
+              }
+              notify.loading(`${t("quickGenerate.generatingCertificates")} ${generated}/${total}`, {
+                id: loadingToast,
+              });
+            } catch (e) {
+              logGenerateFailure(`Excel row ${index + 1}: ${name}`, e);
+              failures.push({ label: name, reason: failureReason(e) });
+              if (isBatchFatal(e)) break;
+            } finally {
+              onProgress?.(++done, total);
             }
-            const result = await generateSingleCertificate(
-              params.template,
-              tempMember,
-              {
-                certificate_no: certNo,
-                description: String(row.description || ""),
-                issue_date: issueDate,
-                expired_date: expiredDate,
-                no_expiry: params.certificateData?.no_expiry,
-              },
-              defaults,
-              params.dateFormat,
-              excelScoreData,
-              layoutConfig,
-              excelRowData,
-              params.includeSignatures ?? true,
-            );
-            generated++;
-            warnings.push(...result.warnings.map((w) => `${name}: ${w}`));
-            notify.loading(`${t("quickGenerate.generatingCertificates")} ${generated}/${total}`, {
-              id: loadingToast,
-            });
-          } catch (e) {
-            logGenerateFailure(`Excel row ${index + 1}: ${name}`, e);
-            failures.push({ label: name, reason: failureReason(e) });
-            if (isBatchFatal(e)) break;
-          } finally {
-            onProgress?.(++done, total);
           }
+        } finally {
+          await flushRenderData();
+          if (generated > 0) await invalidateCertificatesCache();
         }
         notify.dismiss(loadingToast);
         report(total, generated, failures, warnings);

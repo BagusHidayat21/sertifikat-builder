@@ -1512,15 +1512,24 @@ export const id = {
     "Hanya isi sertifikat tanpa desain kertas, untuk dicetak di kertas blanko yang desainnya sudah tercetak. Posisinya sama persis dengan sertifikat lengkap.",
   "app.print.count": "{count} sertifikat",
   "app.print.sides": "Halaman yang dicetak",
-  "app.print.front": "Depan saja (1 halaman per sertifikat)",
-  "app.print.both": "Depan dan halaman nilai",
+  "app.print.front": "Depan saja (1 file PDF)",
+  "app.print.back": "Belakang / halaman nilai saja (1 file PDF)",
+  "app.print.separate": "Depan & belakang terpisah (2 file PDF: depan sendiri, belakang sendiri)",
+  "app.print.both": "Depan & belakang digabung (1 file PDF, untuk cetak bolak-balik)",
   "app.print.tip":
     "Uji dulu di 1 lembar. Kalau printer meleset, atur geser cetak di editor template (Cetak di kertas blanko).",
   "app.print.download": "Unduh PDF cetak",
   "app.print.preparing": "Menyiapkan data…",
   "app.print.working": "Menggambar {done} dari {total} halaman…",
   "app.print.done": "PDF cetak siap: {pages} halaman.",
+  "app.print.doneSeparate":
+    "2 PDF cetak siap ({pages} total halaman): depan dan belakang terpisah.",
   "app.print.none": "Tidak ada sertifikat yang bisa dibuat versi cetaknya.",
+  "app.print.noBack": "Sertifikat yang dipilih tidak memiliki halaman belakang/nilai.",
+  "app.print.redownloadFront": "Unduh depan ({pages} hal)",
+  "app.print.redownloadBack": "Unduh belakang ({pages} hal)",
+  "app.print.separateHint":
+    "Kedua file sudah diunduh otomatis. Jika browser menahan file kedua, klik tombol di bawah.",
   "app.print.skipped":
     "{count} sertifikat dilewati karena datanya tidak bisa digambar ulang: {numbers}",
   "app.print.failed": "Gagal membuat PDF cetak.",

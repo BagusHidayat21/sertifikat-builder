@@ -1,10 +1,12 @@
 "use client";
 
-import { Printer, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { Loader2, Printer, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { cn } from "@/lib/utils";
+import { listMatchingCertificateIds } from "../../actions";
 import { useCertificatePanel } from "./CertificatePanelProvider";
 
 const box = "size-4 shrink-0 cursor-pointer accent-brand";
@@ -28,19 +30,26 @@ export function CertificateCheckbox({ id, number }: { id: string; number: string
 interface CertificateSelectionBarProps {
   /** Certificates on this page, top to bottom. */
   pageIds: string[];
-  /** Every certificate matching the search and filters (all pages), when not too many. */
-  allIds: string[] | null;
+  /** Every certificate matching the search and filters across all pages. */
   total: number;
+  organizationSlug: string;
+  filters: { q: string; template: string; status: "valid" | "expired" | "" };
 }
 
 /**
  * Above the list: tick the whole page, or every match of the search and filters across pages,
  * then download one print PDF of the ticked certificates (ordered by certificate number).
  */
-export function CertificateSelectionBar({ pageIds, allIds, total }: CertificateSelectionBarProps) {
+export function CertificateSelectionBar({
+  pageIds,
+  total,
+  organizationSlug,
+  filters,
+}: CertificateSelectionBarProps) {
   const { t } = useLanguage();
   const panel = useCertificatePanel();
   const pageBox = useRef<HTMLInputElement>(null);
+  const [loadingAll, setLoadingAll] = useState(false);
   const onPage = pageIds.filter((id) => panel.selected.has(id)).length;
   const allPage = pageIds.length > 0 && onPage === pageIds.length;
   const count = panel.selected.size;
@@ -50,7 +59,25 @@ export function CertificateSelectionBar({ pageIds, allIds, total }: CertificateS
   }, [onPage, allPage]);
 
   if (!panel.canManage) return null;
-  const canSelectAll = allIds !== null && allIds.length > count;
+  const canSelectAll = total > count;
+
+  async function selectAllMatches() {
+    if (loadingAll) return;
+    setLoadingAll(true);
+    try {
+      const result = await listMatchingCertificateIds(organizationSlug, filters);
+      if (!result.ok) {
+        toast.error(t("app.print.failed"));
+        return;
+      }
+      panel.select(result.ids, true);
+    } catch (error) {
+      console.error("[print] Failed to load all matching certificate ids:", error);
+      toast.error(t("app.print.failed"));
+    } finally {
+      setLoadingAll(false);
+    }
+  }
 
   return (
     <div
@@ -79,10 +106,17 @@ export function CertificateSelectionBar({ pageIds, allIds, total }: CertificateS
           {canSelectAll && (
             <button
               type="button"
-              onClick={() => panel.select(allIds, true)}
-              className="font-semibold text-brand hover:underline"
+              disabled={loadingAll}
+              onClick={() => void selectAllMatches()}
+              className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline disabled:opacity-60"
             >
-              {t("app.certs.select.all", { count: allIds.length })}
+              {loadingAll && (
+                <Loader2
+                  className="size-3.5 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              )}
+              {t("app.certs.select.all", { count: total })}
             </button>
           )}
           <div className="ml-auto flex items-center gap-2">
@@ -106,9 +140,6 @@ export function CertificateSelectionBar({ pageIds, allIds, total }: CertificateS
             </button>
           </div>
         </>
-      )}
-      {count === 0 && allIds === null && total > pageIds.length && (
-        <span className="text-ink-soft">{t("app.certs.select.tooMany")}</span>
       )}
     </div>
   );

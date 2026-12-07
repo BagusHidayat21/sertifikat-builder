@@ -114,24 +114,31 @@ export const listCertificates = cache(
   },
 );
 
-/** Most certificates "select every match" takes at once (one print PDF). */
-export const SELECT_ALL_LIMIT = 1000;
+/** Rows per PostgREST page when reading all matching certificate ids (matches max_rows). */
+const ID_PAGE_SIZE = 1000;
 
 /** Ids of every certificate matching the list's search and filters (all pages), newest first. */
 export const listCertificateIds = cache(
   async (tenantId: string, filters: CertificateFilters): Promise<string[]> => {
     const sb = await createSessionServerClient();
-    const { data, error } = await withFilters(
-      sb
-        .from("certificates")
-        .select("id")
-        .eq("tenant_id", tenantId)
-        .order("created_at", { ascending: false })
-        .range(0, SELECT_ALL_LIMIT - 1),
-      filters,
-    );
-    if (error) throw new Error(`Loading certificate ids failed: ${error.message}`);
-    return (data ?? []).map((row) => (row as { id: string }).id);
+    const ids: string[] = [];
+    for (let offset = 0; ; offset += ID_PAGE_SIZE) {
+      const { data, error } = await withFilters(
+        sb
+          .from("certificates")
+          .select("id")
+          .eq("tenant_id", tenantId)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(offset, offset + ID_PAGE_SIZE - 1),
+        filters,
+      );
+      if (error) throw new Error(`Loading certificate ids failed: ${error.message}`);
+      const page = (data ?? []) as { id: string }[];
+      for (const row of page) ids.push(row.id);
+      if (page.length < ID_PAGE_SIZE) break;
+    }
+    return ids;
   },
 );
 

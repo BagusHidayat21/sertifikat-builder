@@ -1529,6 +1529,10 @@ export const en: Record<TranslationKey, string> = {
   "app.certs.deleteBody":
     "Certificate {number} and its images will be deleted. Its check page will stop working.",
   "app.certs.deleted": "Certificate deleted.",
+  "app.certs.deleteStorageFailed":
+    "Could not remove the certificate files from storage, so the certificate was not deleted. Please try again.",
+  "app.certs.deletePartial":
+    "The certificate files were removed, but the database record could not be deleted. Try deleting again to finish.",
   "app.certs.send.title": "Send certificate",
   "app.certs.send.lead": "{name}'s certificate image is attached to the email.",
   "app.certs.send.to": "Recipient email",

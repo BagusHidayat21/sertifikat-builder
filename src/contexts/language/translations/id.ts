@@ -1531,6 +1531,10 @@ export const id = {
   "app.certs.deleteBody":
     "Sertifikat {number} dan gambarnya akan dihapus. Halaman ceknya tidak bisa dibuka lagi.",
   "app.certs.deleted": "Sertifikat dihapus.",
+  "app.certs.deleteStorageFailed":
+    "File sertifikat gagal dihapus dari penyimpanan, sehingga data sertifikat belum dihapus. Silakan coba lagi.",
+  "app.certs.deletePartial":
+    "File sertifikat sudah dihapus, tetapi catatan di database gagal dihapus. Coba hapus lagi untuk menyelesaikannya.",
   "app.certs.send.title": "Kirim sertifikat",
   "app.certs.send.lead": "Gambar sertifikat {name} dilampirkan di email.",
   "app.certs.send.to": "Email penerima",

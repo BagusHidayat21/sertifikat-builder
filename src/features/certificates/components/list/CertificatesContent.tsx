@@ -1,7 +1,9 @@
+import type { Route } from "next";
 import Link from "next/link";
-import { FileBadge, Stamp } from "lucide-react";
+import { FileBadge, Folder, Layers, List, Stamp } from "lucide-react";
 import { AppPageHeader } from "@/components/app/AppPageHeader";
 import { EmptyState } from "@/components/app/EmptyState";
+import { FilterCombobox, type FilterOption } from "@/components/app/FilterCombobox";
 import { ListSearch } from "@/components/app/ListSearch";
 import { Pagination } from "@/components/app/Pagination";
 import { orgHref } from "@/components/app/nav";
@@ -11,33 +13,50 @@ import { imageSrc } from "@/features/verification";
 import { hasOrgRole, type Organization } from "@/lib/auth/session-types";
 import { cn } from "@/lib/utils";
 import { getSiteUrl } from "@/lib/utils/site-url";
+import { groupCertificatesByBatch, UNGROUPED_BATCH } from "../../issue-batches";
 import {
   type CertificateFilters,
+  type CertificateListView,
   type CertificateRow,
+  listBatchOptions,
   listCertificates,
   listTemplateOptions,
 } from "../../server";
 import { CertificateActions, CertificatePreviewTrigger } from "./CertificateActions";
 import { CertificatePanelProvider } from "./CertificatePanelProvider";
-import { CertificateCheckbox, CertificateSelectionBar } from "./CertificateSelection";
+import {
+  CertificateCheckbox,
+  CertificateSelectionBar,
+  GroupSelectCheckbox,
+} from "./CertificateSelection";
 import { toCertificateView } from "./to-view";
 
-const filterSelect =
-  "h-10 rounded-[10px] border border-line bg-paper px-3 pr-8 text-sm text-ink hover:border-ink/30 focus:border-brand";
+function buildCertificatesHref(slug: string, params: Record<string, string | undefined>): Route {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value) query.set(key, value);
+  }
+  const base = orgHref(slug, "sertifikat");
+  const qs = query.toString();
+  return (qs ? `${base}?${qs}` : base) as Route;
+}
 
 /** /org/[org]/sertifikat: every certificate issued by the organization, searchable and filterable. */
 export async function CertificatesContent({
   organization,
   filters,
+  view = "list",
 }: {
   organization: Organization;
   filters: CertificateFilters;
+  view?: CertificateListView;
 }) {
   const [t, language] = await Promise.all([getT(), getLanguage()]);
   const canManage = hasOrgRole(organization.role, ["owner", "manager"]);
-  const [{ rows, total }, templates] = await Promise.all([
+  const [{ rows, total }, templates, batchData] = await Promise.all([
     listCertificates(organization.id, filters),
     listTemplateOptions(organization.id),
+    listBatchOptions(organization.id),
   ]);
   const origin = getSiteUrl();
   const date = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
@@ -46,12 +65,75 @@ export async function CertificatesContent({
     year: "numeric",
     timeZone: "UTC",
   });
-  const view = (row: CertificateRow) => toCertificateView(row, origin);
-  const filtered = Boolean(filters.q || filters.template || filters.status);
+  const makeView = (row: CertificateRow) => toCertificateView(row, origin);
+  const filtered = Boolean(filters.q || filters.template || filters.status || filters.batch);
   const keep = {
     q: filters.q || undefined,
+    batch: filters.batch || undefined,
     template: filters.template || undefined,
     status: filters.status || undefined,
+    view: view === "grouped" ? "grouped" : undefined,
+  };
+
+  const batchOptions: FilterOption[] = [
+    ...batchData.batches.map((b) => ({ value: b.name, label: b.name, count: b.count })),
+    ...(batchData.ungroupedCount > 0
+      ? [
+          {
+            value: UNGROUPED_BATCH,
+            label: t("app.batch.ungrouped"),
+            count: batchData.ungroupedCount,
+          },
+        ]
+      : []),
+  ];
+  const templateOptions: FilterOption[] = templates.map((tpl) => ({
+    value: tpl.id,
+    label: tpl.name,
+  }));
+  const statusOptions: FilterOption[] = [
+    { value: "valid", label: t("app.recent.valid") },
+    { value: "expired", label: t("app.recent.expired") },
+  ];
+
+  const grouped = view === "grouped" ? groupCertificatesByBatch(rows) : null;
+
+  const renderRow = (row: CertificateRow, showBatchBadge: boolean) => {
+    const certificate = makeView(row);
+    const expired = certificate.expired;
+    const thumbnail = imageSrc(row.thumbnailUrl ?? row.imageUrl);
+    return (
+      <li key={row.id} className="flex items-center gap-4 px-5 py-3 hover:bg-surface/50">
+        <CertificateCheckbox id={row.id} number={row.certificateNo} />
+        <CertificatePreviewTrigger certificate={certificate} thumbnail={thumbnail}>
+          <span className="font-mono text-[0.8125rem]">{row.certificateNo}</span>
+          {row.templateName && <> · {row.templateName}</>}
+          {showBatchBadge && row.batchName && (
+            <span className="ml-2 inline-flex items-center gap-1 rounded-md bg-brand/10 px-1.5 py-0.5 text-xs font-medium text-brand-strong">
+              <Folder className="size-3" aria-hidden="true" />
+              {row.batchName}
+            </span>
+          )}
+        </CertificatePreviewTrigger>
+        <div className="hidden shrink-0 text-right text-sm md:block">
+          <p className="text-ink">{date.format(new Date(row.issueDate))}</p>
+          <p className="text-ink-soft">
+            {row.expiredDate
+              ? t("app.certs.until", { date: date.format(new Date(row.expiredDate)) })
+              : t("app.certs.noExpiry")}
+          </p>
+        </div>
+        <span
+          className={cn(
+            "hidden shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold sm:inline",
+            expired ? "bg-danger/10 text-danger" : "bg-verified/10 text-verified",
+          )}
+        >
+          {t(expired ? "app.recent.expired" : "app.recent.valid")}
+        </span>
+        <CertificateActions certificate={certificate} />
+      </li>
+    );
   };
 
   const issueButton = (
@@ -74,37 +156,88 @@ export async function CertificatesContent({
 
       <section
         aria-label={t("app.nav.certificates")}
-        className="overflow-hidden rounded-2xl border border-line bg-paper"
+        className="rounded-2xl border border-line bg-paper"
       >
-        <ListSearch q={filters.q} placeholder={t("app.certs.search")}>
-          <label className="sm:w-48">
-            <span className="sr-only">{t("app.certs.filter.template")}</span>
-            <select
-              name="template"
-              defaultValue={filters.template}
-              className={cn(filterSelect, "w-full")}
-            >
-              <option value="">{t("app.certs.filter.allTemplates")}</option>
-              {templates.map((template) => (
-                <option key={template.id} value={template.id}>
-                  {template.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="sm:w-40">
-            <span className="sr-only">{t("app.certs.filter.status")}</span>
-            <select
-              name="status"
-              defaultValue={filters.status}
-              className={cn(filterSelect, "w-full")}
-            >
-              <option value="">{t("app.certs.filter.allStatus")}</option>
-              <option value="valid">{t("app.recent.valid")}</option>
-              <option value="expired">{t("app.recent.expired")}</option>
-            </select>
-          </label>
+        <ListSearch
+          q={filters.q}
+          placeholder={t("app.certs.search")}
+          keep={{ view: view === "grouped" ? "grouped" : undefined }}
+        >
+          <FilterCombobox
+            name="batch"
+            label={t("app.batch.filterLabel")}
+            value={filters.batch}
+            allLabel={t("app.batch.allBatches")}
+            options={batchOptions}
+            searchPlaceholder={t("app.batch.searchOptions")}
+            emptyLabel={t("app.batch.noOptions")}
+            className="sm:w-52"
+          />
+          <FilterCombobox
+            name="template"
+            label={t("app.certs.filter.template")}
+            value={filters.template}
+            allLabel={t("app.certs.filter.allTemplates")}
+            options={templateOptions}
+            searchPlaceholder={t("app.batch.searchOptions")}
+            emptyLabel={t("app.batch.noOptions")}
+            className="sm:w-48"
+          />
+          <FilterCombobox
+            name="status"
+            label={t("app.certs.filter.status")}
+            value={filters.status}
+            allLabel={t("app.certs.filter.allStatus")}
+            options={statusOptions}
+            searchPlaceholder={t("app.batch.searchOptions")}
+            emptyLabel={t("app.batch.noOptions")}
+            align="right"
+            className="sm:w-36"
+          />
         </ListSearch>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-2 text-xs">
+          <div className="flex items-center gap-2 text-ink-soft">
+            <span>{t("app.batch.totalCount", { count: total })}</span>
+            {filters.batch && (
+              <Link
+                href={buildCertificatesHref(organization.slug, {
+                  ...keep,
+                  batch: undefined,
+                })}
+                className="font-semibold text-brand hover:underline"
+              >
+                {t("app.batch.clearBatchFilter")}
+              </Link>
+            )}
+          </div>
+          <div
+            role="group"
+            aria-label={t("app.batch.viewLabel")}
+            className="inline-flex rounded-lg border border-line bg-surface p-0.5"
+          >
+            <Link
+              href={buildCertificatesHref(organization.slug, { ...keep, view: undefined })}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition-colors",
+                view === "list" ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink",
+              )}
+            >
+              <List className="size-3.5" aria-hidden="true" />
+              {t("app.batch.viewList")}
+            </Link>
+            <Link
+              href={buildCertificatesHref(organization.slug, { ...keep, view: "grouped" })}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition-colors",
+                view === "grouped" ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink",
+              )}
+            >
+              <Layers className="size-3.5" aria-hidden="true" />
+              {t("app.batch.viewGrouped")}
+            </Link>
+          </div>
+        </div>
 
         {rows.length === 0 ? (
           filtered ? (
@@ -135,44 +268,52 @@ export async function CertificatesContent({
               pageIds={rows.map((row) => row.id)}
               total={total}
               organizationSlug={organization.slug}
-              filters={{ q: filters.q, template: filters.template, status: filters.status }}
+              filters={{
+                q: filters.q,
+                template: filters.template,
+                status: filters.status,
+                batch: filters.batch,
+              }}
             />
-            <ul className="divide-y divide-line">
-              {rows.map((row) => {
-                const certificate = view(row);
-                const expired = certificate.expired;
-                const thumbnail = imageSrc(row.thumbnailUrl ?? row.imageUrl);
-                return (
-                  <li
-                    key={row.id}
-                    className="flex items-center gap-4 px-5 py-3 hover:bg-surface/50"
-                  >
-                    <CertificateCheckbox id={row.id} number={row.certificateNo} />
-                    <CertificatePreviewTrigger certificate={certificate} thumbnail={thumbnail}>
-                      <span className="font-mono text-[0.8125rem]">{row.certificateNo}</span>
-                      {row.templateName && <> · {row.templateName}</>}
-                    </CertificatePreviewTrigger>
-                    <div className="hidden shrink-0 text-right text-sm md:block">
-                      <p className="text-ink">{date.format(new Date(row.issueDate))}</p>
-                      <p className="text-ink-soft">
-                        {row.expiredDate
-                          ? t("app.certs.until", { date: date.format(new Date(row.expiredDate)) })
-                          : t("app.certs.noExpiry")}
-                      </p>
+            {grouped ? (
+              <div className="divide-y divide-line">
+                {grouped.map((group) => {
+                  const groupLabel = group.batchName ?? t("app.batch.ungrouped");
+                  const groupFilterValue = group.batchName ?? UNGROUPED_BATCH;
+                  return (
+                    <div key={group.batchName ?? "__ungrouped__"}>
+                      <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface/60 px-5 py-2.5 text-sm">
+                        <GroupSelectCheckbox
+                          ids={group.items.map((item) => item.id)}
+                          label={t("app.batch.selectGroup", { name: groupLabel })}
+                        />
+                        <Folder className="size-4 shrink-0 text-brand-strong" aria-hidden="true" />
+                        <span className="font-semibold text-ink">{groupLabel}</span>
+                        <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-brand-strong">
+                          {t("app.issue.history.count", { count: group.items.length })}
+                        </span>
+                        {filters.batch !== groupFilterValue && (
+                          <Link
+                            href={buildCertificatesHref(organization.slug, {
+                              ...keep,
+                              batch: groupFilterValue,
+                            })}
+                            className="ml-auto text-xs font-semibold text-brand hover:underline"
+                          >
+                            {t("app.batch.filterThisGroup")}
+                          </Link>
+                        )}
+                      </div>
+                      <ul className="divide-y divide-line">
+                        {group.items.map((row) => renderRow(row, false))}
+                      </ul>
                     </div>
-                    <span
-                      className={cn(
-                        "hidden shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold sm:inline",
-                        expired ? "bg-danger/10 text-danger" : "bg-verified/10 text-verified",
-                      )}
-                    >
-                      {t(expired ? "app.recent.expired" : "app.recent.valid")}
-                    </span>
-                    <CertificateActions certificate={certificate} />
-                  </li>
-                );
-              })}
-            </ul>
+                  );
+                })}
+              </div>
+            ) : (
+              <ul className="divide-y divide-line">{rows.map((row) => renderRow(row, true))}</ul>
+            )}
           </CertificatePanelProvider>
         )}
 

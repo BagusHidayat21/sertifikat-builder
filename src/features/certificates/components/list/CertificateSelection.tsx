@@ -1,12 +1,13 @@
 "use client";
 
-import { Loader2, Printer, X } from "lucide-react";
+import { FolderPen, Loader2, Printer, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { cn } from "@/lib/utils";
 import { listMatchingCertificateIds } from "../../actions";
+import { BatchRenameDialog } from "./BatchRenameDialog";
 import { useCertificatePanel } from "./CertificatePanelProvider";
 
 const box = "size-4 shrink-0 cursor-pointer accent-brand";
@@ -27,18 +28,42 @@ export function CertificateCheckbox({ id, number }: { id: string; number: string
   );
 }
 
+/** Ticks or unticks every certificate inside one displayed batch group (owners and managers only). */
+export function GroupSelectCheckbox({ ids, label }: { ids: string[]; label: string }) {
+  const panel = useCertificatePanel();
+  const ref = useRef<HTMLInputElement>(null);
+  const picked = ids.filter((id) => panel.selected.has(id)).length;
+  const all = ids.length > 0 && picked === ids.length;
+
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = picked > 0 && !all;
+  }, [picked, all]);
+
+  if (!panel.canManage) return null;
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      checked={all}
+      onChange={() => panel.select(ids, !all)}
+      aria-label={label}
+      className={box}
+    />
+  );
+}
+
 interface CertificateSelectionBarProps {
   /** Certificates on this page, top to bottom. */
   pageIds: string[];
   /** Every certificate matching the search and filters across all pages. */
   total: number;
   organizationSlug: string;
-  filters: { q: string; template: string; status: "valid" | "expired" | "" };
+  filters: { q: string; template: string; status: "valid" | "expired" | ""; batch: string };
 }
 
 /**
  * Above the list: tick the whole page, or every match of the search and filters across pages,
- * then download one print PDF of the ticked certificates (ordered by certificate number).
+ * then assign a batch/group name or download one print PDF of the ticked certificates.
  */
 export function CertificateSelectionBar({
   pageIds,
@@ -50,6 +75,7 @@ export function CertificateSelectionBar({
   const panel = useCertificatePanel();
   const pageBox = useRef<HTMLInputElement>(null);
   const [loadingAll, setLoadingAll] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
   const onPage = pageIds.filter((id) => panel.selected.has(id)).length;
   const allPage = pageIds.length > 0 && onPage === pageIds.length;
   const count = panel.selected.size;
@@ -60,6 +86,7 @@ export function CertificateSelectionBar({
 
   if (!panel.canManage) return null;
   const canSelectAll = total > count;
+  const selectedIds = [...panel.selected];
 
   async function selectAllMatches() {
     if (loadingAll) return;
@@ -119,7 +146,7 @@ export function CertificateSelectionBar({
               {t("app.certs.select.all", { count: total })}
             </button>
           )}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={panel.clearSelection}
@@ -130,8 +157,22 @@ export function CertificateSelectionBar({
             </button>
             <button
               type="button"
+              onClick={() => setRenameOpen(true)}
+              className={buttonStyles({ variant: "secondary", size: "sm" })}
+            >
+              <FolderPen aria-hidden="true" />
+              {t("app.batch.groupSelected")}
+            </button>
+            <button
+              type="button"
               onClick={() =>
-                panel.openPrint({ certificateIds: [...panel.selected], label: `pilihan-${count}` })
+                panel.openPrint({
+                  certificateIds: selectedIds,
+                  label:
+                    filters.batch && filters.batch !== "__none__"
+                      ? filters.batch
+                      : `pilihan-${count}`,
+                })
               }
               className={buttonStyles({ size: "sm" })}
             >
@@ -139,6 +180,17 @@ export function CertificateSelectionBar({
               {t("app.certs.select.print")}
             </button>
           </div>
+          {renameOpen && (
+            <BatchRenameDialog
+              key={`sel-${selectedIds.length}-${filters.batch}`}
+              open={renameOpen}
+              onOpenChange={setRenameOpen}
+              organizationSlug={organizationSlug}
+              certificateIds={selectedIds}
+              initialName={filters.batch && filters.batch !== "__none__" ? filters.batch : ""}
+              onSuccess={panel.clearSelection}
+            />
+          )}
         </>
       )}
     </div>

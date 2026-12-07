@@ -25,6 +25,8 @@ export interface IssueAnswers {
   expiredDate: string;
   dateFormat: DateFormat;
   description: string;
+  /** Optional group/batch name stored on every certificate created in this run. */
+  batchName?: string;
   custom: Record<string, string>;
   scores: Record<string, Record<string, string>>;
   /** Whether to draw digital signature photo layers (default: true). */
@@ -78,6 +80,7 @@ export function buildIssueParams(answers: IssueAnswers): QuickGenerateParams {
       excelMainMapping: { name: answers.mapping.name, ...required(fields.custom) },
       excelScoreMapping: template.is_dual_template ? required(fields.scores) : undefined,
       certificateData: dates,
+      batchName: answers.batchName?.trim() || undefined,
       includeSignatures: answers.includeSignatures ?? true,
     };
   }
@@ -102,6 +105,7 @@ export function buildIssueParams(answers: IssueAnswers): QuickGenerateParams {
       ),
     },
     scoreDataMap: scoreIds.length > 0 ? scoreDataMap : undefined,
+    batchName: answers.batchName?.trim() || undefined,
     includeSignatures: answers.includeSignatures ?? true,
   };
 }

@@ -110,6 +110,7 @@ export function IssueWizard({
         expiredDate: wizard.expiredDate,
         dateFormat: wizard.dateFormat,
         description: wizard.description,
+        batchName: wizard.batchName,
         custom: wizard.custom,
         scores: wizard.scores,
         includeSignatures: wizard.includeSignatures,

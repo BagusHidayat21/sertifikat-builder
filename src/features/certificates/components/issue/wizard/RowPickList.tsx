@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { inputStyles } from "@/components/site/Field";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
+import { useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/lib/utils";
 import { formatRowSelection } from "../../../row-range";
 
@@ -38,10 +39,11 @@ export function RowPickList({
 }: RowPickListProps) {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
+  const debouncedQuery = useDebounce(query, 200);
   const picked = useMemo(() => new Set(selected), [selected]);
 
   const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
+    const needle = debouncedQuery.trim().toLowerCase();
     if (!needle) return rows;
     const strippedHash = needle.startsWith("#") ? needle.slice(1) : needle;
     return rows.filter(
@@ -50,7 +52,7 @@ export function RowPickList({
         (row.secondary?.toLowerCase().includes(needle) ?? false) ||
         String(row.number) === strippedHash,
     );
-  }, [rows, query]);
+  }, [rows, debouncedQuery]);
 
   const allFilteredPicked = filtered.length > 0 && filtered.every((row) => picked.has(row.number));
 

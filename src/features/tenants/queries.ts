@@ -1,4 +1,4 @@
-import { supabaseClient } from "@/lib/supabase/client";
+import { getClientUser, supabaseClient } from "@/lib/supabase/client";
 import { authFetch } from "@/lib/api/auth-fetch";
 import { POSTGREST_IN_CHUNK } from "@/lib/utils/chunk";
 import type { Tenant, TenantMember, TenantInvite, TenantRole } from "./types";
@@ -6,12 +6,10 @@ import type { Tenant, TenantMember, TenantInvite, TenantRole } from "./types";
 // ─── Tenant queries ───────────────────────────────────────────────────────────
 
 export async function getTenantsForCurrentUser(): Promise<Tenant[]> {
-  const {
-    data: { session },
-  } = await supabaseClient.auth.getSession();
-  if (!session?.user) return [];
+  const user = await getClientUser();
+  if (!user) return [];
 
-  const userId = session.user.id;
+  const userId = user.id;
 
   // Global role of the caller (profiles is readable for the caller's own row only)
   const { data: userData } = await supabaseClient
@@ -95,16 +93,14 @@ export async function getTenantMembers(tenantId: string): Promise<TenantMember[]
 }
 
 export async function getCurrentUserTenantRole(tenantId: string): Promise<TenantRole | null> {
-  const {
-    data: { session },
-  } = await supabaseClient.auth.getSession();
-  if (!session?.user) return null;
+  const user = await getClientUser();
+  if (!user) return null;
 
   const { data, error } = await supabaseClient
     .from("tenant_members")
     .select("role, status")
     .eq("tenant_id", tenantId)
-    .eq("user_id", session.user.id)
+    .eq("user_id", user.id)
     .eq("status", "active")
     .maybeSingle();
   if (error) throw new Error(`Failed to check tenant role: ${error.message}`);

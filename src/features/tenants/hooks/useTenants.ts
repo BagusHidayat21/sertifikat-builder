@@ -10,7 +10,7 @@ import {
   getTenantsWithData,
 } from "@/features/tenants";
 import type { Tenant } from "@/features/tenants";
-import { supabaseClient } from "@/lib/supabase/client";
+import { getClientUser, supabaseClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { confirmToast } from "@/components/shared/ConfirmToast";
 
@@ -264,8 +264,8 @@ export function useTenants() {
   }, [checkTenantsData]);
 
   useEffect(() => {
-    void supabaseClient.auth.getSession().then(({ data: { session } }) => {
-      setCurrentUserId(session?.user?.id ?? null);
+    void getClientUser().then((user) => {
+      setCurrentUserId(user?.id ?? null);
     });
   }, []);
 

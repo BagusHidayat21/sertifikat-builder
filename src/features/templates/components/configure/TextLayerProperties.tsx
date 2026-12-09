@@ -74,17 +74,20 @@ export function TextLayerProperties({
               </label>
             </div>
             <RichTextEditor
+              key={selectedLayer.id}
               value={
                 selectedLayer.richText ||
                 plainTextToRichText(selectedLayer.defaultText || "", {
                   fontWeight: selectedLayer.fontWeight,
                   fontFamily: selectedLayer.fontFamily,
+                  fontStyle: selectedLayer.fontStyle as TextSpan["fontStyle"],
                   color: selectedLayer.color,
                 })
               }
               defaultStyle={{
                 fontWeight: selectedLayer.fontWeight,
                 fontFamily: selectedLayer.fontFamily,
+                fontStyle: selectedLayer.fontStyle as TextSpan["fontStyle"],
                 fontSize: selectedLayer.fontSize,
                 color: selectedLayer.color,
               }}

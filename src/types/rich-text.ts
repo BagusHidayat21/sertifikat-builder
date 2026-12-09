@@ -97,13 +97,16 @@ export function applyStyleToRange(
  * Merge adjacent spans with identical styles
  */
 export function mergeAdjacentSpans(richText: RichText): RichText {
-  if (richText.length <= 1) return richText;
+  const nonEmpty = richText.filter((span) => span.text.length > 0);
+  if (nonEmpty.length === 0) {
+    return richText.length > 0 ? [{ ...richText[0], text: "" }] : [];
+  }
 
-  const merged: RichText = [richText[0]];
+  const merged: RichText = [{ ...nonEmpty[0] }];
 
-  for (let i = 1; i < richText.length; i++) {
+  for (let i = 1; i < nonEmpty.length; i++) {
     const prev = merged[merged.length - 1];
-    const curr = richText[i];
+    const curr = nonEmpty[i];
 
     // Check if styles are identical
     const stylesMatch =
@@ -115,10 +118,9 @@ export function mergeAdjacentSpans(richText: RichText): RichText {
       prev.fontStyle === curr.fontStyle;
 
     if (stylesMatch) {
-      // Merge text
       prev.text += curr.text;
     } else {
-      merged.push(curr);
+      merged.push({ ...curr });
     }
   }
 
@@ -222,4 +224,213 @@ export function getSelectionOffsets(element: HTMLElement): { start: number; end:
   const end = start + range.toString().length;
 
   return { start, end };
+}
+
+type InlineSpanStyle = Pick<
+  TextSpan,
+  "fontWeight" | "fontFamily" | "color" | "textAlign" | "fontStyle"
+>;
+
+function extractInlineStyle(span?: Partial<Omit<TextSpan, "text">>): InlineSpanStyle {
+  if (!span) return {};
+  const style: InlineSpanStyle = {};
+  if (span.fontWeight !== undefined) style.fontWeight = span.fontWeight;
+  if (span.fontFamily !== undefined) style.fontFamily = span.fontFamily;
+  if (span.color !== undefined) style.color = span.color;
+  if (span.textAlign !== undefined) style.textAlign = span.textAlign;
+  if (span.fontStyle !== undefined) style.fontStyle = span.fontStyle;
+  return style;
+}
+
+function getStyleAtOffset(
+  richText: RichText,
+  offset: number,
+  fallback?: Partial<Omit<TextSpan, "text">>,
+): InlineSpanStyle {
+  let cursor = 0;
+  for (const span of richText) {
+    const next = cursor + span.text.length;
+    if (offset >= cursor && offset < next) {
+      return extractInlineStyle(span);
+    }
+    cursor = next;
+  }
+  if (richText.length > 0) {
+    return extractInlineStyle(richText[richText.length - 1]);
+  }
+  return extractInlineStyle(fallback);
+}
+
+/**
+ * Replaces characters in `[start, end)` with `insertText` while preserving the inline styles of
+ * all untouched spans. Inserted text inherits the style of the replaced range (or preceding char).
+ */
+export function spliceRichText(
+  richText: RichText,
+  start: number,
+  end: number,
+  insertText: string,
+  fallbackStyle?: Partial<Omit<TextSpan, "text">>,
+): RichText {
+  const totalLen = richTextToPlainText(richText).length;
+  const clampedStart = Math.max(0, Math.min(start, totalLen));
+  const clampedEnd = Math.max(clampedStart, Math.min(end, totalLen));
+
+  const insertStyle =
+    clampedEnd > clampedStart
+      ? getStyleAtOffset(richText, clampedStart, fallbackStyle)
+      : clampedStart > 0
+        ? getStyleAtOffset(richText, clampedStart - 1, fallbackStyle)
+        : totalLen > 0
+          ? getStyleAtOffset(richText, 0, fallbackStyle)
+          : extractInlineStyle(fallbackStyle);
+
+  const result: RichText = [];
+  let cursor = 0;
+  let inserted = false;
+
+  for (const span of richText) {
+    const spanStart = cursor;
+    const spanEnd = cursor + span.text.length;
+    const style = extractInlineStyle(span);
+
+    if (spanEnd <= clampedStart) {
+      result.push({ ...style, text: span.text });
+    } else if (spanStart >= clampedEnd) {
+      if (!inserted && insertText.length > 0) {
+        result.push({ ...insertStyle, text: insertText });
+        inserted = true;
+      }
+      result.push({ ...style, text: span.text });
+    } else {
+      if (clampedStart > spanStart) {
+        result.push({ ...style, text: span.text.slice(0, clampedStart - spanStart) });
+      }
+      if (!inserted && insertText.length > 0) {
+        result.push({ ...insertStyle, text: insertText });
+        inserted = true;
+      }
+      if (clampedEnd < spanEnd) {
+        result.push({ ...style, text: span.text.slice(clampedEnd - spanStart) });
+      }
+    }
+
+    cursor = spanEnd;
+  }
+
+  if (!inserted && insertText.length > 0) {
+    result.push({ ...insertStyle, text: insertText });
+  }
+
+  if (result.length === 0) {
+    return [{ ...extractInlineStyle(fallbackStyle), text: "" }];
+  }
+
+  return mergeAdjacentSpans(result);
+}
+
+/**
+ * Reconciles a plain-text edit from a contentEditable element back into `prev` RichText without
+ * losing inline formatting on untouched text.
+ */
+export function applyPlainTextEdit(
+  prev: RichText,
+  nextPlainText: string,
+  fallbackStyle?: Partial<Omit<TextSpan, "text">>,
+  caretAfter?: number,
+): RichText {
+  const oldText = richTextToPlainText(prev);
+  if (oldText === nextPlainText) return prev;
+  if (nextPlainText.length === 0) {
+    return [{ ...extractInlineStyle(fallbackStyle), text: "" }];
+  }
+  if (oldText.length === 0) {
+    return [{ ...extractInlineStyle(prev[0] ?? fallbackStyle), text: nextPlainText }];
+  }
+
+  const minLen = Math.min(oldText.length, nextPlainText.length);
+  let prefixLen = 0;
+  while (prefixLen < minLen && oldText[prefixLen] === nextPlainText[prefixLen]) {
+    prefixLen++;
+  }
+
+  if (caretAfter !== undefined) {
+    const delta = nextPlainText.length - oldText.length;
+    const maxPrefix = delta > 0 ? Math.max(0, caretAfter - delta) : Math.max(0, caretAfter);
+    if (prefixLen > maxPrefix) {
+      prefixLen = maxPrefix;
+    }
+  }
+
+  let suffixLen = 0;
+  while (
+    suffixLen < minLen - prefixLen &&
+    oldText[oldText.length - 1 - suffixLen] === nextPlainText[nextPlainText.length - 1 - suffixLen]
+  ) {
+    suffixLen++;
+  }
+
+  const deleteEnd = oldText.length - suffixLen;
+  const inserted = nextPlainText.slice(prefixLen, nextPlainText.length - suffixLen);
+  return spliceRichText(prev, prefixLen, deleteEnd, inserted, fallbackStyle);
+}
+
+function isBoldWeight(weight?: string): boolean {
+  if (!weight) return false;
+  const normalized = weight.toLowerCase();
+  if (normalized === "bold" || normalized === "bolder") return true;
+  const num = Number(normalized);
+  return Number.isFinite(num) && num >= 600;
+}
+
+/**
+ * Toggles bold (`fontWeight`) on `[start, end)` or the entire text if no range is selected.
+ */
+export function toggleBoldInRange(
+  richText: RichText,
+  start: number,
+  end: number,
+  defaultWeight?: string,
+): RichText {
+  const totalLen = richTextToPlainText(richText).length;
+  if (totalLen === 0) return richText;
+
+  if (start === end) {
+    const allBold = richText.every((s) => isBoldWeight(s.fontWeight ?? defaultWeight));
+    const nextWeight = allBold ? "normal" : "bold";
+    return mergeAdjacentSpans(richText.map((s) => ({ ...s, fontWeight: nextWeight })));
+  }
+
+  const common = getCommonStyleValue(richText, start, end, "fontWeight");
+  const allBold = common !== "mixed" && isBoldWeight(common ?? defaultWeight);
+  return applyStyleToRange(richText, start, end, {
+    fontWeight: allBold ? "normal" : "bold",
+  });
+}
+
+/**
+ * Toggles an inline `fontStyle` (`italic`, `underline`, `line-through`) on `[start, end)` or the
+ * entire text if no range is selected.
+ */
+export function toggleFontStyleInRange(
+  richText: RichText,
+  start: number,
+  end: number,
+  targetStyle: "italic" | "underline" | "line-through",
+  defaultFontStyle?: TextSpan["fontStyle"],
+): RichText {
+  const totalLen = richTextToPlainText(richText).length;
+  if (totalLen === 0) return richText;
+
+  if (start === end) {
+    const allActive = richText.every((s) => (s.fontStyle ?? defaultFontStyle) === targetStyle);
+    const nextStyle: TextSpan["fontStyle"] = allActive ? "normal" : targetStyle;
+    return mergeAdjacentSpans(richText.map((s) => ({ ...s, fontStyle: nextStyle })));
+  }
+
+  const common = getCommonStyleValue(richText, start, end, "fontStyle");
+  const allActive = common !== "mixed" && (common ?? defaultFontStyle) === targetStyle;
+  return applyStyleToRange(richText, start, end, {
+    fontStyle: allActive ? "normal" : targetStyle,
+  });
 }

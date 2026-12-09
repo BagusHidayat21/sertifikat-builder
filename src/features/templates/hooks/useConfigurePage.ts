@@ -26,6 +26,7 @@ export { DUMMY_DATA };
 import {
   buildDefaultCertLayers,
   buildDefaultScoreLayers,
+  findMissingRequiredFields,
   normalizeLayers,
 } from "./configure/utils";
 import { useConfigureState } from "./configure/useConfigureState";
@@ -148,7 +149,8 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
         setTemplateImageUrl(imgUrl);
 
         const existingLayout = await getTemplateLayout(templateId);
-        if (existingLayout?.certificate?.textLayers) {
+        const isV11Layout = existingLayout?.version === "1.1";
+        if (!isV11Layout && existingLayout?.certificate?.textLayers) {
           const hasDesc = existingLayout.certificate.textLayers.some(
             (l: TextLayerConfig) => l.id === "description",
           );
@@ -184,7 +186,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
               useDefaultText: true,
             } as TextLayerConfig);
         }
-        if (existingLayout?.score?.textLayers) {
+        if (!isV11Layout && existingLayout?.score?.textLayers) {
           const hasDesc = existingLayout.score.textLayers.some(
             (l: TextLayerConfig) => l.id === "description",
           );
@@ -282,7 +284,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
             const layout = existingLayoutRef.current;
             if (layout?.score?.textLayers?.length) {
               let normalized = normalizeLayers(layout.score.textLayers as TextLayer[], dims);
-              if (!normalized.some((l) => l.id === "issue_date")) {
+              if (layout.version !== "1.1" && !normalized.some((l) => l.id === "issue_date")) {
                 normalized = [
                   ...normalized,
                   {
@@ -559,18 +561,12 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
 
   const handleSave = useCallback(async () => {
     if (!template) return;
-    if (configMode === "certificate") {
-      const ids = certificateTextLayers.map((l) => l.id);
-      const missing = ["name", "certificate_no", "issue_date"].filter((f) => !ids.includes(f));
-      if (missing.length) {
-        toast.error(t("configure.missingRequiredFields").replace("{fields}", missing.join(", ")));
-        return;
-      }
-    } else {
-      if (!scoreTextLayers.some((l) => l.id === "issue_date")) {
-        toast.error(t("configure.missingRequiredFields").replace("{fields}", "issue_date"));
-        return;
-      }
+    const missing = findMissingRequiredFields(certificateTextLayers, {
+      issueDateFrom: existingLayoutRef.current?.issueDateFrom,
+    });
+    if (missing.length) {
+      toast.error(t("configure.missingRequiredFields").replace("{fields}", missing.join(", ")));
+      return;
     }
     setSaving(true);
     try {
@@ -645,7 +641,6 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     }
   }, [
     template,
-    configMode,
     certificateTextLayers,
     scoreTextLayers,
     photoState.certificatePhotoLayers,
@@ -658,6 +653,19 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     exitHref,
     setSaving,
   ]);
+
+  useEffect(() => {
+    const handleSaveShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (!saving) {
+          void handleSave();
+        }
+      }
+    };
+    window.addEventListener("keydown", handleSaveShortcut);
+    return () => window.removeEventListener("keydown", handleSaveShortcut);
+  }, [handleSave, saving]);
 
   return {
     ...baseState,

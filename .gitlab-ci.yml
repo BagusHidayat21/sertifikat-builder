@@ -7,7 +7,7 @@ stages:
 
 variables:
   DEPLOY_PATH: "/www/wwwroot/Certify"
-  DEPLOY_HOST: "192.168.1.157"
+  DEPLOY_HOST: "192.168.1.105"
   DEPLOY_USER: "root"
   APP_NAME: "Sertifikat"
   APP_PORT: "3000"

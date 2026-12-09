@@ -158,3 +158,59 @@ export function normalizeLayers(
     };
   });
 }
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function collectLayerText(layer: Pick<TextLayerConfig, "defaultText" | "richText">): string {
+  const parts: string[] = [];
+  if (layer.defaultText) parts.push(layer.defaultText);
+  if (layer.richText?.length) {
+    parts.push(layer.richText.map((span) => span.text).join(""));
+  }
+  return parts.join("\n");
+}
+
+function hasFieldOrVariable(
+  layers: ReadonlyArray<Pick<TextLayerConfig, "id" | "defaultText" | "richText">>,
+  candidates: ReadonlyArray<string>,
+): boolean {
+  const lowerIds = new Set(candidates.map((c) => c.toLowerCase()));
+  const patterns = candidates.map((name) => new RegExp(`\\{${escapeRegExp(name)}\\}`, "i"));
+
+  return layers.some((layer) => {
+    if (lowerIds.has(layer.id.toLowerCase())) return true;
+    const text = collectLayerText(layer);
+    if (!text) return false;
+    return patterns.some((re) => re.test(text));
+  });
+}
+
+export interface RequiredFieldOptions {
+  /** Custom date variable configured in layout_config.issueDateFrom (e.g. "selesai_tanggal"). */
+  issueDateFrom?: string;
+}
+
+/**
+ * Checks whether the core certificate fields (`name`, `certificate_no`, `issue_date`) are present
+ * on the front side. Supports both legacy layer IDs and v1.1 `{variable}` placeholders
+ * (`{name}`, `{nama}`, `{nama_kapital}`, `{certificate_no}`, `{issue_date}`, `{issueDateFrom}`).
+ */
+export function findMissingRequiredFields(
+  layers: ReadonlyArray<Pick<TextLayerConfig, "id" | "defaultText" | "richText">>,
+  options: RequiredFieldOptions = {},
+): string[] {
+  const checks: Array<{ field: string; candidates: string[] }> = [
+    { field: "name", candidates: ["name", "nama", "nama_kapital"] },
+    { field: "certificate_no", candidates: ["certificate_no"] },
+    {
+      field: "issue_date",
+      candidates: options.issueDateFrom ? ["issue_date", options.issueDateFrom] : ["issue_date"],
+    },
+  ];
+
+  return checks
+    .filter(({ candidates }) => !hasFieldOrVariable(layers, candidates))
+    .map(({ field }) => field);
+}

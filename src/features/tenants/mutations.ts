@@ -1,20 +1,17 @@
-import { supabaseClient } from "@/lib/supabase/client";
+import { getClientUser, supabaseClient } from "@/lib/supabase/client";
 import type { Tenant, TenantMember, TenantInvite, TenantRole } from "./types";
 import { getTenantById } from "./queries";
 
 // ─── Assertions ───────────────────────────────────────────────────────────────
 
 export async function assertTenantOwner(tenantId: string): Promise<string> {
-  const {
-    data: { session },
-  } = await supabaseClient.auth.getSession();
-  if (!session?.user) throw new Error("Not authenticated");
+  const user = await getClientUser();
+  if (!user) throw new Error("Not authenticated");
 
   const tenant = await getTenantById(tenantId);
   if (!tenant) throw new Error("Tenant not found");
-  if (tenant.owner_user_id !== session.user.id)
-    throw new Error("You are not the owner of this tenant");
-  return session.user.id;
+  if (tenant.owner_user_id !== user.id) throw new Error("You are not the owner of this tenant");
+  return user.id;
 }
 
 // ─── Create ───────────────────────────────────────────────────────────────────
@@ -58,11 +55,9 @@ export async function createTenantForCurrentUser(
   logoUrl?: string | null,
   coverUrl?: string | null,
 ): Promise<Tenant> {
-  const {
-    data: { session },
-  } = await supabaseClient.auth.getSession();
-  if (!session?.user) throw new Error("Not authenticated");
-  return createTenant(name, session.user.id, tenantType, description, logoUrl, coverUrl);
+  const user = await getClientUser();
+  if (!user) throw new Error("Not authenticated");
+  return createTenant(name, user.id, tenantType, description, logoUrl, coverUrl);
 }
 
 // ─── Update ───────────────────────────────────────────────────────────────────
@@ -116,9 +111,7 @@ export async function createTenantInvite(
 ): Promise<TenantInvite> {
   const token = crypto.randomUUID();
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-  const {
-    data: { session },
-  } = await supabaseClient.auth.getSession();
+  const user = await getClientUser();
 
   const { data, error } = await supabaseClient
     .from("tenant_invites")
@@ -129,8 +122,8 @@ export async function createTenantInvite(
         role,
         status: "pending",
         expires_at: expiresAt,
-        invited_by_user_id: session?.user?.id || null,
-        created_by_user_id: session?.user?.id || null,
+        invited_by_user_id: user?.id || null,
+        created_by_user_id: user?.id || null,
       },
     ])
     .select("*")

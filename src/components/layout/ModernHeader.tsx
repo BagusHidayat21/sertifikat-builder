@@ -14,7 +14,7 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import UserAvatar from "./UserAvatar";
 import MobileSidebar from "./MobileSidebar";
-import { supabaseClient } from "@/lib/supabase/client";
+import { getClientUser } from "@/lib/supabase/client";
 import { authFetch } from "@/lib/api/auth-fetch";
 import {
   Dialog,
@@ -69,15 +69,12 @@ const ModernHeader = memo(function ModernHeader({
         return;
       }
 
-      const {
-        data: { session },
-      } = await supabaseClient.auth.getSession();
+      const user = await getClientUser();
 
-      const currentUserId = session?.user?.id ?? null;
+      const currentUserId = user?.id ?? null;
       setUserId(currentUserId);
-      setSubscriberEmail(session?.user?.email ?? "");
-      const fullName =
-        (session?.user?.user_metadata as { full_name?: string } | null)?.full_name || "";
+      setSubscriberEmail(user?.email ?? "");
+      const fullName = (user?.user_metadata as { full_name?: string } | null)?.full_name || "";
       setSubscriberName(fullName);
     };
 

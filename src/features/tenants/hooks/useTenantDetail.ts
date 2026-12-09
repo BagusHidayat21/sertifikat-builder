@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { confirmToast } from "@/components/shared/ConfirmToast";
-import { supabaseClient } from "@/lib/supabase/client";
+import { getClientUser } from "@/lib/supabase/client";
 import { authFetch } from "@/lib/api/auth-fetch";
 import {
   getTenantById,
@@ -77,10 +77,8 @@ export function useTenantDetail(tenantId: string | undefined) {
 
   useEffect(() => {
     const loadUser = async () => {
-      const {
-        data: { session },
-      } = await supabaseClient.auth.getSession();
-      setCurrentUserId(session?.user?.id ?? null);
+      const user = await getClientUser();
+      setCurrentUserId(user?.id ?? null);
     };
     void loadUser();
   }, []);

@@ -156,7 +156,7 @@ async function generateThumbnailFromUrl(
     // Handle external URLs (Supabase storage, etc.)
     if (imageUrl.startsWith("http")) {
       try {
-        const response = await fetch(imageUrl);
+        const response = await fetch(imageUrl, { signal: AbortSignal.timeout(15_000) });
         if (!response.ok) {
           console.warn(`⚠️ Failed to fetch image: ${imageUrl}`);
           return null;

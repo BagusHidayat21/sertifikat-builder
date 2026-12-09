@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabaseClient } from "@/lib/supabase/client";
+import { resolveSessionUser, supabaseClient } from "@/lib/supabase/client";
 import { findLegacySession, legacyAuthKeys } from "@/lib/supabase/legacy-session";
 import {
   getUserAccess,
@@ -84,13 +84,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        if (session?.user?.email) {
-          const normalized = session.user.email.toLowerCase().trim();
+        const user = await resolveSessionUser(session);
+        if (user?.email) {
+          const normalized = user.email.toLowerCase().trim();
           setEmail(normalized);
           try {
-            const { role: fetchedRole, hasSubscription: fetchedSub } = await getUserAccess(
-              session.user.id,
-            );
+            const { role: fetchedRole, hasSubscription: fetchedSub } = await getUserAccess(user.id);
             setRole(fetchedRole);
             setHasSubscription(fetchedSub);
             setError(null);
@@ -272,10 +271,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const {
         data: { session },
       } = await supabaseClient.auth.getSession();
-      if (!session?.user) return;
-      const { role: fetchedRole, hasSubscription: fetchedSub } = await getUserAccess(
-        session.user.id,
-      );
+      const user = await resolveSessionUser(session);
+      if (!user) return;
+      const { role: fetchedRole, hasSubscription: fetchedSub } = await getUserAccess(user.id);
       setRole(fetchedRole);
       setHasSubscription(fetchedSub);
       try {

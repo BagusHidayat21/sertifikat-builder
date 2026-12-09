@@ -40,6 +40,7 @@ export async function createSessionServerClient(): Promise<SupabaseClient> {
   const cookieStore = await cookies();
   return createServerClient(url, anonKey, {
     cookies: {
+      encode: "tokens-only",
       getAll() {
         return cookieStore.getAll();
       },

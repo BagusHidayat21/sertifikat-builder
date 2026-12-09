@@ -1,4 +1,4 @@
-import { supabaseClient } from "@/lib/supabase/client";
+import { getClientUser, supabaseClient } from "@/lib/supabase/client";
 import { generateXID } from "@/lib/utils/generate-xid";
 import type { TenantRole } from "@/features/tenants";
 
@@ -68,12 +68,8 @@ export async function getCurrentUserTenantRoleForCertificate(
 ): Promise<TenantRole | null> {
   if (!tenantId) return null;
 
-  const {
-    data: { session },
-    error: sessionError,
-  } = await supabaseClient.auth.getSession();
-  if (sessionError) throw new Error(`Failed to get session: ${sessionError.message}`);
-  const userId = session?.user?.id;
+  const user = await getClientUser();
+  const userId = user?.id;
   if (!userId) return null;
 
   const { data, error } = await supabaseClient

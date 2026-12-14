@@ -42,7 +42,8 @@ const archRules = defineConfig([
             serverOnly,
             {
               group: ["@/features/**"],
-              message: "components/ui and components/shared are generic: they must not import features.",
+              message:
+                "components/ui and components/shared are generic: they must not import features.",
             },
           ],
         },
@@ -60,7 +61,8 @@ const archRules = defineConfig([
             serverOnly,
             {
               regex: "^@/(features/(?!auth/(roles|types)$)|components/|contexts/)",
-              message: "lib/ is the base layer: it must not import features, components or contexts (only features/auth/roles and types are allowed).",
+              message:
+                "lib/ is the base layer: it must not import features, components or contexts (only features/auth/roles and types are allowed).",
             },
           ],
         },
@@ -119,6 +121,7 @@ const eslintConfig = defineConfig([
     "test-results/**",
     "next-env.d.ts",
     "scripts/**",
+    "Template/**",
   ]),
 ]);
 

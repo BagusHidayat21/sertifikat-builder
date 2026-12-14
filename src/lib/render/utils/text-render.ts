@@ -405,6 +405,7 @@ export function drawRichText(
   /** false: no built-in vertical nudges; the layout carries explicit `nudge` values instead. */
   legacyAdjustments: boolean = true,
 ): TextBlockBox {
+  void _isUbigTemplate;
   const lineHeightPx = baseFontSize * lineHeight;
 
   // Process rich text rendering with scale factor

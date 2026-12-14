@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useDebounce } from "@/hooks/useDebounce";
 import type { Member } from "@/features/members";
 
@@ -17,11 +17,11 @@ export function useMembersFilter(membersData: Member[], selectedTenantId: string
   const [filterModalOpen, setFilterModalOpen] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(1);
-
-  // reset page on search
-  useEffect(() => {
+  const [prevSearch, setPrevSearch] = useState(searchQuery);
+  if (searchQuery !== prevSearch) {
+    setPrevSearch(searchQuery);
     setCurrentPage(1);
-  }, [searchQuery]);
+  }
 
   const uniqueOrganizations = useMemo(() => {
     const s = new Set<string>();

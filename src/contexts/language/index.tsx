@@ -86,11 +86,10 @@ export function LanguageProvider({ children, initialLanguage }: LanguageProvider
   }, [language]);
 
   const dictionary = getDictionary(language);
-  const t = useMemo(
-    () => createTranslator(language) as LanguageContextType["t"],
-    // Include `dictionary` so HMR / Fast Refresh refreshes `t` when translation files change.
-    [language, dictionary],
-  );
+  const t = useMemo(() => {
+    void dictionary;
+    return createTranslator(language) as LanguageContextType["t"];
+  }, [language, dictionary]);
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t }}>

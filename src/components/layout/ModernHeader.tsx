@@ -19,7 +19,6 @@ import { authFetch } from "@/lib/api/auth-fetch";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -38,7 +37,7 @@ const ModernHeader = memo(function ModernHeader({
   hideMobileSidebar = false,
 }: ModernHeaderProps) {
   const { t } = useLanguage();
-  const { role, email, isAuthenticated, hasSubscription, initialized, refreshRole } = useAuth();
+  const { role, isAuthenticated, hasSubscription, initialized, refreshRole } = useAuth();
   const { isModalOpen } = useModal();
   const pathname = usePathname();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -106,7 +105,7 @@ const ModernHeader = memo(function ModernHeader({
     } finally {
       setSubscriptionLoading(false);
     }
-  }, [userId, subscriberEmail, refreshRole]);
+  }, [userId, subscriberEmail, refreshRole, t]);
 
   return (
     <>

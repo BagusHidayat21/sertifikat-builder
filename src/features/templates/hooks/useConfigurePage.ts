@@ -10,12 +10,7 @@ import {
   getTemplateLayout,
 } from "@/features/templates";
 import { toast } from "sonner";
-import type {
-  TemplateLayoutConfig,
-  TextLayerConfig,
-  PhotoLayerConfig,
-  PrintSettings,
-} from "@/types/template-layout";
+import type { TemplateLayoutConfig, TextLayerConfig, PrintSettings } from "@/types/template-layout";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { useLanguage } from "@/contexts/language";
 
@@ -109,6 +104,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     selectedPhotoLayerId,
     updatePhotoLayer,
     deletePhotoLayer,
+    clearPendingPhotoUploads,
   } = photoState;
 
   const qrState = useQRLayers(configMode, templateImageDimensions);
@@ -385,8 +381,9 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
                 dims,
               ).map((l) => {
                 if (l.id === "certificate_no" || l.id === "issue_date") {
-                  const { textAlign, ...rest } = l;
-                  return rest as any;
+                  const clean: TextLayer = { ...l };
+                  delete clean.textAlign;
+                  return clean;
                 }
                 return l;
               });
@@ -774,16 +771,18 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     }
     setSaving(true);
     try {
+      const cleanLayerForSave = (l: TextLayer, stripAlign: boolean): TextLayerConfig => {
+        const clean: TextLayer = { ...l };
+        delete clean.isDragging;
+        delete clean.isEditing;
+        if (stripAlign) delete clean.textAlign;
+        return clean;
+      };
       const layoutConfig: TemplateLayoutConfig = {
         certificate: {
-          textLayers: certificateTextLayers.map((l) => {
-            const { isDragging, isEditing, ...rest } = l; // eslint-disable-line @typescript-eslint/no-unused-vars
-            if (l.id === "certificate_no" || l.id === "issue_date") {
-              const { textAlign, ...clean } = rest as any;
-              return clean;
-            }
-            return rest as any;
-          }),
+          textLayers: certificateTextLayers.map((l) =>
+            cleanLayerForSave(l, l.id === "certificate_no" || l.id === "issue_date"),
+          ),
           photoLayers: photoState.certificatePhotoLayers,
           qrLayers: qrState.certificateQRLayers,
           // Lines are not drawn in this editor: keep the ones the template has.
@@ -820,14 +819,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
       };
       if (template.is_dual_template) {
         layoutConfig.score = {
-          textLayers: scoreTextLayers.map((l) => {
-            const { isDragging, isEditing, ...rest } = l; // eslint-disable-line @typescript-eslint/no-unused-vars
-            if (l.id === "issue_date") {
-              const { textAlign, ...clean } = rest as any;
-              return clean;
-            }
-            return rest as any;
-          }),
+          textLayers: scoreTextLayers.map((l) => cleanLayerForSave(l, l.id === "issue_date")),
           photoLayers: photoState.scorePhotoLayers,
           qrLayers: qrState.scoreQRLayers,
           ...(existingLayoutRef.current?.score?.lineLayers
@@ -836,7 +828,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
         };
       }
       await saveTemplateLayout(template.id, layoutConfig);
-      photoState.clearPendingPhotoUploads();
+      clearPendingPhotoUploads();
       setSavedSerialized(currentSerialized);
       setJustSaved(true);
       toast.success(t("configure.saveSuccess"));
@@ -851,7 +843,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     scoreTextLayers,
     photoState.certificatePhotoLayers,
     photoState.scorePhotoLayers,
-    photoState.clearPendingPhotoUploads,
+    clearPendingPhotoUploads,
     qrState.certificateQRLayers,
     qrState.scoreQRLayers,
     printSettings,

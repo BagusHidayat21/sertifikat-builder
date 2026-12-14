@@ -221,8 +221,25 @@ export function useCertificates() {
   }, [fetchCertificates]);
 
   useEffect(() => {
-    fetchCertificates();
-  }, [fetchCertificates]);
+    let cancelled = false;
+    void (async () => {
+      try {
+        const data = await getCertificates();
+        if (!cancelled) setCertificates(data);
+      } catch (err) {
+        if (!cancelled) {
+          const errorMessage = err instanceof Error ? err.message : "Failed to fetch certificates";
+          setError(errorMessage);
+          console.error("Error fetching certificates:", err);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return {
     certificates,

@@ -8,19 +8,11 @@ export type PageRole = "owner" | "manager" | "staff" | "user" | "public";
 export function useTemplatesCore() {
   const { role: authRole } = useAuth();
 
-  const [role, setRole] = useState<PageRole>("public");
-
-  useEffect(() => {
-    if (authRole) {
-      const n = authRole.toLowerCase();
-      const mapped: PageRole =
-        n === "owner" || n === "manager" || n === "staff"
-          ? (n as "owner" | "manager" | "staff")
-          : n === "user"
-            ? "user"
-            : "public";
-      setRole(mapped);
-    }
+  const role = useMemo<PageRole>(() => {
+    if (!authRole) return "public";
+    const n = authRole.toLowerCase();
+    if (n === "owner" || n === "manager" || n === "staff") return n;
+    return n === "user" ? "user" : "public";
   }, [authRole]);
 
   useEffect(() => {

@@ -118,9 +118,9 @@ interface BatchGenerateContext {
 }
 /** Toasts that do nothing, for silent runs. */
 const quietToast = {
-  loading: (..._args: unknown[]) => "" as string | number,
-  dismiss: (..._args: unknown[]) => undefined,
-  error: (..._args: unknown[]) => "" as string | number,
+  loading: () => "" as string | number,
+  dismiss: () => undefined,
+  error: () => "" as string | number,
 };
 
 export function useCertificateGenerate({
@@ -415,7 +415,7 @@ export function useCertificateGenerate({
         };
         if (l.id !== "certificate_no" && l.id !== "issue_date")
           return { ...b, textAlign: l.textAlign };
-        return b as any;
+        return b;
       }),
       merged_image: certImgUrl,
       certificate_image_url: certImgUrl,

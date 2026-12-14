@@ -119,8 +119,6 @@ export function PreviewModal({
                   return "translate(0%, -50%)";
                 };
 
-                const templateWidth = templateImageDimensions?.width || STANDARD_CANVAS_WIDTH;
-                const templateHeight = templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT;
                 const templateScale = 1; // Native resolution font sizes
 
                 const layerXPercent =

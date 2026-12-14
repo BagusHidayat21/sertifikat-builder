@@ -4,7 +4,7 @@ import ModernLayout from "@/components/layout/ModernLayout";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { toast, Toaster } from "sonner";
+import { Toaster } from "sonner";
 import { Search, X, ChevronLeft, ChevronRight, Filter } from "lucide-react";
 import { useMembers } from "@/features/members/hooks/useMembers";
 import { MembersHeader } from "@/features/members/components/MembersHeader";

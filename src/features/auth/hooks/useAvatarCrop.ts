@@ -9,7 +9,7 @@ type TranslationFn = (key: string) => string;
 export function useAvatarCrop(
   profileId: string | undefined,
   t: TranslationFn,
-  onUploaded: (url: string) => void,
+  onUploaded: (url: string) => void | boolean | Promise<void | boolean>,
 ) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -140,7 +140,19 @@ export function useAvatarCrop(
           .remove([supersededPending])
           .catch((err) => console.error("Failed to cleanup superseded pending avatar:", err));
       }
-      onUploaded(publicUrl);
+      const saved = await onUploaded(publicUrl);
+      if (saved === true) {
+        pendingAvatarFileRef.current = null;
+      } else if (saved === false) {
+        const failedPath = pendingAvatarFileRef.current;
+        pendingAvatarFileRef.current = null;
+        if (failedPath) {
+          supabaseClient.storage
+            .from("profile")
+            .remove([failedPath])
+            .catch((err) => console.error("Failed to discard unpersisted avatar:", err));
+        }
+      }
       toast.success(t("profile.messages.photoUploaded"));
     } catch (err) {
       console.error("Avatar upload error:", err);

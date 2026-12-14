@@ -51,14 +51,28 @@ export function AvatarUploader({ profileId, name, avatarUrl, children }: AvatarU
     }
   }
 
-  const crop = useAvatarCrop(profileId, translate, (url) => {
-    // The uploaded file is kept only once the profile points at it; failed saves remove it right away.
-    void saveAvatar(url).then((ok) => {
-      if (ok) crop.clearPendingAvatar();
-      else crop.discardPendingAvatar();
-    });
-  });
-  const busy = saving || crop.uploadingAvatar;
+  const {
+    fileInputRef,
+    canvasRef,
+    uploadingAvatar,
+    showAvatarModal,
+    setShowAvatarModal,
+    tempImageUrl,
+    imageScale,
+    setImageScale,
+    imageRotation,
+    setImageRotation,
+    imagePosition,
+    setImagePosition,
+    isDragging,
+    handleFileSelect,
+    handleAvatarConfirm,
+    handleAvatarCancel,
+    handleMouseDown,
+    handleMouseMove,
+    handleMouseUp,
+  } = useAvatarCrop(profileId, translate, saveAvatar);
+  const busy = saving || uploadingAvatar;
 
   async function removeAvatar() {
     if (await saveAvatar("")) toast.success(t("app.account.photo.removed"));
@@ -83,7 +97,7 @@ export function AvatarUploader({ profileId, name, avatarUrl, children }: AvatarU
 
       <div className="flex flex-wrap items-center gap-1.5">
         <input
-          ref={crop.fileInputRef}
+          ref={fileInputRef}
           id="account-photo"
           type="file"
           accept="image/png,image/jpeg,image/webp"
@@ -91,7 +105,7 @@ export function AvatarUploader({ profileId, name, avatarUrl, children }: AvatarU
           disabled={busy}
           onChange={(event) => {
             const file = event.target.files?.[0];
-            if (file) crop.handleFileSelect(file);
+            if (file) handleFileSelect(file);
             event.target.value = "";
           }}
         />
@@ -117,24 +131,24 @@ export function AvatarUploader({ profileId, name, avatarUrl, children }: AvatarU
 
       <AvatarCropModal
         t={translate}
-        showAvatarModal={crop.showAvatarModal}
-        setShowAvatarModal={crop.setShowAvatarModal}
-        tempImageUrl={crop.tempImageUrl}
-        uploadingAvatar={crop.uploadingAvatar}
-        imageScale={crop.imageScale}
-        setImageScale={crop.setImageScale}
-        imageRotation={crop.imageRotation}
-        setImageRotation={crop.setImageRotation}
-        imagePosition={crop.imagePosition}
-        setImagePosition={crop.setImagePosition}
-        isDragging={crop.isDragging}
-        handleAvatarConfirm={() => void crop.handleAvatarConfirm()}
-        handleAvatarCancel={crop.handleAvatarCancel}
-        handleMouseDown={crop.handleMouseDown}
-        handleMouseMove={crop.handleMouseMove}
-        handleMouseUp={crop.handleMouseUp}
+        showAvatarModal={showAvatarModal}
+        setShowAvatarModal={setShowAvatarModal}
+        tempImageUrl={tempImageUrl}
+        uploadingAvatar={uploadingAvatar}
+        imageScale={imageScale}
+        setImageScale={setImageScale}
+        imageRotation={imageRotation}
+        setImageRotation={setImageRotation}
+        imagePosition={imagePosition}
+        setImagePosition={setImagePosition}
+        isDragging={isDragging}
+        handleAvatarConfirm={() => void handleAvatarConfirm()}
+        handleAvatarCancel={handleAvatarCancel}
+        handleMouseDown={handleMouseDown}
+        handleMouseMove={handleMouseMove}
+        handleMouseUp={handleMouseUp}
       />
-      <canvas ref={crop.canvasRef} className="hidden" aria-hidden="true" />
+      <canvas ref={canvasRef} className="hidden" aria-hidden="true" />
     </>
   );
 }

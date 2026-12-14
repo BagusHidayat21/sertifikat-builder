@@ -30,11 +30,9 @@ export default function TenantDetailPage() {
     setEditTenantDescription,
     updatingMemberId,
     removingMemberId,
-    handleEditTenant,
     handleChangeMemberRole,
     handleRemoveMember,
     handleSubmitEditTenant,
-    handleDeleteTenant, // can be used in a broader menu later
     handleCreateInvite,
     router,
   } = useTenantDetail(tenantId);

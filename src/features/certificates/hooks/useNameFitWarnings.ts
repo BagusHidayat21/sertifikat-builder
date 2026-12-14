@@ -59,48 +59,50 @@ export function useNameFitWarnings(
   candidates: NameFitCandidate[],
 ): NameFitWarning[] {
   const [warnings, setWarnings] = useState<NameFitWarning[]>([]);
+  const layers = collectNameLayers(layout, dual);
+  const nonEmpty = candidates.filter((c) => c.name.trim().length > 0);
+  const hasInputs = layers.length > 0 && nonEmpty.length > 0;
 
   useEffect(() => {
-    const layers = collectNameLayers(layout, dual);
-    const nonEmpty = candidates.filter((c) => c.name.trim().length > 0);
-    if (layers.length === 0 || nonEmpty.length === 0) {
-      setWarnings([]);
-      return;
-    }
+    if (!hasInputs) return;
+    const activeLayers = collectNameLayers(layout, dual);
+    const activeCandidates = candidates.filter((c) => c.name.trim().length > 0);
 
     let cancelled = false;
-    void loadFontsForTextLayers(layers.map((l) => ({ fontFamily: l.fontFamily }))).then(() => {
-      if (cancelled) return;
-      const found: NameFitWarning[] = [];
-      for (const candidate of nonEmpty) {
-        for (const layer of layers) {
-          const text = renderedNameText(layer, candidate.name);
-          const fitted = fitLayerSingleLine({
-            text,
-            maxWidth: layer.maxWidth || 300,
-            fontSize: Math.max(1, layer.fontSize || 16),
-            fontFamily: layer.fontFamily,
-            fontWeight: layer.fontWeight,
-            fontStyle: layer.fontStyle,
-            letterSpacing: layer.letterSpacing,
-          });
-          if (fitted.truncated) {
-            found.push({
-              row: candidate.row,
-              name: candidate.name.trim(),
-              truncatedText: fitted.text,
+    void loadFontsForTextLayers(activeLayers.map((l) => ({ fontFamily: l.fontFamily }))).then(
+      () => {
+        if (cancelled) return;
+        const found: NameFitWarning[] = [];
+        for (const candidate of activeCandidates) {
+          for (const layer of activeLayers) {
+            const text = renderedNameText(layer, candidate.name);
+            const fitted = fitLayerSingleLine({
+              text,
+              maxWidth: layer.maxWidth || 300,
+              fontSize: Math.max(1, layer.fontSize || 16),
+              fontFamily: layer.fontFamily,
+              fontWeight: layer.fontWeight,
+              fontStyle: layer.fontStyle,
+              letterSpacing: layer.letterSpacing,
             });
-            break;
+            if (fitted.truncated) {
+              found.push({
+                row: candidate.row,
+                name: candidate.name.trim(),
+                truncatedText: fitted.text,
+              });
+              break;
+            }
           }
         }
-      }
-      setWarnings(found);
-    });
+        setWarnings(found);
+      },
+    );
 
     return () => {
       cancelled = true;
     };
-  }, [layout, dual, candidates]);
+  }, [hasInputs, layout, dual, candidates]);
 
-  return warnings;
+  return hasInputs ? warnings : [];
 }

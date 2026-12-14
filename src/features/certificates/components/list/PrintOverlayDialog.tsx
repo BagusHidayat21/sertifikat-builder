@@ -1,7 +1,7 @@
 "use client";
 
 import { Download, Loader2, Printer } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog";
 import { buttonStyles } from "@/components/site/button-styles";
@@ -46,12 +46,14 @@ export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialog
   const [readyFiles, setReadyFiles] = useState<ReadyFile[] | null>(null);
   const count = request?.certificateIds.length ?? 0;
 
-  useEffect(() => {
+  const [prevRequest, setPrevRequest] = useState<PrintRequest | null>(request);
+  if (request !== prevRequest) {
+    setPrevRequest(request);
     if (request) {
       setMode(request.defaultMode ?? "print");
       setReadyFiles(null);
     }
-  }, [request]);
+  }
 
   function handleOpenChange(next: boolean) {
     if (busy) return;

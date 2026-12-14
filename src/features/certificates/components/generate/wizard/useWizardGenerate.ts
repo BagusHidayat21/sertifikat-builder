@@ -63,7 +63,9 @@ export function useWizardGenerate({
   });
 
   // Reset when modal opens
-  useEffect(() => {
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
     if (open) {
       setCurrentStep(1);
       setSelectedTemplate(null);
@@ -75,7 +77,7 @@ export function useWizardGenerate({
       setExcelMainMapping({});
       setExcelScoreMapping({});
     }
-  }, [open]);
+  }
 
   // Load layout config
   useEffect(() => {
@@ -103,14 +105,16 @@ export function useWizardGenerate({
   }, [selectedTemplate]);
 
   // Auto-update expired date
-  useEffect(() => {
+  const [prevIssueDate, setPrevIssueDate] = useState(issueDate);
+  if (issueDate !== prevIssueDate) {
+    setPrevIssueDate(issueDate);
     if (issueDate) {
       const issue = new Date(issueDate);
       const expiry = new Date(issue);
       expiry.setFullYear(expiry.getFullYear() + 3);
       setExpiredDate(expiry.toISOString().split("T")[0]);
     }
-  }, [issueDate]);
+  }
 
   // Get main text layers
   const getMainTextLayers = useCallback((): TextLayerConfig[] => {
@@ -211,7 +215,19 @@ export function useWizardGenerate({
   }, [layoutConfig, dataSource]);
 
   // Auto-mapping
-  useEffect(() => {
+  const [prevAutoMap, setPrevAutoMap] = useState({
+    excelData,
+    layoutConfig,
+    selectedTemplate,
+    dataSource,
+  });
+  if (
+    prevAutoMap.excelData !== excelData ||
+    prevAutoMap.layoutConfig !== layoutConfig ||
+    prevAutoMap.selectedTemplate !== selectedTemplate ||
+    prevAutoMap.dataSource !== dataSource
+  ) {
+    setPrevAutoMap({ excelData, layoutConfig, selectedTemplate, dataSource });
     if (excelData.length > 0 && layoutConfig) {
       const mainColumns = Object.keys(excelData[0] || {});
       const mainLayers = getMainTextLayers();
@@ -229,7 +245,7 @@ export function useWizardGenerate({
         }
       }
     }
-  }, [excelData, layoutConfig, selectedTemplate, getMainTextLayers, getScoreTextLayers]);
+  }
 
   // Get template fields for manual input
   const getTemplateFields = useMemo(() => {

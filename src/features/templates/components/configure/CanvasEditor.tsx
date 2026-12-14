@@ -7,6 +7,7 @@ import { logPreviewPositioning } from "@/lib/debug/positioning-debug";
 import { QrCode } from "lucide-react";
 import { supabaseClient } from "@/lib/supabase/client";
 import { fitLayerSingleLine, isRecipientNameLayer } from "@/lib/render/utils/fit-text";
+import { applyTextTransform, applyTextTransformToRichText } from "@/lib/render/utils/text-case";
 import type { TextLayerConfig, PhotoLayerConfig, QRCodeLayerConfig } from "@/types/template-layout";
 import type { Template } from "@/features/templates";
 
@@ -251,11 +252,14 @@ export function CanvasEditor({
               {textLayers
                 .filter((layer) => layer.visible !== false)
                 .map((layer) => {
-                  const plainText =
+                  const rawPlainText =
                     previewTexts[layer.id] ||
                     layer.defaultText ||
                     DUMMY_DATA[layer.id as keyof typeof DUMMY_DATA] ||
                     layer.id;
+                  const plainText = applyTextTransform(rawPlainText, layer.textTransform, {
+                    preservePlaceholders: true,
+                  });
                   const isSelected = selectedLayerId === layer.id;
                   const templateWidth = templateImageDimensions.width;
                   const templateHeight = templateImageDimensions.height;
@@ -274,17 +278,12 @@ export function CanvasEditor({
                     if (layer.richText && layer.hasInlineFormatting) {
                       const templateScale = templateWidth / STANDARD_CANVAS_WIDTH;
                       const domScale = isDesktop ? templateScale : templateScale * canvasScale;
-                      return (
-                        layer.richText as Array<{
-                          text: string;
-                          fontWeight?: string;
-                          fontStyle?: string;
-                          fontSize?: number;
-                          fontFamily?: string;
-                          color?: string;
-                          textDecoration?: string;
-                        }>
-                      ).map((span, idx) => {
+                      const transformedSpans = applyTextTransformToRichText(
+                        layer.richText,
+                        layer.textTransform,
+                        { preservePlaceholders: true },
+                      );
+                      return transformedSpans.map((span, idx) => {
                         const style = span.fontStyle || layer.fontStyle || "normal";
                         const isDecoration =
                           style === "underline" || style === "line-through" || style === "overline";
@@ -297,9 +296,7 @@ export function CanvasEditor({
                               fontSize: span.fontSize ? `${span.fontSize * domScale}px` : undefined,
                               color: span.color || layer.color,
                               fontStyle: isDecoration ? "normal" : style,
-                              textDecoration: isDecoration
-                                ? style
-                                : span.textDecoration || layer.textDecoration || "none",
+                              textDecoration: isDecoration ? style : layer.textDecoration || "none",
                             }}
                           >
                             {span.text}

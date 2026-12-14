@@ -250,6 +250,31 @@ export function FontStyleSelect({
   );
 }
 
+// Text Transform (Case) Select
+export function TextTransformSelect({
+  value,
+  onValueChange,
+  options,
+  placeholder = "Text Case",
+  className,
+}: {
+  value: string | "mixed" | undefined;
+  onValueChange: (value: string) => void;
+  options: { value: string; label: string }[];
+  placeholder?: string;
+  className?: string;
+}) {
+  return (
+    <MixedStyleSelect
+      value={value}
+      onValueChange={onValueChange}
+      options={options}
+      placeholder={placeholder}
+      className={className}
+    />
+  );
+}
+
 // Text Decoration Select (underline, line-through)
 export function TextDecorationSelect({
   value,

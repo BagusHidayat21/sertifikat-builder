@@ -1,4 +1,5 @@
-import { RichText } from "./rich-text";
+import { RichText, type TextTransform } from "./rich-text";
+export type { TextTransform };
 
 /**
  * Where a layer ends up when certificates are printed on pre-printed blank paper ("blanko"):
@@ -41,6 +42,7 @@ export interface TextLayerConfig {
   // Extended styling properties
   fontStyle?: "normal" | "italic" | "oblique" | "underline" | "line-through" | "overline";
   textDecoration?: "none" | "underline" | "line-through" | "overline";
+  textTransform?: TextTransform;
   textShadow?: string;
   letterSpacing?: number; // Letter spacing in pixels (positive = lebih renggang, negative = lebih rapat)
   /** One line always: text wider than `maxWidth` is set smaller instead of wrapping (e.g. long names). */

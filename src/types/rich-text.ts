@@ -3,6 +3,8 @@
  * Supports inline formatting like Word/Google Docs
  */
 
+export type TextTransform = "none" | "sentence" | "uppercase" | "lowercase" | "capitalize";
+
 export interface TextSpan {
   text: string;
   fontWeight?: string;
@@ -12,6 +14,7 @@ export interface TextSpan {
   textAlign?: "left" | "center" | "right" | "justify";
   // Extended styling properties
   fontStyle?: "normal" | "italic" | "oblique" | "underline" | "line-through";
+  textTransform?: TextTransform;
   textShadow?: string;
 }
 
@@ -53,7 +56,7 @@ export function applyStyleToRange(
     const overlapStart = Math.max(spanStart, startOffset);
     const overlapEnd = Math.min(spanEnd, endOffset);
 
-    // CRITICAL: Extract inline formatting only (fontWeight, fontFamily, color, fontStyle, textAlign)
+    // CRITICAL: Extract inline formatting only (fontWeight, fontFamily, color, fontStyle, textAlign, textTransform)
     // DO NOT copy fontSize - it should inherit from layer, not be stored in spans
     const inlineFormatting = {
       fontWeight: span.fontWeight,
@@ -61,6 +64,7 @@ export function applyStyleToRange(
       color: span.color,
       textAlign: span.textAlign,
       fontStyle: span.fontStyle,
+      textTransform: span.textTransform,
       // fontSize explicitly excluded - inherit from layer
     };
 
@@ -115,7 +119,8 @@ export function mergeAdjacentSpans(richText: RichText): RichText {
       prev.fontSize === curr.fontSize &&
       prev.color === curr.color &&
       prev.textAlign === curr.textAlign &&
-      prev.fontStyle === curr.fontStyle;
+      prev.fontStyle === curr.fontStyle &&
+      prev.textTransform === curr.textTransform;
 
     if (stylesMatch) {
       prev.text += curr.text;
@@ -228,7 +233,7 @@ export function getSelectionOffsets(element: HTMLElement): { start: number; end:
 
 type InlineSpanStyle = Pick<
   TextSpan,
-  "fontWeight" | "fontFamily" | "color" | "textAlign" | "fontStyle"
+  "fontWeight" | "fontFamily" | "color" | "textAlign" | "fontStyle" | "textTransform"
 >;
 
 function extractInlineStyle(span?: Partial<Omit<TextSpan, "text">>): InlineSpanStyle {
@@ -239,6 +244,7 @@ function extractInlineStyle(span?: Partial<Omit<TextSpan, "text">>): InlineSpanS
   if (span.color !== undefined) style.color = span.color;
   if (span.textAlign !== undefined) style.textAlign = span.textAlign;
   if (span.fontStyle !== undefined) style.fontStyle = span.fontStyle;
+  if (span.textTransform !== undefined) style.textTransform = span.textTransform;
   return style;
 }
 

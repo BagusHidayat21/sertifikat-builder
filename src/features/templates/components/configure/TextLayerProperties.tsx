@@ -24,6 +24,7 @@ import {
   FontWeightSelect,
   FontFamilySelect,
   FontStyleSelect,
+  TextTransformSelect,
 } from "@/features/templates/components/editor/MixedStyleSelect";
 import type { TextLayer } from "@/features/templates/hooks/useConfigurePage";
 
@@ -85,6 +86,7 @@ export function TextLayerProperties({
                   fontWeight: selectedLayer.fontWeight,
                   fontFamily: selectedLayer.fontFamily,
                   fontStyle: selectedLayer.fontStyle as TextSpan["fontStyle"],
+                  textTransform: selectedLayer.textTransform,
                   color: selectedLayer.color,
                 })
               }
@@ -92,6 +94,7 @@ export function TextLayerProperties({
                 fontWeight: selectedLayer.fontWeight,
                 fontFamily: selectedLayer.fontFamily,
                 fontStyle: selectedLayer.fontStyle as TextSpan["fontStyle"],
+                textTransform: selectedLayer.textTransform,
                 fontSize: selectedLayer.fontSize,
                 color: selectedLayer.color,
               }}
@@ -403,6 +406,89 @@ export function TextLayerProperties({
               </Select>
             </div>
           )}
+        </div>
+
+        {/* Text Case (Capitalization) */}
+        <div>
+          <Label className="text-[10px] sm:text-xs text-gray-700 dark:text-gray-300">
+            {t("configure.textCase")}
+          </Label>
+          <TextTransformSelect
+            value={(() => {
+              const isRequiredPlain = ["name", "certificate_no", "issue_date"].includes(
+                selectedLayer.id,
+              );
+              if (isRequiredPlain) return selectedLayer.textTransform || "none";
+              const currentRichText =
+                selectedLayer.richText || plainTextToRichText(selectedLayer.defaultText || "");
+              const { start, end } = richTextSelection;
+              if (start !== end) {
+                const commonValue = getCommonStyleValue(
+                  currentRichText,
+                  start,
+                  end,
+                  "textTransform",
+                );
+                return commonValue === "mixed"
+                  ? "mixed"
+                  : commonValue || selectedLayer.textTransform || "none";
+              }
+              if (selectedLayer.richText && selectedLayer.richText.length > 1) {
+                if (hasMixedStyle(currentRichText, "textTransform")) return "mixed";
+              }
+              return selectedLayer.textTransform || "none";
+            })()}
+            options={[
+              { value: "none", label: t("configure.case.none") },
+              { value: "sentence", label: t("configure.case.sentence") },
+              { value: "uppercase", label: t("configure.case.uppercase") },
+              { value: "lowercase", label: t("configure.case.lowercase") },
+              { value: "capitalize", label: t("configure.case.capitalize") },
+            ]}
+            placeholder={t("configure.textCase")}
+            onValueChange={(value) => {
+              const nextTransform = value as TextSpan["textTransform"];
+              const isRequiredPlain = ["name", "certificate_no", "issue_date"].includes(
+                selectedLayer.id,
+              );
+              if (isRequiredPlain) {
+                updateLayer(selectedLayer.id, { textTransform: nextTransform });
+                return;
+              }
+              const currentRichText =
+                selectedLayer.richText ||
+                plainTextToRichText(selectedLayer.defaultText || "", {
+                  fontWeight: selectedLayer.fontWeight,
+                  fontFamily: selectedLayer.fontFamily,
+                  fontStyle: selectedLayer.fontStyle as TextSpan["fontStyle"],
+                  textTransform: selectedLayer.textTransform,
+                  color: selectedLayer.color,
+                });
+              const { start, end } = richTextSelection;
+              if (start === end) {
+                const newRichText = currentRichText.map((span: TextSpan) => ({
+                  ...span,
+                  textTransform: nextTransform,
+                }));
+                updateLayer(selectedLayer.id, {
+                  textTransform: nextTransform,
+                  richText: newRichText,
+                });
+              } else {
+                const newRichText = applyStyleToRange(currentRichText, start, end, {
+                  textTransform: nextTransform,
+                });
+                const plainText = richTextToPlainText(newRichText);
+                updateLayer(selectedLayer.id, {
+                  richText: newRichText,
+                  defaultText: plainText,
+                  hasInlineFormatting: true,
+                });
+                setPreviewTexts((prev) => ({ ...prev, [selectedLayer.id]: plainText }));
+              }
+            }}
+            className="h-7 sm:h-8 text-xs"
+          />
         </div>
 
         {/* Line Height */}

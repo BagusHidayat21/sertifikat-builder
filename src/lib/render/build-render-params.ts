@@ -8,7 +8,7 @@
  * separate step. The one intended fix: the back side no longer drops `letterSpacing`.
  */
 
-import type { RichText } from "@/types/rich-text";
+import type { RichText, TextTransform } from "@/types/rich-text";
 import type {
   ComputedValue,
   LineLayerConfig,
@@ -21,6 +21,7 @@ import { toIsoDate } from "@/lib/utils/excel-import";
 import { replaceVariables, replaceVariablesInRichText } from "@/lib/utils/variable-parser";
 import { computeValues } from "./computed-values";
 import { isRecipientNameLayer } from "./utils/fit-text";
+import { applyTextTransform, applyTextTransformToRichText } from "./utils/text-case";
 import { filterPhotoLayers, proxiedTemplateAssetUrl } from "./utils/template-asset-url";
 import type {
   RenderCertificateParams,
@@ -44,6 +45,7 @@ export interface TextLayerSource {
   fontWeight?: string;
   fontFamily?: string;
   fontStyle?: RenderTextLayer["fontStyle"];
+  textTransform?: TextTransform;
   textAlign?: RenderTextLayer["textAlign"];
   maxWidth?: number;
   lineHeight?: number;
@@ -258,10 +260,18 @@ export function resolveTextLayers(
     .filter((l) => l.visible !== false && isShown(l.showWhen, variableData))
     .map((source) => {
       const layer = side === "score" ? normaliseBackLayer(source) : source;
-      const { text, richText } =
+      const resolved =
         side === "score"
           ? backText(layer, values, variableData)
           : frontText(layer, values, variableData);
+      const richText =
+        resolved.richText && resolved.richText.length > 0 && layer.hasInlineFormatting
+          ? applyTextTransformToRichText(resolved.richText, layer.textTransform)
+          : resolved.richText;
+      const text =
+        richText && richText.length > 0 && layer.hasInlineFormatting
+          ? richText.map((s) => s.text).join("")
+          : applyTextTransform(resolved.text, layer.textTransform);
       return {
         id: layer.id,
         text,
@@ -273,6 +283,7 @@ export function resolveTextLayers(
         color: layer.color,
         fontWeight: layer.fontWeight,
         fontStyle: layer.fontStyle,
+        textTransform: layer.textTransform,
         fontFamily: layer.fontFamily,
         textAlign: layer.textAlign,
         maxWidth: layer.maxWidth,

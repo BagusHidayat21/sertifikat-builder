@@ -5,7 +5,7 @@
  */
 
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
-import { RichText } from "@/types/rich-text";
+import { RichText, type TextTransform } from "@/types/rich-text";
 import type { PrintLayer } from "@/types/template-layout";
 import { isDrawnIn, printLayerOf, type RenderMode } from "./print-mode";
 import { loadFontsForTextLayers } from "./utils/font-loader";
@@ -34,6 +34,7 @@ export interface RenderTextLayer {
   fontWeight?: string;
   fontFamily?: string;
   fontStyle?: "normal" | "italic" | "oblique" | "underline" | "line-through" | "overline";
+  textTransform?: TextTransform;
   textAlign?: "left" | "center" | "right" | "justify";
   maxWidth?: number;
   lineHeight?: number;

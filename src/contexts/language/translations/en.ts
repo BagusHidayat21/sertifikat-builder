@@ -1418,6 +1418,31 @@ export const en: Record<TranslationKey, string> = {
   "app.recipients.import.submit": "Import",
   "app.recipients.import.done": "{added} recipients added, {skipped} skipped.",
   "app.recipients.import.failed": "The import failed. Please try again shortly.",
+  "app.recipients.import.duplicateEmail":
+    "{count} rows use an email that already exists and will be skipped automatically.",
+  "app.recipients.import.duplicateName":
+    "{count} names already exist in this organization (still imported if they are different people).",
+  "app.recipients.duplicate.emailWarn":
+    "This email is already registered to another recipient in this organization.",
+  "app.recipients.duplicate.nameWarn":
+    "A recipient with the same name already exists. Double-check to avoid duplicates.",
+  "app.recipients.export.open": "Export Excel",
+  "app.recipients.export.selected": "Export Excel",
+  "app.recipients.export.done": "{count} recipients exported to Excel.",
+  "app.recipients.export.failed": "Could not export recipients.",
+  "app.recipients.select.label": "Select recipients",
+  "app.recipients.select.one": "Select {name}",
+  "app.recipients.select.page": "Select this page",
+  "app.recipients.select.count": "{count} selected",
+  "app.recipients.select.all": "Select all {count} recipients",
+  "app.recipients.select.loadingAll": "Loading…",
+  "app.recipients.select.loadFailed": "Could not load recipient list.",
+  "app.recipients.select.clear": "Clear",
+  "app.recipients.bulkDelete.action": "Delete selected",
+  "app.recipients.bulkDelete.title": "Delete {count} selected recipients?",
+  "app.recipients.bulkDelete.body":
+    "{count} recipients will be removed from this organization. Issued certificates remain intact.",
+  "app.recipients.bulkDelete.done": "{count} recipients deleted.",
   "app.team.lead": "The people who work in {org} and what they may do.",
   "app.team.members": "Members",
   "app.team.membersCount": "{count} people",

@@ -1,13 +1,14 @@
 "use client";
 
-import { Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
+import { AlertTriangle, Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { FormAlert } from "@/features/auth";
-import { importRecipients } from "../../actions";
+import { checkDuplicateRecipients, importRecipients } from "../../actions";
+import type { DuplicateCheckSummary } from "../../recipients-utils";
 import { IMPORT_LIMIT, IMPORT_TEMPLATE_HEADERS, type ImportPlan, planImport } from "../../service";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -39,12 +40,14 @@ function ImportForm({ slug, onDone }: { slug: string; onDone: () => void }) {
   const { t } = useLanguage();
   const [fileName, setFileName] = useState<string | null>(null);
   const [plan, setPlan] = useState<ImportPlan | null>(null);
+  const [duplicates, setDuplicates] = useState<DuplicateCheckSummary | null>(null);
   const [problem, setProblem] = useState<"read" | "empty" | "tooMany" | "tooBig" | null>(null);
   const [reading, setReading] = useState(false);
   const [sending, setSending] = useState(false);
 
   async function readFile(file: File) {
     setPlan(null);
+    setDuplicates(null);
     setProblem(null);
     setFileName(file.name);
     if (file.size > MAX_FILE_BYTES) return setProblem("tooBig");
@@ -58,7 +61,23 @@ function ImportForm({ slug, onDone }: { slug: string; onDone: () => void }) {
         : [];
       if (rows.length === 0) setProblem("empty");
       else if (rows.length > IMPORT_LIMIT) setProblem("tooMany");
-      else setPlan(planImport(rows));
+      else {
+        const nextPlan = planImport(rows);
+        setPlan(nextPlan);
+        if (nextPlan.valid.length > 0) {
+          const dup = await checkDuplicateRecipients(
+            slug,
+            nextPlan.valid.map((r) => ({ name: r.name, email: r.email })),
+          );
+          if (dup.ok && (dup.emailDuplicates > 0 || dup.nameDuplicates > 0)) {
+            setDuplicates({
+              emailDuplicates: dup.emailDuplicates,
+              nameDuplicates: dup.nameDuplicates,
+              sampleNames: dup.sampleNames,
+            });
+          }
+        }
+      }
     } catch {
       setProblem("read");
     } finally {
@@ -150,6 +169,33 @@ function ImportForm({ slug, onDone }: { slug: string; onDone: () => void }) {
                     (plan.invalidRows.length > 10 ? "…" : ""),
                 })}
               </p>
+            )}
+            {duplicates && (
+              <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-ink">
+                <AlertTriangle
+                  className="mt-0.5 size-3.5 shrink-0 text-warning"
+                  aria-hidden="true"
+                />
+                <div className="space-y-0.5">
+                  {duplicates.emailDuplicates > 0 && (
+                    <p>
+                      {t("app.recipients.import.duplicateEmail", {
+                        count: duplicates.emailDuplicates,
+                      })}
+                    </p>
+                  )}
+                  {duplicates.nameDuplicates > 0 && (
+                    <p>
+                      {t("app.recipients.import.duplicateName", {
+                        count: duplicates.nameDuplicates,
+                      })}
+                    </p>
+                  )}
+                  {duplicates.sampleNames.length > 0 && (
+                    <p className="text-ink-soft">{duplicates.sampleNames.join(", ")}</p>
+                  )}
+                </div>
+              </div>
             )}
           </div>
         )}

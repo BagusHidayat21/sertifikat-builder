@@ -111,6 +111,14 @@ export function TextLayerList({
                     {layer.fontSize}px • {layer.fontFamily}
                   </div>
                 </div>
+                {layer.layer === "preprinted" && (
+                  <span
+                    className="text-[10px] sm:text-xs bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 px-1.5 sm:px-2 py-0.5 rounded flex-shrink-0"
+                    title={t("app.editor.layer.preprinted")}
+                  >
+                    {t("app.editor.layer.preprintedBadge")}
+                  </span>
+                )}
                 {isRequired && (
                   <span className="text-[10px] sm:text-xs bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 px-1.5 sm:px-2 py-0.5 rounded flex-shrink-0">
                     {t("configure.required")}

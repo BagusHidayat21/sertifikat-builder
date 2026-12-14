@@ -6,7 +6,7 @@ import { TextLayerProperties } from "@/features/templates/components/configure/T
 import type { Template } from "@/features/templates";
 import type { TextLayer } from "@/features/templates/hooks/useConfigurePage";
 import type { PhotoLayerConfig, PrintSettings, QRCodeLayerConfig } from "@/types/template-layout";
-import { printLayerOf } from "@/lib/render/print-mode";
+import { extractDynamicPlaceholders, printLayerOf } from "@/lib/render/print-mode";
 import { PrintLayerSelect } from "./PrintLayerSelect";
 import { PrintSettingsSection } from "./PrintSettingsSection";
 
@@ -189,6 +189,7 @@ export function ConfigureSidebar({
         {selectedLayer && (
           <PrintLayerSelect
             value={printLayerOf(selectedLayer, "text")}
+            dynamicVariables={extractDynamicPlaceholders(selectedLayer)}
             onChange={(layer) => updateLayer(selectedLayer.id, { layer })}
             t={t}
           />

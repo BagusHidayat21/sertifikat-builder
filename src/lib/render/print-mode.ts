@@ -51,6 +51,56 @@ export function printLayerOf(
   return defaultPrintLayer(kind, photoType);
 }
 
+const PLACEHOLDER_RE = /\{([a-zA-Z0-9_]+)\}/g;
+const DYNAMIC_FIELD_IDS = new Set([
+  "name",
+  "nama",
+  "nama_peserta",
+  "certificate_no",
+  "issue_date",
+  "expired_date",
+  "score_date",
+  "expiry_date",
+  "description",
+]);
+
+/** Distinct `{variable}` names referenced by a text layer's defaultText or richText spans. */
+export function extractDynamicPlaceholders(layer: {
+  defaultText?: string;
+  richText?: Array<{ text: string }>;
+}): string[] {
+  const found = new Set<string>();
+  const scan = (value?: string) => {
+    if (!value || !value.includes("{")) return;
+    for (const match of value.matchAll(PLACEHOLDER_RE)) {
+      if (match[1]) found.add(match[1]);
+    }
+  };
+  scan(layer.defaultText);
+  if (layer.richText) {
+    for (const span of layer.richText) scan(span.text);
+  }
+  return [...found];
+}
+
+/**
+ * True when a text layer's content varies per certificate (either via `{variable}` placeholders
+ * or because it is a dynamic field without fixed default text). Such layers cannot physically
+ * exist on pre-printed blank paper and must always be printed as `"overlay"`.
+ */
+export function hasDynamicTextContent(layer: {
+  id?: string;
+  defaultText?: string;
+  richText?: Array<{ text: string }>;
+  useDefaultText?: boolean;
+}): boolean {
+  if (extractDynamicPlaceholders(layer).length > 0) return true;
+  if (layer.id && DYNAMIC_FIELD_IDS.has(layer.id.trim().toLowerCase()) && !layer.useDefaultText) {
+    return true;
+  }
+  return false;
+}
+
 /** Whether a layer is drawn in a mode: the full version draws everything. */
 export function isDrawnIn(mode: RenderMode, layer: PrintLayer): boolean {
   return mode === "full" || layer === "overlay";

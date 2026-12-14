@@ -1742,7 +1742,11 @@ export const en: Record<TranslationKey, string> = {
   "app.editor.print.saveFailed": "Could not save the print settings.",
   "app.editor.layer.label": "When printing on pre-printed paper",
   "app.editor.layer.overlay": "Printed by the printer",
-  "app.editor.layer.preprinted": "Already on the paper",
+  "app.editor.layer.preprinted": "Already on paper (not printed)",
+  "app.editor.layer.preprintedBadge": "Not printed",
+  "app.editor.layer.dynamicWarning":
+    'This layer contains dynamic variables ({vars}). Choosing "Already on paper" excludes it from pre-printed blanko PDFs.',
+  "app.editor.layer.switchToOverlay": "Switch to Printed by the printer",
   "app.editor.loading": "Opening the editor…",
   "app.editor.hint": "Drag items on the canvas, adjust them in the right panel, then save.",
   "app.editor.undo": "Undo (Ctrl+Z)",

@@ -52,6 +52,8 @@ export function layoutToCertificateDefaults(
     originalWidth: l.originalWidth,
     originalHeight: l.originalHeight,
     storagePath: l.storagePath,
+    visible: l.visible,
+    layer: l.layer,
   }));
 
   return {

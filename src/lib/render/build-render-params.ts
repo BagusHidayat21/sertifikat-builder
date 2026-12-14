@@ -20,6 +20,7 @@ import { formatDateString } from "@/lib/utils/certificate-formatters";
 import { toIsoDate } from "@/lib/utils/excel-import";
 import { replaceVariables, replaceVariablesInRichText } from "@/lib/utils/variable-parser";
 import { computeValues } from "./computed-values";
+import { hasDynamicTextContent } from "./print-mode";
 import { isRecipientNameLayer } from "./utils/fit-text";
 import { applyTextTransform, applyTextTransformToRichText } from "./utils/text-case";
 import { filterPhotoLayers, proxiedTemplateAssetUrl } from "./utils/template-asset-url";
@@ -53,6 +54,7 @@ export interface TextLayerSource {
   shrinkToFit?: boolean;
   nudge?: { x: number; y: number };
   defaultText?: string;
+  useDefaultText?: boolean;
   richText?: RichText;
   hasInlineFormatting?: boolean;
   visible?: boolean;
@@ -272,6 +274,8 @@ export function resolveTextLayers(
         richText && richText.length > 0 && layer.hasInlineFormatting
           ? richText.map((s) => s.text).join("")
           : applyTextTransform(resolved.text, layer.textTransform);
+      const effectiveLayer: PrintLayer | undefined =
+        layer.layer === "preprinted" && hasDynamicTextContent(source) ? "overlay" : layer.layer;
       return {
         id: layer.id,
         text,
@@ -293,7 +297,7 @@ export function resolveTextLayers(
         nudge: layer.nudge,
         richText,
         hasInlineFormatting: layer.hasInlineFormatting,
-        layer: layer.layer,
+        layer: effectiveLayer,
         keepColor: layer.keepColor,
       };
     });

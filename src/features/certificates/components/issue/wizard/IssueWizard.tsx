@@ -160,7 +160,13 @@ export function IssueWizard({
   if (run.state.phase !== "idle") {
     return (
       <section className="rounded-2xl border border-line bg-paper">
-        <IssueRun state={run.state} certificatesHref={hrefs.certificates} issueHref={hrefs.issue} />
+        <IssueRun
+          state={run.state}
+          certificatesHref={hrefs.certificates}
+          issueHref={hrefs.issue}
+          retryableCount={run.retryableCount}
+          onRetryFailed={() => void run.retryFailed()}
+        />
       </section>
     );
   }

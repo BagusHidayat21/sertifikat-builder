@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderPen, Loader2, Printer, X } from "lucide-react";
+import { FolderPen, Loader2, Printer, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { buttonStyles } from "@/components/site/button-styles";
@@ -8,6 +8,7 @@ import { useLanguage } from "@/contexts/language";
 import { cn } from "@/lib/utils";
 import { listMatchingCertificateIds } from "../../actions";
 import { BatchRenameDialog } from "./BatchRenameDialog";
+import { BulkDeleteCertificatesDialog } from "./BulkDeleteCertificatesDialog";
 import { useCertificatePanel } from "./CertificatePanelProvider";
 
 const box = "size-4 shrink-0 cursor-pointer accent-brand";
@@ -76,6 +77,7 @@ export function CertificateSelectionBar({
   const pageBox = useRef<HTMLInputElement>(null);
   const [loadingAll, setLoadingAll] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const onPage = pageIds.filter((id) => panel.selected.has(id)).length;
   const allPage = pageIds.length > 0 && onPage === pageIds.length;
   const count = panel.selected.size;
@@ -157,6 +159,18 @@ export function CertificateSelectionBar({
             </button>
             <button
               type="button"
+              onClick={() => setDeleteOpen(true)}
+              className={buttonStyles({
+                variant: "secondary",
+                size: "sm",
+                className: "text-danger hover:bg-danger/10",
+              })}
+            >
+              <Trash2 aria-hidden="true" />
+              {t("app.certs.select.delete")}
+            </button>
+            <button
+              type="button"
               onClick={() => setRenameOpen(true)}
               className={buttonStyles({ variant: "secondary", size: "sm" })}
             >
@@ -190,6 +204,19 @@ export function CertificateSelectionBar({
               certificateIds={selectedIds}
               initialName={filters.batch && filters.batch !== "__none__" ? filters.batch : ""}
               onSuccess={panel.clearSelection}
+            />
+          )}
+          {deleteOpen && (
+            <BulkDeleteCertificatesDialog
+              key={`del-${selectedIds.join(",")}`}
+              open={deleteOpen}
+              onOpenChange={setDeleteOpen}
+              certificateIds={selectedIds}
+              onAllDeleted={panel.clearSelection}
+              onPartialDeleted={(failedIds) => {
+                panel.clearSelection();
+                panel.select(failedIds, true);
+              }}
             />
           )}
         </>

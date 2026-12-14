@@ -13,7 +13,8 @@ import {
   missingValues,
   type Validity,
 } from "../issue-plan";
-import { type IssueSource, useIssueRecipients } from "./useIssueRecipients";
+import { type IssueSource, type ExcelSheet, useIssueRecipients } from "./useIssueRecipients";
+import { suggestBatchNameFromFilename } from "../issue-retry";
 
 export {
   blankManualRow,
@@ -63,7 +64,8 @@ export function useIssueWizard({
   const [customExpiry, setCustomExpiry] = useState("");
   const [dateFormat, setDateFormat] = useState<DateFormat>("dd-indonesian-yyyy");
   const [description, setDescription] = useState("");
-  const [batchName, setBatchName] = useState("");
+  const [batchName, setBatchNameState] = useState("");
+  const [batchNameManual, setBatchNameManual] = useState(false);
   const [custom, setCustom] = useState<Record<string, string>>({});
   const [scores, setScores] = useState<Record<string, Record<string, string>>>({});
   const [includeSignatures, setIncludeSignatures] = useState(true);
@@ -147,10 +149,24 @@ export function useIssueWizard({
     }));
   }
 
+  function setBatchName(value: string) {
+    setBatchNameState(value);
+    setBatchNameManual(value.trim().length > 0);
+  }
+
+  function setSheet(next: ExcelSheet | null) {
+    people.setSheet(next);
+    if (next?.fileName && !batchNameManual) {
+      const suggested = suggestBatchNameFromFilename(next.fileName);
+      if (suggested) setBatchNameState(suggested);
+    }
+  }
+
   function reset() {
     setStep(0);
     people.clearRecipients();
-    setBatchName("");
+    setBatchNameState("");
+    setBatchNameManual(false);
     setCustom({});
     setScores({});
   }
@@ -165,6 +181,7 @@ export function useIssueWizard({
     fields,
     targets,
     ...people,
+    setSheet,
     issueDate,
     setIssueDate,
     issueDateFrom,

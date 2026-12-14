@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { PhotoLayerConfig } from "@/types/template-layout";
 import { Template } from "@/features/templates";
@@ -18,6 +18,27 @@ export function usePhotoLayers(
   const [selectedPhotoLayerId, setSelectedPhotoLayerId] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
+  // Track photos uploaded in this unsaved editing session so abandoned uploads are cleaned up
+  // on unmount, while already-saved / shared assets are only safely cleaned up on Save.
+  const pendingUploadedPathsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const pendingRef = pendingUploadedPathsRef;
+    return () => {
+      const abandoned = [...pendingRef.current];
+      pendingRef.current.clear();
+      for (const path of abandoned) {
+        void deleteTemplatePhoto(path).catch((err) =>
+          console.error("[templates] abandoned photo cleanup failed:", err),
+        );
+      }
+    };
+  }, []);
+
+  const clearPendingPhotoUploads = useCallback(() => {
+    pendingUploadedPathsRef.current.clear();
+  }, []);
+
   const photoLayers = configMode === "certificate" ? certificatePhotoLayers : scorePhotoLayers;
   const setPhotoLayers =
     configMode === "certificate" ? setCertificatePhotoLayers : setScorePhotoLayers;
@@ -30,6 +51,7 @@ export function usePhotoLayers(
         setUploadingPhoto(true);
         const dims = await validateImageFile(file);
         const { url, path } = await uploadTemplatePhoto(file, template.id);
+        pendingUploadedPathsRef.current.add(path);
         const ts = Date.now();
         const newLayer: PhotoLayerConfig = {
           id: `photo_${ts}`,
@@ -77,7 +99,13 @@ export function usePhotoLayers(
       const layer = photoLayers.find((l) => l.id === layerId);
       if (!layer) return;
       try {
-        if (layer.storagePath) await deleteTemplatePhoto(layer.storagePath);
+        // Only remove from Storage immediately if it was uploaded in this unsaved session.
+        // Saved assets (which may also be shared across templates) are safely cleaned up when
+        // saveTemplateLayout persists the change.
+        if (layer.storagePath && pendingUploadedPathsRef.current.has(layer.storagePath)) {
+          await deleteTemplatePhoto(layer.storagePath);
+          pendingUploadedPathsRef.current.delete(layer.storagePath);
+        }
         setPhotoLayers((prev) => prev.filter((l) => l.id !== layerId));
         if (selectedPhotoLayerId === layerId) setSelectedPhotoLayerId(null);
         toast.success(
@@ -104,5 +132,6 @@ export function usePhotoLayers(
     handlePhotoUpload,
     updatePhotoLayer,
     deletePhotoLayer,
+    clearPendingPhotoUploads,
   };
 }

@@ -1,4 +1,10 @@
 import { supabaseClient } from "@/lib/supabase/client";
+import {
+  bucketStoragePathsOf,
+  cleanupUnusedTemplateFiles,
+  collectTemplateLayoutValues,
+  replacedBucketStoragePaths,
+} from "@/lib/supabase/storage-cleanup";
 import type { Template } from "./types";
 import type { TemplateLayoutConfig } from "@/types/template-layout";
 
@@ -106,6 +112,12 @@ export async function saveTemplateLayout(
   layoutConfig: TemplateLayoutConfig,
   userId?: string,
 ): Promise<void> {
+  const { data: existing } = await supabaseClient
+    .from("templates")
+    .select("layout_config")
+    .eq("id", templateId)
+    .maybeSingle();
+
   const updatePayload: Record<string, unknown> = {
     layout_config: layoutConfig,
     is_layout_configured: true,
@@ -120,12 +132,41 @@ export async function saveTemplateLayout(
     .update(updatePayload)
     .eq("id", templateId);
   if (error) throw new Error(`Failed to save layout: ${error.message}`);
+
+  const replaced = replacedBucketStoragePaths(
+    "templates",
+    collectTemplateLayoutValues(existing?.layout_config),
+    collectTemplateLayoutValues(layoutConfig),
+  );
+  if (replaced.length > 0) {
+    const cleanup = await cleanupUnusedTemplateFiles(supabaseClient, replaced);
+    if (cleanup.error) {
+      console.error("[templates] old layout asset cleanup failed:", cleanup.error);
+    }
+  }
 }
 
 export async function clearTemplateLayout(templateId: string): Promise<void> {
+  const { data: existing } = await supabaseClient
+    .from("templates")
+    .select("layout_config")
+    .eq("id", templateId)
+    .maybeSingle();
+
   const { error } = await supabaseClient
     .from("templates")
     .update({ layout_config: null, is_layout_configured: false })
     .eq("id", templateId);
   if (error) throw new Error(`Failed to clear layout: ${error.message}`);
+
+  const removedPaths = bucketStoragePathsOf(
+    "templates",
+    collectTemplateLayoutValues(existing?.layout_config),
+  );
+  if (removedPaths.length > 0) {
+    const cleanup = await cleanupUnusedTemplateFiles(supabaseClient, removedPaths);
+    if (cleanup.error) {
+      console.error("[templates] cleared layout asset cleanup failed:", cleanup.error);
+    }
+  }
 }

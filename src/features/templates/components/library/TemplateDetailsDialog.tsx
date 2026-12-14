@@ -152,15 +152,24 @@ function DetailsForm({
     }
     setProblem(null);
     setBusy(true);
+    const uploadedNames: string[] = [];
     try {
       const frontName = await upload(front);
+      uploadedNames.push(frontName);
       const backName = dual && back ? await upload(back) : null;
+      if (backName) uploadedNames.push(backName);
       const result = await createTemplate(slug, { ...details, front: frontName, back: backName });
       if (!result.ok || !result.id) throw new Error("create");
       toast.success(t("app.templates.created"));
       onDone();
       if (editorHref) router.push(editorHref(result.id));
     } catch {
+      if (uploadedNames.length > 0) {
+        supabaseClient.storage
+          .from("templates")
+          .remove(uploadedNames)
+          .catch((err) => console.error("[templates] failed create cleanup error:", err));
+      }
       setProblem("failed");
     } finally {
       setBusy(false);

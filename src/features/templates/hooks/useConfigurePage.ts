@@ -632,6 +632,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
         };
       }
       await saveTemplateLayout(template.id, layoutConfig);
+      photoState.clearPendingPhotoUploads();
       toast.success(t("configure.saveSuccess"));
       setTimeout(() => router.push(exitHref), 1000);
     } catch {
@@ -645,6 +646,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     scoreTextLayers,
     photoState.certificatePhotoLayers,
     photoState.scorePhotoLayers,
+    photoState.clearPendingPhotoUploads,
     qrState.certificateQRLayers,
     qrState.scoreQRLayers,
     printSettings,

@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { checkTenantAccess, getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
+import {
+  cleanupUnusedTemplateFiles,
+  collectTemplateLayoutValues,
+  replacedBucketStoragePaths,
+} from "@/lib/supabase/storage-cleanup";
 
 const bodySchema = z.object({
   templateId: z.string().min(1),
@@ -29,7 +34,7 @@ export async function POST(request: NextRequest) {
     // Authorize against the tenant that owns the stored template.
     const { data: existing } = await supabase
       .from("templates")
-      .select("tenant_id")
+      .select("tenant_id, layout_config")
       .eq("id", templateId)
       .maybeSingle();
     if (!existing) {
@@ -53,6 +58,18 @@ export async function POST(request: NextRequest) {
     if (error) {
       console.error("API: failed to save layout:", error);
       return NextResponse.json({ success: false, error: "Failed to save layout" }, { status: 500 });
+    }
+
+    const replaced = replacedBucketStoragePaths(
+      "templates",
+      collectTemplateLayoutValues(existing.layout_config),
+      collectTemplateLayoutValues(layoutConfig),
+    );
+    if (replaced.length > 0) {
+      const cleanup = await cleanupUnusedTemplateFiles(supabase, replaced);
+      if (cleanup.error) {
+        console.error("API: old layout asset cleanup failed:", cleanup.error);
+      }
     }
 
     return NextResponse.json({ success: true, data });

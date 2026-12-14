@@ -6,6 +6,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getViewer, organizationForAction } from "@/lib/auth/session";
 import { createSessionServerClient } from "@/lib/supabase/server";
+import {
+  cleanupUnusedTenantFiles,
+  replacedBucketStoragePaths,
+} from "@/lib/supabase/storage-cleanup";
 import { organizationTypes } from "./content";
 
 export type CreateOrganizationState = { error?: "forbidden" | "name" | "failed"; name?: string };
@@ -217,18 +221,33 @@ export async function saveOrganization(
   if (logo && !isOwnLogoUrl(logo)) return { invalid: ["logo"] };
 
   const sb = await createSessionServerClient();
+  const { data: existing } = await sb
+    .from("tenants")
+    .select("logo_url")
+    .eq("id", organization.id)
+    .maybeSingle();
+
+  const nextLogo = logo || null;
   const { error } = await sb
     .from("tenants")
     .update({
       name: parsed.data.name,
       tenant_type: parsed.data.type,
       description: parsed.data.description,
-      logo_url: logo || null,
+      logo_url: nextLogo,
     })
     .eq("id", organization.id);
   if (error) {
     console.error("[tenants] settings failed:", error.message);
     return { error: "failed" };
+  }
+
+  const replaced = replacedBucketStoragePaths("tenants", [existing?.logo_url], [nextLogo]);
+  if (replaced.length > 0) {
+    const cleanup = await cleanupUnusedTenantFiles(sb, replaced);
+    if (cleanup.error) {
+      console.error("[tenants] old logo cleanup failed:", cleanup.error);
+    }
   }
   refresh();
   return { ok: true };

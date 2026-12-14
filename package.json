@@ -23,6 +23,7 @@
     "user:list": "node scripts/admin/set-role.js list",
     "check:storage": "node scripts/storage/check-storage-status.js",
     "storage:cleanup-orphans": "node scripts/storage/cleanup-orphan-certificates.js",
+    "storage:cleanup-all-orphans": "node scripts/storage/cleanup-orphan-storage.js",
     "thumbnails:regenerate": "node scripts/storage/regenerate-thumbnails.js",
     "migrate:storage": "node scripts/migrations/migrate-to-storage.js",
     "migrate:storage:dry": "node scripts/migrations/migrate-to-storage.js --dry-run",

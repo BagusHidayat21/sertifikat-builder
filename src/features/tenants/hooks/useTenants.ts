@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   getTenantsForCurrentUser,
@@ -63,6 +63,41 @@ export function useTenants() {
   const [uploadingEditLogo, setUploadingEditLogo] = useState(false);
   const [uploadingEditCover, setUploadingEditCover] = useState(false);
 
+  // Track unsaved uploads per dialog so re-uploads, cancels, and unmounts do not leave orphans.
+  const pendingCreatePathsRef = useRef<{ profile: string | null; cover: string | null }>({
+    profile: null,
+    cover: null,
+  });
+  const pendingEditPathsRef = useRef<{ profile: string | null; cover: string | null }>({
+    profile: null,
+    cover: null,
+  });
+
+  const removeTenantPaths = useCallback((paths: (string | null)[]) => {
+    const valid = paths.filter((p): p is string => Boolean(p));
+    if (valid.length === 0) return;
+    supabaseClient.storage
+      .from("tenants")
+      .remove(valid)
+      .catch((err) => console.error("[tenants] pending upload cleanup failed:", err));
+  }, []);
+
+  useEffect(() => {
+    const createRef = pendingCreatePathsRef;
+    const editRef = pendingEditPathsRef;
+    return () => {
+      const toRemove = [
+        createRef.current.profile,
+        createRef.current.cover,
+        editRef.current.profile,
+        editRef.current.cover,
+      ];
+      createRef.current = { profile: null, cover: null };
+      editRef.current = { profile: null, cover: null };
+      removeTenantPaths(toRemove);
+    };
+  }, [removeTenantPaths]);
+
   // ── helpers ────────────────────────────────────────────────────────────────
   const checkTenantsData = useCallback(async (list: Tenant[]) => {
     const ids = list.map((t) => t.id);
@@ -94,6 +129,15 @@ export function useTenants() {
           toast.error(`Gagal mengunggah gambar: ${uploadError.message}`);
           return;
         }
+        const pendingMap =
+          setUrl === setEditTenantLogoUrl || setUrl === setEditTenantCoverUrl
+            ? pendingEditPathsRef.current
+            : pendingCreatePathsRef.current;
+        const previousPending = pendingMap[folder];
+        pendingMap[folder] = path;
+        if (previousPending && previousPending !== path) {
+          removeTenantPaths([previousPending]);
+        }
         const { data } = supabaseClient.storage.from("tenants").getPublicUrl(path);
         if (data?.publicUrl) setUrl(data.publicUrl);
       } catch (e) {
@@ -103,7 +147,7 @@ export function useTenants() {
         event.target.value = "";
       }
     },
-    [],
+    [removeTenantPaths],
   );
 
   // ── open edit dialog ───────────────────────────────────────────────────────
@@ -169,6 +213,7 @@ export function useTenants() {
       const next = [...tenants, tenant];
       setTenants(next);
       await checkTenantsData(next);
+      pendingCreatePathsRef.current = { profile: null, cover: null };
       setCreateOpen(false);
       setNewTenantName("");
       setNewTenantType("company");
@@ -213,6 +258,7 @@ export function useTenants() {
       const next = tenants.map((t) => (t.id === editingTenant.id ? updated : t));
       setTenants(next);
       await checkTenantsData(next);
+      pendingEditPathsRef.current = { profile: null, cover: null };
       setEditingTenant(null);
       setEditOpen(false);
       setEditTenantDescription("");
@@ -240,11 +286,31 @@ export function useTenants() {
   // ── navigate to tenant ─────────────────────────────────────────────────────
   const handleOpenTenant = useCallback((id: string) => router.push(`/tenants/${id}`), [router]);
 
-  // ── close edit dialog ──────────────────────────────────────────────────────
-  const handleCloseEditDialog = useCallback((open: boolean) => {
-    setEditOpen(open);
-    if (!open) setEditingTenant(null);
-  }, []);
+  // ── close dialogs (discard unsaved uploads) ────────────────────────────────
+  const handleSetCreateOpen = useCallback(
+    (open: boolean) => {
+      setCreateOpen(open);
+      if (!open) {
+        const { profile, cover } = pendingCreatePathsRef.current;
+        pendingCreatePathsRef.current = { profile: null, cover: null };
+        removeTenantPaths([profile, cover]);
+      }
+    },
+    [removeTenantPaths],
+  );
+
+  const handleCloseEditDialog = useCallback(
+    (open: boolean) => {
+      setEditOpen(open);
+      if (!open) {
+        setEditingTenant(null);
+        const { profile, cover } = pendingEditPathsRef.current;
+        pendingEditPathsRef.current = { profile: null, cover: null };
+        removeTenantPaths([profile, cover]);
+      }
+    },
+    [removeTenantPaths],
+  );
 
   // ── on mount: load tenants + current user ─────────────────────────────────
   useEffect(() => {
@@ -281,7 +347,7 @@ export function useTenants() {
     handleDeleteTenant,
     // create dialog
     createOpen,
-    setCreateOpen,
+    setCreateOpen: handleSetCreateOpen,
     creating,
     newTenantName,
     setNewTenantName,

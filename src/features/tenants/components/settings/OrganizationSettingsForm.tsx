@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { SelectField, TextareaField } from "@/components/app/fields";
 import { OrgMark } from "@/components/app/OrgMark";
@@ -32,11 +32,38 @@ export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
   const { t } = useLanguage();
   const [logo, setLogo] = useState(props.logoUrl ?? "");
   const [uploading, setUploading] = useState(false);
+  const pendingLogoPathRef = useRef<string | null>(null);
   const [state, action, pending] = useActionState<SaveOrganizationState, FormData>(
     saveOrganization.bind(null, props.slug),
     {},
   );
-  useActionDone(state, () => toast.success(t("app.settings.saved")));
+  useActionDone(state, () => {
+    pendingLogoPathRef.current = null;
+    toast.success(t("app.settings.saved"));
+  });
+
+  useEffect(() => {
+    return () => {
+      const pendingPath = pendingLogoPathRef.current;
+      if (pendingPath) {
+        pendingLogoPathRef.current = null;
+        supabaseClient.storage
+          .from("tenants")
+          .remove([pendingPath])
+          .catch((err) => console.error("[tenants] pending logo cleanup failed:", err));
+      }
+    };
+  }, []);
+
+  function discardPendingLogo() {
+    const pendingPath = pendingLogoPathRef.current;
+    if (!pendingPath) return;
+    pendingLogoPathRef.current = null;
+    supabaseClient.storage
+      .from("tenants")
+      .remove([pendingPath])
+      .catch((err) => console.error("[tenants] pending logo cleanup failed:", err));
+  }
 
   async function upload(file: File) {
     if (!LOGO_TYPES.includes(file.type)) return toast.error(t("app.settings.logoType"));
@@ -49,6 +76,8 @@ export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
       .upload(path, file, { contentType: file.type, upsert: false });
     setUploading(false);
     if (error || !data) return toast.error(t("app.settings.logoFailed"));
+    discardPendingLogo();
+    pendingLogoPathRef.current = data.path;
     setLogo(supabaseClient.storage.from("tenants").getPublicUrl(data.path).data.publicUrl);
   }
 
@@ -106,7 +135,10 @@ export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
           {logo && (
             <button
               type="button"
-              onClick={() => setLogo("")}
+              onClick={() => {
+                discardPendingLogo();
+                setLogo("");
+              }}
               className={buttonStyles({ variant: "ghost", size: "sm" })}
             >
               <Trash2 aria-hidden="true" />

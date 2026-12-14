@@ -132,7 +132,14 @@ export function useAvatarCrop(
       const {
         data: { publicUrl },
       } = supabaseClient.storage.from("profile").getPublicUrl(uploadData.path);
+      const supersededPending = pendingAvatarFileRef.current;
       pendingAvatarFileRef.current = uploadData.path;
+      if (supersededPending && supersededPending !== uploadData.path) {
+        supabaseClient.storage
+          .from("profile")
+          .remove([supersededPending])
+          .catch((err) => console.error("Failed to cleanup superseded pending avatar:", err));
+      }
       onUploaded(publicUrl);
       toast.success(t("profile.messages.photoUploaded"));
     } catch (err) {
@@ -187,6 +194,17 @@ export function useAvatarCrop(
     pendingAvatarFileRef.current = null;
   }, []);
 
+  // ── discard pending (call if saving the uploaded avatar fails) ────────────
+  const discardPendingAvatar = useCallback(() => {
+    const pending = pendingAvatarFileRef.current;
+    if (!pending) return;
+    pendingAvatarFileRef.current = null;
+    supabaseClient.storage
+      .from("profile")
+      .remove([pending])
+      .catch((err) => console.error("Failed to cleanup discarded avatar:", err));
+  }, []);
+
   return {
     canvasRef,
     fileInputRef,
@@ -208,5 +226,6 @@ export function useAvatarCrop(
     handleMouseMove,
     handleMouseUp,
     clearPendingAvatar,
+    discardPendingAvatar,
   };
 }

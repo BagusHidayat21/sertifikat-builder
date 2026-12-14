@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { checkTenantAccess, getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
+import {
+  TEMPLATE_STORAGE_COLUMNS,
+  cleanupUnusedTemplateFiles,
+  collectTemplateStoragePaths,
+  type TemplateStorageRow,
+} from "@/lib/supabase/storage-cleanup";
 
 const bodySchema = z.object({
   id: z.string().min(1),
@@ -34,7 +40,7 @@ export async function PUT(request: NextRequest) {
     // Authorize against the tenant that owns the stored template, not anything the client sends.
     const { data: existing } = await supabase
       .from("templates")
-      .select("tenant_id")
+      .select(`tenant_id, ${TEMPLATE_STORAGE_COLUMNS}`)
       .eq("id", body.id)
       .maybeSingle();
     if (!existing) {
@@ -42,6 +48,18 @@ export async function PUT(request: NextRequest) {
     }
     const auth = await checkTenantAccess(user.ctx, existing.tenant_id);
     if (!auth.ok) return auth.response;
+
+    async function cleanupReplacedTemplateAssets(updatedRow: TemplateStorageRow) {
+      const nextPaths = new Set(collectTemplateStoragePaths(updatedRow));
+      const replaced = collectTemplateStoragePaths(existing as TemplateStorageRow).filter(
+        (p) => !nextPaths.has(p),
+      );
+      if (replaced.length === 0) return;
+      const cleanup = await cleanupUnusedTemplateFiles(supabase, replaced);
+      if (cleanup.error) {
+        console.error("API: old template asset cleanup failed:", cleanup.error);
+      }
+    }
 
     const updateData: Record<string, unknown> = {
       name: body.name,
@@ -82,6 +100,7 @@ export async function PUT(request: NextRequest) {
         delete updateData.status;
         ({ data, error } = await runUpdate());
         if (!error && data) {
+          await cleanupReplacedTemplateAssets(data as TemplateStorageRow);
           return NextResponse.json({
             success: true,
             message: "Template updated successfully (status column not found)",
@@ -106,6 +125,8 @@ export async function PUT(request: NextRequest) {
     if (updateData.status && !data.status) {
       data.status = updateData.status as string;
     }
+
+    await cleanupReplacedTemplateAssets(data as TemplateStorageRow);
 
     return NextResponse.json({
       success: true,

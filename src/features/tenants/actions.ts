@@ -103,6 +103,30 @@ export async function revokeInvite(slug: string, inviteId: string): Promise<{ ok
   return { ok: !error };
 }
 
+/** Permanently deletes revoked or expired invite links of the organization. */
+export async function pruneInactiveInvites(
+  slug: string,
+): Promise<{ ok: boolean; deleted: number }> {
+  const organization = await organizationForAction(slug, ["owner", "manager"]);
+  if (!organization) return { ok: false, deleted: 0 };
+
+  const sb = await createSessionServerClient();
+  const nowIso = new Date().toISOString();
+  const { data, error } = await sb
+    .from("tenant_invites")
+    .delete()
+    .eq("tenant_id", organization.id)
+    .or(`status.eq.revoked,expires_at.lte.${nowIso}`)
+    .select("id");
+
+  if (error) {
+    console.error("[tenants] prune invites failed:", error.message);
+    return { ok: false, deleted: 0 };
+  }
+  refresh();
+  return { ok: true, deleted: data?.length ?? 0 };
+}
+
 /** One member row of the tenant, or null (also when it belongs to another tenant). */
 async function memberRow(tenantId: string, memberId: string) {
   const sb = await createSessionServerClient();

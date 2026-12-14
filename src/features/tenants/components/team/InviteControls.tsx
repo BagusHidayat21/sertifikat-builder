@@ -1,13 +1,13 @@
 "use client";
 
-import { Check, Copy, Link2, Loader2, X } from "lucide-react";
+import { Check, Copy, Link2, Loader2, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog";
 import { SelectField } from "@/components/app/fields";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
-import { createInvite, revokeInvite } from "../../actions";
+import { createInvite, pruneInactiveInvites, revokeInvite } from "../../actions";
 
 async function copy(text: string): Promise<boolean> {
   try {
@@ -63,6 +63,34 @@ export function RevokeInviteButton({ slug, inviteId }: { slug: string; inviteId:
       ) : (
         <X className="size-4" aria-hidden="true" />
       )}
+    </button>
+  );
+}
+
+/** Permanently clears revoked and expired invites for the organization. */
+export function PruneInvitesButton({ slug }: { slug: string }) {
+  const { t } = useLanguage();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      aria-busy={busy}
+      onClick={async () => {
+        setBusy(true);
+        const result = await pruneInactiveInvites(slug);
+        setBusy(false);
+        if (result.ok) toast.success(t("app.team.prunedInvites", { count: result.deleted }));
+        else toast.error(t("app.error.delete"));
+      }}
+      className={buttonStyles({ variant: "ghost", size: "sm" })}
+    >
+      {busy ? (
+        <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+      ) : (
+        <Trash2 aria-hidden="true" />
+      )}
+      {t("app.team.pruneInvites")}
     </button>
   );
 }

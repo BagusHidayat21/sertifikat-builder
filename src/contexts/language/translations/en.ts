@@ -1449,6 +1449,9 @@ export const en: Record<TranslationKey, string> = {
   "app.team.noExpiry": "No expiry",
   "app.team.revoke": "Stop link",
   "app.team.revoked": "Link stopped.",
+  "app.team.inactiveSummary": "{count} old links (stopped or expired) are still stored.",
+  "app.team.pruneInvites": "Clean up old links",
+  "app.team.prunedInvites": "{count} old links removed.",
   "app.team.rolesTitle": "Roles in the organization",
   "app.team.roleInfo.owner":
     "Full access, including the organization's settings. There is one owner.",
@@ -1475,6 +1478,8 @@ export const en: Record<TranslationKey, string> = {
   "app.settings.descriptionHint": "Optional, up to 500 characters.",
   "app.settings.save": "Save changes",
   "app.settings.saved": "Settings saved.",
+  "app.settings.unsaved": "Unsaved changes",
+  "app.loading.page": "Loading page…",
   "app.settings.factsTitle": "About this organization",
   "app.settings.address": "Dashboard address",
   "app.settings.members": "Team members",

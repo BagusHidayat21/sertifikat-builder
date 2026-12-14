@@ -30,7 +30,16 @@ interface OrganizationSettingsFormProps {
 /** Name, kind, description and logo. The logo is uploaded first; the form saves its address. */
 export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
   const { t } = useLanguage();
+  const [name, setName] = useState(props.name);
+  const [type, setType] = useState(props.type ?? "other");
+  const [description, setDescription] = useState(props.description ?? "");
   const [logo, setLogo] = useState(props.logoUrl ?? "");
+  const [saved, setSaved] = useState({
+    name: props.name,
+    type: props.type ?? "other",
+    description: props.description ?? "",
+    logo: props.logoUrl ?? "",
+  });
   const [uploading, setUploading] = useState(false);
   const pendingLogoPathRef = useRef<string | null>(null);
   const [state, action, pending] = useActionState<SaveOrganizationState, FormData>(
@@ -39,8 +48,25 @@ export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
   );
   useActionDone(state, () => {
     pendingLogoPathRef.current = null;
+    setSaved({ name: name.trim(), type, description: description.trim(), logo });
     toast.success(t("app.settings.saved"));
   });
+
+  const isDirty =
+    name.trim() !== saved.name.trim() ||
+    type !== saved.type ||
+    description.trim() !== saved.description.trim() ||
+    logo !== saved.logo;
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
 
   useEffect(() => {
     return () => {
@@ -155,18 +181,20 @@ export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
           label={t("app.settings.name")}
           name="name"
           required
-          defaultValue={props.name}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
           maxLength={100}
           error={invalid("name") ? t("app.settings.nameError") : undefined}
         />
         <SelectField
           label={t("app.settings.type")}
           name="type"
-          defaultValue={props.type ?? "other"}
+          value={type}
+          onChange={(event) => setType(event.target.value)}
         >
-          {organizationTypes.map((type) => (
-            <option key={type.value} value={type.value}>
-              {t(type.label)}
+          {organizationTypes.map((option) => (
+            <option key={option.value} value={option.value}>
+              {t(option.label)}
             </option>
           ))}
         </SelectField>
@@ -174,16 +202,22 @@ export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
       <TextareaField
         label={t("app.settings.description")}
         name="description"
-        defaultValue={props.description ?? ""}
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
         maxLength={500}
         rows={3}
         hint={t("app.settings.descriptionHint")}
         error={invalid("description") ? t("app.recipients.error.tooLong") : undefined}
       />
-      <div className="flex justify-end border-t border-line pt-4">
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
+        {isDirty && (
+          <span className="rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
+            {t("app.settings.unsaved")}
+          </span>
+        )}
         <button
           type="submit"
-          disabled={pending || uploading}
+          disabled={!isDirty || pending || uploading}
           aria-busy={pending}
           className={buttonStyles({ size: "sm" })}
         >

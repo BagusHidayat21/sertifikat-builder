@@ -80,26 +80,48 @@ export const getTeam = cache(async (tenantId: string): Promise<TeamMember[]> => 
   }));
 });
 
-/** Open invite links of an organization (owners and managers only, by RLS). */
-export const listInvites = cache(async (tenantId: string): Promise<TeamInvite[]> => {
+export interface InviteOverview {
+  active: TeamInvite[];
+  inactiveCount: number;
+}
+
+/** Open invite links + count of old revoked/expired invites (owners and managers only, by RLS). */
+export const getInviteOverview = cache(async (tenantId: string): Promise<InviteOverview> => {
   const sb = await createSessionServerClient();
   const { data, error } = await sb
     .from("tenant_invites")
-    .select("id, token, role, expires_at, created_at")
+    .select("id, token, role, status, expires_at, created_at")
     .eq("tenant_id", tenantId)
-    .in("status", ["pending", "active"])
     .order("created_at", { ascending: false });
   if (error) throw new Error(`Loading invites failed: ${error.message}`);
+
   const now = Date.now();
-  return (data ?? [])
-    .filter((row) => !row.expires_at || new Date(row.expires_at as string).getTime() > now)
-    .map((row) => ({
-      id: row.id as string,
-      token: row.token as string,
-      role: row.role === "manager" ? "manager" : "staff",
-      expiresAt: (row.expires_at as string | null) ?? null,
-      createdAt: row.created_at as string,
-    }));
+  const active: TeamInvite[] = [];
+  let inactiveCount = 0;
+
+  for (const row of data ?? []) {
+    const expired = Boolean(row.expires_at) && new Date(row.expires_at as string).getTime() <= now;
+    const isActive = (row.status === "pending" || row.status === "active") && !expired;
+    if (isActive) {
+      active.push({
+        id: row.id as string,
+        token: row.token as string,
+        role: row.role === "manager" ? "manager" : "staff",
+        expiresAt: (row.expires_at as string | null) ?? null,
+        createdAt: row.created_at as string,
+      });
+    } else {
+      inactiveCount++;
+    }
+  }
+
+  return { active, inactiveCount };
+});
+
+/** Open invite links of an organization (owners and managers only, by RLS). */
+export const listInvites = cache(async (tenantId: string): Promise<TeamInvite[]> => {
+  const overview = await getInviteOverview(tenantId);
+  return overview.active;
 });
 
 /** The editable details of an organization. */

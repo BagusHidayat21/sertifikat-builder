@@ -5,9 +5,14 @@ import { UserAvatar } from "@/components/app/UserAvatar";
 import { getLanguage, getT } from "@/contexts/language/server";
 import { hasOrgRole, type Organization, type Viewer } from "@/lib/auth/session-types";
 import { getSiteUrl } from "@/lib/utils/site-url";
-import { getTeam, listInvites } from "../../server";
+import { getInviteOverview, getTeam } from "../../server";
 import { teamRoles } from "../../content";
-import { CopyInviteButton, InviteButton, RevokeInviteButton } from "./InviteControls";
+import {
+  CopyInviteButton,
+  InviteButton,
+  PruneInvitesButton,
+  RevokeInviteButton,
+} from "./InviteControls";
 import { MemberControls } from "./MemberControls";
 
 /** /org/[org]/tim: who works in the organization, their roles, and open invite links. */
@@ -20,10 +25,14 @@ export async function TeamContent({
 }) {
   const [t, language] = await Promise.all([getT(), getLanguage()]);
   const canManage = hasOrgRole(organization.role, ["owner", "manager"]);
-  const [team, invites] = await Promise.all([
+  const [team, inviteOverview] = await Promise.all([
     getTeam(organization.id),
-    canManage ? listInvites(organization.id) : Promise.resolve([]),
+    canManage
+      ? getInviteOverview(organization.id)
+      : Promise.resolve({ active: [], inactiveCount: 0 }),
   ]);
+  const invites = inviteOverview.active;
+  const inactiveInviteCount = inviteOverview.inactiveCount;
   const origin = getSiteUrl();
   const date = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
     day: "numeric",
@@ -136,6 +145,14 @@ export async function TeamContent({
                     </li>
                   ))}
                 </ul>
+              )}
+              {inactiveInviteCount > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface/50 px-5 py-2.5 text-sm">
+                  <p className="text-ink-soft">
+                    {t("app.team.inactiveSummary", { count: inactiveInviteCount })}
+                  </p>
+                  <PruneInvitesButton slug={organization.slug} />
+                </div>
               )}
             </Panel>
           )}

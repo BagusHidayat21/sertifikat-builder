@@ -4,7 +4,7 @@ import { Member } from "@/features/members";
 import { DateFormat } from "@/types/certificate-generator";
 import { TextLayerConfig } from "@/types/template-layout";
 import { extractVariablesFromLayer } from "@/lib/utils/variable-parser";
-import { autoMapColumns, validateMapping, mergeExcelData } from "@/lib/utils/excel-mapping";
+import { autoMapColumns, mergeExcelData } from "@/lib/utils/excel-mapping";
 import { batchAutoPopulatePrestasi } from "@/lib/utils/score-predicates";
 import { toast } from "sonner";
 import { systemVariableNames } from "@/features/certificates/numbering";
@@ -98,7 +98,13 @@ export function useQuickGenerate({
     return expiry.toISOString().split("T")[0];
   });
 
-  useEffect(() => {
+  const [prevResetDeps, setPrevResetDeps] = useState({ open, templates, members });
+  if (
+    prevResetDeps.open !== open ||
+    prevResetDeps.templates !== templates ||
+    prevResetDeps.members !== members
+  ) {
+    setPrevResetDeps({ open, templates, members });
     if (open) {
       setCurrentStep(1);
       setScoreDataMap({});
@@ -106,6 +112,11 @@ export function useQuickGenerate({
       setExcelScoreData([]);
       setExcelMainMapping({});
       setExcelScoreMapping({});
+    }
+  }
+
+  useEffect(() => {
+    if (open) {
       mainMappedRef.current = false;
       scoreMappedRef.current = false;
     }
@@ -199,14 +210,16 @@ export function useQuickGenerate({
     });
   };
 
-  useEffect(() => {
+  const [prevIssueDate, setPrevIssueDate] = useState(issueDate);
+  if (issueDate !== prevIssueDate) {
+    setPrevIssueDate(issueDate);
     if (issueDate) {
       const issue = new Date(issueDate);
       const expiry = new Date(issue);
       expiry.setFullYear(expiry.getFullYear() + 3);
       setExpiredDate(expiry.toISOString().split("T")[0]);
     }
-  }, [issueDate]);
+  }
 
   const getMainTextLayers = useCallback((): TextLayerConfig[] => {
     if (!selectedTemplate?.layout_config?.certificate?.textLayers) return [];

@@ -40,6 +40,7 @@ export function ImageLightbox({
   const [active, setActive] = useState(initialSide);
   const [scale, setScale] = useState<number | null>(null); // null = fit to the screen
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
+  const [fitPercent, setFitPercent] = useState(100);
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const side = sides[active] ?? sides[0];
@@ -80,6 +81,7 @@ export function ImageLightbox({
     setActive(index);
     setScale(null);
     setNatural(null);
+    setFitPercent(100);
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -105,7 +107,7 @@ export function ImageLightbox({
     box.scrollTop = drag.current.top - (event.clientY - drag.current.y);
   }
 
-  const percent = Math.round((scale ?? fitScale()) * 100);
+  const percent = scale !== null ? Math.round(scale * 100) : fitPercent;
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={reset}>
@@ -202,12 +204,20 @@ export function ImageLightbox({
                 src={side.src}
                 alt={`${title} (${side.label})`}
                 draggable={false}
-                onLoad={(e) =>
-                  setNatural({
-                    width: e.currentTarget.naturalWidth,
-                    height: e.currentTarget.naturalHeight,
-                  })
-                }
+                onLoad={(e) => {
+                  const width = e.currentTarget.naturalWidth;
+                  const height = e.currentTarget.naturalHeight;
+                  setNatural({ width, height });
+                  const box = viewport.current;
+                  if (box && width > 0 && height > 0) {
+                    const fit = Math.min(
+                      (box.clientWidth - 48) / width,
+                      (box.clientHeight - 48) / height,
+                      1,
+                    );
+                    setFitPercent(Math.round(fit * 100));
+                  }
+                }}
                 style={
                   scale !== null && natural
                     ? { width: natural.width * scale, maxWidth: "none" }

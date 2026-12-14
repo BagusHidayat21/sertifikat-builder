@@ -56,12 +56,12 @@ export function useCertificateState({
     [filtered, itemsPerPage],
   );
 
-  useEffect(() => {
+  const filterKey = `${searchInput}\0${categoryFilter}\0${dateFilter}\0${itemsPerPage}`;
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
     setCurrentPage(1);
-  }, [searchInput, categoryFilter, dateFilter]);
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [itemsPerPage]);
+  }
 
   const openFilterModal = () => {
     setTempCategoryFilter(categoryFilter);

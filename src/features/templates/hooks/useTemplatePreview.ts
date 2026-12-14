@@ -69,15 +69,12 @@ export function useTemplatePreview({
   revision = 0,
   legacyAdjustments,
 }: UseTemplatePreviewOptions): PreviewState {
-  const [state, setState] = useState<PreviewState>({ status: "idle" });
+  const runKey = open ? `${templateId}:${revision}` : null;
+  const [result, setResult] = useState<{ key: string; state: PreviewState } | null>(null);
 
   useEffect(() => {
-    if (!open) {
-      setState({ status: "idle" });
-      return;
-    }
+    if (!open || !runKey) return;
     let cancelled = false;
-    setState({ status: "rendering" });
 
     const verifyUrl =
       given?.numberingVars.verify_url || `${certificateOrigin()}/cek/CERT-2026-0001`;
@@ -120,11 +117,11 @@ export function useTemplatePreview({
       }),
     )
       .then((rendered) => {
-        if (!cancelled) setState({ status: "ready", sides: rendered });
+        if (!cancelled) setResult({ key: runKey, state: { status: "ready", sides: rendered } });
       })
       .catch((error: unknown) => {
         console.error("[template-preview] Rendering failed:", error);
-        if (!cancelled) setState({ status: "failed" });
+        if (!cancelled) setResult({ key: runKey, state: { status: "failed" } });
       });
 
     return () => {
@@ -133,7 +130,8 @@ export function useTemplatePreview({
     // Render once per opening (edits cannot happen while the dialog covers the editor), and again
     // when another person's values are shown.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, revision]);
+  }, [open, runKey]);
 
-  return state;
+  if (!open || !runKey) return { status: "idle" };
+  return result && result.key === runKey ? result.state : { status: "rendering" };
 }

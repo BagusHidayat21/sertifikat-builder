@@ -201,7 +201,8 @@ export function TextLayerProperties({
                 });
               // Remove fontSize from all spans so they inherit from layer
               const newRichText = currentRichText.map((span: TextSpan) => {
-                const { fontSize, ...spanWithoutFontSize } = span;
+                const spanWithoutFontSize = { ...span };
+                delete spanWithoutFontSize.fontSize;
                 return spanWithoutFontSize;
               });
               updateLayer(selectedLayer.id, { fontSize: newSize, richText: newRichText });

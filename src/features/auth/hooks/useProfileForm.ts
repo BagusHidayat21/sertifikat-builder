@@ -106,20 +106,26 @@ export function useProfileForm(t: TranslationFn) {
   );
 
   // ── initialize from profile ───────────────────────────────────────────────
-  useEffect(() => {
-    if (!profile) return;
-    const gender = profile.gender === "male" || profile.gender === "female" ? profile.gender : "";
-    setFormData({
-      full_name: profile.full_name || "",
-      username: profile.username || "",
-      gender,
-      avatar_url: profile.avatar_url || "",
-    });
-    if (profile.full_name)
-      setValidation((p) => ({ ...p, full_name: validateFullName(profile.full_name!) }));
-    if (profile.username)
-      setValidation((p) => ({ ...p, username: { isValid: true, isAvailable: true, message: "" } }));
-  }, [profile, validateFullName]);
+  const [prevProfile, setPrevProfile] = useState(profile);
+  if (profile !== prevProfile) {
+    setPrevProfile(profile);
+    if (profile) {
+      const gender = profile.gender === "male" || profile.gender === "female" ? profile.gender : "";
+      setFormData({
+        full_name: profile.full_name || "",
+        username: profile.username || "",
+        gender,
+        avatar_url: profile.avatar_url || "",
+      });
+      if (profile.full_name)
+        setValidation((p) => ({ ...p, full_name: validateFullName(profile.full_name!) }));
+      if (profile.username)
+        setValidation((p) => ({
+          ...p,
+          username: { isValid: true, isAvailable: true, message: "" },
+        }));
+    }
+  }
 
   // ── cleanup timeout ───────────────────────────────────────────────────────
   useEffect(() => {

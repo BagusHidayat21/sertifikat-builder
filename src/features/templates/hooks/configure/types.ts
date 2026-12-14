@@ -1,4 +1,4 @@
-import { TextLayerConfig, PhotoLayerConfig, QRCodeLayerConfig } from "@/types/template-layout";
+import { TextLayerConfig } from "@/types/template-layout";
 
 export interface TextLayer extends TextLayerConfig {
   isEditing?: boolean;

@@ -18,7 +18,7 @@ const CATEGORIES = [
 const toggleCls = (active: boolean) =>
   `rounded-md transition-all ${active ? "bg-blue-600 text-white shadow-sm dark:bg-blue-500 hover:bg-blue-700 border border-transparent" : "bg-transparent text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700/50 border border-gray-300 dark:border-gray-600"}`;
 
-interface TemplateFormDraft extends Partial<Template> {}
+type TemplateFormDraft = Partial<Template>;
 
 interface AddTemplateDialogProps {
   isCreateOpen: boolean;

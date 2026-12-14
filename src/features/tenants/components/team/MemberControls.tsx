@@ -1,6 +1,7 @@
 "use client";
 
 import { MoreHorizontal, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
@@ -20,6 +21,7 @@ interface MemberControlsProps {
 /** Role change and removal for one member (owners and managers; the owner's row has none). */
 export function MemberControls({ slug, memberId, name, role, isSelf }: MemberControlsProps) {
   const { t } = useLanguage();
+  const router = useRouter();
   const [confirm, setConfirm] = useState(false);
   const other = role === "manager" ? "staff" : "manager";
 
@@ -68,7 +70,10 @@ export function MemberControls({ slug, memberId, name, role, isSelf }: MemberCon
           }
           toast.success(t("app.team.removed", { name }));
           // Leaving the organization: its pages are no longer reachable.
-          if (isSelf) window.location.assign("/dashboard");
+          if (isSelf) {
+            router.replace("/dashboard");
+            router.refresh();
+          }
           return true;
         }}
       />

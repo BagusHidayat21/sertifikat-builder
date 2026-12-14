@@ -15,16 +15,22 @@ export interface TemplateCard {
   ready: boolean;
   /** Same-origin address of the picture (through /api/template-image), or null. */
   image: string | null;
+  /** Same-origin address of the back/score picture (dual templates), or null. */
+  scoreImage: string | null;
   certificates: number;
   updatedAt: string;
 }
 
 const COLUMNS =
-  "id, name, category, orientation, is_dual_template, status, is_layout_configured, image_path, certificate_image_url, updated_at, certificates(count)";
+  "id, name, category, orientation, is_dual_template, status, is_layout_configured, image_path, certificate_image_url, score_image_url, updated_at, certificates(count)";
+
+function proxyTemplatePicture(raw: unknown): string | null {
+  const path = typeof raw === "string" && raw.trim() ? raw.trim() : null;
+  return path ? `/api/template-image?path=${encodeURIComponent(path)}&bucket=templates` : null;
+}
 
 function pictureOf(row: { image_path: unknown; certificate_image_url: unknown }): string | null {
-  const path = (row.image_path as string | null) ?? (row.certificate_image_url as string | null);
-  return path ? `/api/template-image?path=${encodeURIComponent(path)}&bucket=templates` : null;
+  return proxyTemplatePicture(row.image_path ?? row.certificate_image_url);
 }
 
 function toCard(row: Record<string, unknown>): TemplateCard {
@@ -36,6 +42,7 @@ function toCard(row: Record<string, unknown>): TemplateCard {
     dual: Boolean(row.is_dual_template),
     ready: row.status === "ready" || Boolean(row.is_layout_configured),
     image: pictureOf(row as { image_path: unknown; certificate_image_url: unknown }),
+    scoreImage: proxyTemplatePicture(row.score_image_url),
     certificates: (row.certificates as { count: number }[] | null)?.[0]?.count ?? 0,
     updatedAt: row.updated_at as string,
   };

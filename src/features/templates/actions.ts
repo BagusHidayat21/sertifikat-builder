@@ -8,6 +8,7 @@ import {
   TEMPLATE_STORAGE_COLUMNS,
   cleanupUnusedTemplateFiles,
   collectTemplateStoragePaths,
+  type TemplateStorageRow,
 } from "@/lib/supabase/storage-cleanup";
 import { generateXID, generateXIDFilename } from "@/lib/utils/generate-xid";
 import type { TemplateLayoutConfig } from "@/types/template-layout";
@@ -34,6 +35,11 @@ const detailsSchema = z.object({
 const createSchema = detailsSchema.extend({
   front: storageName,
   back: storageName,
+});
+
+const updateDetailsSchema = detailsSchema.extend({
+  front: storageName.optional(),
+  back: storageName.optional(),
 });
 
 function publicUrl(name: string): string {
@@ -82,7 +88,7 @@ export async function createTemplate(
   return { ok: true, id: data.id as string };
 }
 
-/** Renames a template or changes its category and orientation. */
+/** Renames a template, changes its category/orientation, or replaces its front/back pictures. */
 export async function updateTemplateDetails(
   slug: string,
   id: string,
@@ -90,18 +96,78 @@ export async function updateTemplateDetails(
 ): Promise<{ ok: boolean }> {
   const organization = await organizationForAction(slug);
   const parsedId = z.uuid().safeParse(id);
-  const parsed = detailsSchema.safeParse(input);
+  const parsed = updateDetailsSchema.safeParse(input);
   if (!organization || !parsedId.success || !parsed.success) return { ok: false };
 
   const sb = await createSessionServerClient();
-  const { error } = await sb
+  const { name, category, orientation, front, back } = parsed.data;
+  const replacingImages = Boolean(front || back);
+
+  type ExistingTemplateAssets = TemplateStorageRow & {
+    is_dual_template?: boolean | null;
+  };
+  let existing: ExistingTemplateAssets | null = null;
+
+  if (replacingImages) {
+    const { data, error: readError } = await sb
+      .from("templates")
+      .select(`is_dual_template, ${TEMPLATE_STORAGE_COLUMNS}`)
+      .eq("id", parsedId.data)
+      .eq("tenant_id", organization.id)
+      .maybeSingle();
+    if (readError || !data) {
+      if (readError) console.error("[templates] update lookup failed:", readError.message);
+      return { ok: false };
+    }
+    existing = data as unknown as ExistingTemplateAssets;
+  }
+
+  const updatePayload: Record<string, unknown> = { name, category, orientation };
+  if (existing && replacingImages) {
+    const isDual = Boolean(existing.is_dual_template) || Boolean(back);
+    if (front) {
+      if (isDual || existing.certificate_image_url) {
+        updatePayload.certificate_image_url = publicUrl(front);
+        if (existing.image_path) updatePayload.image_path = null;
+      } else {
+        updatePayload.image_path = front;
+      }
+    }
+    if (back) {
+      updatePayload.is_dual_template = true;
+      updatePayload.score_image_url = publicUrl(back);
+      if (!front && existing.image_path && !existing.certificate_image_url) {
+        updatePayload.certificate_image_url = publicUrl(existing.image_path);
+        updatePayload.image_path = null;
+      }
+    }
+  }
+
+  const { data: updated, error } = await sb
     .from("templates")
-    .update(parsed.data)
+    .update(updatePayload)
     .eq("id", parsedId.data)
-    .eq("tenant_id", organization.id);
-  if (error) console.error("[templates] update failed:", error.message);
-  else refresh();
-  return { ok: !error };
+    .eq("tenant_id", organization.id)
+    .select(TEMPLATE_STORAGE_COLUMNS)
+    .single();
+  if (error || !updated) {
+    console.error("[templates] update failed:", error?.message ?? "no row returned");
+    return { ok: false };
+  }
+
+  if (existing && replacingImages) {
+    const nextPaths = new Set(collectTemplateStoragePaths(updated));
+    const replaced = collectTemplateStoragePaths(existing).filter((p) => !nextPaths.has(p));
+    if (replaced.length > 0) {
+      const cleanup = await cleanupUnusedTemplateFiles(sb, replaced);
+      if (cleanup.error) {
+        console.error("[templates] replaced image cleanup failed:", cleanup.error);
+      }
+    }
+  }
+
+  refresh();
+  return { ok: true };
 }
 
 /**

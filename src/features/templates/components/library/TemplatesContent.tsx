@@ -123,6 +123,9 @@ export async function TemplatesContent({
                       name: template.name,
                       category: template.category,
                       orientation: template.orientation,
+                      dual: template.dual,
+                      image: template.image,
+                      scoreImage: template.scoreImage,
                     }}
                     editorHref={editorHref(template.id)}
                     issueHref={template.ready ? issueHref(template.id) : null}

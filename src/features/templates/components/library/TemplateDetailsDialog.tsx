@@ -1,6 +1,6 @@
 "use client";
 
-import { ImagePlus, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { type FormEvent, useState } from "react";
@@ -12,17 +12,22 @@ import { useLanguage } from "@/contexts/language";
 import { FormAlert } from "@/features/auth";
 import { supabaseClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import { generateXIDFilename } from "@/lib/utils/generate-xid";
 import { createTemplate, updateTemplateDetails } from "../../actions";
-
-const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
-const IMAGE_MAX_BYTES = 15 * 1024 * 1024;
+import {
+  TEMPLATE_IMAGE_MAX_BYTES,
+  TEMPLATE_IMAGE_TYPES,
+  TemplatePictureInput,
+  uploadTemplatePicture,
+} from "./TemplatePictureInput";
 
 export interface TemplateDetails {
   id: string;
   name: string;
   category: string;
   orientation: "landscape" | "portrait";
+  dual?: boolean;
+  image?: string | null;
+  scoreImage?: string | null;
 }
 
 interface TemplateDetailsDialogProps {
@@ -44,66 +49,11 @@ export function TemplateDetailsDialog(props: TemplateDetailsDialogProps) {
       onOpenChange={props.onOpenChange}
       title={t(props.template ? "app.templates.editTitle" : "app.templates.newTitle")}
       description={t(props.template ? "app.templates.editLead" : "app.templates.newLead")}
-      size={props.template ? "md" : "lg"}
+      size="lg"
     >
       <DetailsForm {...props} onDone={() => props.onOpenChange(false)} />
     </AppDialog>
   );
-}
-
-function PictureInput({
-  label,
-  hint,
-  file,
-  onFile,
-}: {
-  label: string;
-  hint: string;
-  file: File | null;
-  onFile: (file: File | null) => void;
-}) {
-  const [preview, setPreview] = useState<string | null>(null);
-  return (
-    <label className="group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-dashed border-line transition-colors hover:border-brand focus-within:border-brand">
-      <span className="relative grid aspect-[4/3] place-items-center bg-surface">
-        {preview ? (
-          // A local object URL of the chosen file; next/image cannot optimise it.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview} alt="" className="absolute inset-0 size-full object-contain p-2" />
-        ) : (
-          <ImagePlus
-            className="size-7 text-ink-soft group-hover:text-brand-strong"
-            aria-hidden="true"
-          />
-        )}
-      </span>
-      <span className="border-t border-line px-3 py-2">
-        <span className="block text-sm font-semibold text-ink">{label}</span>
-        <span className="block truncate text-xs text-ink-soft">{file?.name ?? hint}</span>
-      </span>
-      <input
-        type="file"
-        accept={IMAGE_TYPES.join(",")}
-        className="sr-only"
-        onChange={(event) => {
-          const next = event.target.files?.[0] ?? null;
-          if (preview) URL.revokeObjectURL(preview);
-          setPreview(next ? URL.createObjectURL(next) : null);
-          onFile(next);
-        }}
-      />
-    </label>
-  );
-}
-
-async function upload(file: File): Promise<string> {
-  const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-  const name = generateXIDFilename("tpl", extension);
-  const { error } = await supabaseClient.storage
-    .from("templates")
-    .upload(name, file, { cacheControl: "3600", upsert: false, contentType: file.type });
-  if (error) throw new Error(error.message);
-  return name;
 }
 
 function DetailsForm({
@@ -117,7 +67,7 @@ function DetailsForm({
   const [orientation, setOrientation] = useState<"landscape" | "portrait">(
     template?.orientation ?? "landscape",
   );
-  const [dual, setDual] = useState(false);
+  const [dual, setDual] = useState(Boolean(template?.dual));
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
   const [problem, setProblem] = useState<
@@ -135,18 +85,51 @@ function DetailsForm({
     const details = { name, category, orientation };
 
     if (template) {
+      for (const file of [front, back]) {
+        if (
+          file &&
+          (!TEMPLATE_IMAGE_TYPES.includes(file.type) || file.size > TEMPLATE_IMAGE_MAX_BYTES)
+        ) {
+          return setProblem("file");
+        }
+      }
+      setProblem(null);
       setBusy(true);
-      const { ok } = await updateTemplateDetails(slug, template.id, details);
-      setBusy(false);
-      if (!ok) return setProblem("failed");
-      toast.success(t("app.templates.saved"));
-      return onDone();
+      const uploadedNames: string[] = [];
+      try {
+        const frontName = front ? await uploadTemplatePicture(front) : undefined;
+        if (frontName) uploadedNames.push(frontName);
+        const backName = dual && back ? await uploadTemplatePicture(back) : undefined;
+        if (backName) uploadedNames.push(backName);
+        const { ok } = await updateTemplateDetails(slug, template.id, {
+          ...details,
+          ...(frontName ? { front: frontName } : {}),
+          ...(backName ? { back: backName } : {}),
+        });
+        if (!ok) throw new Error("update");
+        toast.success(t("app.templates.saved"));
+        return onDone();
+      } catch {
+        if (uploadedNames.length > 0) {
+          supabaseClient.storage
+            .from("templates")
+            .remove(uploadedNames)
+            .catch((err) => console.error("[templates] failed update cleanup error:", err));
+        }
+        setProblem("failed");
+      } finally {
+        setBusy(false);
+      }
+      return;
     }
 
     if (!front) return setProblem("front");
     if (dual && !back) return setProblem("back");
     for (const file of [front, back]) {
-      if (file && (!IMAGE_TYPES.includes(file.type) || file.size > IMAGE_MAX_BYTES)) {
+      if (
+        file &&
+        (!TEMPLATE_IMAGE_TYPES.includes(file.type) || file.size > TEMPLATE_IMAGE_MAX_BYTES)
+      ) {
         return setProblem("file");
       }
     }
@@ -154,9 +137,9 @@ function DetailsForm({
     setBusy(true);
     const uploadedNames: string[] = [];
     try {
-      const frontName = await upload(front);
+      const frontName = await uploadTemplatePicture(front);
       uploadedNames.push(frontName);
-      const backName = dual && back ? await upload(back) : null;
+      const backName = dual && back ? await uploadTemplatePicture(back) : null;
       if (backName) uploadedNames.push(backName);
       const result = await createTemplate(slug, { ...details, front: frontName, back: backName });
       if (!result.ok || !result.id) throw new Error("create");
@@ -229,7 +212,7 @@ function DetailsForm({
           </div>
         </fieldset>
 
-        {!template && (
+        {!template ? (
           <>
             <label className="flex items-start gap-3 rounded-xl border border-line px-4 py-3">
               <input
@@ -246,14 +229,14 @@ function DetailsForm({
               </span>
             </label>
             <div className={cn("grid gap-4", dual && "sm:grid-cols-2")}>
-              <PictureInput
+              <TemplatePictureInput
                 label={t(dual ? "app.templates.front" : "app.templates.picture")}
                 hint={t("app.templates.pictureHint")}
                 file={front}
                 onFile={setFront}
               />
               {dual && (
-                <PictureInput
+                <TemplatePictureInput
                   label={t("app.templates.back")}
                   hint={t("app.templates.pictureHint")}
                   file={back}
@@ -267,6 +250,28 @@ function DetailsForm({
               </p>
             )}
           </>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-ink-soft">{t("app.templates.replacePictureHint")}</p>
+            <div className={cn("grid gap-4", dual && "sm:grid-cols-2")}>
+              <TemplatePictureInput
+                label={t(dual ? "app.templates.front" : "app.templates.picture")}
+                hint={t("app.templates.keepCurrentPicture")}
+                file={front}
+                initialSrc={template.image}
+                onFile={setFront}
+              />
+              {dual && (
+                <TemplatePictureInput
+                  label={t("app.templates.back")}
+                  hint={t("app.templates.keepCurrentPicture")}
+                  file={back}
+                  initialSrc={template.scoreImage}
+                  onFile={setBack}
+                />
+              )}
+            </div>
+          </div>
         )}
       </div>
       <div className={dialogFooter}>

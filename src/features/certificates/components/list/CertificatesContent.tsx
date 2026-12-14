@@ -22,7 +22,11 @@ import {
   listCertificates,
   listTemplateOptions,
 } from "../../server";
-import { CertificateActions, CertificatePreviewTrigger } from "./CertificateActions";
+import {
+  CertificateActions,
+  CertificatePreviewTrigger,
+  QuickCopyLinkButton,
+} from "./CertificateActions";
 import { CertificatePanelProvider } from "./CertificatePanelProvider";
 import {
   CertificateCheckbox,
@@ -134,6 +138,7 @@ export async function CertificatesContent({
         >
           {t(expired ? "app.recent.expired" : "app.recent.valid")}
         </span>
+        <QuickCopyLinkButton certificate={certificate} />
         <CertificateActions certificate={certificate} />
       </li>
     );

@@ -5,7 +5,9 @@ import { z } from "zod";
 import { saveIssuedRecipients } from "@/features/members";
 import { organizationForAction } from "@/lib/auth/session";
 import { createSessionServerClient } from "@/lib/supabase/server";
-import { chunkArray } from "@/lib/utils/chunk";
+import { chunkArray, mapInChunks, POSTGREST_IN_CHUNK } from "@/lib/utils/chunk";
+import { getSiteUrl } from "@/lib/utils/site-url";
+import type { ExportableCertificate } from "./export-rows";
 import { checkRows, resolveRowSelection, rowsAt } from "./row-range";
 import { listCertificateIds } from "./server";
 
@@ -205,5 +207,65 @@ export async function renameCertificateBatch(
   } catch (err) {
     console.error("[certificates] renameCertificateBatch failed:", err);
     return { ok: false, updated: 0 };
+  }
+}
+
+const bulkFetchSchema = z.array(z.uuid()).min(1).max(2000);
+
+/**
+ * Fetches certificate details (with recipient email & template name) for a selected set of IDs
+ * in the active organization, used by Excel recap export and bulk email sending.
+ */
+export async function fetchCertificatesForBulkAction(
+  slug: string,
+  rawIds: unknown,
+): Promise<{ ok: boolean; origin: string; rows: ExportableCertificate[] }> {
+  const organization = await organizationForAction(slug);
+  if (!organization) return { ok: false, origin: "", rows: [] };
+
+  const parsed = bulkFetchSchema.safeParse(rawIds);
+  if (!parsed.success) return { ok: false, origin: "", rows: [] };
+
+  const uniqueIds = [...new Set(parsed.data)];
+  try {
+    const sb = await createSessionServerClient();
+    const chunks = await mapInChunks(uniqueIds, POSTGREST_IN_CHUNK, 4, async (chunk) => {
+      const { data, error } = await sb
+        .from("certificates")
+        .select(
+          "id, certificate_no, name, batch_name, category, issue_date, expired_date, certificate_image_url, score_image_url, xid, members(email), templates(name)",
+        )
+        .eq("tenant_id", organization.id)
+        .in("id", chunk);
+      if (error) throw new Error(error.message);
+      return (data ?? []) as Record<string, unknown>[];
+    });
+
+    const rows: ExportableCertificate[] = chunks
+      .flat()
+      .map((row) => {
+        const member = row.members as { email: string | null } | null;
+        const template = row.templates as { name: string } | null;
+        return {
+          id: row.id as string,
+          certificateNo: row.certificate_no as string,
+          name: row.name as string,
+          email: member?.email ?? null,
+          templateName: template?.name ?? null,
+          batchName: (row.batch_name as string | null) ?? null,
+          category: (row.category as string | null) ?? null,
+          issueDate: row.issue_date as string,
+          expiredDate: (row.expired_date as string | null) ?? null,
+          imageUrl: (row.certificate_image_url as string | null) ?? null,
+          scoreImageUrl: (row.score_image_url as string | null) ?? null,
+          xid: (row.xid as string | null) ?? null,
+        };
+      })
+      .sort((a, b) => a.certificateNo.localeCompare(b.certificateNo, "id", { numeric: true }));
+
+    return { ok: true, origin: getSiteUrl(), rows };
+  } catch (err) {
+    console.error("[certificates] fetchCertificatesForBulkAction failed:", err);
+    return { ok: false, origin: "", rows: [] };
   }
 }

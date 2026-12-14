@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import {
+  Check,
   Download,
   ExternalLink,
   Eye,
@@ -14,6 +15,7 @@ import {
   Printer,
   Trash2,
 } from "lucide-react";
+import { useState } from "react";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/app/Menu";
 import { useLanguage } from "@/contexts/language";
 import { useCertificatePanel } from "./CertificatePanelProvider";
@@ -145,6 +147,33 @@ export function CertificatePreviewTrigger({
         </span>
         <span className="block truncate text-sm text-ink-soft">{children}</span>
       </span>
+    </button>
+  );
+}
+
+/** One-click button on a certificate row to copy its public verification URL. */
+export function QuickCopyLinkButton({ certificate }: { certificate: CertificateView }) {
+  const { t } = useLanguage();
+  const panel = useCertificatePanel();
+  const [copied, setCopied] = useState(false);
+
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        await panel.copyLink(certificate);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }}
+      aria-label={t("app.certs.copyLinkFor", { number: certificate.certificateNo })}
+      title={t("app.certs.copyLink")}
+      className="grid size-8 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-surface hover:text-ink"
+    >
+      {copied ? (
+        <Check className="size-4 text-verified" aria-hidden="true" />
+      ) : (
+        <Link2 className="size-4" aria-hidden="true" />
+      )}
     </button>
   );
 }

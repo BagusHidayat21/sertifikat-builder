@@ -1002,6 +1002,10 @@ export const en: Record<TranslationKey, string> = {
   "checkPage.share.linkLabel": "Check page address",
   "checkPage.share.copy": "Copy",
   "checkPage.share.copied": "Copied",
+  "checkPage.share.downloadQr": "Download QR",
+  "checkPage.share.addToLinkedIn": "Add to LinkedIn",
+  "checkPage.copyNumber": "Copy certificate number",
+  "checkPage.numberCopied": "Certificate number copied.",
   "checkPage.another.title": "Check another certificate",
   "checkPage.another.trust":
     "Genuine check pages always live at {host}. If a link you received points somewhere else, check the number here.",

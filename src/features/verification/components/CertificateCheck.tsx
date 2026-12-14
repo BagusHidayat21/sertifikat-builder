@@ -3,6 +3,7 @@ import { getLanguage, getT } from "@/contexts/language/server";
 import type { Certificate } from "@/features/certificates";
 import { getSiteUrl } from "@/lib/utils/site-url";
 import { checkPageQrSvg } from "../qr";
+import { buildLinkedInAddCertUrl } from "../share-helpers";
 import {
   certificateValidity,
   checkPath,
@@ -38,6 +39,13 @@ export async function CertificateCheck({ certificate, checkedAt }: CertificateCh
   const issued = date(certificate.issue_date);
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}${checkPath(certificate.certificate_no)}`;
+  const linkedInUrl = buildLinkedInAddCertUrl({
+    name: type || certificate.name,
+    issueDate: certificate.issue_date,
+    expiredDate: certificate.expired_date,
+    certId: certificate.certificate_no,
+    certUrl: pageUrl,
+  });
 
   const front = imageSrc(certificate.certificate_image_url);
   const back = imageSrc(certificate.score_image_url);
@@ -120,6 +128,11 @@ export async function CertificateCheck({ certificate, checkedAt }: CertificateCh
           <CertificateRecord
             heading={t("checkPage.record")}
             rows={rows}
+            copyNumberLabels={{
+              label: t("checkPage.copyNumber"),
+              copied: t("checkPage.numberCopied"),
+              failed: t("checkPage.copyFailed"),
+            }}
             download={
               front
                 ? {
@@ -138,6 +151,9 @@ export async function CertificateCheck({ certificate, checkedAt }: CertificateCh
             qrSvg={await checkPageQrSvg(pageUrl)}
             pageUrl={pageUrl}
             recipientName={recipient}
+            certificateNo={certificate.certificate_no}
+            linkedInUrl={linkedInUrl}
+            linkedInLabel={t("checkPage.share.addToLinkedIn")}
           />
         </div>
       </Container>

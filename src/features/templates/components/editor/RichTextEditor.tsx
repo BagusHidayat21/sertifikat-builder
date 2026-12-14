@@ -32,6 +32,7 @@ function serializeRichText(richText: RichText): string {
       span.fontWeight ?? "",
       span.fontFamily ?? "",
       span.fontStyle ?? "",
+      span.textTransform ?? "",
     ]),
   );
 }

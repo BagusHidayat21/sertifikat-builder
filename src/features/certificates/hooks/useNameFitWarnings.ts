@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { fitLayerSingleLine, isRecipientNameLayer } from "@/lib/render/utils/fit-text";
 import { loadFontsForTextLayers } from "@/lib/render/utils/font-loader";
+import { applyTextTransform } from "@/lib/render/utils/text-case";
 import { replaceVariables } from "@/lib/utils/variable-parser";
 import type { TemplateLayoutConfig, TextLayerConfig } from "@/types/template-layout";
 
@@ -38,14 +39,15 @@ function collectNameLayers(
 function renderedNameText(layer: TextLayerConfig, name: string): string {
   const trimmed = name.trim();
   if (!trimmed) return "";
-  if (layer.defaultText && layer.defaultText.includes("{")) {
-    return replaceVariables(layer.defaultText, {
-      name: trimmed,
-      nama: trimmed,
-      nama_kapital: trimmed.toLocaleUpperCase("id-ID"),
-    });
-  }
-  return trimmed;
+  const raw =
+    layer.defaultText && layer.defaultText.includes("{")
+      ? replaceVariables(layer.defaultText, {
+          name: trimmed,
+          nama: trimmed,
+          nama_kapital: trimmed.toLocaleUpperCase("id-ID"),
+        })
+      : trimmed;
+  return applyTextTransform(raw, layer.textTransform);
 }
 
 /**

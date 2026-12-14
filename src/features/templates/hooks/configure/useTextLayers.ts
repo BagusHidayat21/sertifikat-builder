@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { toast } from "sonner";
 import { TextLayerConfig } from "@/types/template-layout";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
+import { applyTextTransform } from "@/lib/render/utils/text-case";
 import { TextLayer, DUMMY_DATA } from "./types";
 import { duplicateTextLayerConfig } from "./align";
 
@@ -67,11 +68,14 @@ export function useTextLayers(
         ) {
           const oldAlign = layer.textAlign || "left";
           const newAlign = updates.textAlign;
-          const text =
+          const rawText =
             previewTexts[layerId] ||
             layer.defaultText ||
             DUMMY_DATA[layer.id as keyof typeof DUMMY_DATA] ||
             layer.id;
+          const text = applyTextTransform(rawText, layer.textTransform, {
+            preservePlaceholders: true,
+          });
           const textWidth = measureTextWidth(
             text,
             layer.fontSize,

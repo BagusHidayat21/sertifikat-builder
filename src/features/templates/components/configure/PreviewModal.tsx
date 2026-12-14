@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
+import { applyTextTransform } from "@/lib/render/utils/text-case";
 import { DUMMY_DATA } from "@/features/templates/hooks/useConfigurePage";
 import type { Template } from "@/features/templates";
 import type { TextLayer } from "@/features/templates/hooks/useConfigurePage";
@@ -104,11 +105,14 @@ export function PreviewModal({
             {textLayers
               .filter((layer) => layer.visible !== false)
               .map((layer) => {
-                const text =
+                const rawText =
                   previewTexts[layer.id] ||
                   layer.defaultText ||
                   DUMMY_DATA[layer.id as keyof typeof DUMMY_DATA] ||
                   layer.id;
+                const text = applyTextTransform(rawText, layer.textTransform, {
+                  preservePlaceholders: true,
+                });
 
                 const getTransform = () => {
                   if (layer.id === "certificate_no" || layer.id === "issue_date")

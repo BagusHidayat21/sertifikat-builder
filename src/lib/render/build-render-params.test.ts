@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isShown, mapLineLayers } from "./build-render-params";
+import { isShown, mapLineLayers, resolveTextLayers } from "./build-render-params";
 import type { LineLayerConfig } from "@/types/template-layout";
 
 describe("isShown", () => {
@@ -50,5 +50,57 @@ describe("mapLineLayers", () => {
     ]);
     expect(vertical.heightPercent).toBe(0.25);
     expect("heightPercent" in horizontal).toBe(false);
+  });
+});
+
+describe("resolveTextLayers textTransform", () => {
+  const values = {
+    memberName: "budi santoso",
+    certData: {},
+    final: {
+      certificate_no: "cert-001",
+      description: "ATAS PARTISIPASINYA. TERIMA KASIH!",
+      issue_date: "2026-12-14",
+      expired_date: "",
+    },
+    dateFormat: "DD MMMM YYYY",
+    numberingVars: {},
+  };
+
+  it("applies layer-level uppercase and sentence transforms after variable resolution", () => {
+    const resolved = resolveTextLayers(
+      [
+        { id: "name", fontSize: 32, color: "#000", textTransform: "uppercase" },
+        { id: "description", fontSize: 16, color: "#000", textTransform: "sentence" },
+      ],
+      "certificate",
+      values,
+    );
+
+    expect(resolved[0].text).toBe("BUDI SANTOSO");
+    expect(resolved[1].text).toBe("Atas partisipasinya. Terima kasih!");
+  });
+
+  it("applies per-span textTransform on inline-formatted richText after substitution", () => {
+    const resolved = resolveTextLayers(
+      [
+        {
+          id: "custom_line",
+          fontSize: 18,
+          color: "#000",
+          hasInlineFormatting: true,
+          defaultText: "diberikan kepada {name}",
+          richText: [
+            { text: "diberikan kepada ", textTransform: "sentence" },
+            { text: "{name}", fontWeight: "bold", textTransform: "uppercase" },
+          ],
+        },
+      ],
+      "certificate",
+      values,
+    );
+
+    expect(resolved[0].text).toBe("Diberikan kepada BUDI SANTOSO");
+    expect(resolved[0].richText?.map((s) => s.text)).toEqual(["Diberikan kepada ", "BUDI SANTOSO"]);
   });
 });

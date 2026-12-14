@@ -47,8 +47,8 @@ export async function CertificateCheck({ certificate, checkedAt }: CertificateCh
     certUrl: pageUrl,
   });
 
-  const front = imageSrc(certificate.certificate_image_url);
-  const back = imageSrc(certificate.score_image_url);
+  const front = imageSrc(certificate.certificate_image_url, certificate.updated_at);
+  const back = imageSrc(certificate.score_image_url, certificate.updated_at);
   const sides: CertificateSide[] = [
     { src: front, label: t("checkPage.imageFront") },
     { src: back, label: t("checkPage.imageBack") },
@@ -140,7 +140,7 @@ export async function CertificateCheck({ certificate, checkedAt }: CertificateCh
                     recipientName: recipient,
                     imageUrl: front,
                     backImageUrl: back,
-                    pdfUrl: imageSrc(certificate.pdf_url),
+                    pdfUrl: imageSrc(certificate.pdf_url, certificate.updated_at),
                   }
                 : null
             }

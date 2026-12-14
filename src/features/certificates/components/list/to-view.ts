@@ -14,9 +14,9 @@ export function toCertificateView(row: CertificateRow, origin: string): Certific
     category: row.category,
     templateName: row.templateName,
     expired: isCertificateExpired(row.expiredDate),
-    imageUrl: imageSrc(row.imageUrl),
-    scoreImageUrl: imageSrc(row.scoreImageUrl),
-    pdfUrl: row.pdfUrl,
+    imageUrl: imageSrc(row.imageUrl, row.updatedAt),
+    scoreImageUrl: imageSrc(row.scoreImageUrl, row.updatedAt),
+    pdfUrl: imageSrc(row.pdfUrl, row.updatedAt),
     checkUrl: `${origin}${checkPath(row.certificateNo)}`,
   };
 }

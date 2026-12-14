@@ -41,11 +41,24 @@ export function checkPath(certificateNo: string): `/cek/${string}` {
 /**
  * Certificate image addresses are full URLs (storage) or, in older rows, paths on this site
  * without the leading slash ("certificates/abc.png"). Returns something next/image accepts.
+ * Pass `version` (typically `updated_at`) so overwritten Storage files bypass immutable browser
+ * caches (`Cache-Control: max-age=31536000`).
  */
-export function imageSrc(value: string | null | undefined): string | null {
+export function imageSrc(
+  value: string | null | undefined,
+  version?: string | number | Date | null,
+): string | null {
   if (!value) return null;
-  if (/^https?:\/\//i.test(value) || value.startsWith("/")) return value;
-  return `/${value}`;
+  const base = /^https?:\/\//i.test(value) || value.startsWith("/") ? value : `/${value}`;
+  if (!version || base.startsWith("data:")) return base;
+  const ms =
+    typeof version === "number"
+      ? version
+      : version instanceof Date
+        ? version.getTime()
+        : new Date(version).getTime();
+  if (!Number.isFinite(ms)) return base;
+  return `${base}${base.includes("?") ? "&" : "?"}v=${ms}`;
 }
 
 /** What the check page says about the validity period. */

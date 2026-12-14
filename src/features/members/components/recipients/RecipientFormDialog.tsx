@@ -1,7 +1,7 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
-import { useActionState } from "react";
+import { AlertTriangle, Loader2 } from "lucide-react";
+import { useActionState, useState } from "react";
 import { toast } from "sonner";
 import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog";
 import { TextareaField } from "@/components/app/fields";
@@ -10,7 +10,7 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { useActionDone } from "@/hooks/useActionDone";
 import { FormAlert } from "@/features/auth";
-import { type SaveRecipientState, saveRecipient } from "../../actions";
+import { checkDuplicateRecipients, type SaveRecipientState, saveRecipient } from "../../actions";
 import type { MemberField } from "../../service";
 import type { RecipientView } from "./types";
 
@@ -58,6 +58,25 @@ function RecipientForm({
     saveRecipient.bind(null, slug),
     {},
   );
+  const [duplicateNotice, setDuplicateNotice] = useState<"name" | "email" | null>(null);
+
+  async function checkDuplicate(name: string, email: string) {
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    if (trimmedName.length < 2 && !trimmedEmail) {
+      setDuplicateNotice(null);
+      return;
+    }
+    const res = await checkDuplicateRecipients(
+      slug,
+      [{ name: trimmedName, email: trimmedEmail || null }],
+      recipient?.id,
+    );
+    if (!res.ok) return;
+    if (res.emailDuplicates > 0) setDuplicateNotice("email");
+    else if (res.nameDuplicates > 0) setDuplicateNotice("name");
+    else setDuplicateNotice(null);
+  }
 
   useActionDone(state, () => {
     toast.success(t(recipient ? "app.recipients.saved" : "app.recipients.added"));
@@ -75,6 +94,21 @@ function RecipientForm({
         {state.error === "forbidden" && (
           <FormAlert tone="error">{t("app.error.forbidden")}</FormAlert>
         )}
+        {duplicateNotice && state.error !== "emailTaken" && (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-sm text-ink"
+          >
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+            <p>
+              {t(
+                duplicateNotice === "email"
+                  ? "app.recipients.duplicate.emailWarn"
+                  : "app.recipients.duplicate.nameWarn",
+              )}
+            </p>
+          </div>
+        )}
         {recipient && <input type="hidden" name="id" value={recipient.id} />}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <Field
@@ -85,6 +119,12 @@ function RecipientForm({
             defaultValue={recipient?.name}
             error={error("name", "app.recipients.error.name")}
             maxLength={200}
+            onBlur={(event) => {
+              const emailInput = event.currentTarget.form?.elements.namedItem(
+                "email",
+              ) as HTMLInputElement | null;
+              void checkDuplicate(event.currentTarget.value, emailInput?.value ?? "");
+            }}
           />
           <Field
             label={t("app.recipients.field.email")}
@@ -98,6 +138,12 @@ function RecipientForm({
                 : error("email", "app.recipients.error.email")
             }
             maxLength={254}
+            onBlur={(event) => {
+              const nameInput = event.currentTarget.form?.elements.namedItem(
+                "name",
+              ) as HTMLInputElement | null;
+              void checkDuplicate(nameInput?.value ?? "", event.currentTarget.value);
+            }}
           />
           <Field
             label={t("app.recipients.field.phone")}

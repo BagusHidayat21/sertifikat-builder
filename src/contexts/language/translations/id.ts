@@ -1419,6 +1419,31 @@ export const id = {
   "app.recipients.import.submit": "Impor",
   "app.recipients.import.done": "{added} penerima ditambahkan, {skipped} dilewati.",
   "app.recipients.import.failed": "Impor gagal. Coba lagi sebentar lagi.",
+  "app.recipients.import.duplicateEmail":
+    "{count} baris memakai email yang sudah terdaftar dan akan otomatis dilewati.",
+  "app.recipients.import.duplicateName":
+    "{count} nama sudah terdaftar di organisasi (tetap bisa diimpor jika berbeda orang).",
+  "app.recipients.duplicate.emailWarn":
+    "Email ini sudah terdaftar pada penerima lain di organisasi.",
+  "app.recipients.duplicate.nameWarn":
+    "Nama yang sama sudah ada di daftar penerima. Pastikan bukan data ganda.",
+  "app.recipients.export.open": "Ekspor Excel",
+  "app.recipients.export.selected": "Ekspor Excel",
+  "app.recipients.export.done": "{count} penerima diekspor ke Excel.",
+  "app.recipients.export.failed": "Gagal mengekspor data penerima.",
+  "app.recipients.select.label": "Pilih penerima",
+  "app.recipients.select.one": "Pilih {name}",
+  "app.recipients.select.page": "Pilih halaman ini",
+  "app.recipients.select.count": "{count} dipilih",
+  "app.recipients.select.all": "Pilih semua {count} penerima",
+  "app.recipients.select.loadingAll": "Memuat…",
+  "app.recipients.select.loadFailed": "Gagal memuat daftar penerima.",
+  "app.recipients.select.clear": "Batal pilih",
+  "app.recipients.bulkDelete.action": "Hapus terpilih",
+  "app.recipients.bulkDelete.title": "Hapus {count} penerima terpilih?",
+  "app.recipients.bulkDelete.body":
+    "{count} penerima akan dihapus dari daftar organisasi. Sertifikat yang sudah terbit tetap utuh.",
+  "app.recipients.bulkDelete.done": "{count} penerima dihapus.",
   "app.team.lead": "Orang-orang yang bekerja di {org} dan apa yang boleh mereka lakukan.",
   "app.team.members": "Anggota",
   "app.team.membersCount": "{count} orang",

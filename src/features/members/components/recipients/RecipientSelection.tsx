@@ -1,0 +1,257 @@
+"use client";
+
+import { FileSpreadsheet, Loader2, Trash2, X } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/app/ConfirmDialog";
+import { buttonStyles } from "@/components/site/button-styles";
+import { useLanguage } from "@/contexts/language";
+import { cn } from "@/lib/utils";
+import { deleteRecipientsBulk, exportRecipients, listMatchingRecipientIds } from "../../actions";
+import { downloadRecipientsWorkbook, useRecipientExportLabels } from "./ExportRecipientsButton";
+
+interface RecipientSelectionValue {
+  canDelete: boolean;
+  selected: Set<string>;
+  toggle: (id: string) => void;
+  select: (ids: string[], checked: boolean) => void;
+  clear: () => void;
+}
+
+const RecipientSelectionContext = createContext<RecipientSelectionValue | null>(null);
+
+function useRecipientSelection(): RecipientSelectionValue {
+  const ctx = useContext(RecipientSelectionContext);
+  if (!ctx)
+    throw new Error("RecipientSelection components must be inside RecipientSelectionProvider");
+  return ctx;
+}
+
+export function RecipientSelectionProvider({
+  canDelete,
+  children,
+}: {
+  canDelete: boolean;
+  children: React.ReactNode;
+}) {
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+
+  const toggle = useCallback((id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const select = useCallback((ids: string[], checked: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) {
+        if (checked) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  }, []);
+
+  const clear = useCallback(() => setSelected(new Set()), []);
+
+  return (
+    <RecipientSelectionContext.Provider value={{ canDelete, selected, toggle, select, clear }}>
+      {children}
+    </RecipientSelectionContext.Provider>
+  );
+}
+
+const box = "size-4 shrink-0 cursor-pointer accent-brand";
+
+export function RecipientCheckbox({ id, name }: { id: string; name: string }) {
+  const { t } = useLanguage();
+  const ctx = useRecipientSelection();
+  return (
+    <input
+      type="checkbox"
+      checked={ctx.selected.has(id)}
+      onChange={() => ctx.toggle(id)}
+      aria-label={t("app.recipients.select.one", { name })}
+      className={box}
+    />
+  );
+}
+
+export function RecipientSelectionBar({
+  slug,
+  q,
+  pageIds,
+  total,
+}: {
+  slug: string;
+  q: string;
+  pageIds: string[];
+  total: number;
+}) {
+  const { t } = useLanguage();
+  const ctx = useRecipientSelection();
+  const exportLabels = useRecipientExportLabels();
+  const pageBox = useRef<HTMLInputElement>(null);
+  const [loadingAll, setLoadingAll] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const onPage = pageIds.filter((id) => ctx.selected.has(id)).length;
+  const allPage = pageIds.length > 0 && onPage === pageIds.length;
+  const count = ctx.selected.size;
+
+  useEffect(() => {
+    if (pageBox.current) pageBox.current.indeterminate = onPage > 0 && !allPage;
+  }, [onPage, allPage]);
+
+  if (pageIds.length === 0) return null;
+
+  const canSelectAll = total > count;
+  const selectedIds = [...ctx.selected];
+
+  async function selectAllMatches() {
+    if (loadingAll) return;
+    setLoadingAll(true);
+    try {
+      const res = await listMatchingRecipientIds(slug, q);
+      if (!res.ok) {
+        toast.error(t("app.recipients.select.loadFailed"));
+        return;
+      }
+      ctx.select(res.ids, true);
+    } catch {
+      toast.error(t("app.recipients.select.loadFailed"));
+    } finally {
+      setLoadingAll(false);
+    }
+  }
+
+  async function handleExportSelected() {
+    if (exporting || selectedIds.length === 0) return;
+    setExporting(true);
+    try {
+      const res = await exportRecipients(slug, { ids: selectedIds });
+      if (!res.ok || res.rows.length === 0) {
+        toast.error(t("app.recipients.export.failed"));
+        return;
+      }
+      await downloadRecipientsWorkbook(res.rows, slug, exportLabels, `pilihan-${res.rows.length}`);
+      toast.success(t("app.recipients.export.done", { count: res.rows.length }));
+    } catch {
+      toast.error(t("app.recipients.export.failed"));
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  return (
+    <div
+      role="group"
+      aria-label={t("app.recipients.select.label")}
+      className={cn(
+        "flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2.5 text-sm sm:px-5",
+        count > 0 && "bg-brand/5",
+      )}
+    >
+      <label className="flex cursor-pointer items-center gap-2.5 text-ink">
+        <input
+          ref={pageBox}
+          type="checkbox"
+          checked={allPage}
+          onChange={() => ctx.select(pageIds, !allPage)}
+          className={box}
+        />
+        {t("app.recipients.select.page")}
+      </label>
+
+      {count > 0 && (
+        <>
+          <span className="font-semibold text-ink" aria-live="polite">
+            {t("app.recipients.select.count", { count })}
+          </span>
+          {canSelectAll && (
+            <button
+              type="button"
+              onClick={() => void selectAllMatches()}
+              disabled={loadingAll}
+              className="font-semibold text-brand-strong underline-offset-4 hover:underline disabled:opacity-60"
+            >
+              {loadingAll ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Loader2
+                    className="size-3.5 animate-spin motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
+                  {t("app.recipients.select.loadingAll")}
+                </span>
+              ) : (
+                t("app.recipients.select.all", { count: total })
+              )}
+            </button>
+          )}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={ctx.clear}
+              className={buttonStyles({ variant: "ghost", size: "sm" })}
+            >
+              <X aria-hidden="true" />
+              {t("app.recipients.select.clear")}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleExportSelected()}
+              disabled={exporting}
+              aria-busy={exporting}
+              className={buttonStyles({ variant: "secondary", size: "sm" })}
+            >
+              {exporting ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                <FileSpreadsheet aria-hidden="true" />
+              )}
+              {t("app.recipients.export.selected")}
+            </button>
+            {ctx.canDelete && (
+              <button
+                type="button"
+                onClick={() => setDeleteOpen(true)}
+                className={buttonStyles({
+                  variant: "secondary",
+                  size: "sm",
+                  className: "text-danger hover:bg-danger/10",
+                })}
+              >
+                <Trash2 aria-hidden="true" />
+                {t("app.recipients.bulkDelete.action")}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={t("app.recipients.bulkDelete.title", { count })}
+        body={t("app.recipients.bulkDelete.body", { count })}
+        confirmLabel={t("common.delete")}
+        tone="danger"
+        onConfirm={async () => {
+          const res = await deleteRecipientsBulk(slug, selectedIds);
+          if (!res.ok) {
+            toast.error(t("app.error.delete"));
+            return false;
+          }
+          toast.success(t("app.recipients.bulkDelete.done", { count: res.deleted }));
+          ctx.clear();
+          return true;
+        }}
+      />
+    </div>
+  );
+}

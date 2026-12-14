@@ -172,6 +172,7 @@ export function CertificateSelectionBar({
                     filters.batch && filters.batch !== "__none__"
                       ? filters.batch
                       : `pilihan-${count}`,
+                  defaultMode: "full",
                 })
               }
               className={buttonStyles({ size: "sm" })}

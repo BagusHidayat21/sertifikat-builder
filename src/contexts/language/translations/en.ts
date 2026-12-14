@@ -1534,12 +1534,24 @@ export const en: Record<TranslationKey, string> = {
   "app.certs.select.count": "{count} selected",
   "app.certs.select.all": "Select all {count} results",
   "app.certs.select.clear": "Cancel",
-  "app.certs.select.print": "Download print version",
+  "app.certs.select.print": "Download / Print PDF",
   "app.certs.select.tooMany": "More than 1,000 results: filter by template to select them all.",
   "app.certs.downloadPrint": "Download print version (blank paper)",
+  "app.print.mode": "PDF mode",
+  "app.print.mode.full": "Full PDF (with template design & signatures)",
+  "app.print.mode.print": "Blank-paper print version (without paper design)",
   "app.print.title": "Print version for pre-printed paper",
   "app.print.lead":
     "Only the certificate's content without the paper's design, to print on paper whose design is printed already. Positions match the full certificate exactly.",
+  "app.print.full.title": "Download full certificate PDF",
+  "app.print.full.lead":
+    "Combines complete certificates with template design, signatures, and score pages into PDFs ready to share or print.",
+  "app.print.full.tip":
+    "All pages are rendered in certificate number order. For large batches, rendering runs directly in your browser.",
+  "app.print.full.download": "Download full PDF",
+  "app.print.full.done": "Full PDF ready: {pages} pages.",
+  "app.print.full.doneSeparate":
+    "2 full PDFs ready ({pages} total pages): front and back separated.",
   "app.print.count": "{count} certificates",
   "app.print.sides": "Pages to print",
   "app.print.front": "Front only (1 PDF file)",

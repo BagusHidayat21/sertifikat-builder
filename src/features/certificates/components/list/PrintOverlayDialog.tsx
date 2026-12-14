@@ -1,19 +1,21 @@
 "use client";
 
 import { Download, Loader2, Printer } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { saveBytes } from "@/lib/utils/download-file";
-import type { PrintFileSuffix, PrintSides } from "../../print-plan";
+import type { PdfExportMode, PrintFileSuffix, PrintSides } from "../../print-plan";
 import { printFileName } from "../../print-plan";
 
 export interface PrintRequest {
   certificateIds: string[];
   /** Certificate number or batch name, for the file name. */
   label: string;
+  /** Initial PDF mode when opened ("full" or "print"). Defaults to "print". */
+  defaultMode?: PdfExportMode;
 }
 
 interface PrintOverlayDialogProps {
@@ -29,18 +31,27 @@ interface ReadyFile {
 }
 
 const SIDES: PrintSides[] = ["front", "back", "separate", "both"];
+const MODES: PdfExportMode[] = ["full", "print"];
 
 /**
- * Downloads the print version of one certificate or a whole issue run: one PDF (front, back, or
- * duplex) or two separate PDFs (front file + back file), drawn on demand in this browser.
+ * Downloads one certificate or a whole issue run as PDF: either full design (with template
+ * background) or print version (for pre-printed blank paper), in 1 PDF or 2 separate PDFs.
  */
 export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialogProps) {
   const { t } = useLanguage();
+  const [mode, setMode] = useState<PdfExportMode>(request?.defaultMode ?? "print");
   const [sides, setSides] = useState<PrintSides>("front");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [readyFiles, setReadyFiles] = useState<ReadyFile[] | null>(null);
   const count = request?.certificateIds.length ?? 0;
+
+  useEffect(() => {
+    if (request) {
+      setMode(request.defaultMode ?? "print");
+      setReadyFiles(null);
+    }
+  }, [request]);
 
   function handleOpenChange(next: boolean) {
     if (busy) return;
@@ -55,8 +66,11 @@ export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialog
     setReadyFiles(null);
     try {
       const { renderPrintJob } = await import("../../print-overlay");
-      const result = await renderPrintJob(request.certificateIds, sides, (done, total) =>
-        setProgress({ done, total }),
+      const result = await renderPrintJob(
+        request.certificateIds,
+        sides,
+        (done, total) => setProgress({ done, total }),
+        mode,
       );
       if (result.skipped.length > 0) {
         toast.warning(
@@ -73,7 +87,7 @@ export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialog
 
       const generated: ReadyFile[] = result.files.map((file) => ({
         ...file,
-        fileName: printFileName(request.label, file.suffix),
+        fileName: printFileName(request.label, file.suffix, mode),
       }));
 
       for (const [index, file] of generated.entries()) {
@@ -83,9 +97,15 @@ export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialog
 
       if (generated.length > 1) {
         setReadyFiles(generated);
-        toast.success(t("app.print.doneSeparate", { pages: result.pages }));
+        toast.success(
+          t(mode === "full" ? "app.print.full.doneSeparate" : "app.print.doneSeparate", {
+            pages: result.pages,
+          }),
+        );
       } else {
-        toast.success(t("app.print.done", { pages: result.pages }));
+        toast.success(
+          t(mode === "full" ? "app.print.full.done" : "app.print.done", { pages: result.pages }),
+        );
         onOpenChange(false);
       }
     } catch (error) {
@@ -101,11 +121,33 @@ export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialog
     <AppDialog
       open={Boolean(request)}
       onOpenChange={handleOpenChange}
-      title={t("app.print.title")}
-      description={t("app.print.lead")}
+      title={t(mode === "full" ? "app.print.full.title" : "app.print.title")}
+      description={t(mode === "full" ? "app.print.full.lead" : "app.print.lead")}
     >
       <div className={dialogBody}>
         <p className="text-sm font-semibold text-ink">{t("app.print.count", { count })}</p>
+        <fieldset className="mt-4">
+          <legend className="text-sm font-semibold text-ink">{t("app.print.mode")}</legend>
+          <div className="mt-2 space-y-2">
+            {MODES.map((value) => (
+              <label key={value} className="flex cursor-pointer items-center gap-2.5 text-sm">
+                <input
+                  type="radio"
+                  name="print-mode"
+                  value={value}
+                  checked={mode === value}
+                  onChange={() => {
+                    setMode(value);
+                    setReadyFiles(null);
+                  }}
+                  disabled={busy}
+                  className="size-4 accent-brand"
+                />
+                {t(`app.print.mode.${value}`)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <fieldset className="mt-4">
           <legend className="text-sm font-semibold text-ink">{t("app.print.sides")}</legend>
           <div className="mt-2 space-y-2">
@@ -149,7 +191,7 @@ export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialog
           </div>
         )}
         <p className="mt-4 rounded-xl bg-surface px-4 py-3 text-sm text-ink-soft">
-          {t("app.print.tip")}
+          {t(mode === "full" ? "app.print.full.tip" : "app.print.tip")}
         </p>
       </div>
       <div className={dialogFooter}>
@@ -167,10 +209,12 @@ export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialog
         >
           {busy ? (
             <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+          ) : mode === "full" ? (
+            <Download aria-hidden="true" />
           ) : (
             <Printer aria-hidden="true" />
           )}
-          {t("app.print.download")}
+          {t(mode === "full" ? "app.print.full.download" : "app.print.download")}
         </button>
       </div>
     </AppDialog>

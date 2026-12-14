@@ -1536,12 +1536,24 @@ export const id = {
   "app.certs.select.count": "{count} dipilih",
   "app.certs.select.all": "Pilih semua {count} hasil",
   "app.certs.select.clear": "Batal",
-  "app.certs.select.print": "Unduh versi cetak",
+  "app.certs.select.print": "Unduh / Cetak PDF",
   "app.certs.select.tooMany": "Hasil lebih dari 1.000: saring per template untuk memilih semuanya.",
   "app.certs.downloadPrint": "Unduh versi cetak (blanko)",
+  "app.print.mode": "Mode PDF",
+  "app.print.mode.full": "PDF utuh (dengan desain template & tanda tangan)",
+  "app.print.mode.print": "Versi cetak blanko (tanpa desain kertas)",
   "app.print.title": "Versi cetak untuk kertas blanko",
   "app.print.lead":
     "Hanya isi sertifikat tanpa desain kertas, untuk dicetak di kertas blanko yang desainnya sudah tercetak. Posisinya sama persis dengan sertifikat lengkap.",
+  "app.print.full.title": "Unduh PDF sertifikat utuh",
+  "app.print.full.lead":
+    "Menggabungkan sertifikat lengkap beserta desain template, tanda tangan, dan halaman nilai ke dalam PDF siap bagikan atau cetak.",
+  "app.print.full.tip":
+    "Semua halaman digambar ulang sesuai urutan nomor sertifikat. Untuk jumlah besar, proses berjalan langsung di browser Anda.",
+  "app.print.full.download": "Unduh PDF utuh",
+  "app.print.full.done": "PDF utuh siap: {pages} halaman.",
+  "app.print.full.doneSeparate":
+    "2 PDF utuh siap ({pages} total halaman): depan dan belakang terpisah.",
   "app.print.count": "{count} sertifikat",
   "app.print.sides": "Halaman yang dicetak",
   "app.print.front": "Depan saja (1 file PDF)",

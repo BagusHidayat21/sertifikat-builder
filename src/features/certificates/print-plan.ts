@@ -6,6 +6,7 @@
 
 export type PrintSides = "front" | "back" | "separate" | "both";
 export type PrintFileSuffix = "depan" | "belakang";
+export type PdfExportMode = "full" | "print";
 
 export interface PrintSource {
   certificateId: string;
@@ -62,8 +63,12 @@ export function printDocuments(
   return [{ suffix, pages }];
 }
 
-/** File name for a print PDF: "cetak-" plus the certificate number or batch label, made safe. */
-export function printFileName(label: string, suffix?: PrintFileSuffix): string {
+/** File name for an exported PDF: "cetak-" (print) or "sertifikat-" (full) plus the label, made safe. */
+export function printFileName(
+  label: string,
+  suffix?: PrintFileSuffix,
+  mode: PdfExportMode = "print",
+): string {
   const safe = label
     .normalize("NFKD")
     .replace(/[^\w.-]+/g, "-")
@@ -71,7 +76,8 @@ export function printFileName(label: string, suffix?: PrintFileSuffix): string {
     .replace(/^-|-$/g, "")
     .slice(0, 60);
   const base = safe || "sertifikat";
-  return suffix ? `cetak-${base}-${suffix}.pdf` : `cetak-${base}.pdf`;
+  const prefix = mode === "full" ? "sertifikat" : "cetak";
+  return suffix ? `${prefix}-${base}-${suffix}.pdf` : `${prefix}-${base}.pdf`;
 }
 
 /**

@@ -31,6 +31,7 @@ import { generatePairedXIDFilenames } from "@/lib/utils/generate-xid";
 import {
   allocateCertificateNumbers,
   buildVerifyUrl,
+  randomCode,
   type AllocatedNumbers,
 } from "@/features/certificates/numbering";
 import {
@@ -216,7 +217,7 @@ export function useCertificateGenerate({
       try {
         finalCertificateNo = await generateCertificateNumber(new Date(certData.issue_date));
       } catch {
-        finalCertificateNo = `CERT-${Date.now()}`;
+        finalCertificateNo = `CERT-${Date.now()}-${randomCode(4)}`;
       }
     }
     let finalExpiredDate = certData.expired_date?.trim();

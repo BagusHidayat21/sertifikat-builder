@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/language";
 import { prepareSheetIssuance } from "../actions";
 import type { QuickGenerateParams } from "../components/generate/QuickGenerateModal";
 import type { ExcelTarget } from "../issue-plan";
 import { buildIssueParams, type IssueAnswers } from "../issue-params";
+import { buildRetryGenerateParams } from "../issue-retry";
 import type { RowRange } from "../row-range";
 import { type GenerateSummary, useCertificateGenerate } from "./useCertificateGenerate";
 
@@ -35,6 +36,10 @@ export function useIssueRun(tenantId: string, slug: string) {
   const { t } = useLanguage();
   const router = useRouter();
   const [state, setState] = useState<IssueRunState>({ phase: "idle" });
+  const [retryPlan, setRetryPlan] = useState<{ params: QuickGenerateParams; total: number } | null>(
+    null,
+  );
+  const lastParamsRef = useRef<QuickGenerateParams | null>(null);
   const generate = useCertificateGenerate({
     selectedTenantId: tenantId,
     refresh: async () => router.refresh(),
@@ -109,12 +114,47 @@ export function useIssueRun(tenantId: string, slug: string) {
       return;
     }
     setState({ phase: "running", done: 0, total: resolved.total });
+    setRetryPlan(null);
+    lastParamsRef.current = resolved.params;
     const summary = await generate.handleQuickGenerate(resolved.params, {
       silent: true,
       onProgress: (done, all) => setState({ phase: "running", done, total: all }),
     });
+    const nextRetry = buildRetryGenerateParams(
+      resolved.params,
+      summary.failures.map((f) => f.rowIndex),
+    );
+    setRetryPlan(nextRetry);
     setState({ phase: "finished", summary });
   }
 
-  return { state, start, reset: () => setState({ phase: "idle" }) };
+  async function retryFailed() {
+    if (!retryPlan) return;
+    const { params, total } = retryPlan;
+    setRetryPlan(null);
+    lastParamsRef.current = params;
+    setState({ phase: "running", done: 0, total });
+    const summary = await generate.handleQuickGenerate(params, {
+      silent: true,
+      onProgress: (done, all) => setState({ phase: "running", done, total: all }),
+    });
+    const nextRetry = buildRetryGenerateParams(
+      params,
+      summary.failures.map((f) => f.rowIndex),
+    );
+    setRetryPlan(nextRetry);
+    setState({ phase: "finished", summary });
+  }
+
+  return {
+    state,
+    start,
+    retryFailed,
+    retryableCount: retryPlan?.total ?? 0,
+    reset: () => {
+      lastParamsRef.current = null;
+      setRetryPlan(null);
+      setState({ phase: "idle" });
+    },
+  };
 }

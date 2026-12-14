@@ -12,10 +12,19 @@ interface IssueRunProps {
   certificatesHref: Route;
   /** The issue page (history and templates), where "issue more" goes back to. */
   issueHref: Route;
+  /** Number of failed rows that can be retried without re-issuing succeeded ones. */
+  retryableCount?: number;
+  onRetryFailed?: () => void;
 }
 
 /** Progress while certificates are drawn and saved, then what happened. */
-export function IssueRun({ state, certificatesHref, issueHref }: IssueRunProps) {
+export function IssueRun({
+  state,
+  certificatesHref,
+  issueHref,
+  retryableCount = 0,
+  onRetryFailed,
+}: IssueRunProps) {
   const { t } = useLanguage();
 
   if (state.phase === "running") {
@@ -111,7 +120,19 @@ export function IssueRun({ state, certificatesHref, issueHref }: IssueRunProps) 
       )}
 
       <div className="flex flex-col justify-center gap-2 sm:flex-row">
-        <Link href={certificatesHref} className={buttonStyles({ size: "sm" })}>
+        {retryableCount > 0 && onRetryFailed && (
+          <button type="button" onClick={onRetryFailed} className={buttonStyles({ size: "sm" })}>
+            <RotateCcw aria-hidden="true" />
+            {t("app.issue.run.retryFailed", { count: retryableCount })}
+          </button>
+        )}
+        <Link
+          href={certificatesHref}
+          className={buttonStyles({
+            variant: retryableCount > 0 && onRetryFailed ? "secondary" : "primary",
+            size: "sm",
+          })}
+        >
           <FileBadge aria-hidden="true" />
           {t("app.issue.run.see")}
         </Link>

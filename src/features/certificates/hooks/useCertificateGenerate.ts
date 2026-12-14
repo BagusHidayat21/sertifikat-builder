@@ -84,7 +84,7 @@ function excelCellText(value: unknown, dateFormat: string): string {
     : text;
 }
 
-export type GenerateFailure = { label: string; reason: string };
+export type GenerateFailure = { label: string; reason: string; rowIndex?: number };
 
 /** How a run went, for callers that show their own progress and result (the new issue page). */
 export interface GenerateSummary {
@@ -640,7 +640,7 @@ export function useCertificateGenerate({
             enqueueRenderData: (entry) => pendingRenderData.push(entry),
           };
           try {
-            for (const member of params.members) {
+            for (const [memberIndex, member] of params.members.entries()) {
               try {
                 const result = await generateSingleCertificate(
                   params.template,
@@ -668,7 +668,11 @@ export function useCertificateGenerate({
                 );
               } catch (e) {
                 logGenerateFailure(member.name, e);
-                failures.push({ label: member.name, reason: failureReason(e) });
+                failures.push({
+                  label: member.name,
+                  reason: failureReason(e),
+                  rowIndex: memberIndex,
+                });
                 if (isBatchFatal(e)) break;
               } finally {
                 onProgress?.(++done, total);
@@ -817,7 +821,12 @@ export function useCertificateGenerate({
               });
             } catch (e) {
               logGenerateFailure(`Excel row ${index + 1}: ${name}`, e);
-              failures.push({ label: name, reason: failureReason(e) });
+              const rawIndex = params.excelData ? params.excelData.indexOf(row) : index;
+              failures.push({
+                label: name,
+                reason: failureReason(e),
+                rowIndex: rawIndex >= 0 ? rawIndex : index,
+              });
               if (isBatchFatal(e)) break;
             } finally {
               onProgress?.(++done, total);

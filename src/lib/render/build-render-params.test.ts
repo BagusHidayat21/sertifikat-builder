@@ -103,4 +103,50 @@ describe("resolveTextLayers textTransform", () => {
     expect(resolved[0].text).toBe("Diberikan kepada BUDI SANTOSO");
     expect(resolved[0].richText?.map((s) => s.text)).toEqual(["Diberikan kepada ", "BUDI SANTOSO"]);
   });
+
+  it("forces dynamic {variable} text layers to overlay even if saved as preprinted", () => {
+    const resolved = resolveTextLayers(
+      [
+        {
+          id: "keterangan",
+          fontSize: 26,
+          color: "#000000",
+          layer: "preprinted",
+          hasInlineFormatting: true,
+          useDefaultText: true,
+          defaultText:
+            "Telah mengikuti {acara} dan Kunjungan Industri di PT Universal Big Data (UBIG)",
+          richText: [
+            { text: "Telah mengikuti ", fontWeight: "normal", fontFamily: "Poppins" },
+            { text: "{acara}", fontWeight: "bold", fontFamily: "Poppins" },
+            {
+              text: " dan Kunjungan Industri di PT Universal Big Data (UBIG)",
+              fontWeight: "normal",
+              fontFamily: "Poppins",
+            },
+          ],
+        },
+        {
+          id: "static_motto",
+          fontSize: 16,
+          color: "#000000",
+          layer: "preprinted",
+          useDefaultText: true,
+          defaultText: "Sudah tercetak permanen di kertas",
+        },
+      ],
+      "certificate",
+      {
+        ...values,
+        excelRowData: { acara: "Workshop Cyber Security" },
+      },
+    );
+
+    expect(resolved[0].layer).toBe("overlay");
+    expect(resolved[0].text).toBe(
+      "Telah mengikuti Workshop Cyber Security dan Kunjungan Industri di PT Universal Big Data (UBIG)",
+    );
+    // Static preprinted layers with no dynamic variables remain preprinted.
+    expect(resolved[1].layer).toBe("preprinted");
+  });
 });

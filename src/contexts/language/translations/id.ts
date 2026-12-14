@@ -1744,7 +1744,11 @@ export const id = {
   "app.editor.print.saveFailed": "Gagal menyimpan pengaturan cetak.",
   "app.editor.layer.label": "Saat dicetak di kertas blanko",
   "app.editor.layer.overlay": "Dicetak printer",
-  "app.editor.layer.preprinted": "Sudah ada di kertas",
+  "app.editor.layer.preprinted": "Sudah ada di kertas (tidak dicetak)",
+  "app.editor.layer.preprintedBadge": "Tidak dicetak",
+  "app.editor.layer.dynamicWarning":
+    'Layer ini berisi variabel dinamis ({vars}). Jika dipilih "Sudah ada di kertas", teks ini tidak dicetak pada PDF blanko.',
+  "app.editor.layer.switchToOverlay": "Ubah ke Dicetak printer",
   "app.editor.loading": "Membuka editor…",
   "app.editor.hint": "Seret elemen di kanvas, atur detailnya di panel kanan, lalu simpan.",
   "app.editor.undo": "Urungkan (Ctrl+Z)",

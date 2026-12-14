@@ -292,3 +292,72 @@ describe("vertical lines", () => {
     ]);
   });
 });
+
+describe("richText description layer in blanko print mode", () => {
+  it("draws every inline span of a right-aligned richText description in print mode with monochrome ink", async () => {
+    const { ctx, drawn } = recordingContext();
+    const keteranganLayer = text(
+      "keterangan",
+      "Telah mengikuti Workshop Cyber Security dan Kunjungan Industri di PT Universal Big Data (UBIG)",
+      {
+        xPercent: 0.898081,
+        yPercent: 0.560659,
+        fontSize: 26.726,
+        maxWidth: 858.59,
+        lineHeight: 1.61875,
+        textAlign: "right",
+        color: "#000000",
+        layer: "overlay",
+        hasInlineFormatting: true,
+        richText: [
+          {
+            text: "Telah mengikuti ",
+            fontFamily: "Poppins",
+            fontWeight: "normal",
+            color: "#000000",
+          },
+          {
+            text: "Workshop Cyber Security",
+            fontFamily: "Poppins",
+            fontWeight: "bold",
+            color: "#000000",
+          },
+          { text: " dan ", fontFamily: "Poppins", fontWeight: "normal", color: "#000000" },
+          {
+            text: "Kunjungan Industri",
+            fontFamily: "Poppins",
+            fontWeight: "bold",
+            color: "#000000",
+          },
+          {
+            text: " di PT Universal Big Data (UBIG)",
+            fontFamily: "Poppins",
+            fontWeight: "normal",
+            color: "#000000",
+          },
+        ],
+      },
+    );
+
+    await drawCertificateLayers(
+      ctx,
+      { templateImageUrl: "blanko.png", legacyAdjustments: false, textLayers: [keteranganLayer] },
+      2000,
+      1414,
+      { skipQr: true, mode: "print", ink: "#000000" },
+    );
+
+    // Group drawn spans by line Y and join wrapped lines with a space.
+    const linesByY = new Map<number, string>();
+    for (const item of drawn.filter((d) => d.kind === "text")) {
+      linesByY.set(item.y, (linesByY.get(item.y) ?? "") + (item.text ?? ""));
+    }
+    const rendered = [...linesByY.values()].join(" ");
+    expect(linesByY.size).toBeGreaterThanOrEqual(2);
+    expect(rendered).toContain("Telah mengikuti");
+    expect(rendered).toContain("Workshop Cyber Security");
+    expect(rendered).toContain("Kunjungan Industri");
+    expect(rendered).toContain("PT Universal Big Data (UBIG)");
+    expect(drawn.every((d) => d.fill === "#000000")).toBe(true);
+  });
+});

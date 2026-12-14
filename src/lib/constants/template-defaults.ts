@@ -134,6 +134,8 @@ export interface PhotoLayerDefault {
   originalWidth?: number;
   originalHeight?: number;
   storagePath?: string;
+  visible?: boolean;
+  layer?: "preprinted" | "overlay";
 }
 
 export interface TemplateDefaults {

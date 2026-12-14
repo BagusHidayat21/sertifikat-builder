@@ -18,6 +18,7 @@ import { CertificatePreviewTrigger } from "../list/CertificateActions";
 import { CertificatePanelProvider } from "../list/CertificatePanelProvider";
 import { toCertificateView } from "../list/to-view";
 import { BatchRenameButton } from "./BatchRenameButton";
+import { ExportBatchButton } from "./ExportBatchButton";
 import { PrintBatchButton } from "./PrintBatchButton";
 
 /** Recipients listed inside an opened issue (scrollable); the rest are on the certificates page. */
@@ -274,6 +275,14 @@ export async function IssueHistory({
                           </span>
                         )}
                         <PrintBatchButton
+                          certificateIds={batchIds}
+                          label={
+                            batch.batchName ??
+                            `${latest.templateName ?? "sertifikat"} ${batch.issueDate}`
+                          }
+                        />
+                        <ExportBatchButton
+                          organizationSlug={slug}
                           certificateIds={batchIds}
                           label={
                             batch.batchName ??

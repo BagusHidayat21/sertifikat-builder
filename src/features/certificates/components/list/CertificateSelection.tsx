@@ -1,14 +1,16 @@
 "use client";
 
-import { FolderPen, Loader2, Printer, Trash2, X } from "lucide-react";
+import { FileSpreadsheet, FolderPen, Loader2, Mail, Printer, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { cn } from "@/lib/utils";
-import { listMatchingCertificateIds } from "../../actions";
+import { fetchCertificatesForBulkAction, listMatchingCertificateIds } from "../../actions";
+import { buildCertificateExportRows, certificateExportFileName } from "../../export-rows";
 import { BatchRenameDialog } from "./BatchRenameDialog";
 import { BulkDeleteCertificatesDialog } from "./BulkDeleteCertificatesDialog";
+import { BulkSendEmailDialog } from "./BulkSendEmailDialog";
 import { useCertificatePanel } from "./CertificatePanelProvider";
 
 const box = "size-4 shrink-0 cursor-pointer accent-brand";
@@ -76,8 +78,10 @@ export function CertificateSelectionBar({
   const panel = useCertificatePanel();
   const pageBox = useRef<HTMLInputElement>(null);
   const [loadingAll, setLoadingAll] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
   const onPage = pageIds.filter((id) => panel.selected.has(id)).length;
   const allPage = pageIds.length > 0 && onPage === pageIds.length;
   const count = panel.selected.size;
@@ -105,6 +109,48 @@ export function CertificateSelectionBar({
       toast.error(t("app.print.failed"));
     } finally {
       setLoadingAll(false);
+    }
+  }
+
+  const selectionLabel =
+    filters.batch && filters.batch !== "__none__" ? filters.batch : `pilihan-${count}`;
+
+  async function handleExportExcel() {
+    if (exporting || selectedIds.length === 0) return;
+    setExporting(true);
+    try {
+      const res = await fetchCertificatesForBulkAction(organizationSlug, selectedIds);
+      if (!res.ok || res.rows.length === 0) {
+        toast.error(t("app.certs.export.failed"));
+        return;
+      }
+      const XLSX = await import("xlsx");
+      const todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(
+        new Date(),
+      );
+      const data = buildCertificateExportRows(res.rows, res.origin, todayIso, {
+        certificateNo: t("app.certs.export.col.number"),
+        name: t("app.certs.export.col.name"),
+        email: t("app.certs.export.col.email"),
+        template: t("app.certs.export.col.template"),
+        batch: t("app.certs.export.col.batch"),
+        issueDate: t("app.certs.export.col.issueDate"),
+        expiredDate: t("app.certs.export.col.expiredDate"),
+        status: t("app.certs.export.col.status"),
+        verifyUrl: t("app.certs.export.col.verifyUrl"),
+        valid: t("app.recent.valid"),
+        expired: t("app.recent.expired"),
+        noExpiry: t("app.certs.noExpiry"),
+      });
+      const sheet = XLSX.utils.json_to_sheet(data);
+      const book = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(book, sheet, "Sertifikat");
+      XLSX.writeFile(book, certificateExportFileName(selectionLabel));
+      toast.success(t("app.certs.export.done", { count: data.length }));
+    } catch {
+      toast.error(t("app.certs.export.failed"));
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -171,6 +217,27 @@ export function CertificateSelectionBar({
             </button>
             <button
               type="button"
+              onClick={() => void handleExportExcel()}
+              disabled={exporting}
+              className={buttonStyles({ variant: "secondary", size: "sm" })}
+            >
+              {exporting ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                <FileSpreadsheet aria-hidden="true" />
+              )}
+              {t("app.certs.export.excel")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEmailOpen(true)}
+              className={buttonStyles({ variant: "secondary", size: "sm" })}
+            >
+              <Mail aria-hidden="true" />
+              {t("app.certs.bulkEmail.button")}
+            </button>
+            <button
+              type="button"
               onClick={() => setRenameOpen(true)}
               className={buttonStyles({ variant: "secondary", size: "sm" })}
             >
@@ -217,6 +284,16 @@ export function CertificateSelectionBar({
                 panel.clearSelection();
                 panel.select(failedIds, true);
               }}
+            />
+          )}
+          {emailOpen && (
+            <BulkSendEmailDialog
+              key={`mail-${selectedIds.join(",")}`}
+              open={emailOpen}
+              onOpenChange={setEmailOpen}
+              organizationSlug={organizationSlug}
+              certificateIds={selectedIds}
+              onCompleted={panel.clearSelection}
             />
           )}
         </>

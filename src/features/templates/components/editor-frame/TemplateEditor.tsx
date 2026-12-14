@@ -1,18 +1,18 @@
 "use client";
 
 import type { Route } from "next";
-import Link from "next/link";
-import { ArrowLeft, Eye, Loader2, Save } from "lucide-react";
-import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { CanvasEditor } from "@/features/templates/components/configure/CanvasEditor";
 import { ConfigureSidebar } from "@/features/templates/components/configure/ConfigureSidebar";
-import { buttonStyles } from "@/components/site/button-styles";
 import { registerCertificateFonts } from "@/lib/render/certificate-fonts";
 import { useConfigurePage } from "@/features/templates/hooks/useConfigurePage";
 import { usePrintCalibration } from "@/features/templates/hooks/usePrintCalibration";
 import { getTemplateImageUrl, getTemplateScoreImageUrl } from "../../service";
 import type { PreviewSideInput } from "../../hooks/useTemplatePreview";
-import { DuplicateTemplateButton } from "./DuplicateTemplateButton";
+import { TemplateEditorHeader, type TemplateEditorLabels } from "./TemplateEditorHeader";
 import { TemplatePreviewDialog } from "./TemplatePreviewDialog";
 
 interface TemplateEditorProps {
@@ -20,16 +20,7 @@ interface TemplateEditorProps {
   templateId: string;
   /** The template list: back button and destination after saving. */
   exitHref: Route;
-  labels: {
-    back: string;
-    duplicate: string;
-    duplicating: string;
-    preview: string;
-    save: string;
-    saving: string;
-    loading: string;
-    hint: string;
-  };
+  labels: TemplateEditorLabels;
 }
 
 /**
@@ -37,6 +28,8 @@ interface TemplateEditorProps {
  * the app's own top bar. The canvas and layer panels are the existing editor parts; the preview uses the issuing renderer.
  */
 export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateEditorProps) {
+  const router = useRouter();
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   // The canvas shows layer text as HTML: give it the certificate fonts (this layout loads none).
   useEffect(() => registerCertificateFonts(), []);
   const {
@@ -89,6 +82,12 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
     updateQRLayer,
     deleteQRLayer,
     handleSave,
+    handleUndo,
+    handleRedo,
+    canUndo,
+    canRedo,
+    isDirty,
+    justSaved,
     handleLayerDoubleClick,
     handleRenameSubmit,
     certificateTextLayers,
@@ -157,48 +156,25 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
 
   return (
     <div className="min-h-dvh overflow-x-clip bg-surface text-ink">
-      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-2 border-b border-line bg-paper/90 px-3 backdrop-blur-md sm:h-16 sm:gap-3 sm:px-5">
-        <Link
-          href={exitHref}
-          aria-label={labels.back}
-          className={buttonStyles({ variant: "ghost", size: "icon" })}
-        >
-          <ArrowLeft aria-hidden="true" />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base font-bold text-ink sm:text-lg">{template.name}</h1>
-          <p className="hidden truncate text-xs text-ink-soft sm:block">{labels.hint}</p>
-        </div>
-        <DuplicateTemplateButton
-          slug={slug}
-          templateId={templateId}
-          disabled={saving}
-          label={labels.duplicate}
-          busyLabel={labels.duplicating}
-        />
-        <button
-          type="button"
-          onClick={() => setPreviewModalOpen(true)}
-          className={buttonStyles({ variant: "secondary", size: "sm" })}
-        >
-          <Eye aria-hidden="true" />
-          <span className="hidden sm:inline">{labels.preview}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => void handleSave()}
-          disabled={saving}
-          aria-busy={saving}
-          className={buttonStyles({ size: "sm" })}
-        >
-          {saving ? (
-            <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-          ) : (
-            <Save aria-hidden="true" />
-          )}
-          <span className="hidden sm:inline">{saving ? labels.saving : labels.save}</span>
-        </button>
-      </header>
+      <TemplateEditorHeader
+        slug={slug}
+        templateId={templateId}
+        templateName={template.name}
+        saving={saving}
+        isDirty={isDirty}
+        justSaved={justSaved}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        labels={labels}
+        onBack={() => {
+          if (isDirty) setConfirmLeaveOpen(true);
+          else router.push(exitHref);
+        }}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        onPreview={() => setPreviewModalOpen(true)}
+        onSave={() => void handleSave()}
+      />
 
       <main id="konten" className="pt-14 sm:pt-16">
         <div className="mx-auto w-full max-w-[96rem] px-3 py-4 sm:px-4 md:px-6 md:py-6">
@@ -294,6 +270,17 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
         sides={previewSides}
         previewTexts={previewTexts}
         aspect={certificateImageDimensions}
+      />
+      <ConfirmDialog
+        open={confirmLeaveOpen}
+        onOpenChange={setConfirmLeaveOpen}
+        title={labels.leaveTitle}
+        body={labels.leaveBody}
+        confirmLabel={labels.leaveConfirm}
+        onConfirm={async () => {
+          router.push(exitHref);
+          return true;
+        }}
       />
     </div>
   );

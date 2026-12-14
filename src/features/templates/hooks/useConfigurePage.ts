@@ -34,6 +34,18 @@ import { useTextLayers } from "./configure/useTextLayers";
 import { usePhotoLayers } from "./configure/usePhotoLayers";
 import { useQRLayers } from "./configure/useQRLayers";
 import { useConfigureDrag } from "./configure/useConfigureDrag";
+import {
+  canRedo as hasRedo,
+  canUndo as hasUndo,
+  cloneEditorSnapshot,
+  createHistory,
+  pushHistory,
+  redoHistory,
+  serializeEditorSnapshot,
+  undoHistory,
+  type EditorSnapshot,
+  type HistoryState,
+} from "./configure/history";
 
 interface ConfigurePageOptions {
   /** The template to edit; by default read from ?template= (legacy /templates/configure). */
@@ -118,6 +130,119 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
   const [printSettings, setPrintSettings] = useState<PrintSettings>({});
   const lastCertDimensionsRef = useRef<{ width: number; height: number } | null>(null);
   const lastScoreDimensionsRef = useRef<{ width: number; height: number } | null>(null);
+
+  // Undo/redo history + dirty-state tracking (initialized once template finishes loading).
+  const [history, setHistory] = useState<HistoryState<EditorSnapshot> | null>(null);
+  const historyRef = useRef<HistoryState<EditorSnapshot> | null>(null);
+  const [savedSerialized, setSavedSerialized] = useState<string | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
+  const applyingHistoryRef = useRef(false);
+  const latestPresentSerializedRef = useRef<string | null>(null);
+
+  const currentSnapshot: EditorSnapshot = {
+    certificateTextLayers,
+    scoreTextLayers,
+    certificatePhotoLayers: photoState.certificatePhotoLayers,
+    scorePhotoLayers: photoState.scorePhotoLayers,
+    certificateQRLayers: qrState.certificateQRLayers,
+    scoreQRLayers: qrState.scoreQRLayers,
+    printSettings,
+  };
+  const currentSerialized = serializeEditorSnapshot(currentSnapshot);
+  const isDirty = savedSerialized !== null && currentSerialized !== savedSerialized;
+  const canUndo = history !== null && hasUndo(history);
+  const canRedo = history !== null && hasRedo(history);
+
+  // Initialize history baseline once loading settles (including dual score image load).
+  useEffect(() => {
+    if (loading || !template) return;
+    if (savedSerialized !== null) return;
+    const timer = setTimeout(() => {
+      const baseline = cloneEditorSnapshot(currentSnapshot);
+      const serialized = serializeEditorSnapshot(baseline);
+      const initial = createHistory(baseline);
+      latestPresentSerializedRef.current = serialized;
+      historyRef.current = initial;
+      setHistory(initial);
+      setSavedSerialized(serialized);
+    }, 150);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, template, savedSerialized, currentSerialized]);
+
+  // Debounce snapshot commits so continuous drags / repeated arrow nudges coalesce into 1 step.
+  useEffect(() => {
+    if (loading || !template || savedSerialized === null) return;
+    if (applyingHistoryRef.current) {
+      applyingHistoryRef.current = false;
+      return;
+    }
+    if (currentSerialized === latestPresentSerializedRef.current) return;
+    setJustSaved(false);
+    const timer = setTimeout(() => {
+      const nextSnap = cloneEditorSnapshot(currentSnapshot);
+      latestPresentSerializedRef.current = currentSerialized;
+      const nextHistory = historyRef.current
+        ? pushHistory(historyRef.current, nextSnap)
+        : createHistory(nextSnap);
+      historyRef.current = nextHistory;
+      setHistory(nextHistory);
+    }, 250);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSerialized, loading, template, savedSerialized]);
+
+  const applySnapshot = useCallback(
+    (snapshot: EditorSnapshot) => {
+      applyingHistoryRef.current = true;
+      latestPresentSerializedRef.current = serializeEditorSnapshot(snapshot);
+      setCertificateTextLayers(snapshot.certificateTextLayers);
+      setScoreTextLayers(snapshot.scoreTextLayers);
+      setCertificatePhotoLayers(snapshot.certificatePhotoLayers);
+      setScorePhotoLayers(snapshot.scorePhotoLayers);
+      setCertificateQRLayers(snapshot.certificateQRLayers);
+      setScoreQRLayers(snapshot.scoreQRLayers);
+      setPrintSettings(snapshot.printSettings);
+      setJustSaved(false);
+    },
+    [
+      setCertificateTextLayers,
+      setScoreTextLayers,
+      setCertificatePhotoLayers,
+      setScorePhotoLayers,
+      setCertificateQRLayers,
+      setScoreQRLayers,
+    ],
+  );
+
+  const handleUndo = useCallback(() => {
+    const prev = historyRef.current;
+    if (!prev || !hasUndo(prev)) return;
+    const next = undoHistory(prev);
+    historyRef.current = next;
+    setHistory(next);
+    applySnapshot(cloneEditorSnapshot(next.present));
+  }, [applySnapshot]);
+
+  const handleRedo = useCallback(() => {
+    const prev = historyRef.current;
+    if (!prev || !hasRedo(prev)) return;
+    const next = redoHistory(prev);
+    historyRef.current = next;
+    setHistory(next);
+    applySnapshot(cloneEditorSnapshot(next.present));
+  }, [applySnapshot]);
+
+  // Warn before closing or refreshing the browser tab with unsaved layout edits.
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
 
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
@@ -343,7 +468,8 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((!selectedLayerId && !selectedPhotoLayerId) || renamingLayerId) return;
+      if ((!selectedLayerId && !selectedPhotoLayerId && !selectedQRLayerId) || renamingLayerId)
+        return;
       const active = document.activeElement;
       if (
         active &&
@@ -633,8 +759,9 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
       }
       await saveTemplateLayout(template.id, layoutConfig);
       photoState.clearPendingPhotoUploads();
+      setSavedSerialized(currentSerialized);
+      setJustSaved(true);
       toast.success(t("configure.saveSuccess"));
-      setTimeout(() => router.push(exitHref), 1000);
     } catch {
       toast.error(t("configure.saveFailed"));
     } finally {
@@ -650,24 +777,44 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     qrState.certificateQRLayers,
     qrState.scoreQRLayers,
     printSettings,
+    currentSerialized,
     t,
-    router,
-    exitHref,
     setSaving,
   ]);
 
   useEffect(() => {
-    const handleSaveShortcut = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "s") {
+    const handleShortcuts = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+
+      if (!e.shiftKey && key === "s") {
         e.preventDefault();
-        if (!saving) {
-          void handleSave();
-        }
+        if (!saving) void handleSave();
+        return;
+      }
+
+      // Let native undo/redo work inside text inputs and textareas.
+      const active = document.activeElement;
+      if (
+        active &&
+        (active.tagName === "INPUT" ||
+          active.tagName === "TEXTAREA" ||
+          (active as HTMLElement).isContentEditable)
+      ) {
+        return;
+      }
+
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if ((key === "z" && e.shiftKey) || (key === "y" && !e.shiftKey)) {
+        e.preventDefault();
+        handleRedo();
       }
     };
-    window.addEventListener("keydown", handleSaveShortcut);
-    return () => window.removeEventListener("keydown", handleSaveShortcut);
-  }, [handleSave, saving]);
+    window.addEventListener("keydown", handleShortcuts);
+    return () => window.removeEventListener("keydown", handleShortcuts);
+  }, [handleSave, handleUndo, handleRedo, saving]);
 
   return {
     ...baseState,
@@ -677,6 +824,12 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     ...dragState,
     initializeDefaultCertificateLayers,
     handleSave,
+    handleUndo,
+    handleRedo,
+    canUndo,
+    canRedo,
+    isDirty,
+    justSaved,
     printSettings,
     setPrintSettings,
     t,

@@ -1664,6 +1664,16 @@ export const en: Record<TranslationKey, string> = {
   "app.editor.layer.preprinted": "Already on the paper",
   "app.editor.loading": "Opening the editor…",
   "app.editor.hint": "Drag items on the canvas, adjust them in the right panel, then save.",
+  "app.editor.undo": "Undo (Ctrl+Z)",
+  "app.editor.redo": "Redo (Ctrl+Shift+Z)",
+  "app.editor.unsaved": "Unsaved changes",
+  "app.editor.saved": "Saved",
+  "app.editor.leaveTitle": "Leave without saving?",
+  "app.editor.leaveBody": "Unsaved layout changes will be lost if you leave the editor now.",
+  "app.editor.leaveConfirm": "Leave",
+  "app.templates.replacePictureHint":
+    "Choose a new image to replace the background, or leave unchanged to keep the current one.",
+  "app.templates.keepCurrentPicture": "Click to replace current image",
   "app.issue.lead":
     "Issue certificates to many people at once from Excel or saved recipients, then send them by email.",
   "app.issue.noTemplate": "No template is ready yet. Finish a template's layout first.",

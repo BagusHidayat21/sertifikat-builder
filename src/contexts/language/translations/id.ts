@@ -1667,6 +1667,17 @@ export const id = {
   "app.editor.layer.preprinted": "Sudah ada di kertas",
   "app.editor.loading": "Membuka editor…",
   "app.editor.hint": "Seret elemen di kanvas, atur detailnya di panel kanan, lalu simpan.",
+  "app.editor.undo": "Urungkan (Ctrl+Z)",
+  "app.editor.redo": "Ulangi (Ctrl+Shift+Z)",
+  "app.editor.unsaved": "Belum disimpan",
+  "app.editor.saved": "Tersimpan",
+  "app.editor.leaveTitle": "Keluar tanpa menyimpan?",
+  "app.editor.leaveBody":
+    "Perubahan tata letak yang belum disimpan akan hilang jika Anda meninggalkan editor sekarang.",
+  "app.editor.leaveConfirm": "Keluar",
+  "app.templates.replacePictureHint":
+    "Pilih gambar baru jika ingin mengganti latar, atau biarkan kosong untuk tetap memakai gambar saat ini.",
+  "app.templates.keepCurrentPicture": "Klik untuk ganti gambar saat ini",
   "app.issue.lead":
     "Terbitkan sertifikat untuk banyak orang sekaligus dari Excel atau data penerima, lalu kirim lewat email.",
   "app.issue.noTemplate":

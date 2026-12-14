@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { checkTenantAccess, getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
+import {
+  TEMPLATE_STORAGE_COLUMNS,
+  cleanupUnusedTemplateFiles,
+  collectTemplateStoragePaths,
+  type TemplateStorageRow,
+} from "@/lib/supabase/storage-cleanup";
 
 const bodySchema = z.object({ templateId: z.string().min(1) });
 
@@ -19,7 +25,7 @@ export async function DELETE(request: NextRequest) {
     // Authorize against the tenant that owns the stored template.
     const { data: existing } = await supabase
       .from("templates")
-      .select("tenant_id")
+      .select(`tenant_id, ${TEMPLATE_STORAGE_COLUMNS}`)
       .eq("id", templateId)
       .maybeSingle();
     if (!existing) {
@@ -40,6 +46,14 @@ export async function DELETE(request: NextRequest) {
     }
     if (!deleteData || deleteData.length === 0) {
       return NextResponse.json({ error: "Template not found" }, { status: 404 });
+    }
+
+    const candidatePaths = collectTemplateStoragePaths(existing as TemplateStorageRow);
+    if (candidatePaths.length > 0) {
+      const cleanup = await cleanupUnusedTemplateFiles(supabase, candidatePaths);
+      if (cleanup.error) {
+        console.error("API: deleted template asset cleanup failed:", cleanup.error);
+      }
     }
 
     return NextResponse.json({

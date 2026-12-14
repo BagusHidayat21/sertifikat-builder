@@ -1,4 +1,9 @@
 import { getClientUser, supabaseClient } from "@/lib/supabase/client";
+import {
+  bucketStoragePathsOf,
+  cleanupUnusedTenantFiles,
+  replacedBucketStoragePaths,
+} from "@/lib/supabase/storage-cleanup";
 import type { Tenant, TenantMember, TenantInvite, TenantRole } from "./types";
 import { getTenantById } from "./queries";
 
@@ -86,6 +91,17 @@ export async function updateTenant(
   Object.keys(payload).forEach((k) => {
     if (payload[k as keyof PayloadType] === undefined) delete payload[k as keyof PayloadType];
   });
+  const changingFiles = updates.logo_url !== undefined || updates.cover_url !== undefined;
+  let previousFiles: { logo_url?: string | null; cover_url?: string | null } | null = null;
+  if (changingFiles) {
+    const { data: existing } = await supabaseClient
+      .from("tenants")
+      .select("logo_url, cover_url")
+      .eq("id", id)
+      .maybeSingle();
+    previousFiles = existing as { logo_url?: string | null; cover_url?: string | null } | null;
+  }
+
   const { data, error } = await supabaseClient
     .from("tenants")
     .update(payload)
@@ -93,14 +109,43 @@ export async function updateTenant(
     .select("*")
     .single();
   if (error) throw new Error(`Failed to update tenant: ${error.message}`);
-  return data as Tenant;
+
+  const updated = data as Tenant;
+  if (previousFiles) {
+    const replaced = replacedBucketStoragePaths(
+      "tenants",
+      [previousFiles.logo_url, previousFiles.cover_url],
+      [updated.logo_url, updated.cover_url],
+    );
+    if (replaced.length > 0) {
+      const cleanup = await cleanupUnusedTenantFiles(supabaseClient, replaced);
+      if (cleanup.error) {
+        console.error("[tenants] old asset cleanup failed:", cleanup.error);
+      }
+    }
+  }
+  return updated;
 }
 
 // ─── Delete ───────────────────────────────────────────────────────────────────
 
 export async function deleteTenant(id: string): Promise<void> {
+  const { data: existing } = await supabaseClient
+    .from("tenants")
+    .select("logo_url, cover_url")
+    .eq("id", id)
+    .maybeSingle();
+
   const { error } = await supabaseClient.from("tenants").delete().eq("id", id);
   if (error) throw new Error(`Failed to delete tenant: ${error.message}`);
+
+  const paths = bucketStoragePathsOf("tenants", [existing?.logo_url, existing?.cover_url]);
+  if (paths.length > 0) {
+    const cleanup = await cleanupUnusedTenantFiles(supabaseClient, paths);
+    if (cleanup.error) {
+      console.error("[tenants] deleted tenant asset cleanup failed:", cleanup.error);
+    }
+  }
 }
 
 // ─── Team management ──────────────────────────────────────────────────────────

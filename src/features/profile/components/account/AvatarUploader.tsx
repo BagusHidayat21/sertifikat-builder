@@ -52,8 +52,11 @@ export function AvatarUploader({ profileId, name, avatarUrl, children }: AvatarU
   }
 
   const crop = useAvatarCrop(profileId, translate, (url) => {
-    // The uploaded file is kept only once the profile points at it.
-    void saveAvatar(url).then((ok) => ok && crop.clearPendingAvatar());
+    // The uploaded file is kept only once the profile points at it; failed saves remove it right away.
+    void saveAvatar(url).then((ok) => {
+      if (ok) crop.clearPendingAvatar();
+      else crop.discardPendingAvatar();
+    });
   });
   const busy = saving || crop.uploadingAvatar;
 

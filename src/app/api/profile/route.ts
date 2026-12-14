@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
+import {
+  cleanupUnusedProfileFiles,
+  replacedBucketStoragePaths,
+} from "@/lib/supabase/storage-cleanup";
 
 // The profile always belongs to the caller: the account id comes from the verified token,
 // never from the query string or body (prevents reading/editing other users' profiles).
@@ -78,7 +82,7 @@ export async function PATCH(request: NextRequest) {
 
     const { data: currentProfile, error: profileError } = await supabase
       .from("profiles")
-      .select("id, username")
+      .select("id, username, avatar_url")
       .eq("id", auth.ctx.user.id)
       .maybeSingle();
 
@@ -118,6 +122,20 @@ export async function PATCH(request: NextRequest) {
       }
       console.error("Profile update failed:", updateError);
       return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
+    }
+
+    if (avatar_url !== undefined) {
+      const replaced = replacedBucketStoragePaths(
+        "profile",
+        [currentProfile.avatar_url],
+        [updatedProfile.avatar_url],
+      );
+      if (replaced.length > 0) {
+        const cleanup = await cleanupUnusedProfileFiles(supabase, replaced);
+        if (cleanup.error) {
+          console.error("Profile old avatar cleanup failed:", cleanup.error);
+        }
+      }
     }
 
     return NextResponse.json({ success: true, data: updatedProfile });

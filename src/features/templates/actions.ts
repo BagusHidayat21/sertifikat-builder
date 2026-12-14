@@ -4,6 +4,11 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { organizationForAction } from "@/lib/auth/session";
 import { createSessionServerClient } from "@/lib/supabase/server";
+import {
+  TEMPLATE_STORAGE_COLUMNS,
+  cleanupUnusedTemplateFiles,
+  collectTemplateStoragePaths,
+} from "@/lib/supabase/storage-cleanup";
 import { generateXID, generateXIDFilename } from "@/lib/utils/generate-xid";
 import type { TemplateLayoutConfig } from "@/types/template-layout";
 import {
@@ -258,7 +263,7 @@ export async function deleteTemplate(slug: string, id: string): Promise<{ ok: bo
   const sb = await createSessionServerClient();
   const { data: row } = await sb
     .from("templates")
-    .select("image_path, preview_image_path, certificate_image_url, score_image_url")
+    .select(TEMPLATE_STORAGE_COLUMNS)
     .eq("id", parsedId.data)
     .eq("tenant_id", organization.id)
     .maybeSingle();
@@ -274,22 +279,11 @@ export async function deleteTemplate(slug: string, id: string): Promise<{ ok: bo
     return { ok: false };
   }
 
-  const paths = Object.values(row)
-    .map((value) => templateStoragePath(value as string | null))
-    .filter((path): path is string => Boolean(path));
+  const paths = collectTemplateStoragePaths(row);
   if (paths.length > 0) {
-    const removal = await sb.storage.from("templates").remove(paths);
-    if (removal.error) console.error("[templates] file cleanup failed:", removal.error.message);
+    const cleanup = await cleanupUnusedTemplateFiles(sb, paths);
+    if (cleanup.error) console.error("[templates] file cleanup failed:", cleanup.error);
   }
   refresh();
   return { ok: true };
-}
-
-/** Path inside the `templates` bucket from a stored path or public URL; null when unsure. */
-function templateStoragePath(value: string | null): string | null {
-  if (!value) return null;
-  const fromUrl = /\/storage\/v1\/object\/public\/templates\/([^?#]+)/.exec(value)?.[1] ?? null;
-  const path = fromUrl ?? (/^https?:/i.test(value) ? null : value);
-  if (!path || path.includes("..") || path.startsWith("/")) return null;
-  return path;
 }

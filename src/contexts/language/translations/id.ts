@@ -1450,6 +1450,9 @@ export const id = {
   "app.team.noExpiry": "Tanpa batas waktu",
   "app.team.revoke": "Hentikan tautan",
   "app.team.revoked": "Tautan dihentikan.",
+  "app.team.inactiveSummary": "{count} tautan lama (dicabut atau kedaluwarsa) masih tersimpan.",
+  "app.team.pruneInvites": "Bersihkan tautan lama",
+  "app.team.prunedInvites": "{count} tautan lama dihapus.",
   "app.team.rolesTitle": "Peran di organisasi",
   "app.team.roleInfo.owner": "Semua akses, termasuk pengaturan organisasi. Hanya ada satu pemilik.",
   "app.team.roleInfo.manager":
@@ -1475,6 +1478,8 @@ export const id = {
   "app.settings.descriptionHint": "Opsional, maksimal 500 karakter.",
   "app.settings.save": "Simpan perubahan",
   "app.settings.saved": "Pengaturan disimpan.",
+  "app.settings.unsaved": "Ada perubahan belum disimpan",
+  "app.loading.page": "Memuat halaman…",
   "app.settings.factsTitle": "Tentang organisasi ini",
   "app.settings.address": "Alamat dashboard",
   "app.settings.members": "Anggota tim",

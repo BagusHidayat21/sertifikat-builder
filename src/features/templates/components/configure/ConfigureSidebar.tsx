@@ -26,6 +26,7 @@ interface ConfigureSidebarProps {
   setRenamingLayerId: (id: string | null) => void;
   setRenameValue: (val: string) => void;
   addTextLayer: () => void;
+  duplicateLayer?: (id: string) => void;
   deleteLayer: (id: string) => void;
   toggleLayerVisibility: (id: string) => void;
   handleLayerDoubleClick: (id: string) => void;
@@ -49,6 +50,7 @@ interface ConfigureSidebarProps {
   addQRCodeLayer: () => void;
   updateQRLayer: (id: string, updates: Partial<QRCodeLayerConfig>) => void;
   deleteQRLayer: (id: string) => void;
+  centerLayer?: (kind: "text" | "photo" | "qr", id: string, axis: "x" | "y") => void;
 
   /** Printing on pre-printed paper (whole template); the new editor only. */
   print?: {
@@ -77,6 +79,7 @@ export function ConfigureSidebar({
   setRenamingLayerId,
   setRenameValue,
   addTextLayer,
+  duplicateLayer,
   deleteLayer,
   toggleLayerVisibility,
   handleLayerDoubleClick,
@@ -100,6 +103,7 @@ export function ConfigureSidebar({
   addQRCodeLayer,
   updateQRLayer,
   deleteQRLayer,
+  centerLayer,
   print,
 
   t,
@@ -159,6 +163,7 @@ export function ConfigureSidebar({
           setRenamingLayerId={setRenamingLayerId}
           setRenameValue={setRenameValue}
           addTextLayer={addTextLayer}
+          duplicateLayer={duplicateLayer}
           deleteLayer={deleteLayer}
           toggleLayerVisibility={toggleLayerVisibility}
           handleLayerDoubleClick={handleLayerDoubleClick}
@@ -174,6 +179,9 @@ export function ConfigureSidebar({
             richTextSelection={richTextSelection}
             setRichTextSelection={setRichTextSelection}
             updateLayer={updateLayer}
+            onCenter={
+              centerLayer ? (axis) => centerLayer("text", selectedLayer.id, axis) : undefined
+            }
             setPreviewTexts={setPreviewTexts}
             t={t}
           />
@@ -197,6 +205,7 @@ export function ConfigureSidebar({
           setSelectedQRLayerId={setSelectedQRLayerId}
           handlePhotoUpload={handlePhotoUpload}
           updatePhotoLayer={updatePhotoLayer}
+          onCenter={centerLayer ? (id, axis) => centerLayer("photo", id, axis) : undefined}
           deletePhotoLayer={deletePhotoLayer}
           t={t}
         />
@@ -218,6 +227,7 @@ export function ConfigureSidebar({
           setSelectedPhotoLayerId={setSelectedPhotoLayerId}
           addQRCodeLayer={addQRCodeLayer}
           updateQRLayer={updateQRLayer}
+          onCenter={centerLayer ? (id, axis) => centerLayer("qr", id, axis) : undefined}
           deleteQRLayer={deleteQRLayer}
           t={t}
         />

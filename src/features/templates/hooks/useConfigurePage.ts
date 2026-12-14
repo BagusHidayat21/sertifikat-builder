@@ -34,6 +34,7 @@ import { useTextLayers } from "./configure/useTextLayers";
 import { usePhotoLayers } from "./configure/usePhotoLayers";
 import { useQRLayers } from "./configure/useQRLayers";
 import { useConfigureDrag } from "./configure/useConfigureDrag";
+import { centeredAnchorPercent, textLayerCenterOffsetXPercent } from "./configure/align";
 import {
   canRedo as hasRedo,
   canUndo as hasUndo,
@@ -95,14 +96,30 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     selectedLayerId,
     setSelectedLayerId,
     renamingLayerId,
+    updateLayer,
+    duplicateLayer,
+    deleteLayer,
   } = textState;
 
   const photoState = usePhotoLayers(configMode, template, t);
-  const { photoLayers, setCertificatePhotoLayers, setScorePhotoLayers, selectedPhotoLayerId } =
-    photoState;
+  const {
+    photoLayers,
+    setCertificatePhotoLayers,
+    setScorePhotoLayers,
+    selectedPhotoLayerId,
+    updatePhotoLayer,
+    deletePhotoLayer,
+  } = photoState;
 
   const qrState = useQRLayers(configMode, templateImageDimensions);
-  const { qrLayers, setCertificateQRLayers, setScoreQRLayers, selectedQRLayerId } = qrState;
+  const {
+    qrLayers,
+    setCertificateQRLayers,
+    setScoreQRLayers,
+    selectedQRLayerId,
+    updateQRLayer,
+    deleteQRLayer,
+  } = qrState;
 
   const dragCtx = {
     configMode,
@@ -475,9 +492,19 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
         active &&
         (active.tagName === "INPUT" ||
           active.tagName === "TEXTAREA" ||
+          (active as HTMLElement).isContentEditable ||
           (active as HTMLElement).contentEditable === "true")
       )
         return;
+
+      if ((e.key === "Delete" || e.key === "Backspace") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        if (selectedLayerId) deleteLayer(selectedLayerId);
+        else if (selectedPhotoLayerId) deletePhotoLayer(selectedPhotoLayerId);
+        else if (selectedQRLayerId) deleteQRLayer(selectedQRLayerId);
+        return;
+      }
+
       const isArrow = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key);
       if (!isArrow) return;
       e.preventDefault();
@@ -574,6 +601,9 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     setScorePhotoLayers,
     setCertificateQRLayers,
     setScoreQRLayers,
+    deleteLayer,
+    deletePhotoLayer,
+    deleteQRLayer,
   ]);
 
   useEffect(() => {
@@ -678,6 +708,54 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     canvasRef,
     setCanvasScale,
   ]);
+
+  const centerLayer = useCallback(
+    (kind: "text" | "photo" | "qr", id: string, axis: "x" | "y") => {
+      const tw = templateImageDimensions?.width || STANDARD_CANVAS_WIDTH;
+      const th = templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT;
+
+      if (kind === "text") {
+        const layer = textLayers.find((l) => l.id === id);
+        if (!layer) return;
+        if (axis === "x") {
+          const xPercent = centeredAnchorPercent(textLayerCenterOffsetXPercent(layer));
+          updateLayer(id, { xPercent, x: Math.round(xPercent * tw) });
+        } else {
+          const yPercent = centeredAnchorPercent(0);
+          updateLayer(id, { yPercent, y: Math.round(yPercent * th) });
+        }
+      } else if (kind === "photo") {
+        const layer = photoLayers.find((l) => l.id === id);
+        if (!layer) return;
+        if (axis === "x") {
+          const xPercent = centeredAnchorPercent((layer.widthPercent ?? 0) / 2);
+          updatePhotoLayer(id, { xPercent, x: Math.round(xPercent * tw) });
+        } else {
+          const yPercent = centeredAnchorPercent((layer.heightPercent ?? 0) / 2);
+          updatePhotoLayer(id, { yPercent, y: Math.round(yPercent * th) });
+        }
+      } else {
+        const layer = qrLayers.find((l) => l.id === id);
+        if (!layer) return;
+        if (axis === "x") {
+          const xPercent = centeredAnchorPercent((layer.widthPercent ?? 0) / 2);
+          updateQRLayer(id, { xPercent, x: Math.round(xPercent * tw) });
+        } else {
+          const yPercent = centeredAnchorPercent((layer.heightPercent ?? 0) / 2);
+          updateQRLayer(id, { yPercent, y: Math.round(yPercent * th) });
+        }
+      }
+    },
+    [
+      templateImageDimensions,
+      textLayers,
+      photoLayers,
+      qrLayers,
+      updateLayer,
+      updatePhotoLayer,
+      updateQRLayer,
+    ],
+  );
 
   const initializeDefaultCertificateLayers = useCallback(() => {
     const layers = buildDefaultCertLayers(STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT);
@@ -810,11 +888,22 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
       } else if ((key === "z" && e.shiftKey) || (key === "y" && !e.shiftKey)) {
         e.preventDefault();
         handleRedo();
+      } else if (key === "d" && !e.shiftKey && selectedLayerId && !renamingLayerId) {
+        e.preventDefault();
+        duplicateLayer(selectedLayerId);
       }
     };
     window.addEventListener("keydown", handleShortcuts);
     return () => window.removeEventListener("keydown", handleShortcuts);
-  }, [handleSave, handleUndo, handleRedo, saving]);
+  }, [
+    handleSave,
+    handleUndo,
+    handleRedo,
+    saving,
+    selectedLayerId,
+    renamingLayerId,
+    duplicateLayer,
+  ]);
 
   return {
     ...baseState,
@@ -822,6 +911,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     ...photoState,
     ...qrState,
     ...dragState,
+    centerLayer,
     initializeDefaultCertificateLayers,
     handleSave,
     handleUndo,

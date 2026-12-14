@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Trash2, QrCode } from "lucide-react";
+import { AlignCenterHorizontal, AlignCenterVertical, Trash2, QrCode } from "lucide-react";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import type { QRCodeLayerConfig } from "@/types/template-layout";
 
@@ -22,6 +22,7 @@ interface QRLayerSectionProps {
   setSelectedPhotoLayerId: (id: string | null) => void;
   addQRCodeLayer: () => void;
   updateQRLayer: (id: string, updates: Partial<QRCodeLayerConfig>) => void;
+  onCenter?: (id: string, axis: "x" | "y") => void;
   deleteQRLayer: (id: string) => void;
   t: (key: string) => string;
 }
@@ -35,6 +36,7 @@ export function QRLayerSection({
   setSelectedPhotoLayerId,
   addQRCodeLayer,
   updateQRLayer,
+  onCenter,
   deleteQRLayer,
   t,
 }: QRLayerSectionProps) {
@@ -158,6 +160,32 @@ export function QRLayerSection({
                 />
               </div>
             </div>
+            {onCenter && (
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onCenter(selectedQR.id, "x")}
+                  className="h-7 text-[11px] gap-1"
+                  title={t("configure.centerHorizontal")}
+                >
+                  <AlignCenterHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="truncate">{t("configure.centerHorizontal")}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onCenter(selectedQR.id, "y")}
+                  className="h-7 text-[11px] gap-1"
+                  title={t("configure.centerVertical")}
+                >
+                  <AlignCenterVertical className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="truncate">{t("configure.centerVertical")}</span>
+                </Button>
+              </div>
+            )}
 
             {/* Size */}
             <div>

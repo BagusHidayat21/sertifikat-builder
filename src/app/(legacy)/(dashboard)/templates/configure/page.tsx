@@ -48,9 +48,12 @@ function ConfigureLayoutContent() {
     handleQRResizePointerDown,
     handlePhotoLayerMouseDown,
     handleQRLayerMouseDown,
+    snapGuides,
     updateLayer,
     addTextLayer,
+    duplicateLayer,
     deleteLayer,
+    centerLayer,
     toggleLayerVisibility,
     handlePhotoUpload,
     updatePhotoLayer,
@@ -110,6 +113,7 @@ function ConfigureLayoutContent() {
                 handleQRResizePointerDown={handleQRResizePointerDown}
                 handlePhotoLayerMouseDown={handlePhotoLayerMouseDown}
                 handleQRLayerMouseDown={handleQRLayerMouseDown}
+                snapGuides={snapGuides}
               />
             </div>
 
@@ -129,6 +133,7 @@ function ConfigureLayoutContent() {
               setRenamingLayerId={setRenamingLayerId}
               setRenameValue={setRenameValue}
               addTextLayer={addTextLayer}
+              duplicateLayer={duplicateLayer}
               deleteLayer={deleteLayer}
               toggleLayerVisibility={toggleLayerVisibility}
               handleLayerDoubleClick={handleLayerDoubleClick}
@@ -150,6 +155,7 @@ function ConfigureLayoutContent() {
               addQRCodeLayer={addQRCodeLayer}
               updateQRLayer={updateQRLayer}
               deleteQRLayer={deleteQRLayer}
+              centerLayer={centerLayer}
               t={t}
             />
           </div>

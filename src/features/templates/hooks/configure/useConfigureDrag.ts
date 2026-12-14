@@ -1,7 +1,8 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { TextLayer } from "./types";
 import { PhotoLayerConfig, QRCodeLayerConfig } from "@/types/template-layout";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
+import { snapToCanvasCenter, textLayerCenterOffsetXPercent } from "./align";
 
 export interface DragContext {
   configMode: "certificate" | "score";
@@ -44,6 +45,16 @@ export function useConfigureDrag(ctx: DragContext) {
     updateQRLayer,
   } = ctx;
 
+  const [snapGuides, setSnapGuides] = useState<{ x: boolean; y: boolean }>({ x: false, y: false });
+  const snapGuidesRef = useRef(snapGuides);
+
+  const updateSnapGuides = useCallback((x: boolean, y: boolean) => {
+    if (snapGuidesRef.current.x === x && snapGuidesRef.current.y === y) return;
+    const next = { x, y };
+    snapGuidesRef.current = next;
+    setSnapGuides(next);
+  }, []);
+
   const handleLayerPointerDown = useCallback(
     (layerId: string, e: React.PointerEvent) => {
       e.stopPropagation();
@@ -72,19 +83,26 @@ export function useConfigureDrag(ctx: DragContext) {
       const startLX = startXPercent * tw;
       const startLY = startYPercent * th;
 
+      const centerOffsetXPercent = textLayerCenterOffsetXPercent(layer);
+
       const onMove = (me: PointerEvent) => {
-        const nx = Math.max(0, Math.min(tw, startLX + (me.clientX - startX) / scale));
-        const ny = Math.max(0, Math.min(th, startLY + (me.clientY - startY) / scale));
+        const rawX = Math.max(0, Math.min(tw, startLX + (me.clientX - startX) / scale));
+        const rawY = Math.max(0, Math.min(th, startLY + (me.clientY - startY) / scale));
+        const snapped = snapToCanvasCenter(rawX / tw, rawY / th, {
+          centerOffsetXPercent,
+          disabled: me.altKey,
+        });
+        updateSnapGuides(snapped.snappedX, snapped.snappedY);
         const setter = configMode === "certificate" ? setCertificateTextLayers : setScoreTextLayers;
         setter((prev) =>
           prev.map((l) =>
             l.id === layerId
               ? {
                   ...l,
-                  xPercent: nx / tw,
-                  yPercent: ny / th,
-                  x: Math.round((nx / tw) * STANDARD_CANVAS_WIDTH),
-                  y: Math.round((ny / th) * STANDARD_CANVAS_HEIGHT),
+                  xPercent: snapped.xPercent,
+                  yPercent: snapped.yPercent,
+                  x: Math.round(snapped.xPercent * STANDARD_CANVAS_WIDTH),
+                  y: Math.round(snapped.yPercent * STANDARD_CANVAS_HEIGHT),
                   isDragging: true,
                 }
               : l,
@@ -92,6 +110,7 @@ export function useConfigureDrag(ctx: DragContext) {
         );
       };
       const onUp = () => {
+        updateSnapGuides(false, false);
         const setter = configMode === "certificate" ? setCertificateTextLayers : setScoreTextLayers;
         setter((prev) => prev.map((l) => ({ ...l, isDragging: false })));
         try {
@@ -112,6 +131,7 @@ export function useConfigureDrag(ctx: DragContext) {
       setSelectedLayerId,
       setCertificateTextLayers,
       setScoreTextLayers,
+      updateSnapGuides,
     ],
   );
 
@@ -246,8 +266,14 @@ export function useConfigureDrag(ctx: DragContext) {
       const startLY = startYPercent * th;
 
       const onMove = (me: MouseEvent) => {
-        const nx = Math.max(0, Math.min(tw, startLX + (me.clientX - startX) / scale));
-        const ny = Math.max(0, Math.min(th, startLY + (me.clientY - startY) / scale));
+        const rawX = Math.max(0, Math.min(tw, startLX + (me.clientX - startX) / scale));
+        const rawY = Math.max(0, Math.min(th, startLY + (me.clientY - startY) / scale));
+        const snapped = snapToCanvasCenter(rawX / tw, rawY / th, {
+          centerOffsetXPercent: (layer.widthPercent ?? 0) / 2,
+          centerOffsetYPercent: (layer.heightPercent ?? 0) / 2,
+          disabled: me.altKey,
+        });
+        updateSnapGuides(snapped.snappedX, snapped.snappedY);
         const setter =
           configMode === "certificate" ? setCertificatePhotoLayers : setScorePhotoLayers;
         setter((prev) =>
@@ -255,16 +281,17 @@ export function useConfigureDrag(ctx: DragContext) {
             l.id === layerId
               ? {
                   ...l,
-                  xPercent: nx / tw,
-                  yPercent: ny / th,
-                  x: Math.round((nx / tw) * STANDARD_CANVAS_WIDTH),
-                  y: Math.round((ny / th) * STANDARD_CANVAS_HEIGHT),
+                  xPercent: snapped.xPercent,
+                  yPercent: snapped.yPercent,
+                  x: Math.round(snapped.xPercent * STANDARD_CANVAS_WIDTH),
+                  y: Math.round(snapped.yPercent * STANDARD_CANVAS_HEIGHT),
                 }
               : l,
           ),
         );
       };
       const onUp = () => {
+        updateSnapGuides(false, false);
         document.removeEventListener("mousemove", onMove);
         document.removeEventListener("mouseup", onUp);
       };
@@ -280,6 +307,7 @@ export function useConfigureDrag(ctx: DragContext) {
       setSelectedPhotoLayerId,
       setCertificatePhotoLayers,
       setScorePhotoLayers,
+      updateSnapGuides,
     ],
   );
 
@@ -308,24 +336,31 @@ export function useConfigureDrag(ctx: DragContext) {
       const startLY = startYPercent * th;
 
       const onMove = (me: MouseEvent) => {
-        const nx = Math.max(0, Math.min(tw, startLX + (me.clientX - startX) / scale));
-        const ny = Math.max(0, Math.min(th, startLY + (me.clientY - startY) / scale));
+        const rawX = Math.max(0, Math.min(tw, startLX + (me.clientX - startX) / scale));
+        const rawY = Math.max(0, Math.min(th, startLY + (me.clientY - startY) / scale));
+        const snapped = snapToCanvasCenter(rawX / tw, rawY / th, {
+          centerOffsetXPercent: (layer.widthPercent ?? 0) / 2,
+          centerOffsetYPercent: (layer.heightPercent ?? 0) / 2,
+          disabled: me.altKey,
+        });
+        updateSnapGuides(snapped.snappedX, snapped.snappedY);
         const setter = configMode === "certificate" ? setCertificateQRLayers : setScoreQRLayers;
         setter((prev) =>
           prev.map((l) =>
             l.id === layerId
               ? {
                   ...l,
-                  xPercent: nx / tw,
-                  yPercent: ny / th,
-                  x: Math.round((nx / tw) * STANDARD_CANVAS_WIDTH),
-                  y: Math.round((ny / th) * STANDARD_CANVAS_HEIGHT),
+                  xPercent: snapped.xPercent,
+                  yPercent: snapped.yPercent,
+                  x: Math.round(snapped.xPercent * STANDARD_CANVAS_WIDTH),
+                  y: Math.round(snapped.yPercent * STANDARD_CANVAS_HEIGHT),
                 }
               : l,
           ),
         );
       };
       const onUp = () => {
+        updateSnapGuides(false, false);
         document.removeEventListener("mousemove", onMove);
         document.removeEventListener("mouseup", onUp);
       };
@@ -341,10 +376,12 @@ export function useConfigureDrag(ctx: DragContext) {
       setSelectedQRLayerId,
       setCertificateQRLayers,
       setScoreQRLayers,
+      updateSnapGuides,
     ],
   );
 
   return {
+    snapGuides,
     handleLayerPointerDown,
     handleResizePointerDown,
     handleQRResizePointerDown,

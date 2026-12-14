@@ -18,12 +18,20 @@ export function hasSupabaseSessionCookie(cookies: ReadonlyArray<{ name: string }
   return cookies.some(({ name }) => SESSION_COOKIE_PATTERN.test(name));
 }
 
+const PUBLIC_AUTH_PATHS = new Set(["/masuk", "/daftar", "/lupa-sandi"]);
+
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
   if (/^\/c\/[^/]+$/.test(pathname)) {
     const id = pathname.replace("/c/", "");
     return NextResponse.redirect(new URL(`/c/redirect/${id}`, request.url));
+  }
+
+  // Unauthenticated auth forms do not read the session on the server; skip token refresh so
+  // expired cookies never stall /masuk behind a 4s auth round-trip.
+  if (PUBLIC_AUTH_PATHS.has(pathname)) {
+    return NextResponse.next({ request });
   }
 
   return refreshSession(request);

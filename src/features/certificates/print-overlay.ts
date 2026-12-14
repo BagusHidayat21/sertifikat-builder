@@ -13,6 +13,7 @@ import type { TemplateLayoutConfig } from "@/types/template-layout";
 import {
   inNumberOrder,
   printDocuments,
+  type PdfExportMode,
   type PrintFileSuffix,
   type PrintSides,
   type PrintSource,
@@ -51,6 +52,7 @@ function planFor(
   template: Template,
   layout: TemplateLayoutConfig,
   renderData: CertificateRenderData,
+  mode: PdfExportMode,
 ): Promise<RerenderPlan> {
   return buildRerenderPlan({
     certificate,
@@ -58,7 +60,7 @@ function planFor(
     layout,
     renderData,
     // Print version for pre-printed paper stays blank for wet-ink signing (no digital signatures).
-    includeSignatures: false,
+    includeSignatures: mode === "print" ? false : undefined,
     // Nothing is edited: the certificate as it stands.
     edits: {
       certificate_no: certificate.certificate_no,
@@ -70,11 +72,12 @@ function planFor(
   });
 }
 
-/** One or two PDFs (separate front & back) with the print version of the given certificates, in certificate number order. */
+/** One or two PDFs (separate front & back) of the given certificates, in certificate number order. */
 export async function renderPrintJob(
   certificateIds: readonly string[],
   sides: PrintSides,
   onProgress?: (done: number, total: number) => void,
+  mode: PdfExportMode = "print",
 ): Promise<PrintJobResult> {
   const certificates = inNumberOrder(await getCertificatesByIds(certificateIds));
   const [renderData, templates] = await Promise.all([
@@ -96,7 +99,7 @@ export async function renderPrintJob(
       skipped.push(certificate.certificate_no);
       continue;
     }
-    const plan = await planFor(certificate, template, layout, data);
+    const plan = await planFor(certificate, template, layout, data, mode);
     const settings = resolvePrintSettings(layout.print);
     const page = (side: "certificate" | "score", params: RerenderPlan["front"]) => ({
       ...params,
@@ -105,9 +108,10 @@ export async function renderPrintJob(
       backgroundLayer: settings.background[side],
       print: settings,
     });
-    // The back is worth a page when something is printed on it.
+    // Full mode includes any existing back page; print mode only includes back when something is printed on it.
     const backPrinted =
-      Boolean(plan.back) && (plan.backHasLayers || settings.background.score === "overlay");
+      Boolean(plan.back) &&
+      (mode === "full" || plan.backHasLayers || settings.background.score === "overlay");
     prepared.set(certificate.id, {
       front: page("certificate", plan.front),
       back: backPrinted && plan.back ? page("score", plan.back) : null,
@@ -133,11 +137,12 @@ export async function renderPrintJob(
       .filter((p): p is CertificatePdfPage => Boolean(p));
     if (pdfPages.length === 0) continue;
     const offset = completed;
-    const title = plan.suffix ? `Certify print (${plan.suffix})` : "Certify print";
+    const label = mode === "full" ? "Certify PDF" : "Certify print";
+    const title = plan.suffix ? `${label} (${plan.suffix})` : label;
     const bytes = await renderCertificatePdf(
       pdfPages,
       { title },
-      { mode: "print", onProgress: (done) => onProgress?.(offset + done, totalPages) },
+      { mode, onProgress: (done) => onProgress?.(offset + done, totalPages) },
     );
     completed += pdfPages.length;
     files.push({ suffix: plan.suffix, bytes, pages: pdfPages.length });

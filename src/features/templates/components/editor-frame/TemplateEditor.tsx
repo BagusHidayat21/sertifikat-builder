@@ -71,9 +71,12 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
     handleQRResizePointerDown,
     handlePhotoLayerMouseDown,
     handleQRLayerMouseDown,
+    snapGuides,
     updateLayer,
     addTextLayer,
+    duplicateLayer,
     deleteLayer,
+    centerLayer,
     toggleLayerVisibility,
     handlePhotoUpload,
     updatePhotoLayer,
@@ -206,6 +209,7 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
                 handleQRResizePointerDown={handleQRResizePointerDown}
                 handlePhotoLayerMouseDown={handlePhotoLayerMouseDown}
                 handleQRLayerMouseDown={handleQRLayerMouseDown}
+                snapGuides={snapGuides}
               />
             </div>
 
@@ -225,6 +229,7 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
               setRenamingLayerId={setRenamingLayerId}
               setRenameValue={setRenameValue}
               addTextLayer={addTextLayer}
+              duplicateLayer={duplicateLayer}
               deleteLayer={deleteLayer}
               toggleLayerVisibility={toggleLayerVisibility}
               handleLayerDoubleClick={handleLayerDoubleClick}
@@ -246,6 +251,7 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
               addQRCodeLayer={addQRCodeLayer}
               updateQRLayer={updateQRLayer}
               deleteQRLayer={deleteQRLayer}
+              centerLayer={centerLayer}
               print={{
                 settings: printSettings,
                 onChange: setPrintSettings,

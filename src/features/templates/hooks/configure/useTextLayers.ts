@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { TextLayerConfig } from "@/types/template-layout";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { TextLayer, DUMMY_DATA } from "./types";
+import { duplicateTextLayerConfig } from "./align";
 
 export function useTextLayers(
   configMode: "certificate" | "score",
@@ -121,7 +122,24 @@ export function useTextLayers(
     setter((prev) => [...prev, newLayer]);
     setSelectedLayerId(newLayer.id);
     toast.success(t("configure.newLayerAdded"));
-  }, [textLayers, configMode, t]);
+  }, [textLayers, configMode, templateImageDimensions, t]);
+
+  const duplicateLayer = useCallback(
+    (layerId: string) => {
+      const source = textLayers.find((l) => l.id === layerId);
+      if (!source) return;
+      const copy = duplicateTextLayerConfig(
+        source,
+        textLayers.map((l) => l.id),
+        templateImageDimensions,
+      );
+      const setter = configMode === "certificate" ? setCertificateTextLayers : setScoreTextLayers;
+      setter((prev) => [...prev, copy]);
+      setSelectedLayerId(copy.id);
+      toast.success(t("configure.layerDuplicated").replace("{id}", copy.id));
+    },
+    [textLayers, templateImageDimensions, configMode, t],
+  );
 
   const deleteLayer = useCallback(
     (layerId: string) => {
@@ -196,6 +214,7 @@ export function useTextLayers(
     measureTextWidth,
     updateLayer,
     addTextLayer,
+    duplicateLayer,
     deleteLayer,
     toggleLayerVisibility,
     handleLayerDoubleClick,

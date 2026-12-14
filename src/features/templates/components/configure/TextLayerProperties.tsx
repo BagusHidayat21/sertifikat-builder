@@ -1,4 +1,6 @@
 "use client";
+import { AlignCenterHorizontal, AlignCenterVertical } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -31,6 +33,7 @@ interface TextLayerPropertiesProps {
   richTextSelection: { start: number; end: number };
   setRichTextSelection: (sel: { start: number; end: number }) => void;
   updateLayer: (id: string, updates: Partial<TextLayer>) => void;
+  onCenter?: (axis: "x" | "y") => void;
   setPreviewTexts: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   t: (key: string) => string;
 }
@@ -41,6 +44,7 @@ export function TextLayerProperties({
   richTextSelection,
   setRichTextSelection,
   updateLayer,
+  onCenter,
   setPreviewTexts,
   t,
 }: TextLayerPropertiesProps) {
@@ -150,6 +154,32 @@ export function TextLayerProperties({
             />
           </div>
         </div>
+        {onCenter && (
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onCenter("x")}
+              className="h-7 text-[11px] gap-1"
+              title={t("configure.centerHorizontal")}
+            >
+              <AlignCenterHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="truncate">{t("configure.centerHorizontal")}</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onCenter("y")}
+              className="h-7 text-[11px] gap-1"
+              title={t("configure.centerVertical")}
+            >
+              <AlignCenterVertical className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="truncate">{t("configure.centerVertical")}</span>
+            </Button>
+          </div>
+        )}
 
         {/* Font Size */}
         <div>

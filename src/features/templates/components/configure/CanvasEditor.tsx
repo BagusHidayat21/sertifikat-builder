@@ -49,6 +49,7 @@ interface CanvasEditorProps {
   ) => void;
   handlePhotoLayerMouseDown: (id: string, e: React.MouseEvent) => void;
   handleQRLayerMouseDown: (id: string, e: React.MouseEvent) => void;
+  snapGuides?: { x: boolean; y: boolean };
 }
 
 export function CanvasEditor({
@@ -76,6 +77,7 @@ export function CanvasEditor({
   handleQRResizePointerDown,
   handlePhotoLayerMouseDown,
   handleQRLayerMouseDown,
+  snapGuides,
 }: CanvasEditorProps) {
   return (
     <div
@@ -229,6 +231,20 @@ export function CanvasEditor({
                     </div>
                   )}
                 </div>
+              )}
+
+              {/* Snap-to-center guides */}
+              {snapGuides?.x && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 bottom-0 left-1/2 -translate-x-1/2 z-50 border-l-2 border-dashed border-blue-500/80"
+                />
+              )}
+              {snapGuides?.y && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 z-50 border-t-2 border-dashed border-blue-500/80"
+                />
               )}
 
               {/* Text Layers */}

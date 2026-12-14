@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Trash2, Type, Eye, EyeOff, Pencil } from "lucide-react";
+import { Plus, Trash2, Type, Eye, EyeOff, Pencil, Copy } from "lucide-react";
 import type { TextLayer } from "@/features/templates/hooks/useConfigurePage";
 
 interface TextLayerListProps {
@@ -16,6 +16,7 @@ interface TextLayerListProps {
   setRenamingLayerId: (id: string | null) => void;
   setRenameValue: (value: string) => void;
   addTextLayer: () => void;
+  duplicateLayer?: (id: string) => void;
   deleteLayer: (id: string) => void;
   toggleLayerVisibility: (id: string) => void;
   handleLayerDoubleClick: (id: string) => void;
@@ -35,6 +36,7 @@ export function TextLayerList({
   setRenamingLayerId,
   setRenameValue,
   addTextLayer,
+  duplicateLayer,
   deleteLayer,
   toggleLayerVisibility,
   handleLayerDoubleClick,
@@ -116,6 +118,21 @@ export function TextLayerList({
                 )}
               </div>
               <div className="flex items-center gap-1">
+                {duplicateLayer && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      duplicateLayer(layer.id);
+                    }}
+                    className="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 h-7 w-7 sm:h-8 sm:w-8 p-0 flex-shrink-0"
+                    title={t("configure.duplicateLayer")}
+                    aria-label={t("configure.duplicateLayer")}
+                  >
+                    <Copy className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                  </Button>
+                )}
                 {isRequired && (
                   <Button
                     variant="ghost"

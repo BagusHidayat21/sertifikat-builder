@@ -10,7 +10,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Eye, EyeOff, Trash2, Upload } from "lucide-react";
+import {
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  Eye,
+  EyeOff,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { proxiedTemplateAssetUrl } from "@/lib/render/utils/template-asset-url";
 import type { PhotoLayerConfig } from "@/types/template-layout";
@@ -25,6 +32,7 @@ interface PhotoLayerSectionProps {
   setSelectedQRLayerId: (id: string | null) => void;
   handlePhotoUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   updatePhotoLayer: (id: string, updates: Partial<PhotoLayerConfig>) => void;
+  onCenter?: (id: string, axis: "x" | "y") => void;
   deletePhotoLayer: (id: string) => void;
   t: (key: string) => string;
 }
@@ -39,6 +47,7 @@ export function PhotoLayerSection({
   setSelectedQRLayerId,
   handlePhotoUpload,
   updatePhotoLayer,
+  onCenter,
   deletePhotoLayer,
   t,
 }: PhotoLayerSectionProps) {
@@ -215,6 +224,32 @@ export function PhotoLayerSection({
                 />
               </div>
             </div>
+            {onCenter && (
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onCenter(selectedPhoto.id, "x")}
+                  className="h-7 text-[11px] gap-1"
+                  title={t("configure.centerHorizontal")}
+                >
+                  <AlignCenterHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="truncate">{t("configure.centerHorizontal")}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onCenter(selectedPhoto.id, "y")}
+                  className="h-7 text-[11px] gap-1"
+                  title={t("configure.centerVertical")}
+                >
+                  <AlignCenterVertical className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="truncate">{t("configure.centerVertical")}</span>
+                </Button>
+              </div>
+            )}
 
             {/* Size */}
             <div className="grid grid-cols-2 gap-2">

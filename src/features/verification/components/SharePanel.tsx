@@ -1,3 +1,6 @@
+import { Award, ExternalLink } from "lucide-react";
+import { buttonStyles } from "@/components/site/button-styles";
+import { QrDownloadButton } from "./QrDownloadButton";
 import { ShareLink } from "./ShareLink";
 
 interface SharePanelProps {
@@ -6,13 +9,25 @@ interface SharePanelProps {
   qrSvg: string;
   pageUrl: string;
   recipientName: string;
+  certificateNo: string;
+  linkedInUrl: string;
+  linkedInLabel: string;
 }
 
 /**
- * Sharing the proof: a QR code to open the page on a phone (or show it to someone across a desk),
- * and the link to paste into a CV, an application form or a message.
+ * Sharing the proof: a QR code to open the page on a phone (or download as PNG),
+ * the link to paste into a CV/application, and a direct "Add to LinkedIn" profile link.
  */
-export function SharePanel({ heading, scanHint, qrSvg, pageUrl, recipientName }: SharePanelProps) {
+export function SharePanel({
+  heading,
+  scanHint,
+  qrSvg,
+  pageUrl,
+  recipientName,
+  certificateNo,
+  linkedInUrl,
+  linkedInLabel,
+}: SharePanelProps) {
   return (
     <section
       aria-labelledby="certificate-share"
@@ -28,10 +43,23 @@ export function SharePanel({ heading, scanHint, qrSvg, pageUrl, recipientName }:
           dangerouslySetInnerHTML={{ __html: qrSvg }}
           aria-hidden="true"
         />
-        <p className="text-sm leading-relaxed text-ink-soft">{scanHint}</p>
+        <div className="min-w-0">
+          <p className="text-sm leading-relaxed text-ink-soft">{scanHint}</p>
+          <QrDownloadButton qrSvg={qrSvg} certificateNo={certificateNo} />
+        </div>
       </div>
-      <div className="mt-4">
+      <div className="mt-4 space-y-3">
         <ShareLink pageUrl={pageUrl} recipientName={recipientName} />
+        <a
+          href={linkedInUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonStyles({ variant: "secondary", size: "sm", className: "w-full" })}
+        >
+          <Award className="size-4" aria-hidden="true" />
+          {linkedInLabel}
+          <ExternalLink className="ml-auto size-3.5 text-ink-soft" aria-hidden="true" />
+        </a>
       </div>
     </section>
   );

@@ -1,6 +1,7 @@
 import { NumberWithBreaks } from "@/components/site/NumberWithBreaks";
 import type { DownloadableCertificate } from "../hooks/useCertificateDownloads";
 import { CertificateDownloads } from "./CertificateDownloads";
+import { CopyTextButton } from "./CopyTextButton";
 
 export interface RecordRow {
   label: string;
@@ -13,10 +14,20 @@ interface CertificateRecordProps {
   heading: string;
   rows: RecordRow[];
   download: DownloadableCertificate | null;
+  copyNumberLabels?: {
+    label: string;
+    copied: string;
+    failed: string;
+  };
 }
 
 /** The registered data of the certificate, then the download buttons. */
-export function CertificateRecord({ heading, rows, download }: CertificateRecordProps) {
+export function CertificateRecord({
+  heading,
+  rows,
+  download,
+  copyNumberLabels,
+}: CertificateRecordProps) {
   return (
     <section
       aria-labelledby="certificate-record"
@@ -33,7 +44,21 @@ export function CertificateRecord({ heading, rows, download }: CertificateRecord
           >
             <dt className="text-sm text-ink-soft">{row.label}</dt>
             <dd className="break-words text-[0.9375rem] font-medium text-ink">
-              {row.number ? <NumberWithBreaks value={row.value} /> : row.value}
+              {row.number ? (
+                <span className="inline-flex items-start gap-1.5">
+                  <NumberWithBreaks value={row.value} />
+                  {copyNumberLabels && (
+                    <CopyTextButton
+                      value={row.value}
+                      label={copyNumberLabels.label}
+                      copiedAnnouncement={copyNumberLabels.copied}
+                      failedAnnouncement={copyNumberLabels.failed}
+                    />
+                  )}
+                </span>
+              ) : (
+                row.value
+              )}
             </dd>
           </div>
         ))}

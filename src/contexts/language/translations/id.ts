@@ -1002,6 +1002,10 @@ export const id = {
   "checkPage.share.linkLabel": "Alamat halaman cek",
   "checkPage.share.copy": "Salin",
   "checkPage.share.copied": "Tersalin",
+  "checkPage.share.downloadQr": "Unduh QR",
+  "checkPage.share.addToLinkedIn": "Tambahkan ke LinkedIn",
+  "checkPage.copyNumber": "Salin nomor sertifikat",
+  "checkPage.numberCopied": "Nomor sertifikat disalin.",
   "checkPage.another.title": "Cek sertifikat lain",
   "checkPage.another.trust":
     "Halaman cek yang asli selalu beralamat di {host}. Bila tautan yang Anda terima mengarah ke alamat lain, cek nomornya di sini.",

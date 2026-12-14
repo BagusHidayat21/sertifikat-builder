@@ -60,6 +60,20 @@ describe("imageSrc", () => {
     expect(imageSrc("certificates/a.png")).toBe("/certificates/a.png");
     expect(imageSrc(null)).toBeNull();
   });
+
+  it("appends ?v=<timestamp> when a valid updated_at version is given", () => {
+    const iso = "2026-12-14T06:34:42.000Z";
+    const ms = new Date(iso).getTime();
+    expect(imageSrc("https://cdn.example/a.png", iso)).toBe(`https://cdn.example/a.png?v=${ms}`);
+    expect(imageSrc("https://cdn.example/a.png?foo=1", iso)).toBe(
+      `https://cdn.example/a.png?foo=1&v=${ms}`,
+    );
+    expect(imageSrc("certificates/a.png", iso)).toBe(`/certificates/a.png?v=${ms}`);
+    expect(imageSrc("https://cdn.example/a.png", "invalid-date")).toBe(
+      "https://cdn.example/a.png",
+    );
+    expect(imageSrc("https://cdn.example/a.png", null)).toBe("https://cdn.example/a.png");
+  });
 });
 
 describe("certificateValidity", () => {

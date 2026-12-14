@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { saveIssuedRecipients } from "@/features/members";
+import { imageSrc } from "@/features/verification";
 import { organizationForAction } from "@/lib/auth/session";
 import { createSessionServerClient } from "@/lib/supabase/server";
 import { chunkArray, mapInChunks, POSTGREST_IN_CHUNK } from "@/lib/utils/chunk";
@@ -233,7 +234,7 @@ export async function fetchCertificatesForBulkAction(
       const { data, error } = await sb
         .from("certificates")
         .select(
-          "id, certificate_no, name, batch_name, category, issue_date, expired_date, certificate_image_url, score_image_url, xid, members(email), templates(name)",
+          "id, certificate_no, name, batch_name, category, issue_date, expired_date, certificate_image_url, score_image_url, xid, updated_at, members(email), templates(name)",
         )
         .eq("tenant_id", organization.id)
         .in("id", chunk);
@@ -246,6 +247,7 @@ export async function fetchCertificatesForBulkAction(
       .map((row) => {
         const member = row.members as { email: string | null } | null;
         const template = row.templates as { name: string } | null;
+        const updatedAt = (row.updated_at as string | null) ?? null;
         return {
           id: row.id as string,
           certificateNo: row.certificate_no as string,
@@ -256,8 +258,8 @@ export async function fetchCertificatesForBulkAction(
           category: (row.category as string | null) ?? null,
           issueDate: row.issue_date as string,
           expiredDate: (row.expired_date as string | null) ?? null,
-          imageUrl: (row.certificate_image_url as string | null) ?? null,
-          scoreImageUrl: (row.score_image_url as string | null) ?? null,
+          imageUrl: imageSrc((row.certificate_image_url as string | null) ?? null, updatedAt),
+          scoreImageUrl: imageSrc((row.score_image_url as string | null) ?? null, updatedAt),
           xid: (row.xid as string | null) ?? null,
         };
       })

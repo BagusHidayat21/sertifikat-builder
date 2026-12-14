@@ -105,7 +105,7 @@ export async function CertificatesContent({
   const renderRow = (row: CertificateRow, showBatchBadge: boolean) => {
     const certificate = makeView(row);
     const expired = certificate.expired;
-    const thumbnail = imageSrc(row.thumbnailUrl ?? row.imageUrl);
+    const thumbnail = imageSrc(row.thumbnailUrl ?? row.imageUrl, row.updatedAt);
     return (
       <li
         key={row.id}

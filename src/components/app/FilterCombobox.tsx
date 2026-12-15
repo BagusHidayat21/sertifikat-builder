@@ -109,7 +109,7 @@ export function FilterCombobox({
         aria-controls={open ? listId : undefined}
         onClick={() => setOpen((prev) => !prev)}
         className={cn(
-          "flex h-10 w-full min-w-0 items-center justify-between gap-2 overflow-hidden rounded-[10px] border bg-paper px-3 text-left text-sm transition-colors hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
+          "flex h-9 w-full min-w-0 items-center justify-between gap-2 overflow-hidden rounded-[10px] border bg-paper px-3 text-left text-sm transition-colors hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
           value
             ? "border-brand/50 bg-brand/[0.04] font-medium text-ink"
             : "border-line text-ink-soft",

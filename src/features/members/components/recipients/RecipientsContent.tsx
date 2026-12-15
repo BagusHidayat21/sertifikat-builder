@@ -124,7 +124,7 @@ export async function RecipientsContent({
               <table className="hidden w-full text-left text-sm md:table">
                 <thead className="border-b border-line bg-surface/60 text-xs font-semibold text-ink-soft">
                   <tr>
-                    <th scope="col" className="w-10 py-2.5 pl-5 pr-2">
+                    <th scope="col" className="w-10 py-2 pl-4 pr-2">
                       <span className="sr-only">{t("app.recipients.select.label")}</span>
                     </th>
                     <th scope="col" className="px-3 py-2.5 font-semibold">
@@ -150,25 +150,27 @@ export async function RecipientsContent({
                 <tbody className="divide-y divide-line">
                   {rows.map((row) => (
                     <tr key={row.id} className="transition-colors hover:bg-surface/50">
-                      <td className="py-3 pl-5 pr-2">
+                      <td className="py-2.5 pl-4 pr-2">
                         <RecipientCheckbox id={row.id} name={row.name} />
                       </td>
-                      <td className="max-w-0 px-3 py-3">
+                      <td className="max-w-0 px-3 py-2.5">
                         <p className="truncate font-semibold text-ink">{row.name}</p>
                         <p className="truncate text-ink-soft">{row.email ?? row.phone ?? "–"}</p>
                       </td>
-                      <td className="max-w-0 px-3 py-3">
+                      <td className="max-w-0 px-3 py-2.5">
                         <p className="truncate text-ink">{row.organization ?? "–"}</p>
                         {row.job && <p className="truncate text-ink-soft">{row.job}</p>}
                       </td>
-                      <td className="hidden px-3 py-3 text-ink lg:table-cell">{row.city ?? "–"}</td>
-                      <td className="px-3 py-3 text-right tabular-nums text-ink">
+                      <td className="hidden px-3 py-2.5 text-ink lg:table-cell">
+                        {row.city ?? "–"}
+                      </td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-ink">
                         {row.certificates}
                       </td>
-                      <td className="hidden px-3 py-3 text-ink-soft xl:table-cell">
+                      <td className="hidden px-3 py-2.5 text-ink-soft xl:table-cell">
                         {date.format(new Date(row.createdAt))}
                       </td>
-                      <td className="px-3 py-3 text-right">
+                      <td className="px-3 py-2.5 text-right">
                         <RecipientActions
                           slug={organization.slug}
                           recipient={toView(row)}
@@ -182,7 +184,7 @@ export async function RecipientsContent({
 
               <ul className="divide-y divide-line md:hidden">
                 {rows.map((row) => (
-                  <li key={row.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                  <li key={row.id} className="flex items-center gap-2.5 px-3 py-2.5 sm:px-4">
                     <RecipientCheckbox id={row.id} name={row.name} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold text-ink">{row.name}</p>

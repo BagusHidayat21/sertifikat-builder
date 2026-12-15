@@ -27,7 +27,7 @@ interface ToolbarGridClasses {
 function getToolbarGridClasses(filterCount: number): ToolbarGridClasses {
   if (filterCount === 0) {
     return {
-      form: "grid grid-cols-1 gap-2 border-b border-line px-4 py-3 sm:flex sm:items-center sm:px-5",
+      form: "grid grid-cols-1 gap-2 border-b border-line px-3 py-2.5 sm:flex sm:items-center sm:px-4",
       search: "relative w-full min-w-0 sm:min-w-[13rem] sm:flex-1",
       filterAt: () => "",
       actions:
@@ -36,7 +36,7 @@ function getToolbarGridClasses(filterCount: number): ToolbarGridClasses {
   }
   if (filterCount === 1) {
     return {
-      form: "grid grid-cols-2 gap-2 border-b border-line px-4 py-3 sm:grid-cols-12 sm:items-center sm:px-5 xl:flex xl:flex-nowrap",
+      form: "grid grid-cols-2 gap-2 border-b border-line px-3 py-2.5 sm:grid-cols-12 sm:items-center sm:px-4 xl:flex xl:flex-nowrap",
       search: "relative col-span-2 min-w-0 sm:col-span-6 xl:min-w-[14rem] xl:flex-1",
       filterAt: () => "col-span-2 min-w-0 sm:col-span-4 xl:w-48 xl:shrink-0",
       actions:
@@ -45,7 +45,7 @@ function getToolbarGridClasses(filterCount: number): ToolbarGridClasses {
   }
   if (filterCount === 2) {
     return {
-      form: "grid grid-cols-2 gap-2 border-b border-line px-4 py-3 sm:grid-cols-6 sm:items-center sm:px-5 xl:flex xl:flex-nowrap",
+      form: "grid grid-cols-2 gap-2 border-b border-line px-3 py-2.5 sm:grid-cols-6 sm:items-center sm:px-4 xl:flex xl:flex-nowrap",
       search: "relative col-span-2 min-w-0 sm:col-span-6 xl:min-w-[14rem] xl:flex-1",
       filterAt: () => "col-span-1 min-w-0 sm:col-span-2 xl:w-44 2xl:w-48 xl:shrink-0",
       actions:
@@ -54,7 +54,7 @@ function getToolbarGridClasses(filterCount: number): ToolbarGridClasses {
   }
   if (filterCount === 3) {
     return {
-      form: "grid grid-cols-2 gap-2 border-b border-line px-4 py-3 sm:grid-cols-6 sm:items-center sm:px-5 xl:flex xl:flex-nowrap",
+      form: "grid grid-cols-2 gap-2 border-b border-line px-3 py-2.5 sm:grid-cols-6 sm:items-center sm:px-4 xl:flex xl:flex-nowrap",
       search: "relative col-span-2 min-w-0 sm:col-span-4 xl:min-w-[11rem] xl:flex-1",
       filterAt: (index) => {
         if (index === 0) return "col-span-1 min-w-0 sm:col-span-2 xl:w-40 2xl:w-48 xl:shrink-0";
@@ -66,7 +66,7 @@ function getToolbarGridClasses(filterCount: number): ToolbarGridClasses {
     };
   }
   return {
-    form: "grid grid-cols-2 gap-2 border-b border-line px-4 py-3 sm:grid-cols-6 sm:items-center sm:px-5 xl:grid-cols-12",
+    form: "grid grid-cols-2 gap-2 border-b border-line px-3 py-2.5 sm:grid-cols-6 sm:items-center sm:px-4 xl:grid-cols-12",
     search: "relative col-span-2 min-w-0 sm:col-span-6 xl:col-span-4",
     filterAt: () => "col-span-1 min-w-0 sm:col-span-2 xl:col-span-2",
     actions: "col-span-2 flex items-center gap-2 [&>*]:flex-1 sm:col-span-2 xl:col-span-2",
@@ -219,7 +219,7 @@ export function ListSearchForm({
           defaultValue={q}
           placeholder={placeholder}
           maxLength={100}
-          className="h-10 w-full rounded-[10px] border border-line bg-paper pl-9 pr-9 text-sm text-ink transition-colors placeholder:text-ink-soft/80 hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 [&::-webkit-search-cancel-button]:hidden"
+          className="h-9 w-full rounded-[10px] border border-line bg-paper pl-9 pr-9 text-sm text-ink transition-colors placeholder:text-ink-soft/80 hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 [&::-webkit-search-cancel-button]:hidden"
         />
         {hasText && (
           <button
@@ -243,7 +243,7 @@ export function ListSearchForm({
       <div className={grid.actions}>
         <button
           type="submit"
-          className="h-10 shrink-0 whitespace-nowrap rounded-[10px] border border-line bg-paper px-4 text-sm font-semibold text-ink transition-colors hover:border-ink/30 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 active:scale-[0.97] motion-reduce:active:scale-100"
+          className="h-9 shrink-0 whitespace-nowrap rounded-[10px] border border-line bg-paper px-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink/30 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 active:scale-[0.97] motion-reduce:active:scale-100"
         >
           {submitLabel}
         </button>
@@ -255,7 +255,7 @@ export function ListSearchForm({
               if (inputRef.current) inputRef.current.value = "";
               setDraftState({ syncedQ: q, hasText: false });
             }}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-line bg-paper px-3.5 text-sm font-medium text-ink-soft transition-colors hover:border-ink/30 hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-line bg-paper px-3 text-sm font-medium text-ink-soft transition-colors hover:border-ink/30 hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
           >
             <RotateCcw className="size-3.5" aria-hidden="true" />
             {resetLabel}

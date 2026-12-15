@@ -29,7 +29,7 @@ export function SelectionBar({
       role="group"
       aria-label={label}
       className={cn(
-        "flex flex-col gap-2.5 border-b border-line px-4 py-2.5 text-sm sm:px-5 md:flex-row md:items-center md:justify-between",
+        "flex flex-col gap-2 border-b border-line px-3 py-2 text-sm sm:px-4 md:flex-row md:items-center md:justify-between",
         selectedCount > 0 && "bg-brand/5",
       )}
     >

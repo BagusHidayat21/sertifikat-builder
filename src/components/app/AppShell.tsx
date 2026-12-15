@@ -61,11 +61,11 @@ export async function AppShell({ viewer, organization, organizations, children }
   return (
     <div className="min-h-dvh bg-surface lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-paper lg:flex">
-        <div className="flex h-16 shrink-0 items-center justify-center border-b border-line px-5">
+        <div className="flex h-14 shrink-0 items-center justify-center border-b border-line px-4">
           <Logo label={t("app.logoLabel")} href="/dashboard" />
         </div>
-        <div className="shrink-0 px-3 pt-4">{switcher}</div>
-        <nav aria-label={t("app.nav.label")} className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+        <div className="shrink-0 px-3 pt-3">{switcher}</div>
+        <nav aria-label={t("app.nav.label")} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
           <AppNavLinks slug={organization.slug} role={organization.role} />
         </nav>
         <div className="shrink-0 space-y-2 border-t border-line px-3 py-3">
@@ -81,7 +81,7 @@ export async function AppShell({ viewer, organization, organizations, children }
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-line bg-paper/85 px-4 backdrop-blur-md sm:gap-3 sm:px-5 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-paper/85 px-3 backdrop-blur-md sm:gap-3 sm:px-4 lg:px-5">
           <AppMobileNav
             slug={organization.slug}
             role={organization.role}
@@ -108,9 +108,9 @@ export async function AppShell({ viewer, organization, organizations, children }
         </header>
         <main
           id="konten"
-          className="w-full min-w-0 flex-1 overflow-x-clip px-4 pb-10 pt-5 sm:px-5 lg:px-6 lg:pt-6"
+          className="w-full min-w-0 flex-1 overflow-x-clip px-3 py-4 sm:px-4 lg:px-5 lg:py-4"
         >
-          <div className="mx-auto w-full max-w-[1440px]">{children}</div>
+          {children}
         </main>
       </div>
     </div>

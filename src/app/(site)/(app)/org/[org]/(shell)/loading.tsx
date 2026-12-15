@@ -19,10 +19,11 @@ export default async function OrganizationShellLoading() {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-line bg-paper">
-        <div className="flex flex-col gap-2 border-b border-line px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:px-5">
-          <div className="h-10 w-full animate-pulse rounded-[10px] bg-surface motion-reduce:animate-none sm:min-w-[13rem] sm:flex-1" />
-          <div className="h-10 w-full animate-pulse rounded-[10px] bg-surface motion-reduce:animate-none sm:w-44" />
-          <div className="h-10 w-full animate-pulse rounded-[10px] bg-surface motion-reduce:animate-none sm:w-24" />
+        <div className="grid grid-cols-2 gap-2 border-b border-line px-4 py-3 sm:grid-cols-6 sm:items-center sm:px-5 xl:flex">
+          <div className="col-span-2 h-10 animate-pulse rounded-[10px] bg-surface motion-reduce:animate-none sm:col-span-4 xl:min-w-[13rem] xl:flex-1" />
+          <div className="col-span-1 h-10 animate-pulse rounded-[10px] bg-surface motion-reduce:animate-none sm:col-span-2 xl:w-44" />
+          <div className="col-span-1 h-10 animate-pulse rounded-[10px] bg-surface motion-reduce:animate-none sm:col-span-2 xl:w-40" />
+          <div className="col-span-2 h-10 animate-pulse rounded-[10px] bg-surface motion-reduce:animate-none sm:col-span-2 xl:w-24" />
         </div>
         <div className="divide-y divide-line">
           {Array.from({ length: 6 }).map((_, index) => (

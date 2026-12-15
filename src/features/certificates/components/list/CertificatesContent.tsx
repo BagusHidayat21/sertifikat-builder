@@ -121,10 +121,12 @@ export async function CertificatesContent({
       >
         <CertificateCheckbox id={row.id} number={row.certificateNo} />
         <CertificatePreviewTrigger certificate={certificate} thumbnail={thumbnail}>
-          <span className="font-mono text-[0.8125rem]">{row.certificateNo}</span>
-          {row.templateName && <> · {row.templateName}</>}
+          <span className="font-mono text-xs text-ink/80 sm:text-[0.8125rem]">
+            {row.certificateNo}
+          </span>
+          {row.templateName && <span className="truncate">· {row.templateName}</span>}
           {showBatchBadge && row.batchName && (
-            <span className="ml-2 inline-flex items-center gap-1 rounded-md bg-brand/10 px-1.5 py-0.5 text-xs font-medium text-brand-strong">
+            <span className="inline-flex items-center gap-1 rounded-md bg-brand/10 px-1.5 py-0.5 text-[0.7rem] font-medium text-brand-strong sm:text-xs">
               <Folder className="size-3" aria-hidden="true" />
               {row.batchName}
             </span>
@@ -146,8 +148,10 @@ export async function CertificatesContent({
         >
           {t(expired ? "app.recent.expired" : "app.recent.valid")}
         </span>
-        <QuickCopyLinkButton certificate={certificate} />
-        <CertificateActions certificate={certificate} />
+        <div className="flex shrink-0 items-center gap-1">
+          <QuickCopyLinkButton certificate={certificate} />
+          <CertificateActions certificate={certificate} />
+        </div>
       </li>
     );
   };
@@ -192,7 +196,6 @@ export async function CertificatesContent({
             options={batchOptions}
             searchPlaceholder={t("app.batch.searchOptions")}
             emptyLabel={t("app.batch.noOptions")}
-            className="sm:w-52"
           />
           <FilterCombobox
             name="template"
@@ -202,7 +205,6 @@ export async function CertificatesContent({
             options={templateOptions}
             searchPlaceholder={t("app.batch.searchOptions")}
             emptyLabel={t("app.batch.noOptions")}
-            className="sm:w-48"
           />
           <FilterCombobox
             name="status"
@@ -213,7 +215,6 @@ export async function CertificatesContent({
             searchPlaceholder={t("app.batch.searchOptions")}
             emptyLabel={t("app.batch.noOptions")}
             align="right"
-            className="sm:w-36"
           />
         </ListSearch>
 

@@ -16,9 +16,9 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/app/Menu";
+import { SelectionBar } from "@/components/app/SelectionBar";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
-import { cn } from "@/lib/utils";
 import { listMatchingCertificateIds } from "../../actions";
 import { exportCertificatesExcel, runCertificatesZipDownload } from "../../export-excel-client";
 import { BatchRenameDialog } from "./BatchRenameDialog";
@@ -155,26 +155,23 @@ export function CertificateSelectionBar({
   }
 
   return (
-    <div
-      role="group"
-      aria-label={t("app.certs.select.label")}
-      className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 text-sm sm:px-5",
-        count > 0 && "bg-brand/5",
-      )}
-    >
-      <label className="flex cursor-pointer items-center gap-2.5 whitespace-nowrap text-ink">
-        <input
-          ref={pageBox}
-          type="checkbox"
-          checked={allPage}
-          onChange={() => panel.select(pageIds, !allPage)}
-          className={box}
-        />
-        {t("app.certs.select.page")}
-      </label>
-      {count > 0 && (
-        <>
+    <>
+      <SelectionBar
+        label={t("app.certs.select.label")}
+        selectedCount={count}
+        selectControl={
+          <label className="flex cursor-pointer items-center gap-2.5 whitespace-nowrap text-ink">
+            <input
+              ref={pageBox}
+              type="checkbox"
+              checked={allPage}
+              onChange={() => panel.select(pageIds, !allPage)}
+              className={box}
+            />
+            {t("app.certs.select.page")}
+          </label>
+        }
+        meta={
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-strong">
               <span aria-live="polite">{t("app.certs.select.count", { count })}</span>
@@ -205,8 +202,9 @@ export function CertificateSelectionBar({
               </button>
             )}
           </div>
-
-          <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+        }
+        actions={
+          <>
             <button
               type="button"
               onClick={() =>
@@ -309,8 +307,12 @@ export function CertificateSelectionBar({
                 </MenuItem>
               </MenuContent>
             </Menu>
-          </div>
+          </>
+        }
+      />
 
+      {count > 0 && (
+        <>
           {renameOpen && (
             <BatchRenameDialog
               key={`sel-${selectedIds.length}-${filters.batch}`}
@@ -357,6 +359,6 @@ export function CertificateSelectionBar({
           )}
         </>
       )}
-    </div>
+    </>
   );
 }

@@ -4,9 +4,9 @@ import { FileSpreadsheet, Loader2, Trash2, X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
+import { SelectionBar } from "@/components/app/SelectionBar";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
-import { cn } from "@/lib/utils";
 import { deleteRecipientsBulk, exportRecipients, listMatchingRecipientIds } from "../../actions";
 import { downloadRecipientsWorkbook, useRecipientExportLabels } from "./ExportRecipientsButton";
 
@@ -149,65 +149,70 @@ export function RecipientSelectionBar({
   }
 
   return (
-    <div
-      role="group"
-      aria-label={t("app.recipients.select.label")}
-      className={cn(
-        "flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2.5 text-sm sm:px-5",
-        count > 0 && "bg-brand/5",
-      )}
-    >
-      <label className="flex cursor-pointer items-center gap-2.5 text-ink">
-        <input
-          ref={pageBox}
-          type="checkbox"
-          checked={allPage}
-          onChange={() => ctx.select(pageIds, !allPage)}
-          className={box}
-        />
-        {t("app.recipients.select.page")}
-      </label>
-
-      {count > 0 && (
-        <>
-          <span className="font-semibold text-ink" aria-live="polite">
-            {t("app.recipients.select.count", { count })}
-          </span>
-          {canSelectAll && (
-            <button
-              type="button"
-              onClick={() => void selectAllMatches()}
-              disabled={loadingAll}
-              className="font-semibold text-brand-strong underline-offset-4 hover:underline disabled:opacity-60"
-            >
-              {loadingAll ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <Loader2
-                    className="size-3.5 animate-spin motion-reduce:animate-none"
-                    aria-hidden="true"
-                  />
-                  {t("app.recipients.select.loadingAll")}
-                </span>
-              ) : (
-                t("app.recipients.select.all", { count: total })
-              )}
-            </button>
-          )}
-          <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
-            <button
-              type="button"
-              onClick={ctx.clear}
-              className={buttonStyles({ variant: "ghost", size: "sm" })}
-            >
-              <X aria-hidden="true" />
-              {t("app.recipients.select.clear")}
-            </button>
+    <>
+      <SelectionBar
+        label={t("app.recipients.select.label")}
+        selectedCount={count}
+        selectControl={
+          <label className="flex cursor-pointer items-center gap-2.5 whitespace-nowrap text-ink">
+            <input
+              ref={pageBox}
+              type="checkbox"
+              checked={allPage}
+              onChange={() => ctx.select(pageIds, !allPage)}
+              className={box}
+            />
+            {t("app.recipients.select.page")}
+          </label>
+        }
+        meta={
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-strong">
+              <span aria-live="polite">{t("app.recipients.select.count", { count })}</span>
+              <button
+                type="button"
+                onClick={ctx.clear}
+                aria-label={t("app.recipients.select.clear")}
+                title={t("app.recipients.select.clear")}
+                className="rounded-full p-0.5 text-brand-strong/80 hover:bg-brand/15 hover:text-brand-strong"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            </span>
+            {canSelectAll && (
+              <button
+                type="button"
+                onClick={() => void selectAllMatches()}
+                disabled={loadingAll}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-brand-strong underline-offset-4 hover:underline disabled:opacity-60"
+              >
+                {loadingAll ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Loader2
+                      className="size-3.5 animate-spin motion-reduce:animate-none"
+                      aria-hidden="true"
+                    />
+                    {t("app.recipients.select.loadingAll")}
+                  </span>
+                ) : (
+                  t("app.recipients.select.all", { count: total })
+                )}
+              </button>
+            )}
+          </div>
+        }
+        actions={
+          <>
             <button
               type="button"
               onClick={() => void handleExportSelected()}
               disabled={exporting}
               aria-busy={exporting}
-              className={buttonStyles({ variant: "secondary", size: "sm" })}
+              className={buttonStyles({
+                variant: "secondary",
+                size: "sm",
+                className: "whitespace-nowrap",
+              })}
             >
               {exporting ? (
                 <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -223,16 +228,16 @@ export function RecipientSelectionBar({
                 className={buttonStyles({
                   variant: "secondary",
                   size: "sm",
-                  className: "text-danger hover:bg-danger/10",
+                  className: "whitespace-nowrap text-danger hover:bg-danger/10",
                 })}
               >
                 <Trash2 aria-hidden="true" />
                 {t("app.recipients.bulkDelete.action")}
               </button>
             )}
-          </div>
-        </>
-      )}
+          </>
+        }
+      />
 
       <ConfirmDialog
         open={deleteOpen}
@@ -252,6 +257,6 @@ export function RecipientSelectionBar({
           return true;
         }}
       />
-    </div>
+    </>
   );
 }

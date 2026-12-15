@@ -132,7 +132,7 @@ export function CertificatePreviewTrigger({
       type="button"
       onClick={() => panel.open("preview", certificate)}
       aria-label={t("app.certs.previewOf", { name: certificate.name })}
-      className="group flex min-w-0 flex-1 items-center gap-4 rounded-lg text-left"
+      className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left sm:gap-4"
     >
       <span className="relative hidden h-12 w-16 shrink-0 place-items-center overflow-hidden rounded-[3px] border border-line bg-surface transition-colors group-hover:border-brand sm:grid">
         {thumbnail ? (
@@ -145,7 +145,9 @@ export function CertificatePreviewTrigger({
         <span className="block truncate font-semibold text-ink group-hover:text-brand-strong">
           {certificate.name}
         </span>
-        <span className="block truncate text-sm text-ink-soft">{children}</span>
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-soft sm:text-sm">
+          {children}
+        </span>
       </span>
     </button>
   );

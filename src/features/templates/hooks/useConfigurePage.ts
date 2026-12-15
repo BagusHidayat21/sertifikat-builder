@@ -15,6 +15,7 @@ import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/c
 import { useLanguage } from "@/contexts/language";
 
 import { TextLayer, DUMMY_DATA } from "./configure/types";
+import { layoutJsonFileName, parseLayoutJson } from "../layout-io";
 export type { TextLayer };
 export { DUMMY_DATA };
 
@@ -760,6 +761,76 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     if (layers.length) setSelectedLayerId(layers[0].id);
   }, [setCertificateTextLayers, setSelectedLayerId]);
 
+  const buildLayoutConfig = useCallback((): TemplateLayoutConfig | null => {
+    if (!template) return null;
+    const cleanLayerForSave = (l: TextLayer, stripAlign: boolean): TextLayerConfig => {
+      const clean: TextLayer = { ...l };
+      delete clean.isDragging;
+      delete clean.isEditing;
+      if (stripAlign) delete clean.textAlign;
+      return clean;
+    };
+    const layoutConfig: TemplateLayoutConfig = {
+      certificate: {
+        textLayers: certificateTextLayers.map((l) =>
+          cleanLayerForSave(l, l.id === "certificate_no" || l.id === "issue_date"),
+        ),
+        photoLayers: photoState.certificatePhotoLayers,
+        qrLayers: qrState.certificateQRLayers,
+        // Lines are not drawn in this editor: keep the ones the template has.
+        ...(existingLayoutRef.current?.certificate?.lineLayers
+          ? { lineLayers: existingLayoutRef.current.certificate.lineLayers }
+          : {}),
+      },
+      canvas: { width: STANDARD_CANVAS_WIDTH, height: STANDARD_CANVAS_HEIGHT },
+      // Keep the template's own version: 1.1 layouts carry explicit nudges, and writing "1.0" back
+      // would switch the renderer's built-in position adjustments on again.
+      version: existingLayoutRef.current?.version ?? "1.0",
+      lastSavedAt: new Date().toISOString(),
+      // The editor does not manage numbering or PDF backgrounds; keep what the template already has.
+      ...(existingLayoutRef.current?.numbering
+        ? { numbering: existingLayoutRef.current.numbering }
+        : {}),
+      ...(existingLayoutRef.current?.pdfBackground
+        ? { pdfBackground: existingLayoutRef.current.pdfBackground }
+        : {}),
+      ...(existingLayoutRef.current?.computed
+        ? { computed: existingLayoutRef.current.computed }
+        : {}),
+      ...(existingLayoutRef.current?.dateVariables
+        ? { dateVariables: existingLayoutRef.current.dateVariables }
+        : {}),
+      ...(existingLayoutRef.current?.issueDateFrom
+        ? { issueDateFrom: existingLayoutRef.current.issueDateFrom }
+        : {}),
+      ...(existingLayoutRef.current?.defaultValidity
+        ? { defaultValidity: existingLayoutRef.current.defaultValidity }
+        : {}),
+      ...(existingLayoutRef.current?.page ? { page: existingLayoutRef.current.page } : {}),
+      ...(Object.keys(printSettings).length > 0 ? { print: printSettings } : {}),
+    };
+    if (template.is_dual_template) {
+      layoutConfig.score = {
+        textLayers: scoreTextLayers.map((l) => cleanLayerForSave(l, l.id === "issue_date")),
+        photoLayers: photoState.scorePhotoLayers,
+        qrLayers: qrState.scoreQRLayers,
+        ...(existingLayoutRef.current?.score?.lineLayers
+          ? { lineLayers: existingLayoutRef.current.score.lineLayers }
+          : {}),
+      };
+    }
+    return layoutConfig;
+  }, [
+    template,
+    certificateTextLayers,
+    scoreTextLayers,
+    photoState.certificatePhotoLayers,
+    photoState.scorePhotoLayers,
+    qrState.certificateQRLayers,
+    qrState.scoreQRLayers,
+    printSettings,
+  ]);
+
   const handleSave = useCallback(async () => {
     if (!template) return;
     const missing = findMissingRequiredFields(certificateTextLayers, {
@@ -769,64 +840,10 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
       toast.error(t("configure.missingRequiredFields").replace("{fields}", missing.join(", ")));
       return;
     }
+    const layoutConfig = buildLayoutConfig();
+    if (!layoutConfig) return;
     setSaving(true);
     try {
-      const cleanLayerForSave = (l: TextLayer, stripAlign: boolean): TextLayerConfig => {
-        const clean: TextLayer = { ...l };
-        delete clean.isDragging;
-        delete clean.isEditing;
-        if (stripAlign) delete clean.textAlign;
-        return clean;
-      };
-      const layoutConfig: TemplateLayoutConfig = {
-        certificate: {
-          textLayers: certificateTextLayers.map((l) =>
-            cleanLayerForSave(l, l.id === "certificate_no" || l.id === "issue_date"),
-          ),
-          photoLayers: photoState.certificatePhotoLayers,
-          qrLayers: qrState.certificateQRLayers,
-          // Lines are not drawn in this editor: keep the ones the template has.
-          ...(existingLayoutRef.current?.certificate?.lineLayers
-            ? { lineLayers: existingLayoutRef.current.certificate.lineLayers }
-            : {}),
-        },
-        canvas: { width: STANDARD_CANVAS_WIDTH, height: STANDARD_CANVAS_HEIGHT },
-        // Keep the template's own version: 1.1 layouts carry explicit nudges, and writing "1.0" back
-        // would switch the renderer's built-in position adjustments on again.
-        version: existingLayoutRef.current?.version ?? "1.0",
-        lastSavedAt: new Date().toISOString(),
-        // The editor does not manage numbering or PDF backgrounds; keep what the template already has.
-        ...(existingLayoutRef.current?.numbering
-          ? { numbering: existingLayoutRef.current.numbering }
-          : {}),
-        ...(existingLayoutRef.current?.pdfBackground
-          ? { pdfBackground: existingLayoutRef.current.pdfBackground }
-          : {}),
-        ...(existingLayoutRef.current?.computed
-          ? { computed: existingLayoutRef.current.computed }
-          : {}),
-        ...(existingLayoutRef.current?.dateVariables
-          ? { dateVariables: existingLayoutRef.current.dateVariables }
-          : {}),
-        ...(existingLayoutRef.current?.issueDateFrom
-          ? { issueDateFrom: existingLayoutRef.current.issueDateFrom }
-          : {}),
-        ...(existingLayoutRef.current?.defaultValidity
-          ? { defaultValidity: existingLayoutRef.current.defaultValidity }
-          : {}),
-        ...(existingLayoutRef.current?.page ? { page: existingLayoutRef.current.page } : {}),
-        ...(Object.keys(printSettings).length > 0 ? { print: printSettings } : {}),
-      };
-      if (template.is_dual_template) {
-        layoutConfig.score = {
-          textLayers: scoreTextLayers.map((l) => cleanLayerForSave(l, l.id === "issue_date")),
-          photoLayers: photoState.scorePhotoLayers,
-          qrLayers: qrState.scoreQRLayers,
-          ...(existingLayoutRef.current?.score?.lineLayers
-            ? { lineLayers: existingLayoutRef.current.score.lineLayers }
-            : {}),
-        };
-      }
       await saveTemplateLayout(template.id, layoutConfig);
       clearPendingPhotoUploads();
       setSavedSerialized(currentSerialized);
@@ -840,17 +857,106 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
   }, [
     template,
     certificateTextLayers,
-    scoreTextLayers,
-    photoState.certificatePhotoLayers,
-    photoState.scorePhotoLayers,
+    buildLayoutConfig,
     clearPendingPhotoUploads,
-    qrState.certificateQRLayers,
-    qrState.scoreQRLayers,
-    printSettings,
     currentSerialized,
     t,
     setSaving,
   ]);
+
+  const handleExportLayout = useCallback(() => {
+    const layoutConfig = buildLayoutConfig();
+    if (!template || !layoutConfig) return;
+    const blob = new Blob([`${JSON.stringify(layoutConfig, null, 2)}\n`], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = layoutJsonFileName(template.name);
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    toast.success(t("app.editor.exportSuccess"));
+  }, [buildLayoutConfig, template, t]);
+
+  const handleImportLayout = useCallback(
+    (rawJson: string) => {
+      const parsed = parseLayoutJson(rawJson);
+      if (!parsed.ok) {
+        toast.error(
+          t(
+            parsed.error === "invalidJson"
+              ? "app.editor.importInvalidJson"
+              : "app.editor.importInvalidLayout",
+          ),
+        );
+        return;
+      }
+
+      const imported = parsed.layout;
+      const merged: TemplateLayoutConfig = {
+        ...imported,
+        pdfBackground: imported.pdfBackground ?? existingLayoutRef.current?.pdfBackground,
+      };
+      existingLayoutRef.current = merged;
+
+      const frontDims = certificateImageDimensions ?? {
+        width: STANDARD_CANVAS_WIDTH,
+        height: STANDARD_CANVAS_HEIGHT,
+      };
+      const frontText = normalizeLayers(
+        (merged.certificate?.textLayers ?? []) as TextLayer[],
+        frontDims,
+      ).map((l) => {
+        if (l.id === "certificate_no" || l.id === "issue_date") {
+          const clean: TextLayer = { ...l };
+          delete clean.textAlign;
+          return clean;
+        }
+        return l;
+      });
+
+      setCertificateTextLayers(frontText);
+      setCertificatePhotoLayers(merged.certificate?.photoLayers ?? []);
+      setCertificateQRLayers(merged.certificate?.qrLayers ?? []);
+      setPrintSettings(merged.print ?? {});
+
+      if (template?.is_dual_template && merged.score) {
+        const backDims = scoreImageDimensions ?? frontDims;
+        const backText = normalizeLayers(
+          (merged.score.textLayers ?? []) as TextLayer[],
+          backDims,
+        ).map((l) => {
+          if (l.id === "issue_date") {
+            const clean: TextLayer = { ...l };
+            delete clean.textAlign;
+            return clean;
+          }
+          return l;
+        });
+        setScoreTextLayers(backText);
+        setScorePhotoLayers(merged.score.photoLayers ?? []);
+        setScoreQRLayers(merged.score.qrLayers ?? []);
+      }
+
+      setJustSaved(false);
+      toast.success(t("app.editor.importSuccess"));
+    },
+    [
+      template?.is_dual_template,
+      certificateImageDimensions,
+      scoreImageDimensions,
+      setCertificateTextLayers,
+      setCertificatePhotoLayers,
+      setCertificateQRLayers,
+      setScoreTextLayers,
+      setScorePhotoLayers,
+      setScoreQRLayers,
+      t,
+    ],
+  );
 
   useEffect(() => {
     const handleShortcuts = (e: KeyboardEvent) => {
@@ -906,6 +1012,8 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     centerLayer,
     initializeDefaultCertificateLayers,
     handleSave,
+    handleExportLayout,
+    handleImportLayout,
     handleUndo,
     handleRedo,
     canUndo,

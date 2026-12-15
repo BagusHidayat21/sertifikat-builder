@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeft, Check, Eye, Loader2, Redo2, Save, Undo2 } from "lucide-react";
+import { ArrowLeft, Check, Download, Eye, Loader2, Redo2, Save, Undo2, Upload } from "lucide-react";
+import { useRef } from "react";
 import { buttonStyles } from "@/components/site/button-styles";
 import { DuplicateTemplateButton } from "./DuplicateTemplateButton";
 
@@ -8,6 +9,8 @@ export interface TemplateEditorLabels {
   back: string;
   duplicate: string;
   duplicating: string;
+  exportJson: string;
+  importJson: string;
   preview: string;
   save: string;
   saving: string;
@@ -35,6 +38,8 @@ interface TemplateEditorHeaderProps {
   onBack: () => void;
   onUndo: () => void;
   onRedo: () => void;
+  onExportLayout: () => void;
+  onImportLayout: (rawJson: string) => void;
   onPreview: () => void;
   onSave: () => void;
 }
@@ -53,9 +58,13 @@ export function TemplateEditorHeader({
   onBack,
   onUndo,
   onRedo,
+  onExportLayout,
+  onImportLayout,
   onPreview,
   onSave,
 }: TemplateEditorHeaderProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   return (
     <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-2 border-b border-line bg-paper/90 px-3 backdrop-blur-md sm:h-16 sm:gap-3 sm:px-5">
       <button
@@ -111,6 +120,40 @@ export function TemplateEditorHeader({
         label={labels.duplicate}
         busyLabel={labels.duplicating}
       />
+      <div className="hidden items-center gap-1 sm:flex">
+        <button
+          type="button"
+          onClick={onExportLayout}
+          disabled={saving}
+          aria-label={labels.exportJson}
+          title={labels.exportJson}
+          className={buttonStyles({ variant: "ghost", size: "icon" })}
+        >
+          <Download aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={saving}
+          aria-label={labels.importJson}
+          title={labels.importJson}
+          className={buttonStyles({ variant: "ghost", size: "icon" })}
+        >
+          <Upload aria-hidden="true" />
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json,application/json"
+          className="sr-only"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            void file.text().then(onImportLayout);
+          }}
+        />
+      </div>
       <button
         type="button"
         onClick={onPreview}

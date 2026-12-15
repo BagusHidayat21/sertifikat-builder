@@ -40,6 +40,8 @@ export default async function TemplateEditorPage({
         back: t("app.editor.back"),
         duplicate: t("app.templates.duplicate"),
         duplicating: t("app.templates.duplicating"),
+        exportJson: t("app.editor.exportJson"),
+        importJson: t("app.editor.importJson"),
         preview: t("configure.preview"),
         save: t("configure.save"),
         saving: t("configure.saving"),

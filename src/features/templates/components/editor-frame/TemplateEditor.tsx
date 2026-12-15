@@ -85,6 +85,8 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
     updateQRLayer,
     deleteQRLayer,
     handleSave,
+    handleExportLayout,
+    handleImportLayout,
     handleUndo,
     handleRedo,
     canUndo,
@@ -175,6 +177,8 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
         }}
         onUndo={handleUndo}
         onRedo={handleRedo}
+        onExportLayout={handleExportLayout}
+        onImportLayout={handleImportLayout}
         onPreview={() => setPreviewModalOpen(true)}
         onSave={() => void handleSave()}
       />

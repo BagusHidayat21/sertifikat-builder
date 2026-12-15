@@ -300,7 +300,7 @@ export interface PageSize {
 
 /** Printing on pre-printed blank paper ("blanko"): only the overlay layers are printed. */
 export interface PrintSettings {
-  /** Print every text, line and QR code in black (default true). */
+  /** Print every text, line and QR code in black (default false). */
   forceMonochrome?: boolean;
   /** Printer calibration, in millimetres, applied to the print version only (+ = right / down). */
   offsetXMm?: number;

@@ -2,6 +2,7 @@
 
 import { AppDialog, dialogBody } from "@/components/app/AppDialog";
 import { useLanguage } from "@/contexts/language";
+import { formatDate } from "@/lib/i18n/format";
 import type { RecipientView } from "./types";
 
 interface RecipientDetailDialogProps {
@@ -18,12 +19,7 @@ export function RecipientDetailDialog({
 }: RecipientDetailDialogProps) {
   const { t, language } = useLanguage();
   const birth = recipient.dateOfBirth
-    ? new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "UTC",
-      }).format(new Date(recipient.dateOfBirth))
+    ? formatDate(recipient.dateOfBirth, { language, timeZone: "UTC", month: "long" })
     : null;
   const rows: [string, string | null][] = [
     [t("app.recipients.field.email"), recipient.email],

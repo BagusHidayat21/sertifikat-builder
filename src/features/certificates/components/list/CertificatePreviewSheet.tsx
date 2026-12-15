@@ -17,6 +17,7 @@ import { AppSheet } from "@/components/app/AppSheet";
 import { ImageLightbox } from "@/components/app/ImageLightbox";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
+import { formatDate } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { useCertificatePanel } from "./CertificatePanelProvider";
 import type { CertificateView } from "./types";
@@ -39,13 +40,7 @@ export function CertificatePreviewSheet({
   const [enlarged, setEnlarged] = useState(false);
   const picture = side === "back" ? certificate.scoreImageUrl : certificate.imageUrl;
   const fileName = certificate.certificateNo.replace(/[^\w.-]+/g, "-");
-  const date = (value: string) =>
-    new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "UTC",
-    }).format(new Date(value));
+  const date = (value: string) => formatDate(value, { language, timeZone: "UTC", month: "long" });
 
   const facts: Array<[string, string]> = [
     [t("app.certs.panel.recipient"), certificate.name],

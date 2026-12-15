@@ -4,6 +4,8 @@ import { Panel } from "@/components/app/Panel";
 import { UserAvatar } from "@/components/app/UserAvatar";
 import { getLanguage, getT } from "@/contexts/language/server";
 import { hasOrgRole, type Organization, type Viewer } from "@/lib/auth/session-types";
+import { localeForLanguage } from "@/lib/i18n/format";
+import { getUserTimeZone } from "@/lib/i18n/server";
 import { getSiteUrl } from "@/lib/utils/site-url";
 import { getInviteOverview, getTeam } from "../../server";
 import { teamRoles } from "../../content";
@@ -23,7 +25,7 @@ export async function TeamContent({
   organization: Organization;
   viewer: Viewer;
 }) {
-  const [t, language] = await Promise.all([getT(), getLanguage()]);
+  const [t, language, timeZone] = await Promise.all([getT(), getLanguage(), getUserTimeZone()]);
   const canManage = hasOrgRole(organization.role, ["owner", "manager"]);
   const [team, inviteOverview] = await Promise.all([
     getTeam(organization.id),
@@ -34,11 +36,11 @@ export async function TeamContent({
   const invites = inviteOverview.active;
   const inactiveInviteCount = inviteOverview.inactiveCount;
   const origin = getSiteUrl();
-  const date = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
+  const date = new Intl.DateTimeFormat(localeForLanguage(language), {
     day: "numeric",
     month: "short",
     year: "numeric",
-    timeZone: "Asia/Jakarta",
+    timeZone,
   });
 
   return (

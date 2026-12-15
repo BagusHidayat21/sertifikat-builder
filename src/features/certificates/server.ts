@@ -2,6 +2,8 @@ import "server-only";
 
 import { cache } from "react";
 import { createSessionServerClient } from "@/lib/supabase/server";
+import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
+import { DEFAULT_TIMEZONE } from "@/lib/i18n/timezone";
 import { pageRange, PAGE_SIZE, searchPattern } from "@/lib/utils/list-params";
 import { groupIssueBatches, UNGROUPED_BATCH, type IssueBatch } from "./issue-batches";
 
@@ -61,9 +63,14 @@ export interface CertificateRow {
 const COLUMNS =
   "id, certificate_no, name, template_id, batch_name, category, issue_date, expired_date, certificate_image_url, certificate_thumbnail_url, score_image_url, pdf_url, xid, email_sent_at, created_at, updated_at, members(email), templates(name, updated_at)";
 
+/** Today in any IANA timezone as YYYY-MM-DD. */
+export function todayInTimeZone(timeZone: string = DEFAULT_TIMEZONE, now = new Date()): string {
+  return formatIsoDateInTimeZone(now, timeZone);
+}
+
 /** Today in Indonesia (WIB) as YYYY-MM-DD, the day certificates expire on. */
 export function todayInJakarta(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(now);
+  return todayInTimeZone("Asia/Jakarta", now);
 }
 
 function toRow(row: Record<string, unknown>): CertificateRow {

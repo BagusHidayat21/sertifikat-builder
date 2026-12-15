@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { FileBadge, LayoutTemplate, Users, UsersRound } from "lucide-react";
-import { getT } from "@/contexts/language/server";
+import { getLanguage, getT } from "@/contexts/language/server";
+import { formatNumber } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import type { OverviewCounts } from "../service";
 
@@ -13,30 +14,30 @@ interface Stat {
 
 /** Four real numbers of the organization in one panel, separated by rules. */
 export async function OverviewStats({ counts }: { counts: OverviewCounts }) {
-  const t = await getT();
-  const format = new Intl.NumberFormat("id-ID");
+  const [t, language] = await Promise.all([getT(), getLanguage()]);
+  const fmt = (value: number) => formatNumber(value, language);
   const stats: Stat[] = [
     {
       label: t("app.overview.certificates"),
-      value: format.format(counts.certificates),
-      note: t("app.overview.thisMonth", { count: format.format(counts.certificatesThisMonth) }),
+      value: fmt(counts.certificates),
+      note: t("app.overview.thisMonth", { count: fmt(counts.certificatesThisMonth) }),
       icon: FileBadge,
     },
     {
       label: t("app.overview.templates"),
-      value: format.format(counts.readyTemplates),
-      note: t("app.overview.templatesNote", { count: format.format(counts.templates) }),
+      value: fmt(counts.readyTemplates),
+      note: t("app.overview.templatesNote", { count: fmt(counts.templates) }),
       icon: LayoutTemplate,
     },
     {
       label: t("app.overview.recipients"),
-      value: format.format(counts.recipients),
+      value: fmt(counts.recipients),
       note: t("app.overview.recipientsNote"),
       icon: Users,
     },
     {
       label: t("app.overview.team"),
-      value: format.format(counts.team),
+      value: fmt(counts.team),
       note: t("app.overview.teamNote"),
       icon: UsersRound,
     },

@@ -1,6 +1,7 @@
 import { Container } from "@/components/site/Container";
 import { getLanguage, getT } from "@/contexts/language/server";
 import type { Certificate } from "@/features/certificates";
+import { getUserTimeZone } from "@/lib/i18n/server";
 import { getSiteUrl } from "@/lib/utils/site-url";
 import { checkPageQrSvg } from "../qr";
 import { buildLinkedInAddCertUrl } from "../share-helpers";
@@ -28,7 +29,7 @@ interface CertificateCheckProps {
  * only the side switch, downloads and copy/share run in the browser.
  */
 export async function CertificateCheck({ certificate, checkedAt }: CertificateCheckProps) {
-  const [t, language] = await Promise.all([getT(), getLanguage()]);
+  const [t, language, timeZone] = await Promise.all([getT(), getLanguage(), getUserTimeZone()]);
   const date = (value: string | null | undefined) => formatCertificateDate(value, language);
 
   const validity = certificateValidity(certificate.expired_date, checkedAt);
@@ -80,7 +81,9 @@ export async function CertificateCheck({ certificate, checkedAt }: CertificateCh
             ? t("checkPage.status.expiredLead", { date: date(validity.since) ?? "" })
             : t("checkPage.status.validLead")
         }
-        checkedAt={t("checkPage.checkedAt", { time: formatCheckedAt(checkedAt, language) })}
+        checkedAt={t("checkPage.checkedAt", {
+          time: formatCheckedAt(checkedAt, language, timeZone),
+        })}
         checkedAtIso={checkedAt.toISOString()}
       />
 

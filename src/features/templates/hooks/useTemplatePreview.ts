@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
+import { getBrowserTimeZone } from "@/lib/i18n/timezone";
 import {
   buildSideRenderParams,
   type CertificateSide,
@@ -63,7 +65,7 @@ interface UseTemplatePreviewOptions {
 }
 
 function todayInJakarta(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+  return formatIsoDateInTimeZone(new Date(), getBrowserTimeZone());
 }
 
 /**

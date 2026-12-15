@@ -3,6 +3,7 @@ import { Toaster } from "sonner";
 import "./site.css";
 import { ThemeInitScript } from "@/components/site/ThemeInitScript";
 import { ThemeRestore } from "@/components/site/ThemeRestore";
+import { TimezoneSync } from "@/components/site/TimezoneSync";
 import { siteFontVariables } from "@/components/site/fonts";
 import { ServiceWorkerRegister } from "@/components/shared/ServiceWorkerRegister";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -50,6 +51,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className={siteFontVariables}>
         <ThemeRestore />
+        <TimezoneSync />
         <LanguageProvider initialLanguage={language}>
           <AuthProvider>
             <a

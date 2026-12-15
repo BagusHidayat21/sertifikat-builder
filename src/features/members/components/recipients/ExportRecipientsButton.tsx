@@ -5,6 +5,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
+import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
+import { getBrowserTimeZone } from "@/lib/i18n/timezone";
 import { exportRecipients } from "../../actions";
 import {
   buildRecipientExportRows,
@@ -21,9 +23,7 @@ export async function downloadRecipientsWorkbook(
   suffix?: string,
 ): Promise<void> {
   const XLSX = await import("xlsx");
-  const todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(
-    new Date(),
-  );
+  const todayIso = formatIsoDateInTimeZone(new Date(), getBrowserTimeZone());
   const data = buildRecipientExportRows(rows, labels);
   const sheet = XLSX.utils.json_to_sheet(data);
   const book = XLSX.utils.book_new();

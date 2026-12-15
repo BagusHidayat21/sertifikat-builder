@@ -16,7 +16,7 @@ export default async function CertificatesPage({
   const { org } = await params;
   const organization = await requireOrganization(org);
   const query = await searchParams;
-  const { q, page } = readListParams(query);
+  const { q, page, perPage } = readListParams(query);
   const template =
     typeof query.template === "string" && /^[0-9a-f-]{36}$/i.test(query.template)
       ? query.template
@@ -27,7 +27,7 @@ export default async function CertificatesPage({
   return (
     <CertificatesContent
       organization={organization}
-      filters={{ q, page, template, status, batch }}
+      filters={{ q, page, perPage, template, status, batch }}
       view={view}
     />
   );

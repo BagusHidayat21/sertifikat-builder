@@ -110,7 +110,12 @@ export async function IssueHistory({
     >
       {hasAnyCerts && (
         <div className="border-t border-line">
-          <ListSearch q={filters.q} placeholder={t("app.batch.historySearch")}>
+          <ListSearch
+            q={filters.q}
+            placeholder={t("app.batch.historySearch")}
+            hasActiveFilters={filtered}
+            resetHref={orgHref(slug, "penerbitan")}
+          >
             <FilterCombobox
               name="batch"
               label={t("app.batch.filterLabel")}

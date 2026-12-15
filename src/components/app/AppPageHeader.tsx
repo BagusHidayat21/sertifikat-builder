@@ -21,7 +21,9 @@ export function AppPageHeader({ title, description, actions }: AppPageHeaderProp
           </p>
         )}
       </div>
-      {actions && <div className="flex max-w-full flex-wrap gap-2 sm:shrink-0">{actions}</div>}
+      {actions && (
+        <div className="flex max-w-full flex-wrap items-center gap-2 sm:shrink-0">{actions}</div>
+      )}
     </div>
   );
 }

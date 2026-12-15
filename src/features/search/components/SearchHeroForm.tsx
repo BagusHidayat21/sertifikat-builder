@@ -2,9 +2,9 @@
 
 import type { Route } from "next";
 import Form from "next/form";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useCallback, useEffect, useRef } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { buttonStyles } from "@/components/site/button-styles";
 
 const SEARCH_DEBOUNCE_MS = 400;
@@ -16,6 +16,7 @@ interface SearchHeroFormProps {
     formLabel: string;
     placeholder: string;
     submit: string;
+    clear: string;
     hint: string;
   };
 }
@@ -28,6 +29,12 @@ export function SearchHeroForm({ defaultValue, labels }: SearchHeroFormProps) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [draftState, setDraftState] = useState<{ syncedQ: string; hasText: boolean }>({
+    syncedQ: defaultValue,
+    hasText: defaultValue.trim().length > 0,
+  });
+  const hasText =
+    draftState.syncedQ === defaultValue ? draftState.hasText : defaultValue.trim().length > 0;
 
   const cancelPending = useCallback(() => {
     if (timerRef.current !== null) {
@@ -64,6 +71,7 @@ export function SearchHeroForm({ defaultValue, labels }: SearchHeroFormProps) {
   );
 
   function handleChange(value: string) {
+    setDraftState({ syncedQ: defaultValue, hasText: value.trim().length > 0 });
     cancelPending();
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
@@ -75,6 +83,16 @@ export function SearchHeroForm({ defaultValue, labels }: SearchHeroFormProps) {
     event.preventDefault();
     cancelPending();
     navigateWithQuery(inputRef.current?.value ?? "");
+  }
+
+  function handleClear() {
+    cancelPending();
+    if (inputRef.current) {
+      inputRef.current.value = "";
+      inputRef.current.focus();
+    }
+    setDraftState({ syncedQ: defaultValue, hasText: false });
+    navigateWithQuery("");
   }
 
   return (
@@ -97,8 +115,18 @@ export function SearchHeroForm({ defaultValue, labels }: SearchHeroFormProps) {
           spellCheck={false}
           placeholder={labels.placeholder}
           aria-describedby="search-hint"
-          className="h-12 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-soft/80 focus:outline-none sm:text-lg"
+          className="h-12 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-soft/80 focus:outline-none sm:text-lg [&::-webkit-search-cancel-button]:hidden"
         />
+        {hasText && (
+          <button
+            type="button"
+            onClick={handleClear}
+            aria-label={labels.clear}
+            className="grid size-9 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        )}
         <button
           type="submit"
           className={buttonStyles({ size: "lg", className: "px-3.5 text-sm sm:px-7 sm:text-base" })}

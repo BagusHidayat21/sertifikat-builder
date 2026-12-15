@@ -6,6 +6,7 @@ import { AppPageHeader } from "@/components/app/AppPageHeader";
 import { EmptyState } from "@/components/app/EmptyState";
 import { ListSearch } from "@/components/app/ListSearch";
 import { orgHref } from "@/components/app/nav";
+import { buttonStyles } from "@/components/site/button-styles";
 import { getT } from "@/contexts/language/server";
 import { hasOrgRole, type Organization } from "@/lib/auth/session-types";
 import { cn } from "@/lib/utils";
@@ -43,13 +44,26 @@ export async function TemplatesContent({
         aria-label={t("app.nav.templates")}
         className="overflow-hidden rounded-2xl border border-line bg-paper"
       >
-        <ListSearch q={q} placeholder={t("app.templates.search")} />
+        <ListSearch
+          q={q}
+          placeholder={t("app.templates.search")}
+          hasActiveFilters={Boolean(q)}
+          resetHref={orgHref(organization.slug, "template")}
+        />
         {templates.length === 0 ? (
           q ? (
             <EmptyState
               icon={LayoutTemplate}
               title={t("app.list.noMatch", { q })}
               body={t("app.list.noMatchBody")}
+              action={
+                <Link
+                  href={orgHref(organization.slug, "template")}
+                  className={buttonStyles({ variant: "secondary", size: "sm" })}
+                >
+                  {t("app.list.resetFilters")}
+                </Link>
+              }
             />
           ) : (
             <EmptyState

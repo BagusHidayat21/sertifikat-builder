@@ -11,6 +11,7 @@ export type CertificateListView = "list" | "grouped";
 export interface CertificateFilters {
   q: string;
   page: number;
+  perPage?: number;
   /** Template id, or "" for every template. */
   template: string;
   status: CertificateStatus | "";
@@ -129,7 +130,7 @@ export const listCertificates = cache(
     filters: CertificateFilters,
   ): Promise<{ rows: CertificateRow[]; total: number }> => {
     const sb = await createSessionServerClient();
-    const { from, to } = pageRange(filters.page, PAGE_SIZE);
+    const { from, to } = pageRange(filters.page, filters.perPage ?? PAGE_SIZE);
     const query = withFilters(
       sb
         .from("certificates")

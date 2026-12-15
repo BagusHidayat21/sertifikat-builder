@@ -1,9 +1,10 @@
 "use client";
 
 import type { Route } from "next";
-import { Search } from "lucide-react";
+import Link from "next/link";
+import { RotateCcw, Search, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useCallback, useEffect, useRef } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 const DEFAULT_DEBOUNCE_MS = 350;
 
@@ -11,7 +12,11 @@ interface ListSearchFormProps {
   q: string;
   placeholder: string;
   submitLabel: string;
+  clearLabel: string;
+  resetLabel: string;
   keep: Record<string, string | undefined>;
+  hasActiveFilters?: boolean;
+  resetHref?: string;
   debounceMs?: number;
   children?: ReactNode;
 }
@@ -25,7 +30,11 @@ export function ListSearchForm({
   q,
   placeholder,
   submitLabel,
+  clearLabel,
+  resetLabel,
   keep,
+  hasActiveFilters = false,
+  resetHref,
   debounceMs = DEFAULT_DEBOUNCE_MS,
   children,
 }: ListSearchFormProps) {
@@ -34,6 +43,11 @@ export function ListSearchForm({
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [draftState, setDraftState] = useState<{ syncedQ: string; hasText: boolean }>({
+    syncedQ: q,
+    hasText: q.trim().length > 0,
+  });
+  const hasText = draftState.syncedQ === q ? draftState.hasText : q.trim().length > 0;
 
   const cancelPending = useCallback(() => {
     if (timerRef.current !== null) {
@@ -87,6 +101,7 @@ export function ListSearchForm({
       target instanceof HTMLInputElement &&
       (target.type === "search" || target.type === "text")
     ) {
+      setDraftState({ syncedQ: q, hasText: target.value.trim().length > 0 });
       scheduleNavigate();
       return;
     }
@@ -101,6 +116,18 @@ export function ListSearchForm({
     navigateFromForm();
   }
 
+  function handleClear() {
+    cancelPending();
+    if (inputRef.current) {
+      inputRef.current.value = "";
+      inputRef.current.focus();
+    }
+    setDraftState({ syncedQ: q, hasText: false });
+    navigateFromForm();
+  }
+
+  const showReset = Boolean(resetHref && (hasActiveFilters || hasText));
+
   return (
     <form
       ref={formRef}
@@ -109,32 +136,59 @@ export function ListSearchForm({
       onSubmit={handleSubmit}
       className="flex flex-col gap-2 border-b border-line px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:px-5"
     >
-      <label className="relative w-full min-w-0 sm:min-w-[13rem] sm:flex-1">
-        <span className="sr-only">{placeholder}</span>
+      <div className="relative w-full min-w-0 sm:min-w-[13rem] sm:flex-1">
+        <label className="sr-only" htmlFor="list-search-input">
+          {placeholder}
+        </label>
         <Search
           className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft"
           aria-hidden="true"
         />
         <input
           ref={inputRef}
+          id="list-search-input"
           type="search"
           name="q"
           defaultValue={q}
           placeholder={placeholder}
           maxLength={100}
-          className="h-10 w-full rounded-[10px] border border-line bg-paper pl-9 pr-3 text-sm text-ink placeholder:text-ink-soft/80 hover:border-ink/30 focus:border-brand"
+          className="h-10 w-full rounded-[10px] border border-line bg-paper pl-9 pr-9 text-sm text-ink transition-colors placeholder:text-ink-soft/80 hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 [&::-webkit-search-cancel-button]:hidden"
         />
-      </label>
+        {hasText && (
+          <button
+            type="button"
+            onClick={handleClear}
+            aria-label={clearLabel}
+            className="absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-ink-soft transition-colors hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </button>
+        )}
+      </div>
       {Object.entries(keep).map(([name, value]) =>
         value ? <input key={name} type="hidden" name={name} value={value} /> : null,
       )}
       {children}
       <button
         type="submit"
-        className="h-10 w-full shrink-0 rounded-[10px] border border-line bg-paper px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface sm:w-auto"
+        className="h-10 w-full shrink-0 rounded-[10px] border border-line bg-paper px-4 text-sm font-semibold text-ink transition-colors hover:border-ink/30 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 active:scale-[0.97] motion-reduce:active:scale-100 sm:w-auto"
       >
         {submitLabel}
       </button>
+      {showReset && resetHref && (
+        <Link
+          href={resetHref as Route}
+          onClick={() => {
+            cancelPending();
+            if (inputRef.current) inputRef.current.value = "";
+            setDraftState({ syncedQ: q, hasText: false });
+          }}
+          className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-line bg-paper px-3.5 text-sm font-medium text-ink-soft transition-colors hover:border-ink/30 hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:w-auto"
+        >
+          <RotateCcw className="size-3.5" aria-hidden="true" />
+          {resetLabel}
+        </Link>
+      )}
     </form>
   );
 }

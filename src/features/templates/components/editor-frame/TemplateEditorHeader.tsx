@@ -215,11 +215,7 @@ export function TemplateEditorHeader({
           type="button"
           onClick={onPreview}
           aria-label={labels.preview}
-          className={buttonStyles({
-            variant: "secondary",
-            size: "sm",
-            className: "whitespace-nowrap",
-          })}
+          className={buttonStyles({ variant: "secondary", size: "sm", className: "whitespace-nowrap" })}
         >
           <Eye aria-hidden="true" />
           <span className="hidden sm:inline">{labels.preview}</span>

@@ -206,6 +206,7 @@ export function IssueWizard({
           {step === "details" && <StepDetails wizard={wizard} />}
           {step === "review" && answers && (
             <StepReview
+              slug={slug}
               wizard={wizard}
               answers={answers}
               values={values}

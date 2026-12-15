@@ -18,8 +18,10 @@ import { CertificatePreviewTrigger } from "../list/CertificateActions";
 import { CertificatePanelProvider } from "../list/CertificatePanelProvider";
 import { toCertificateView } from "../list/to-view";
 import { BatchRenameButton } from "./BatchRenameButton";
+import { DeleteBatchButton } from "./DeleteBatchButton";
 import { ExportBatchButton } from "./ExportBatchButton";
 import { PrintBatchButton } from "./PrintBatchButton";
+import { RerenderBatchButton } from "./RerenderBatchButton";
 
 /** Recipients listed inside an opened issue (scrollable); the rest are on the certificates page. */
 const ITEMS_SHOWN = 50;
@@ -290,11 +292,15 @@ export async function IssueHistory({
                           }
                         />
                         {canManage && (
-                          <BatchRenameButton
-                            organizationSlug={slug}
-                            certificateIds={batchIds}
-                            currentName={batch.batchName}
-                          />
+                          <>
+                            <BatchRenameButton
+                              organizationSlug={slug}
+                              certificateIds={batchIds}
+                              currentName={batch.batchName}
+                            />
+                            <RerenderBatchButton certificateIds={batchIds} />
+                            <DeleteBatchButton organizationSlug={slug} certificateIds={batchIds} />
+                          </>
                         )}
                         {batch.templateId && (
                           <Link

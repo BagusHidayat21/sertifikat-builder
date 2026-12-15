@@ -271,3 +271,98 @@ export async function fetchCertificatesForBulkAction(
     return { ok: false, origin: "", rows: [] };
   }
 }
+
+const cleanupMembersSchema = z.array(z.uuid()).min(1).max(2000);
+
+/**
+ * Deletes members from `members` if and only if they belong to the active organization and are
+ * no longer referenced by any certificate. Owners and managers only.
+ */
+export async function cleanupOrphanBatchMembers(
+  slug: string,
+  rawMemberIds: unknown,
+): Promise<{ ok: boolean; deleted: number }> {
+  const organization = await organizationForAction(slug, ["owner", "manager"]);
+  if (!organization) return { ok: false, deleted: 0 };
+
+  const parsed = cleanupMembersSchema.safeParse(rawMemberIds);
+  if (!parsed.success) return { ok: false, deleted: 0 };
+
+  const uniqueIds = [...new Set(parsed.data)];
+  try {
+    const sb = await createSessionServerClient();
+    const stillUsed = new Set<string>();
+    for (const chunk of chunkArray(uniqueIds, POSTGREST_IN_CHUNK)) {
+      const { data, error } = await sb
+        .from("certificates")
+        .select("member_id")
+        .eq("tenant_id", organization.id)
+        .in("member_id", chunk);
+      if (error) throw new Error(error.message);
+      for (const row of data ?? []) {
+        if (typeof row.member_id === "string") stillUsed.add(row.member_id);
+      }
+    }
+
+    const orphanIds = uniqueIds.filter((id) => !stillUsed.has(id));
+    if (orphanIds.length === 0) return { ok: true, deleted: 0 };
+
+    let deleted = 0;
+    for (const chunk of chunkArray(orphanIds, POSTGREST_IN_CHUNK)) {
+      const { data, error } = await sb
+        .from("members")
+        .delete()
+        .eq("tenant_id", organization.id)
+        .in("id", chunk)
+        .select("id");
+      if (error) throw new Error(error.message);
+      deleted += data?.length ?? 0;
+    }
+
+    revalidatePath(`/org/${organization.slug}/penerima`);
+    return { ok: true, deleted };
+  } catch (err) {
+    console.error("[certificates] cleanupOrphanBatchMembers failed:", err);
+    return { ok: false, deleted: 0 };
+  }
+}
+
+const duplicateNumbersSchema = z.array(z.string().trim().min(1).max(200)).max(2000);
+
+/**
+ * Pre-flight check before issuing: returns any certificate numbers from the uploaded sheet that
+ * already exist in this organization.
+ */
+export async function checkDuplicateCertificateNumbers(
+  slug: string,
+  rawNumbers: unknown,
+): Promise<{ ok: boolean; duplicates: string[] }> {
+  const organization = await organizationForAction(slug);
+  if (!organization) return { ok: false, duplicates: [] };
+
+  const parsed = duplicateNumbersSchema.safeParse(rawNumbers);
+  if (!parsed.success) return { ok: false, duplicates: [] };
+
+  const unique = [...new Set(parsed.data)];
+  if (unique.length === 0) return { ok: true, duplicates: [] };
+
+  try {
+    const sb = await createSessionServerClient();
+    const duplicates = new Set<string>();
+    for (const chunk of chunkArray(unique, POSTGREST_IN_CHUNK)) {
+      const { data, error } = await sb
+        .from("certificates")
+        .select("certificate_no")
+        .eq("tenant_id", organization.id)
+        .in("certificate_no", chunk);
+      if (error) throw new Error(error.message);
+      for (const row of data ?? []) {
+        if (typeof row.certificate_no === "string") duplicates.add(row.certificate_no);
+      }
+    }
+    return { ok: true, duplicates: [...duplicates] };
+  } catch (err) {
+    console.error("[certificates] checkDuplicateCertificateNumbers failed:", err);
+    return { ok: false, duplicates: [] };
+  }
+}

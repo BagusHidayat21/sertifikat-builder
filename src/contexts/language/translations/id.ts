@@ -1588,8 +1588,25 @@ export const id = {
   "app.certs.bulkDelete.confirm": "Hapus {count} sertifikat",
   "app.certs.bulkDelete.progress": "Menghapus {done} dari {total} sertifikat…",
   "app.certs.bulkDelete.done": "{count} sertifikat dihapus.",
+  "app.certs.bulkDelete.doneWithMembers":
+    "{count} sertifikat dan {members} data peserta terkait dihapus.",
+  "app.certs.bulkDelete.cleanupOrphans": "Ikut hapus data peserta yang tidak punya sertifikat lain",
   "app.certs.bulkDelete.partial": "{deleted} sertifikat dihapus, tetapi {failed} gagal dihapus.",
   "app.certs.bulkDelete.retry": "Ulangi yang gagal ({count})",
+  "app.certs.bulkRerender.button": "Render ulang",
+  "app.certs.bulkRerender.title": "Render ulang {count} sertifikat?",
+  "app.certs.bulkRerender.body":
+    "Gambar dan PDF sertifikat akan dibuat ulang memakai layout template terbaru. Nomor sertifikat, QR, dan tautan cek tidak berubah.",
+  "app.certs.bulkRerender.confirm": "Render ulang {count} sertifikat",
+  "app.certs.bulkRerender.progress": "Merender ulang {done} dari {total} sertifikat…",
+  "app.certs.bulkRerender.stop": "Hentikan",
+  "app.certs.bulkRerender.done": "{count} sertifikat berhasil dirender ulang.",
+  "app.certs.bulkRerender.partial":
+    "{updated} dirender ulang, {skipped} dilewati (tanpa data render/template), {failed} gagal.",
+  "app.certs.bulkRerender.retry": "Ulangi yang gagal ({count})",
+  "app.certs.bulkRerender.failed": "Gagal merender ulang sertifikat.",
+  "app.batch.rerender": "Render ulang batch",
+  "app.batch.delete": "Hapus batch",
   "app.certs.copyLinkFor": "Salin tautan cek untuk {number}",
   "app.certs.export.excel": "Ekspor Excel",
   "app.certs.export.done": "Rekap {count} sertifikat diunduh.",
@@ -1983,6 +2000,9 @@ export const id = {
   "app.issue.review.distributionTitle": "Ringkasan data unik",
   "app.issue.review.distributionHint":
     "Pastikan jumlah tiap kategori dan penulisan nama sesuai sebelum terbit.",
+  "app.issue.review.duplicateNumbersTitle": "{count} nomor sertifikat sudah terdaftar",
+  "app.issue.review.duplicateNumbersBody":
+    "Nomor berikut sudah ada di database dan akan gagal saat terbit: {sample}. Hapus batch lama terlebih dahulu atau ganti nomornya.",
   "app.issue.review.previewPerson": "Penerima",
   "app.issue.review.previewOf": "dari {total}",
   "app.issue.review.previewRecord": "data ke-{n}",

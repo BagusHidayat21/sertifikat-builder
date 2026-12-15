@@ -1,6 +1,15 @@
 "use client";
 
-import { FileSpreadsheet, FolderPen, Loader2, Mail, Printer, Trash2, X } from "lucide-react";
+import {
+  FileSpreadsheet,
+  FolderPen,
+  Loader2,
+  Mail,
+  Printer,
+  RefreshCw,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { buttonStyles } from "@/components/site/button-styles";
@@ -10,6 +19,7 @@ import { fetchCertificatesForBulkAction, listMatchingCertificateIds } from "../.
 import { buildCertificateExportRows, certificateExportFileName } from "../../export-rows";
 import { BatchRenameDialog } from "./BatchRenameDialog";
 import { BulkDeleteCertificatesDialog } from "./BulkDeleteCertificatesDialog";
+import { BulkRerenderDialog } from "./BulkRerenderDialog";
 import { BulkSendEmailDialog } from "./BulkSendEmailDialog";
 import { useCertificatePanel } from "./CertificatePanelProvider";
 
@@ -82,6 +92,7 @@ export function CertificateSelectionBar({
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
+  const [rerenderOpen, setRerenderOpen] = useState(false);
   const onPage = pageIds.filter((id) => panel.selected.has(id)).length;
   const allPage = pageIds.length > 0 && onPage === pageIds.length;
   const count = panel.selected.size;
@@ -246,6 +257,14 @@ export function CertificateSelectionBar({
             </button>
             <button
               type="button"
+              onClick={() => setRerenderOpen(true)}
+              className={buttonStyles({ variant: "secondary", size: "sm" })}
+            >
+              <RefreshCw aria-hidden="true" />
+              {t("app.certs.bulkRerender.button")}
+            </button>
+            <button
+              type="button"
               onClick={() =>
                 panel.openPrint({
                   certificateIds: selectedIds,
@@ -279,11 +298,21 @@ export function CertificateSelectionBar({
               open={deleteOpen}
               onOpenChange={setDeleteOpen}
               certificateIds={selectedIds}
+              organizationSlug={organizationSlug}
               onAllDeleted={panel.clearSelection}
               onPartialDeleted={(failedIds) => {
                 panel.clearSelection();
                 panel.select(failedIds, true);
               }}
+            />
+          )}
+          {rerenderOpen && (
+            <BulkRerenderDialog
+              key={`rerender-${selectedIds.join(",")}`}
+              open={rerenderOpen}
+              onOpenChange={setRerenderOpen}
+              certificateIds={selectedIds}
+              onCompleted={panel.clearSelection}
             />
           )}
           {emailOpen && (

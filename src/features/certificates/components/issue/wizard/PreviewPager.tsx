@@ -27,9 +27,9 @@ export function PreviewPager({ index, total, record, onIndex }: PreviewPagerProp
     if (Number.isInteger(position) && position >= 1 && position <= total) go(position - 1);
   }
 
-  const arrow = buttonStyles({ variant: "secondary", size: "icon" });
+  const arrow = buttonStyles({ variant: "secondary", size: "icon", className: "shrink-0" });
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+    <div className="flex w-full items-center justify-between gap-2 text-sm text-ink-soft sm:w-auto sm:justify-start">
       <button
         type="button"
         onClick={() => go(index - 1)}
@@ -39,25 +39,29 @@ export function PreviewPager({ index, total, record, onIndex }: PreviewPagerProp
       >
         <ChevronLeft aria-hidden="true" />
       </button>
-      <label htmlFor={inputId}>{t("app.issue.review.previewPerson")}</label>
-      <input
-        key={index}
-        id={inputId}
-        type="number"
-        inputMode="numeric"
-        min={1}
-        max={total}
-        defaultValue={index + 1}
-        onBlur={(event) => commit(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") commit(event.currentTarget.value);
-        }}
-        className={cn(inputStyles, "h-9 w-16 px-2 text-center text-sm font-semibold")}
-      />
-      <span>
-        {t("app.issue.review.previewOf", { total })}
-        {record !== null && ` · ${t("app.issue.review.previewRecord", { n: record })}`}
-      </span>
+      <div className="flex min-w-0 flex-wrap items-center justify-center gap-1.5">
+        <label htmlFor={inputId} className="whitespace-nowrap">
+          {t("app.issue.review.previewPerson")}
+        </label>
+        <input
+          key={index}
+          id={inputId}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={total}
+          defaultValue={index + 1}
+          onBlur={(event) => commit(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") commit(event.currentTarget.value);
+          }}
+          className={cn(inputStyles, "h-9 w-14 px-1.5 text-center text-sm font-semibold sm:w-16")}
+        />
+        <span className="truncate">
+          {t("app.issue.review.previewOf", { total })}
+          {record !== null && ` · ${t("app.issue.review.previewRecord", { n: record })}`}
+        </span>
+      </div>
       <button
         type="button"
         onClick={() => go(index + 1)}

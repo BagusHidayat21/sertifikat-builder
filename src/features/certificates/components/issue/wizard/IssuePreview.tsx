@@ -82,11 +82,11 @@ export function IssuePreview({
 
   return (
     <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {sides.length > 1 ? (
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        {sides.length > 1 && (
           <div
             role="tablist"
-            className="inline-flex rounded-lg border border-line bg-surface p-0.5"
+            className="grid w-full grid-cols-2 rounded-lg border border-line bg-surface p-0.5 sm:inline-flex sm:w-auto"
           >
             {sides.map(({ side }) => (
               <button
@@ -96,7 +96,7 @@ export function IssuePreview({
                 aria-selected={tab === side}
                 onClick={() => setTab(side)}
                 className={cn(
-                  "h-7 rounded-md px-3 text-sm font-semibold transition-colors",
+                  "h-8 rounded-md px-3 text-center text-sm font-semibold whitespace-nowrap transition-colors sm:h-7",
                   tab === side ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink",
                 )}
               >
@@ -104,13 +104,11 @@ export function IssuePreview({
               </button>
             ))}
           </div>
-        ) : (
-          <span />
         )}
         <div
           role="tablist"
           aria-label={t("app.editor.preview.modeLabel")}
-          className="inline-flex rounded-lg border border-line bg-surface p-0.5"
+          className="grid w-full grid-cols-2 rounded-lg border border-line bg-surface p-0.5 sm:ml-auto sm:inline-flex sm:w-auto"
         >
           {(["full", "print"] as const).map((nextMode) => (
             <button
@@ -120,7 +118,7 @@ export function IssuePreview({
               aria-selected={mode === nextMode}
               onClick={() => setMode(nextMode)}
               className={cn(
-                "h-7 rounded-md px-2.5 text-xs font-semibold transition-colors",
+                "h-8 rounded-md px-2.5 text-center text-xs font-semibold whitespace-nowrap transition-colors sm:h-7",
                 mode === nextMode ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink",
               )}
             >

@@ -221,7 +221,11 @@ export function IssueWizard({
             type="button"
             onClick={() => goTo(wizard.step - 1)}
             disabled={wizard.step === 0}
-            className={buttonStyles({ variant: "secondary", size: "sm" })}
+            className={buttonStyles({
+              variant: "secondary",
+              size: "sm",
+              className: "w-full whitespace-nowrap sm:w-auto",
+            })}
           >
             <ArrowLeft aria-hidden="true" />
             {t("app.issue.back")}
@@ -233,7 +237,10 @@ export function IssueWizard({
             type="button"
             onClick={next}
             disabled={Boolean(blocker)}
-            className={buttonStyles({ size: "sm" })}
+            className={buttonStyles({
+              size: "sm",
+              className: "w-full whitespace-nowrap sm:w-auto",
+            })}
           >
             {last ? (
               <>

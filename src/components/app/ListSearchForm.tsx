@@ -131,7 +131,7 @@ export function ListSearchForm({
       {children}
       <button
         type="submit"
-        className="h-10 shrink-0 rounded-[10px] border border-line bg-paper px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface"
+        className="h-10 w-full shrink-0 rounded-[10px] border border-line bg-paper px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface sm:w-auto"
       >
         {submitLabel}
       </button>

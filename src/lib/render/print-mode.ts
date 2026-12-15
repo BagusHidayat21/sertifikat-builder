@@ -125,7 +125,7 @@ function offset(value: unknown): number {
 /** The layout's print settings with every default filled in. */
 export function resolvePrintSettings(settings: PrintSettings | undefined): ResolvedPrintSettings {
   return {
-    forceMonochrome: settings?.forceMonochrome !== false,
+    forceMonochrome: settings?.forceMonochrome === true,
     offsetXMm: offset(settings?.offsetXMm),
     offsetYMm: offset(settings?.offsetYMm),
     background: {

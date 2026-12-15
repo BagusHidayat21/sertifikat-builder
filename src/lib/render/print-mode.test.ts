@@ -41,9 +41,9 @@ describe("isDrawnIn", () => {
 });
 
 describe("resolvePrintSettings", () => {
-  it("defaults to black ink, no offset and a pre-printed design on both sides", () => {
+  it("defaults to original colors, no offset and a pre-printed design on both sides", () => {
     expect(resolvePrintSettings(undefined)).toEqual({
-      forceMonochrome: true,
+      forceMonochrome: false,
       offsetXMm: 0,
       offsetYMm: 0,
       background: { certificate: "preprinted", score: "preprinted" },
@@ -52,12 +52,12 @@ describe("resolvePrintSettings", () => {
 
   it("keeps the template's choices and caps the offset", () => {
     const settings = resolvePrintSettings({
-      forceMonochrome: false,
+      forceMonochrome: true,
       offsetXMm: 1.5,
       offsetYMm: -99,
       background: { score: "overlay" },
     });
-    expect(settings.forceMonochrome).toBe(false);
+    expect(settings.forceMonochrome).toBe(true);
     expect(settings.offsetXMm).toBe(1.5);
     expect(settings.offsetYMm).toBe(-MAX_PRINT_OFFSET_MM);
     expect(settings.background).toEqual({ certificate: "preprinted", score: "overlay" });

@@ -1,4 +1,7 @@
+import { UploadRejectedError } from "@/features/certificates/generate-helpers";
 import { authFetch } from "@/lib/api/auth-fetch";
+
+export { UploadRejectedError };
 
 export function bytesToDataUrl(bytes: Uint8Array, mime: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -9,12 +12,7 @@ export function bytesToDataUrl(bytes: Uint8Array, mime: string): Promise<string>
   });
 }
 
-/** The server refused the upload (session, permission or server config): retrying cannot help. */
-export class UploadRejectedError extends Error {
-  constructor(readonly status: number) {
-    super(`Upload rejected with HTTP ${status}`);
-  }
-}
+// (moved UploadRejectedError to generate-helpers.ts so pure tests never pull supabaseClient)
 
 /**
  * Upload image data to Supabase Storage via the API route. An existing file with the same name is

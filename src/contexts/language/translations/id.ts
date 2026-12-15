@@ -1695,6 +1695,8 @@ export const id = {
   "app.certs.copyLink": "Salin tautan cek",
   "app.certs.linkCopied": "Tautan cek disalin.",
   "app.certs.sendEmail": "Kirim lewat email",
+  "app.certs.emailSent": "Terkirim",
+  "app.certs.emailSentAt": "Email terkirim pada {date}",
   "app.certs.deleteTitle": "Hapus sertifikat?",
   "app.certs.deleteBody":
     "Sertifikat {number} dan gambarnya akan dihapus. Halaman ceknya tidak bisa dibuka lagi.",

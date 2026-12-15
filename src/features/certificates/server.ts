@@ -53,12 +53,13 @@ export interface CertificateRow {
   scoreImageUrl: string | null;
   pdfUrl: string | null;
   xid: string | null;
+  emailSentAt: string | null;
   createdAt: string;
   updatedAt: string | null;
 }
 
 const COLUMNS =
-  "id, certificate_no, name, template_id, batch_name, category, issue_date, expired_date, certificate_image_url, certificate_thumbnail_url, score_image_url, pdf_url, xid, created_at, updated_at, members(email), templates(name, updated_at)";
+  "id, certificate_no, name, template_id, batch_name, category, issue_date, expired_date, certificate_image_url, certificate_thumbnail_url, score_image_url, pdf_url, xid, email_sent_at, created_at, updated_at, members(email), templates(name, updated_at)";
 
 /** Today in Indonesia (WIB) as YYYY-MM-DD, the day certificates expire on. */
 export function todayInJakarta(now = new Date()): string {
@@ -85,6 +86,7 @@ function toRow(row: Record<string, unknown>): CertificateRow {
     scoreImageUrl: (row.score_image_url as string | null) ?? null,
     pdfUrl: (row.pdf_url as string | null) ?? null,
     xid: (row.xid as string | null) ?? null,
+    emailSentAt: (row.email_sent_at as string | null) ?? null,
     createdAt: row.created_at as string,
     updatedAt: (row.updated_at as string | null) ?? null,
   };

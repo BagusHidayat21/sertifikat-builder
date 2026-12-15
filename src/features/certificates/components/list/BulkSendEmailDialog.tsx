@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2, Mail, RotateCcw } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog";
@@ -38,6 +39,7 @@ export function BulkSendEmailDialog({
   onCompleted,
 }: BulkSendEmailDialogProps) {
   const { t } = useLanguage();
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [origin, setOrigin] = useState("");
@@ -87,6 +89,7 @@ export function BulkSendEmailDialog({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            certificateId: cert.id,
             recipientEmail: cert.email!.trim(),
             recipientName: cert.name,
             imageUrl: cert.imageUrl,
@@ -109,6 +112,7 @@ export function BulkSendEmailDialog({
     });
 
     setSending(false);
+    if (sent > 0) router.refresh();
     if (failed.length === 0) {
       toast.success(t("app.certs.bulkEmail.done", { count: sent }));
       onCompleted();

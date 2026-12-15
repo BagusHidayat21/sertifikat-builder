@@ -3,6 +3,7 @@ import { z } from "zod";
 import { DASHBOARD_ROLES } from "@/features/auth/roles";
 import { requireRole } from "@/lib/auth/server-auth";
 import { escapeHtml, stripCrlf } from "@/lib/security/html";
+import { createSessionServerClient } from "@/lib/supabase/server";
 
 // Force Node.js runtime (nodemailer isn't supported on Edge runtime)
 export const runtime = "nodejs";
@@ -10,6 +11,7 @@ export const runtime = "nodejs";
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 
 const bodySchema = z.object({
+  certificateId: z.string().uuid().nullish(),
   recipientEmail: z.email().max(254),
   recipientName: z.string().max(200).nullish(),
   imageUrl: z
@@ -216,6 +218,18 @@ Certificate Information:
 
     // If using Ethereal, provide preview URL for dev
     const previewUrl = nodemailer.getTestMessageUrl?.(info) || undefined;
+
+    if (body.certificateId) {
+      try {
+        const sb = await createSessionServerClient();
+        await sb
+          .from("certificates")
+          .update({ email_sent_at: new Date().toISOString() })
+          .eq("id", body.certificateId);
+      } catch (trackErr) {
+        console.error("/api/send-certificate email_sent_at update failed", trackErr);
+      }
+    }
 
     return NextResponse.json({ ok: true, messageId: info.messageId, previewUrl });
   } catch (err: unknown) {

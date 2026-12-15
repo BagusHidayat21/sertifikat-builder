@@ -24,7 +24,6 @@ import {
 } from "@/lib/render/certificate-render";
 import { buildSideRenderParams, type RenderValues } from "@/lib/render/build-render-params";
 import { generateThumbnail } from "@/lib/utils/thumbnail";
-import { formatDateString } from "@/lib/utils/certificate-formatters";
 import { toIsoDate } from "@/lib/utils/excel-import";
 import { autoPopulatePrestasi } from "@/lib/utils/score-predicates";
 import { generatePairedXIDFilenames } from "@/lib/utils/generate-xid";
@@ -47,90 +46,32 @@ import {
 } from "@/features/certificates/render-data";
 import { ImageLoadError } from "@/lib/render/utils/image-loader";
 import { QuickGenerateParams } from "@/features/certificates/components/generate/QuickGenerateModal";
+import {
+  type BatchGenerateContext,
+  type BeforeIssueCheck,
+  excelCellText,
+  type GenerateFailure,
+  type GenerateRunOptions,
+  type GenerateSummary,
+  isBatchFatal,
+  logGenerateFailure,
+  quietToast,
+  RENDER_DATA_FLUSH_SIZE,
+  SYSTEM_COLUMNS,
+} from "../generate-helpers";
 
-/** A rejection that will repeat for every certificate, so the batch stops instead of burning numbers. */
-function isBatchFatal(err: unknown): err is UploadRejectedError | ImageLoadError {
-  if (err instanceof UploadRejectedError) return [401, 403, 503].includes(err.status);
-  // The server cannot serve template images (misconfigured): every row would fail the same way.
-  return err instanceof ImageLoadError && err.status === 503;
-}
-
-/** One concise line per failure; the full stack adds nothing for expected errors. */
-function logGenerateFailure(label: string, err: unknown) {
-  const message = err instanceof Error ? err.message : String(err);
-  console.error(`[generate] "${label}" failed: ${message}`);
-}
-
-/** Values the generator fills itself; the rest of an Excel row is template data. */
-const SYSTEM_COLUMNS = new Set([
-  "member_id",
-  "name",
-  "certificate_no",
-  "issue_date",
-  "expired_date",
-  "description",
-  "email",
-  "organization",
-  "phone",
-  "job",
-  "address",
-  "city",
-]);
-
-/** Text for one Excel cell on the certificate: ISO dates follow the date format chosen in the wizard. */
-function excelCellText(value: unknown, dateFormat: string): string {
-  const text = value === undefined || value === null ? "" : String(value).trim();
-  return /^\d{4}-\d{2}-\d{2}$/.test(text) && toIsoDate(text)
-    ? formatDateString(text, dateFormat)
-    : text;
-}
-
-export type GenerateFailure = { label: string; reason: string; rowIndex?: number };
-
-/** How a run went, for callers that show their own progress and result (the new issue page). */
-export interface GenerateSummary {
-  total: number;
-  generated: number;
-  failures: GenerateFailure[];
-  warnings: string[];
-  /** Rows refused before anything was issued (Excel only). */
-  problems: string[];
-  /** The run stopped before starting (layout missing, nothing to issue). */
-  error?: string;
-}
-
-export interface GenerateRunOptions {
-  /** Called after each certificate (issued or failed). */
-  onProgress?: (done: number, total: number) => void;
-  /** No toasts: the caller reports progress and the result itself. */
-  silent?: boolean;
-}
-
-const RENDER_DATA_FLUSH_SIZE = 25;
-
-interface BatchGenerateContext {
-  skipRoleCheck?: boolean;
-  skipCacheInvalidation?: boolean;
-  /** Pre-fetched taken numbers for manual Excel/member inputs; updated as certificates are created. */
-  existingNumbers?: Set<string>;
-  /** Buffers render-data rows to be upserted in batches instead of 1 query per certificate. */
-  enqueueRenderData?: (entry: RenderDataEntry) => void;
-}
-/** Toasts that do nothing, for silent runs. */
-const quietToast = {
-  loading: () => "" as string | number,
-  dismiss: () => undefined,
-  error: () => "" as string | number,
-};
+export type { BeforeIssueCheck, GenerateFailure, GenerateRunOptions, GenerateSummary };
 
 export function useCertificateGenerate({
   selectedTenantId,
   refresh,
   t,
+  beforeIssue,
 }: {
   selectedTenantId: string;
   refresh: () => Promise<void>;
   t: (key: string) => string;
+  beforeIssue?: BeforeIssueCheck;
 }) {
   const [quickGenerateOpen, setQuickGenerateOpen] = useState(false);
   const [wizardGenerateOpen, setWizardGenerateOpen] = useState(false);
@@ -620,6 +561,16 @@ export function useCertificateGenerate({
       if (params.dataSource === "member") {
         if (params.members && params.members.length > 0 && params.certificateData) {
           const total = params.members.length;
+          if (beforeIssue) {
+            const gate = await beforeIssue(total);
+            if (!gate.ok) {
+              notify.dismiss(loadingToast);
+              summary.total = total;
+              summary.error = gate.reason;
+              notify.error(gate.reason);
+              return summary;
+            }
+          }
           let generated = 0;
           let done = 0;
           onProgress?.(0, total);
@@ -686,6 +637,16 @@ export function useCertificateGenerate({
           notify.dismiss(loadingToast);
           report(total, generated, failures, warnings);
         } else if (params.member && params.certificateData) {
+          if (beforeIssue) {
+            const gate = await beforeIssue(1);
+            if (!gate.ok) {
+              notify.dismiss(loadingToast);
+              summary.total = 1;
+              summary.error = gate.reason;
+              notify.error(gate.reason);
+              return summary;
+            }
+          }
           let memberScoreData: Record<string, string> | undefined;
           if (
             params.template.score_image_url &&
@@ -733,6 +694,16 @@ export function useCertificateGenerate({
         }
 
         const total = rows.valid.length;
+        if (beforeIssue) {
+          const gate = await beforeIssue(total);
+          if (!gate.ok) {
+            notify.dismiss(loadingToast);
+            summary.total = total;
+            summary.error = gate.reason;
+            notify.error(gate.reason);
+            return summary;
+          }
+        }
         let generated = 0;
         let done = 0;
         onProgress?.(0, total);

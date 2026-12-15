@@ -1788,6 +1788,9 @@ export const id = {
   "app.editor.preview.sample":
     "Data contoh atas nama {name}. Isi kolom teks contoh di panel kanan untuk menggantinya.",
   "app.editor.preview.download": "Unduh contoh",
+  "app.editor.preview.modeLabel": "Mode pratinjau",
+  "app.editor.preview.modeFull": "Penuh",
+  "app.editor.preview.modePrint": "Versi cetak (blanko)",
   "app.certs.preview": "Pratinjau",
   "app.certs.previewOf": "Pratinjau sertifikat {name}",
   "app.certs.panel.recipient": "Penerima",
@@ -1972,7 +1975,14 @@ export const id = {
     "Sertifikat digambar dan disimpan di browser ini. Biarkan tab ini terbuka sampai selesai.",
   "app.issue.review.previewAlt": "Pratinjau sertifikat {name}",
   "app.issue.review.previewNote":
-    "Nomor dan QR di pratinjau ini contoh; yang asli dibuat saat terbit.",
+    "Pratinjau memakai data baris asli; nomor & QR yang kosong memakai contoh format.",
+  "app.issue.review.previewNotePrint":
+    "Pratinjau cetak blanko: hanya elemen yang dicetak di kertas blanko (tanpa latar dan TTD digital).",
+  "app.issue.review.longestLabel": "Cek teks terpanjang:",
+  "app.issue.review.longestChip": "{field} (#{row})",
+  "app.issue.review.distributionTitle": "Ringkasan data unik",
+  "app.issue.review.distributionHint":
+    "Pastikan jumlah tiap kategori dan penulisan nama sesuai sebelum terbit.",
   "app.issue.review.previewPerson": "Penerima",
   "app.issue.review.previewOf": "dari {total}",
   "app.issue.review.previewRecord": "data ke-{n}",

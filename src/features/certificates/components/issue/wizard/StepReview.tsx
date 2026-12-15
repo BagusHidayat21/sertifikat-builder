@@ -9,7 +9,12 @@ import type { IssueWizardState } from "../../../hooks/useIssueWizard";
 import { type NameFitCandidate, useNameFitWarnings } from "../../../hooks/useNameFitWarnings";
 import type { IssueAnswers } from "../../../issue-params";
 import { fieldLabel } from "../../../issue-plan";
+import {
+  findLongestPreviewTargets,
+  summarizeColumnDistributions,
+} from "../../../issue-preview-helpers";
 import { formatRowSelection } from "../../../row-range";
+import { DataDistributionCard } from "./DataDistributionCard";
 import { IssuePreview } from "./IssuePreview";
 import { NameFitWarningBanner } from "./NameFitWarningBanner";
 import { PreviewPager } from "./PreviewPager";
@@ -58,6 +63,27 @@ export function StepReview({
     wizard.layout,
     Boolean(wizard.template?.is_dual_template),
     reviewNameCandidates,
+  );
+
+  const longestTargets = useMemo(
+    () =>
+      wizard.fromSheet
+        ? findLongestPreviewTargets(
+            wizard.sheetRows,
+            wizard.mapping,
+            wizard.fields,
+            selectedIndices ?? undefined,
+          )
+        : [],
+    [wizard.fromSheet, wizard.sheetRows, wizard.mapping, wizard.fields, selectedIndices],
+  );
+
+  const distributions = useMemo(
+    () =>
+      wizard.fromSheet
+        ? summarizeColumnDistributions(wizard.sheetRows, wizard.mapping, wizard.fields)
+        : [],
+    [wizard.fromSheet, wizard.sheetRows, wizard.mapping, wizard.fields],
   );
 
   const facts: Array<[string, string]> = [
@@ -167,6 +193,7 @@ export function StepReview({
           </p>
         )}
         <NameFitWarningBanner warnings={nameWarnings} />
+        <DataDistributionCard distributions={distributions} />
       </div>
 
       <div className="min-w-0 space-y-3">
@@ -197,6 +224,31 @@ export function StepReview({
             }
             onIndex={onPreviewIndex}
           />
+        )}
+        {longestTargets.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="font-medium text-ink-soft">{t("app.issue.review.longestLabel")}</span>
+            {longestTargets.map((target) => {
+              const active = previewIndex === target.index;
+              return (
+                <button
+                  key={`${target.fieldId}-${target.index}`}
+                  type="button"
+                  onClick={() => onPreviewIndex(target.index)}
+                  className={
+                    active
+                      ? "rounded-full border border-brand bg-brand/10 px-2.5 py-0.5 font-semibold text-brand-strong"
+                      : "rounded-full border border-line bg-paper px-2.5 py-0.5 font-medium text-ink-soft transition-colors hover:border-brand/50 hover:text-ink"
+                  }
+                >
+                  {t("app.issue.review.longestChip", {
+                    field: target.label,
+                    row: String(target.recordNumber ?? target.index + 1),
+                  })}
+                </button>
+              );
+            })}
+          </div>
         )}
         {wizard.hasSignatures && (
           <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm">

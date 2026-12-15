@@ -12,6 +12,7 @@ import {
   useTemplatePreview,
 } from "@/features/templates";
 import type { RenderValues } from "@/lib/render/build-render-params";
+import type { RenderMode } from "@/lib/render/print-mode";
 import { filterPhotoLayers } from "@/lib/render/utils/template-asset-url";
 import { cn } from "@/lib/utils";
 import { usesLegacyAdjustments } from "@/types/template-layout";
@@ -30,6 +31,7 @@ export function IssuePreview({
 }) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<"certificate" | "score">("certificate");
+  const [mode, setMode] = useState<RenderMode>("full");
   const [enlarged, setEnlarged] = useState(false);
   const { template, includeSignatures = true } = answers;
   const layout = template.layout_config ?? null;
@@ -72,31 +74,65 @@ export function IssuePreview({
     values: values ?? undefined,
     revision,
     legacyAdjustments: usesLegacyAdjustments(layout),
+    mode,
+    printSettings: layout?.print,
   });
   const rendered = preview.status === "ready" ? preview.sides : [];
   const current = rendered.find((side) => side.side === tab) ?? rendered[0];
 
   return (
     <div className="space-y-2.5">
-      {sides.length > 1 && (
-        <div role="tablist" className="inline-flex rounded-lg border border-line bg-surface p-0.5">
-          {sides.map(({ side }) => (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {sides.length > 1 ? (
+          <div
+            role="tablist"
+            className="inline-flex rounded-lg border border-line bg-surface p-0.5"
+          >
+            {sides.map(({ side }) => (
+              <button
+                key={side}
+                type="button"
+                role="tab"
+                aria-selected={tab === side}
+                onClick={() => setTab(side)}
+                className={cn(
+                  "h-7 rounded-md px-3 text-sm font-semibold transition-colors",
+                  tab === side ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink",
+                )}
+              >
+                {t(side === "certificate" ? "app.editor.preview.front" : "app.editor.preview.back")}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <span />
+        )}
+        <div
+          role="tablist"
+          aria-label={t("app.editor.preview.modeLabel")}
+          className="inline-flex rounded-lg border border-line bg-surface p-0.5"
+        >
+          {(["full", "print"] as const).map((nextMode) => (
             <button
-              key={side}
+              key={nextMode}
               type="button"
               role="tab"
-              aria-selected={tab === side}
-              onClick={() => setTab(side)}
+              aria-selected={mode === nextMode}
+              onClick={() => setMode(nextMode)}
               className={cn(
-                "h-7 rounded-md px-3 text-sm font-semibold transition-colors",
-                tab === side ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink",
+                "h-7 rounded-md px-2.5 text-xs font-semibold transition-colors",
+                mode === nextMode ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink",
               )}
             >
-              {t(side === "certificate" ? "app.editor.preview.front" : "app.editor.preview.back")}
+              {t(
+                nextMode === "full"
+                  ? "app.editor.preview.modeFull"
+                  : "app.editor.preview.modePrint",
+              )}
             </button>
           ))}
         </div>
-      )}
+      </div>
       <div className="grid min-h-56 place-items-center rounded-xl border border-line bg-surface p-3">
         {current ? (
           <button
@@ -150,7 +186,9 @@ export function IssuePreview({
           {t("app.editor.preview.overflow", { layers: current.overflow.join(", ") })}
         </p>
       )}
-      <p className="text-xs text-ink-soft">{t("app.issue.review.previewNote")}</p>
+      <p className="text-xs text-ink-soft">
+        {t(mode === "print" ? "app.issue.review.previewNotePrint" : "app.issue.review.previewNote")}
+      </p>
       <ImageLightbox
         open={enlarged}
         onOpenChange={setEnlarged}

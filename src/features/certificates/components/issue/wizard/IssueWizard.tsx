@@ -22,7 +22,7 @@ import { StepTemplate } from "./StepTemplate";
 import type { IssueTemplateOption } from "./types";
 
 /** Sample numbers for the review preview, in the template's own formats (nothing reserved). */
-function previewNumbers(answers: IssueAnswers) {
+function previewNumbers(answers: IssueAnswers, previewIndex = 0) {
   const numbering = answers.template.layout_config?.numbering;
   const date = numberingDate(
     answers.template.layout_config,
@@ -30,12 +30,14 @@ function previewNumbers(answers: IssueAnswers) {
     answers.mapping,
     answers.issueDate,
   );
-  const sample = numbering ? sampleNumbers(numbering, date) : null;
+  const seq = previewIndex + 1;
+  const sample = numbering ? sampleNumbers(numbering, date, seq) : null;
   const yymmdd = date.slice(2).replaceAll("-", "");
+  const certificateNo = sample?.certificateNo ?? `${yymmdd}${String(seq).padStart(3, "0")}`;
   return {
-    certificateNo: sample?.certificateNo ?? `${yymmdd}001`,
+    certificateNo,
     checkNumber: sample?.checkNumber ?? "",
-    verifyUrl: buildVerifyUrl("contoh"),
+    verifyUrl: buildVerifyUrl(sample?.checkNumber || certificateNo),
     variables: sample?.variables ?? {},
   };
 }
@@ -119,7 +121,9 @@ export function IssueWizard({
   const reviewing = ISSUE_STEPS[wizard.step] === "review";
   const values = useMemo(
     () =>
-      answers && reviewing ? recipientValues(answers, previewNumbers(answers), previewIndex) : null,
+      answers && reviewing
+        ? recipientValues(answers, previewNumbers(answers, previewIndex), previewIndex)
+        : null,
     // Drawn per visit of the review step, per chosen rows and per person shown; nothing else can
     // change while the review step is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps

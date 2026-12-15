@@ -9,7 +9,9 @@ import type { RenderValues } from "@/lib/render/build-render-params";
 import type { QuickGenerateParams } from "./components/generate/QuickGenerateModal";
 import type { DateFormat } from "./components/generate/wizard/wizard-types";
 import { toIsoDate } from "@/lib/utils/excel-import";
+import { autoPopulatePrestasi } from "@/lib/utils/score-predicates";
 import { type IssueFields, isRequired, isSheetSource, mapRows } from "./issue-plan";
+import { buildVerifyUrl } from "./numbering";
 
 export interface IssueAnswers {
   template: Template;
@@ -110,9 +112,31 @@ export function buildIssueParams(answers: IssueAnswers): QuickGenerateParams {
   };
 }
 
+/** Columns filled by the generator itself rather than placed in `excelRowData`. */
+const SYSTEM_PREVIEW_KEYS = new Set([
+  "member_id",
+  "name",
+  "recipient",
+  "certificate_no",
+  "cert_no",
+  "issue_date",
+  "expired_date",
+  "description",
+  "email",
+  "organization",
+  "phone",
+  "job",
+  "address",
+  "city",
+  "notes",
+  "date",
+  "expiry",
+]);
+
 /**
- * Render values of the recipient at `index` (0 = the first one issued), with a sample number:
- * the real one is made at issue.
+ * Render values of the recipient at `index` (0 = the first one issued). Uses real values from the
+ * row (including `certificate_no` and any mapped numbering variables) and only falls back to
+ * `sample` when the row leaves them empty.
  */
 export function recipientValues(
   answers: IssueAnswers,
@@ -133,6 +157,8 @@ export function recipientValues(
   let excelRowData: Record<string, string> | undefined;
   let description = answers.description.trim();
   let issueDate = answers.issueDate;
+  let finalCertificateNo = sample.certificateNo;
+  const numberingVars: Record<string, string> = { ...sample.variables };
 
   if (isSheetSource(answers.source)) {
     const [row] = mapRows(
@@ -143,14 +169,34 @@ export function recipientValues(
     );
     if (!row) return null;
     const text = (id: string) => String(row[id] ?? "").trim();
-    name = text("name");
+    name = text("name") || text("recipient");
     description = text("description") || description;
-    issueDate = toIsoDate(text("issue_date")) || issueDate;
-    excelRowData = pick(
-      Object.fromEntries(Object.entries(row).map(([k, v]) => [k, String(v ?? "")])),
-      fields.custom.map((f) => f.id),
-    );
-    scoreData = pick(Object.fromEntries(scoreIds.map((id) => [id, text(id)])), scoreIds);
+    issueDate = toIsoDate(text("issue_date")) || toIsoDate(text("date")) || issueDate;
+
+    const rowCertNo = text("certificate_no") || text("cert_no");
+    if (rowCertNo) finalCertificateNo = rowCertNo;
+
+    const allRowData: Record<string, string> = {};
+    for (const [key, value] of Object.entries(row)) {
+      if (SYSTEM_PREVIEW_KEYS.has(key)) continue;
+      const trimmed = String(value ?? "").trim();
+      if (trimmed) allRowData[key] = trimmed;
+    }
+    excelRowData = {
+      ...allRowData,
+      ...pick(
+        Object.fromEntries(Object.entries(row).map(([k, v]) => [k, String(v ?? "")])),
+        fields.custom.map((f) => f.id),
+      ),
+    };
+
+    const rawScores = pick(Object.fromEntries(scoreIds.map((id) => [id, text(id)])), scoreIds);
+    scoreData = Object.keys(rawScores).length > 0 ? autoPopulatePrestasi(rawScores) : rawScores;
+
+    for (const key of Object.keys(numberingVars)) {
+      const rowVal = text(key);
+      if (rowVal) numberingVars[key] = rowVal;
+    }
   } else {
     const recipient = answers.recipients[index];
     if (!recipient) return null;
@@ -159,14 +205,17 @@ export function recipientValues(
       answers.custom,
       fields.custom.map((f) => f.id),
     );
-    scoreData = pick(answers.scores[recipient.key], scoreIds);
+    const rawScores = pick(answers.scores[recipient.key], scoreIds);
+    scoreData = Object.keys(rawScores).length > 0 ? autoPopulatePrestasi(rawScores) : rawScores;
   }
+
+  const verifyUrl = buildVerifyUrl(sample.checkNumber || finalCertificateNo);
 
   return {
     memberName: name,
     certData,
     final: {
-      certificate_no: sample.certificateNo,
+      certificate_no: finalCertificateNo,
       description,
       issue_date: issueDate,
       expired_date: answers.expiredDate,
@@ -175,9 +224,9 @@ export function recipientValues(
     excelRowData,
     scoreData,
     numberingVars: {
-      ...sample.variables,
+      ...numberingVars,
       check_number: sample.checkNumber,
-      verify_url: sample.verifyUrl,
+      verify_url: verifyUrl,
       nama_kapital: name.toLocaleUpperCase("id-ID"),
     },
     computed: answers.template.layout_config?.computed,

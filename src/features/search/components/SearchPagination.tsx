@@ -35,47 +35,53 @@ export async function SearchPagination({ term, page, pageCount }: SearchPaginati
   return (
     <nav
       aria-label={t("searchPage.pagination.label")}
-      className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"
+      className="mt-6 flex flex-col items-center gap-2.5 border-t border-line pt-4 sm:flex-row sm:justify-between"
     >
-      <p className="text-xs tabular-nums text-ink-soft sm:text-sm">
+      <p className="order-2 text-xs tabular-nums text-ink-soft sm:order-1 sm:text-sm">
         {t("searchPage.pagination.status", { page: safePage, pages: pageCount })}
       </p>
 
-      <div className="flex flex-wrap items-center gap-1">
-        {hasPrev ? (
-          <Link
-            href={pageHref(term, 1)}
-            className={cn(stepClass, "px-2")}
-            aria-label={t("app.list.first")}
-            title={t("app.list.first")}
-          >
-            <ChevronsLeft aria-hidden="true" />
-          </Link>
-        ) : (
-          <span
-            className={cn(disabledClass, "px-2")}
-            aria-disabled="true"
-            aria-label={t("app.list.first")}
-          >
-            <ChevronsLeft aria-hidden="true" />
-          </span>
-        )}
+      <div className="order-1 flex w-full items-center justify-between gap-1 sm:order-2 sm:w-auto sm:justify-end">
+        <div className="flex items-center gap-1">
+          {hasPrev ? (
+            <Link
+              href={pageHref(term, 1)}
+              className={cn(stepClass, "px-2")}
+              aria-label={t("app.list.first")}
+              title={t("app.list.first")}
+            >
+              <ChevronsLeft aria-hidden="true" />
+            </Link>
+          ) : (
+            <span
+              className={cn(disabledClass, "px-2")}
+              aria-disabled="true"
+              aria-label={t("app.list.first")}
+            >
+              <ChevronsLeft aria-hidden="true" />
+            </span>
+          )}
 
-        {hasPrev ? (
-          <Link href={pageHref(term, safePage - 1)} rel="prev" className={stepClass}>
-            <ChevronLeft aria-hidden="true" />
-            <span className="hidden sm:inline">{t("searchPage.pagination.previous")}</span>
-          </Link>
-        ) : (
-          <span
-            className={disabledClass}
-            aria-disabled="true"
-            aria-label={t("searchPage.pagination.previous")}
-          >
-            <ChevronLeft aria-hidden="true" />
-            <span className="hidden sm:inline">{t("searchPage.pagination.previous")}</span>
-          </span>
-        )}
+          {hasPrev ? (
+            <Link
+              href={pageHref(term, safePage - 1)}
+              rel="prev"
+              className={cn(stepClass, "px-2.5")}
+            >
+              <ChevronLeft aria-hidden="true" />
+              <span className="hidden md:inline">{t("searchPage.pagination.previous")}</span>
+            </Link>
+          ) : (
+            <span
+              className={cn(disabledClass, "px-2.5")}
+              aria-disabled="true"
+              aria-label={t("searchPage.pagination.previous")}
+            >
+              <ChevronLeft aria-hidden="true" />
+              <span className="hidden md:inline">{t("searchPage.pagination.previous")}</span>
+            </span>
+          )}
+        </div>
 
         <div className="hidden items-center gap-1 sm:flex">
           {pageNumbers.map((item, idx) =>
@@ -113,40 +119,50 @@ export async function SearchPagination({ term, page, pageCount }: SearchPaginati
           )}
         </div>
 
-        {hasNext ? (
-          <Link href={pageHref(term, safePage + 1)} rel="next" className={stepClass}>
-            <span className="hidden sm:inline">{t("searchPage.pagination.next")}</span>
-            <ChevronRight aria-hidden="true" />
-          </Link>
-        ) : (
-          <span
-            className={disabledClass}
-            aria-disabled="true"
-            aria-label={t("searchPage.pagination.next")}
-          >
-            <span className="hidden sm:inline">{t("searchPage.pagination.next")}</span>
-            <ChevronRight aria-hidden="true" />
-          </span>
-        )}
+        <span className="flex-1 text-center text-sm font-medium tabular-nums text-ink-soft sm:hidden">
+          {safePage} / {pageCount}
+        </span>
 
-        {hasNext ? (
-          <Link
-            href={pageHref(term, pageCount)}
-            className={cn(stepClass, "px-2")}
-            aria-label={t("app.list.last")}
-            title={t("app.list.last")}
-          >
-            <ChevronsRight aria-hidden="true" />
-          </Link>
-        ) : (
-          <span
-            className={cn(disabledClass, "px-2")}
-            aria-disabled="true"
-            aria-label={t("app.list.last")}
-          >
-            <ChevronsRight aria-hidden="true" />
-          </span>
-        )}
+        <div className="flex items-center gap-1">
+          {hasNext ? (
+            <Link
+              href={pageHref(term, safePage + 1)}
+              rel="next"
+              className={cn(stepClass, "px-2.5")}
+            >
+              <span className="hidden md:inline">{t("searchPage.pagination.next")}</span>
+              <ChevronRight aria-hidden="true" />
+            </Link>
+          ) : (
+            <span
+              className={cn(disabledClass, "px-2.5")}
+              aria-disabled="true"
+              aria-label={t("searchPage.pagination.next")}
+            >
+              <span className="hidden md:inline">{t("searchPage.pagination.next")}</span>
+              <ChevronRight aria-hidden="true" />
+            </span>
+          )}
+
+          {hasNext ? (
+            <Link
+              href={pageHref(term, pageCount)}
+              className={cn(stepClass, "px-2")}
+              aria-label={t("app.list.last")}
+              title={t("app.list.last")}
+            >
+              <ChevronsRight aria-hidden="true" />
+            </Link>
+          ) : (
+            <span
+              className={cn(disabledClass, "px-2")}
+              aria-disabled="true"
+              aria-label={t("app.list.last")}
+            >
+              <ChevronsRight aria-hidden="true" />
+            </span>
+          )}
+        </div>
       </div>
     </nav>
   );

@@ -218,8 +218,8 @@ export async function CertificatesContent({
           />
         </ListSearch>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2 text-xs sm:px-5">
-          <div className="flex items-center gap-2 text-ink-soft">
+        <div className="flex flex-col gap-2 border-b border-line px-4 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="flex items-center justify-between gap-2 text-ink-soft sm:justify-start">
             <span>{t("app.batch.totalCount", { count: total })}</span>
             {filters.batch && (
               <Link
@@ -236,12 +236,12 @@ export async function CertificatesContent({
           <div
             role="group"
             aria-label={t("app.batch.viewLabel")}
-            className="inline-flex rounded-lg border border-line bg-surface p-0.5"
+            className="grid w-full grid-cols-2 rounded-lg border border-line bg-surface p-0.5 sm:inline-flex sm:w-auto"
           >
             <Link
               href={buildCertificatesHref(organization.slug, { ...keep, view: undefined })}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition-colors",
+                "inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition-colors",
                 view === "list" ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink",
               )}
             >
@@ -251,7 +251,7 @@ export async function CertificatesContent({
             <Link
               href={buildCertificatesHref(organization.slug, { ...keep, view: "grouped" })}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition-colors",
+                "inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition-colors",
                 view === "grouped" ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink",
               )}
             >

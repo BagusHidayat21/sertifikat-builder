@@ -55,11 +55,11 @@ function getToolbarGridClasses(filterCount: number): ToolbarGridClasses {
   if (filterCount === 3) {
     return {
       form: "grid grid-cols-2 gap-2 border-b border-line px-4 py-3 sm:grid-cols-6 sm:items-center sm:px-5 xl:flex xl:flex-nowrap",
-      search: "relative col-span-2 min-w-0 sm:col-span-4 xl:min-w-[13rem] xl:flex-1",
+      search: "relative col-span-2 min-w-0 sm:col-span-4 xl:min-w-[11rem] xl:flex-1",
       filterAt: (index) => {
-        if (index === 0) return "col-span-1 min-w-0 sm:col-span-2 xl:w-44 2xl:w-48 xl:shrink-0";
-        if (index === 1) return "col-span-1 min-w-0 sm:col-span-2 xl:w-40 2xl:w-48 xl:shrink-0";
-        return "col-span-2 min-w-0 sm:col-span-2 xl:w-36 2xl:w-40 xl:shrink-0";
+        if (index === 0) return "col-span-1 min-w-0 sm:col-span-2 xl:w-40 2xl:w-48 xl:shrink-0";
+        if (index === 1) return "col-span-1 min-w-0 sm:col-span-2 xl:w-36 2xl:w-44 xl:shrink-0";
+        return "col-span-2 min-w-0 sm:col-span-2 xl:w-32 2xl:w-40 xl:shrink-0";
       },
       actions:
         "col-span-2 flex items-center gap-2 [&>*]:flex-1 sm:col-span-2 xl:w-auto xl:shrink-0 xl:[&>*]:flex-none",

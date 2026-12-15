@@ -65,7 +65,7 @@ export async function TeamContent({
                   member.email?.split("@")[0] ??
                   (isSelf ? viewer.name : t("app.team.unnamed"));
                 return (
-                  <li key={member.memberId} className="flex items-center gap-3 px-5 py-3">
+                  <li key={member.memberId} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                     <UserAvatar
                       name={name}
                       avatarUrl={member.avatarUrl ?? (isSelf ? viewer.avatarUrl : null)}
@@ -117,7 +117,7 @@ export async function TeamContent({
               flush
             >
               {invites.length === 0 ? (
-                <div className="flex items-center gap-3 border-t border-line px-5 py-4 text-sm text-ink-soft">
+                <div className="flex items-center gap-3 border-t border-line px-4 py-4 text-sm text-ink-soft sm:px-5">
                   <Link2 className="size-4 shrink-0" aria-hidden="true" />
                   {t("app.team.noInvites")}
                 </div>
@@ -126,7 +126,7 @@ export async function TeamContent({
                   {invites.map((invite) => (
                     <li
                       key={invite.id}
-                      className="flex flex-wrap items-center gap-3 px-5 py-3 sm:flex-nowrap"
+                      className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:px-5"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold text-ink">

@@ -37,12 +37,12 @@ export default async function OrganizationShellLoading() {
             </div>
           ))}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-5">
+        <div className="flex flex-col items-center gap-2.5 border-t border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="h-5 w-44 animate-pulse rounded bg-surface motion-reduce:animate-none" />
-          <div className="flex items-center gap-1.5">
+          <div className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
+            <div className="h-9 w-20 animate-pulse rounded-lg bg-surface motion-reduce:animate-none" />
             <div className="h-9 w-24 animate-pulse rounded-lg bg-surface motion-reduce:animate-none" />
-            <div className="h-9 w-9 animate-pulse rounded-lg bg-surface motion-reduce:animate-none" />
-            <div className="h-9 w-9 animate-pulse rounded-lg bg-surface motion-reduce:animate-none" />
+            <div className="h-9 w-20 animate-pulse rounded-lg bg-surface motion-reduce:animate-none" />
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import type { Route } from "next";
+import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
 import { PAGE_SIZE_OPTIONS, withParams } from "@/lib/utils/list-params";
@@ -26,26 +27,35 @@ export function RowsPerPageSelect({
 
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor={id} className="text-xs font-medium text-ink-soft sm:text-sm">
+      <label
+        htmlFor={id}
+        className="whitespace-nowrap text-xs font-medium text-ink-soft sm:text-sm"
+      >
         {label}
       </label>
-      <select
-        id={id}
-        aria-label={ariaLabel}
-        value={pageSize}
-        onChange={(event) => {
-          const nextSize = Number.parseInt(event.target.value, 10);
-          const href = `${path}${withParams(params, { page: 1, perPage: nextSize })}` as Route;
-          router.push(href);
-        }}
-        className="h-9 rounded-lg border border-line bg-paper px-2.5 text-sm tabular-nums text-ink transition-colors hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-      >
-        {PAGE_SIZE_OPTIONS.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+      <div className="relative inline-flex items-center">
+        <select
+          id={id}
+          aria-label={ariaLabel}
+          value={pageSize}
+          onChange={(event) => {
+            const nextSize = Number.parseInt(event.target.value, 10);
+            const href = `${path}${withParams(params, { page: 1, perPage: nextSize })}` as Route;
+            router.push(href);
+          }}
+          className="h-9 cursor-pointer appearance-none rounded-lg border border-line bg-paper pl-2.5 pr-7 text-sm font-medium tabular-nums text-ink transition-colors hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+        >
+          {PAGE_SIZE_OPTIONS.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-2 size-3.5 text-ink-soft"
+          aria-hidden="true"
+        />
+      </div>
     </div>
   );
 }
@@ -89,7 +99,10 @@ export function JumpToPageForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex items-center gap-1.5">
-      <label htmlFor={id} className="text-xs font-medium text-ink-soft">
+      <label
+        htmlFor={id}
+        className="whitespace-nowrap text-xs font-medium text-ink-soft sm:text-sm"
+      >
         {label}
       </label>
       <input
@@ -102,7 +115,7 @@ export function JumpToPageForm({
         onChange={(event) => setValue(event.target.value)}
         placeholder={String(page)}
         aria-label={ariaLabel}
-        className="h-9 w-14 rounded-lg border border-line bg-paper px-2 text-center text-sm tabular-nums text-ink placeholder:text-ink-soft/70 hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="h-9 w-12 rounded-lg border border-line bg-paper px-1.5 text-center text-sm tabular-nums text-ink placeholder:text-ink-soft/70 hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:w-14 sm:px-2 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       <button
         type="submit"

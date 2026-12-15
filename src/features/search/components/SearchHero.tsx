@@ -25,6 +25,7 @@ export async function SearchHero({ defaultValue }: { defaultValue: string }) {
             formLabel: t("searchPage.formLabel"),
             placeholder: t("searchPage.placeholder"),
             submit: t("landing.verify.submit"),
+            clear: t("app.list.clearSearch"),
             hint: t("searchPage.hint"),
           }}
         />

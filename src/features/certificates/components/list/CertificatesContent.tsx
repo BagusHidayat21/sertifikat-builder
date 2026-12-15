@@ -12,6 +12,7 @@ import { getLanguage, getT } from "@/contexts/language/server";
 import { imageSrc } from "@/features/verification";
 import { hasOrgRole, type Organization } from "@/lib/auth/session-types";
 import { cn } from "@/lib/utils";
+import { PAGE_SIZE } from "@/lib/utils/list-params";
 import { getSiteUrl } from "@/lib/utils/site-url";
 import { groupCertificatesByBatch, UNGROUPED_BATCH } from "../../issue-batches";
 import {
@@ -71,13 +72,20 @@ export async function CertificatesContent({
   });
   const makeView = (row: CertificateRow) => toCertificateView(row, origin);
   const filtered = Boolean(filters.q || filters.template || filters.status || filters.batch);
+  const pageSize = filters.perPage ?? PAGE_SIZE;
+  const perPageParam = pageSize !== PAGE_SIZE ? String(pageSize) : undefined;
   const keep = {
     q: filters.q || undefined,
     batch: filters.batch || undefined,
     template: filters.template || undefined,
     status: filters.status || undefined,
     view: view === "grouped" ? "grouped" : undefined,
+    perPage: perPageParam,
   };
+  const resetHref = buildCertificatesHref(organization.slug, {
+    view: view === "grouped" ? "grouped" : undefined,
+    perPage: perPageParam,
+  });
 
   const batchOptions: FilterOption[] = [
     ...batchData.batches.map((b) => ({ value: b.name, label: b.name, count: b.count })),
@@ -169,7 +177,12 @@ export async function CertificatesContent({
         <ListSearch
           q={filters.q}
           placeholder={t("app.certs.search")}
-          keep={{ view: view === "grouped" ? "grouped" : undefined }}
+          keep={{
+            view: view === "grouped" ? "grouped" : undefined,
+            perPage: perPageParam,
+          }}
+          hasActiveFilters={filtered}
+          resetHref={resetHref}
         >
           <FilterCombobox
             name="batch"
@@ -332,6 +345,7 @@ export async function CertificatesContent({
           page={filters.page}
           total={total}
           params={keep}
+          pageSize={pageSize}
         />
       </section>
     </>

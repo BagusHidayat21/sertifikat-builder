@@ -1,12 +1,15 @@
+import type { Route } from "next";
+import Link from "next/link";
 import { Users } from "lucide-react";
 import { AppPageHeader } from "@/components/app/AppPageHeader";
 import { EmptyState } from "@/components/app/EmptyState";
 import { ListSearch } from "@/components/app/ListSearch";
 import { Pagination } from "@/components/app/Pagination";
 import { orgHref } from "@/components/app/nav";
+import { buttonStyles } from "@/components/site/button-styles";
 import { getLanguage, getT } from "@/contexts/language/server";
 import { hasOrgRole, type Organization } from "@/lib/auth/session-types";
-import type { ListParams } from "@/lib/utils/list-params";
+import { type ListParams, PAGE_SIZE, withParams } from "@/lib/utils/list-params";
 import { listRecipients, type RecipientRow } from "../../server";
 import { AddRecipientButton } from "./AddRecipientButton";
 import { ExportRecipientsButton } from "./ExportRecipientsButton";
@@ -43,7 +46,12 @@ export async function RecipientsContent({
   params: ListParams;
 }) {
   const [t, language] = await Promise.all([getT(), getLanguage()]);
-  const { rows, total } = await listRecipients(organization.id, params.q, params.page);
+  const { rows, total } = await listRecipients(
+    organization.id,
+    params.q,
+    params.page,
+    params.perPage,
+  );
   const canDelete = hasOrgRole(organization.role, ["owner", "manager"]);
   const date = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
     day: "numeric",
@@ -52,6 +60,8 @@ export async function RecipientsContent({
     timeZone: "Asia/Jakarta",
   });
   const path = orgHref(organization.slug, "penerima");
+  const perPageParam = params.perPage !== PAGE_SIZE ? String(params.perPage) : undefined;
+  const resetHref = `${path}${withParams({}, { perPage: perPageParam })}` as Route;
 
   return (
     <>
@@ -72,7 +82,13 @@ export async function RecipientsContent({
           aria-label={t("app.nav.recipients")}
           className="overflow-hidden rounded-2xl border border-line bg-paper"
         >
-          <ListSearch q={params.q} placeholder={t("app.recipients.search")} />
+          <ListSearch
+            q={params.q}
+            placeholder={t("app.recipients.search")}
+            keep={{ perPage: perPageParam }}
+            hasActiveFilters={Boolean(params.q)}
+            resetHref={resetHref}
+          />
           <RecipientSelectionBar
             slug={organization.slug}
             q={params.q}
@@ -86,6 +102,14 @@ export async function RecipientsContent({
                 icon={Users}
                 title={t("app.list.noMatch", { q: params.q })}
                 body={t("app.list.noMatchBody")}
+                action={
+                  <Link
+                    href={resetHref}
+                    className={buttonStyles({ variant: "secondary", size: "sm" })}
+                  >
+                    {t("app.list.resetFilters")}
+                  </Link>
+                }
               />
             ) : (
               <EmptyState
@@ -184,7 +208,8 @@ export async function RecipientsContent({
             path={path}
             page={params.page}
             total={total}
-            params={{ q: params.q || undefined }}
+            pageSize={params.perPage}
+            params={{ q: params.q || undefined, perPage: perPageParam }}
           />
         </section>
       </RecipientSelectionProvider>

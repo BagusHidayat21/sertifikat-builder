@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useLanguage } from "@/contexts/language";
 import { useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +45,7 @@ export function FilterCombobox({
   className,
 }: FilterComboboxProps) {
   const listId = useId();
+  const { t } = useLanguage();
   const rootRef = useRef<HTMLDivElement>(null);
   const hiddenRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -107,8 +109,10 @@ export function FilterCombobox({
         aria-controls={open ? listId : undefined}
         onClick={() => setOpen((prev) => !prev)}
         className={cn(
-          "flex h-10 w-full min-w-0 items-center justify-between gap-2 overflow-hidden rounded-[10px] border border-line bg-paper px-3 text-left text-sm transition-colors hover:border-ink/30 focus:border-brand",
-          value ? "font-medium text-ink" : "text-ink-soft",
+          "flex h-10 w-full min-w-0 items-center justify-between gap-2 overflow-hidden rounded-[10px] border bg-paper px-3 text-left text-sm transition-colors hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
+          value
+            ? "border-brand/50 bg-brand/[0.04] font-medium text-ink"
+            : "border-line text-ink-soft",
         )}
       >
         <span className="min-w-0 flex-1 truncate">{selectedLabel}</span>
@@ -150,8 +154,22 @@ export function FilterCombobox({
                     }
                   }}
                   placeholder={searchPlaceholder}
-                  className="h-8 w-full rounded-lg border border-line bg-surface pl-8 pr-2.5 text-xs text-ink placeholder:text-ink-soft/80 focus:border-brand"
+                  className="h-8 w-full rounded-lg border border-line bg-surface pl-8 pr-7 text-xs text-ink placeholder:text-ink-soft/80 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 [&::-webkit-search-cancel-button]:hidden"
                 />
+                {query.length > 0 && (
+                  <button
+                    type="button"
+                    aria-label={t("app.list.clearSearch")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setQuery("");
+                      searchRef.current?.focus();
+                    }}
+                    className="absolute right-1 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded text-ink-soft transition-colors hover:bg-paper hover:text-ink"
+                  >
+                    <X className="size-3" aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </div>
           )}

@@ -31,9 +31,10 @@ export const listRecipients = cache(
     tenantId: string,
     q: string,
     page: number,
+    perPage: number = PAGE_SIZE,
   ): Promise<{ rows: RecipientRow[]; total: number }> => {
     const sb = await createSessionServerClient();
-    const { from, to } = pageRange(page, PAGE_SIZE);
+    const { from, to } = pageRange(page, perPage);
     let query = sb
       .from("members")
       .select(COLUMNS, { count: "exact" })

@@ -7,25 +7,26 @@ import { getT } from "@/contexts/language/server";
 export default async function OrganizationShellLoading() {
   const t = await getT();
   return (
-    <div role="status" aria-busy="true" className="space-y-5">
+    <div role="status" aria-busy="true">
       <span className="sr-only">{t("app.loading.page")}</span>
 
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-2">
-          <div className="h-7 w-48 animate-pulse rounded-lg bg-surface motion-reduce:animate-none" />
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 space-y-2">
+          <div className="h-8 w-48 animate-pulse rounded-lg bg-surface motion-reduce:animate-none" />
           <div className="h-4 w-72 max-w-full animate-pulse rounded-lg bg-surface motion-reduce:animate-none" />
         </div>
-        <div className="h-9 w-36 animate-pulse rounded-[10px] bg-surface motion-reduce:animate-none" />
+        <div className="h-9 w-36 shrink-0 animate-pulse rounded-[10px] bg-surface motion-reduce:animate-none" />
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-line bg-paper">
-        <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
-          <div className="h-9 w-64 max-w-full animate-pulse rounded-[10px] bg-surface motion-reduce:animate-none" />
-          <div className="h-9 w-28 animate-pulse rounded-[10px] bg-surface motion-reduce:animate-none" />
+        <div className="flex flex-col gap-2 border-b border-line px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:px-5">
+          <div className="h-10 w-full animate-pulse rounded-[10px] bg-surface motion-reduce:animate-none sm:min-w-[13rem] sm:flex-1" />
+          <div className="h-10 w-full animate-pulse rounded-[10px] bg-surface motion-reduce:animate-none sm:w-44" />
+          <div className="h-10 w-full animate-pulse rounded-[10px] bg-surface motion-reduce:animate-none sm:w-24" />
         </div>
         <div className="divide-y divide-line">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <div key={index} className="flex items-center gap-4 px-4 py-4 sm:px-5">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div key={index} className="flex items-center gap-4 px-4 py-3.5 sm:px-5">
               <div className="size-10 shrink-0 animate-pulse rounded-lg bg-surface motion-reduce:animate-none" />
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="h-4 w-56 max-w-full animate-pulse rounded bg-surface motion-reduce:animate-none" />
@@ -34,6 +35,14 @@ export default async function OrganizationShellLoading() {
               <div className="hidden h-7 w-20 animate-pulse rounded-lg bg-surface motion-reduce:animate-none sm:block" />
             </div>
           ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-5">
+          <div className="h-5 w-44 animate-pulse rounded bg-surface motion-reduce:animate-none" />
+          <div className="flex items-center gap-1.5">
+            <div className="h-9 w-24 animate-pulse rounded-lg bg-surface motion-reduce:animate-none" />
+            <div className="h-9 w-9 animate-pulse rounded-lg bg-surface motion-reduce:animate-none" />
+            <div className="h-9 w-9 animate-pulse rounded-lg bg-surface motion-reduce:animate-none" />
+          </div>
         </div>
       </div>
     </div>

@@ -94,11 +94,7 @@ export function BatchActionsBar({
         <button
           type="button"
           onClick={() => panel.openPrint({ certificateIds, label })}
-          className={buttonStyles({
-            variant: "secondary",
-            size: "sm",
-            className: "whitespace-nowrap",
-          })}
+          className={buttonStyles({ variant: "secondary", size: "sm", className: "whitespace-nowrap" })}
         >
           <Printer aria-hidden="true" />
           {t("app.issue.history.print", { count: certificateIds.length })}
@@ -109,11 +105,7 @@ export function BatchActionsBar({
         type="button"
         onClick={() => void handleDownloadZip()}
         disabled={Boolean(zipProgress)}
-        className={buttonStyles({
-          variant: "secondary",
-          size: "sm",
-          className: "whitespace-nowrap",
-        })}
+        className={buttonStyles({ variant: "secondary", size: "sm", className: "whitespace-nowrap" })}
       >
         {zipProgress ? (
           <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -223,3 +215,4 @@ export function BatchActionsBar({
     </div>
   );
 }
+

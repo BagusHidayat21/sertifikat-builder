@@ -71,3 +71,4 @@ export async function runCertificatesZipDownload(
     toast.error(t("app.certs.zip.failed"));
   }
 }
+

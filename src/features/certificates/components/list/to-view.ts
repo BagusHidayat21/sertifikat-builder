@@ -14,6 +14,7 @@ export function toCertificateView(row: CertificateRow, origin: string): Certific
     category: row.category,
     templateName: row.templateName,
     expired: isCertificateExpired(row.expiredDate),
+    emailSentAt: row.emailSentAt,
     imageUrl: imageSrc(row.imageUrl, row.updatedAt),
     scoreImageUrl: imageSrc(row.scoreImageUrl, row.updatedAt),
     pdfUrl: imageSrc(row.pdfUrl, row.updatedAt),

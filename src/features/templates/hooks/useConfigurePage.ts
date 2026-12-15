@@ -56,7 +56,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const templateId = options.templateId ?? searchParams?.get("template");
-  const exitHref: Route = options.exitHref ?? "/templates";
+  const exitHref: Route = options.exitHref ?? "/dashboard";
   // The new dashboard sets the title through metadata; only the legacy page sets it here.
   const managesTitle = options.templateId === undefined;
 

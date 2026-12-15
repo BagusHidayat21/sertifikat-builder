@@ -83,7 +83,7 @@ const nextConfig = {
   // Old addresses that still appear in bookmarks, emails and printed QR codes.
   async redirects() {
     return [
-      { source: "/members", destination: "/data", permanent: true },
+      { source: "/members", destination: "/dashboard", permanent: true },
       // The categories page was a placeholder; certificates are found through search.
       { source: "/categories", destination: "/search", permanent: true },
       // The old certificate detail page showed the same data as the check page.
@@ -92,8 +92,14 @@ const nextConfig = {
         destination: "/cek/:certificate_no",
         permanent: true,
       },
-      // The account page moved into the new dashboard; /akun opens it in the viewer's organization.
+      // Legacy dashboard addresses now redirect to the redesigned dashboard.
       { source: "/profile", destination: "/akun", permanent: true },
+      { source: "/certificates", destination: "/dashboard", permanent: true },
+      { source: "/data", destination: "/dashboard", permanent: true },
+      { source: "/templates", destination: "/dashboard", permanent: true },
+      { source: "/templates/configure", destination: "/dashboard", permanent: true },
+      { source: "/tenants", destination: "/dashboard", permanent: true },
+      { source: "/tenants/:tenantId", destination: "/dashboard", permanent: true },
     ];
   },
 };

@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2, Send } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog";
@@ -39,6 +40,7 @@ export function SendCertificateDialog({
 
 function SendForm({ certificate, onDone }: { certificate: CertificateView; onDone: () => void }) {
   const { t } = useLanguage();
+  const router = useRouter();
   const [email, setEmail] = useState(certificate.email ?? "");
   const [subject, setSubject] = useState(
     t("app.certs.send.defaultSubject", { number: certificate.certificateNo }),
@@ -60,6 +62,7 @@ function SendForm({ certificate, onDone }: { certificate: CertificateView; onDon
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          certificateId: certificate.id,
           recipientEmail: email.trim(),
           recipientName: certificate.name,
           imageUrl: certificate.imageUrl,
@@ -74,6 +77,7 @@ function SendForm({ certificate, onDone }: { certificate: CertificateView; onDon
       });
       if (!response.ok) throw new Error(String(response.status));
       toast.success(t("app.certs.send.done", { email: email.trim() }));
+      router.refresh();
       onDone();
     } catch {
       setError("failed");

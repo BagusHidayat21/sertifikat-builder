@@ -1693,6 +1693,8 @@ export const en: Record<TranslationKey, string> = {
   "app.certs.copyLink": "Copy check link",
   "app.certs.linkCopied": "Check link copied.",
   "app.certs.sendEmail": "Send by email",
+  "app.certs.emailSent": "Emailed",
+  "app.certs.emailSentAt": "Emailed on {date}",
   "app.certs.deleteTitle": "Delete this certificate?",
   "app.certs.deleteBody":
     "Certificate {number} and its images will be deleted. Its check page will stop working.",

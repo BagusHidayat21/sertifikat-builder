@@ -1,6 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { FileBadge, Folder, Layers, List, Stamp } from "lucide-react";
+import { FileBadge, Folder, Layers, List, Mail, Stamp } from "lucide-react";
 import { AppPageHeader } from "@/components/app/AppPageHeader";
 import { EmptyState } from "@/components/app/EmptyState";
 import { FilterCombobox, type FilterOption } from "@/components/app/FilterCombobox";
@@ -148,6 +148,15 @@ export async function CertificatesContent({
         >
           {t(expired ? "app.recent.expired" : "app.recent.valid")}
         </span>
+        {row.emailSentAt && (
+          <span
+            title={t("app.certs.emailSentAt", { date: date.format(new Date(row.emailSentAt)) })}
+            className="hidden shrink-0 items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-xs font-medium text-brand-strong lg:inline-flex"
+          >
+            <Mail className="size-3" aria-hidden="true" />
+            {t("app.certs.emailSent")}
+          </span>
+        )}
         <div className="flex shrink-0 items-center gap-1">
           <QuickCopyLinkButton certificate={certificate} />
           <CertificateActions certificate={certificate} />

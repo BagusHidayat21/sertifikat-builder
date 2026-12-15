@@ -10,6 +10,7 @@ export interface CertificateView {
   templateName: string | null;
   /** Past its expiry date (WIB). */
   expired: boolean;
+  emailSentAt: string | null;
   imageUrl: string | null;
   scoreImageUrl: string | null;
   pdfUrl: string | null;

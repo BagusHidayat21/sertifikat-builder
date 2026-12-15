@@ -1784,6 +1784,9 @@ export const en: Record<TranslationKey, string> = {
   "app.editor.preview.sample":
     "Sample data for {name}. Fill the sample text fields in the right panel to change it.",
   "app.editor.preview.download": "Download sample",
+  "app.editor.preview.modeLabel": "Preview mode",
+  "app.editor.preview.modeFull": "Full",
+  "app.editor.preview.modePrint": "Print version (blank paper)",
   "app.certs.preview": "Preview",
   "app.certs.previewOf": "Preview the certificate of {name}",
   "app.certs.panel.recipient": "Recipient",
@@ -1968,7 +1971,13 @@ export const en: Record<TranslationKey, string> = {
     "Certificates are drawn and saved in this browser. Keep this tab open until it finishes.",
   "app.issue.review.previewAlt": "Preview of the certificate for {name}",
   "app.issue.review.previewNote":
-    "The number and QR in this preview are examples; real ones are made when issued.",
+    "Preview uses the row's real data; blank numbers and QR codes show the template's format.",
+  "app.issue.review.previewNotePrint":
+    "Blank-paper print preview: only elements printed on pre-printed paper (no background or digital signatures).",
+  "app.issue.review.longestLabel": "Check longest text:",
+  "app.issue.review.longestChip": "{field} (row {row})",
+  "app.issue.review.distributionTitle": "Unique data summary",
+  "app.issue.review.distributionHint": "Verify category counts and spelling before issuing.",
   "app.issue.review.previewPerson": "Recipient",
   "app.issue.review.previewOf": "of {total}",
   "app.issue.review.previewRecord": "row {n}",

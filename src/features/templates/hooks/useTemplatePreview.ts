@@ -7,8 +7,15 @@ import {
   type RenderValues,
 } from "@/lib/render/build-render-params";
 import { renderCertificate } from "@/lib/render/certificate-render";
+import { resolvePrintSettings, type RenderMode } from "@/lib/render/print-mode";
+import { filterPhotoLayers } from "@/lib/render/utils/template-asset-url";
 import { certificateOrigin } from "@/lib/utils/site-url";
-import type { LineLayerConfig, PhotoLayerConfig, QRCodeLayerConfig } from "@/types/template-layout";
+import type {
+  LineLayerConfig,
+  PhotoLayerConfig,
+  PrintSettings,
+  QRCodeLayerConfig,
+} from "@/types/template-layout";
 import { buildPreviewValues } from "../preview-sample";
 import type { TextLayer } from "./configure/types";
 
@@ -49,6 +56,10 @@ interface UseTemplatePreviewOptions {
   revision?: string | number;
   /** Layouts saved before version 1.1 need the renderer's built-in nudges (default). */
   legacyAdjustments?: boolean;
+  /** Preview mode: `"full"` (default) or `"print"` (blank paper without preprinted layers). */
+  mode?: RenderMode;
+  /** Template print settings used when `mode === "print"`. */
+  printSettings?: PrintSettings;
 }
 
 function todayInJakarta(): string {
@@ -68,8 +79,10 @@ export function useTemplatePreview({
   values: given,
   revision = 0,
   legacyAdjustments,
+  mode = "full",
+  printSettings,
 }: UseTemplatePreviewOptions): PreviewState {
-  const runKey = open ? `${templateId}:${revision}` : null;
+  const runKey = open ? `${templateId}:${mode}:${revision}` : null;
   const [result, setResult] = useState<{ key: string; state: PreviewState } | null>(null);
 
   useEffect(() => {
@@ -86,9 +99,12 @@ export function useTemplatePreview({
         today: todayInJakarta(),
         verifyUrl,
       });
+    const print = mode === "print" ? resolvePrintSettings(printSettings) : null;
 
     Promise.all(
       sides.map(async (input): Promise<RenderedSide> => {
+        const photoLayers =
+          mode === "print" ? filterPhotoLayers(input.photoLayers, false) : input.photoLayers;
         const { canvas, boxes } = await renderCertificate(
           buildSideRenderParams({
             side: input.side,
@@ -96,13 +112,20 @@ export function useTemplatePreview({
             templateName,
             templateImageUrl: input.imageUrl,
             textLayers: input.textLayers,
-            photoLayers: input.photoLayers,
+            photoLayers,
             qrLayers: input.qrLayers,
             lineLayers: input.lineLayers,
             values,
             verifyUrl,
             legacyAdjustments,
           }),
+          print
+            ? {
+                mode: "print",
+                ink: print.forceMonochrome ? "#000000" : undefined,
+                backgroundLayer: print.background[input.side],
+              }
+            : undefined,
         );
         return {
           side: input.side,

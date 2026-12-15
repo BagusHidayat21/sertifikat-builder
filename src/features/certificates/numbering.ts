@@ -63,10 +63,14 @@ export async function allocateCertificateNumbers(
 
 /**
  * What the template's numbers will look like, without reserving anything: every pattern formatted
- * with sequence 1. For previews only; the real sequence is taken when a certificate is issued.
+ * with `seq` (default 1). For previews only; the real sequence is taken when a certificate is issued.
  */
-export function sampleNumbers(config: NumberingConfig, issueDate: string): AllocatedNumbers {
-  const fmt = (pattern: string) => formatNumberPattern(pattern, 1, issueDate);
+export function sampleNumbers(
+  config: NumberingConfig,
+  issueDate: string,
+  seq = 1,
+): AllocatedNumbers {
+  const fmt = (pattern: string) => formatNumberPattern(pattern, seq, issueDate);
   return {
     certificateNo: fmt(config.certificateNo),
     checkNumber: config.checkNumber ? fmt(config.checkNumber) : undefined,

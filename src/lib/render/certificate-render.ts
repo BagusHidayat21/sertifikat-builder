@@ -210,6 +210,11 @@ export async function renderCertificateToDataURL(params: RenderCertificateParams
  */
 export async function renderCertificate(
   params: RenderCertificateParams,
+  options: {
+    mode?: RenderMode;
+    ink?: string;
+    backgroundLayer?: PrintLayer;
+  } = {},
 ): Promise<RenderedCertificate> {
   // CRITICAL: Wait for fonts to load before rendering
   // Font rendering differences between CSS and Canvas can cause positioning issues
@@ -234,10 +239,18 @@ export async function renderCertificate(
     throw new Error("Failed to get canvas context");
   }
 
-  // Draw template background
-  ctx.drawImage(img, 0, 0, finalWidth, finalHeight);
+  const mode = options.mode ?? "full";
+  if (isDrawnIn(mode, options.backgroundLayer ?? "preprinted")) {
+    ctx.drawImage(img, 0, 0, finalWidth, finalHeight);
+  } else {
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, finalWidth, finalHeight);
+  }
 
-  const boxes = await drawCertificateLayers(ctx, params, finalWidth, finalHeight);
+  const boxes = await drawCertificateLayers(ctx, params, finalWidth, finalHeight, {
+    mode,
+    ink: options.ink,
+  });
 
   return { canvas, boxes };
 }
@@ -370,7 +383,9 @@ export async function drawCertificateLayers(
       }
     } else if (layerWrapper.type === "qr") {
       // ===== RENDER QR CODE LAYER =====
-      const qrLayer = layerWrapper.data as RenderQRLayer;
+      const rawQr = layerWrapper.data as RenderQRLayer;
+      const qrLayer =
+        options.ink && !rawQr.keepColor ? { ...rawQr, foregroundColor: options.ink } : rawQr;
       try {
         const box = await renderQRLayer(ctx, qrLayer, finalWidth, finalHeight);
         boxes.push({ id: qrLayer.id, kind: "qr", ...box, rotation: qrLayer.rotation });

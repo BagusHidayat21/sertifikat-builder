@@ -7,7 +7,9 @@ import { AppDialog, dialogFooter } from "@/components/app/AppDialog";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import type { CertificateSide } from "@/lib/render/build-render-params";
+import type { RenderMode } from "@/lib/render/print-mode";
 import { cn } from "@/lib/utils";
+import type { PrintSettings } from "@/types/template-layout";
 import { type PreviewSideInput, useTemplatePreview } from "../../hooks/useTemplatePreview";
 import { PREVIEW_SAMPLE } from "../../preview-sample";
 
@@ -19,6 +21,7 @@ interface TemplatePreviewDialogProps {
   previewTexts: Record<string, string>;
   /** Aspect of the front design, for the placeholder while drawing. */
   aspect: { width: number; height: number } | null;
+  printSettings?: PrintSettings;
 }
 
 /**
@@ -32,15 +35,19 @@ export function TemplatePreviewDialog({
   sides,
   previewTexts,
   aspect,
+  printSettings,
 }: TemplatePreviewDialogProps) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<CertificateSide>("certificate");
+  const [mode, setMode] = useState<RenderMode>("full");
   const preview = useTemplatePreview({
     open,
     templateId: template.id,
     templateName: template.name,
     sides,
     previewTexts,
+    mode,
+    printSettings,
   });
 
   const rendered = preview.status === "ready" ? preview.sides : [];
@@ -60,6 +67,7 @@ export function TemplatePreviewDialog({
 
   function close() {
     setTab("certificate");
+    setMode("full");
     onOpenChange(false);
   }
 
@@ -72,29 +80,62 @@ export function TemplatePreviewDialog({
       size="xl"
     >
       <div className="space-y-4 px-5 py-4">
-        {sides.length > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {sides.length > 1 ? (
+            <div
+              role="tablist"
+              aria-label={t("app.editor.preview.sides")}
+              className="inline-flex rounded-lg border border-line bg-surface p-0.5"
+            >
+              {sides.map(({ side }) => (
+                <button
+                  key={side}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === side}
+                  onClick={() => setTab(side)}
+                  className={cn(
+                    "h-8 rounded-md px-3.5 text-sm font-semibold transition-colors",
+                    tab === side ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink",
+                  )}
+                >
+                  {t(
+                    side === "certificate" ? "app.editor.preview.front" : "app.editor.preview.back",
+                  )}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span />
+          )}
           <div
             role="tablist"
-            aria-label={t("app.editor.preview.sides")}
+            aria-label={t("app.editor.preview.modeLabel")}
             className="inline-flex rounded-lg border border-line bg-surface p-0.5"
           >
-            {sides.map(({ side }) => (
+            {(["full", "print"] as const).map((nextMode) => (
               <button
-                key={side}
+                key={nextMode}
                 type="button"
                 role="tab"
-                aria-selected={tab === side}
-                onClick={() => setTab(side)}
+                aria-selected={mode === nextMode}
+                onClick={() => setMode(nextMode)}
                 className={cn(
-                  "h-8 rounded-md px-3.5 text-sm font-semibold transition-colors",
-                  tab === side ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink",
+                  "h-8 rounded-md px-3 text-xs font-semibold transition-colors",
+                  mode === nextMode
+                    ? "bg-paper text-ink shadow-sm"
+                    : "text-ink-soft hover:text-ink",
                 )}
               >
-                {t(side === "certificate" ? "app.editor.preview.front" : "app.editor.preview.back")}
+                {t(
+                  nextMode === "full"
+                    ? "app.editor.preview.modeFull"
+                    : "app.editor.preview.modePrint",
+                )}
               </button>
             ))}
           </div>
-        )}
+        </div>
 
         {overflow.length > 0 && (
           <p

@@ -276,6 +276,7 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
         sides={previewSides}
         previewTexts={previewTexts}
         aspect={certificateImageDimensions}
+        printSettings={printSettings}
       />
       <ConfirmDialog
         open={confirmLeaveOpen}

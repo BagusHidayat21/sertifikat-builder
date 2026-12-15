@@ -1780,6 +1780,13 @@ export const id = {
   "app.editor.redo": "Ulangi (Ctrl+Shift+Z)",
   "app.editor.unsaved": "Belum disimpan",
   "app.editor.saved": "Tersimpan",
+  "app.editor.exportJson": "Ekspor layout JSON",
+  "app.editor.importJson": "Impor layout JSON",
+  "app.editor.exportSuccess": "File layout JSON diunduh.",
+  "app.editor.importSuccess": "Layout JSON dimuat ke kanvas. Periksa lalu klik Simpan.",
+  "app.editor.importInvalidJson": "File bukan JSON yang valid.",
+  "app.editor.importInvalidLayout":
+    "Struktur JSON tidak sesuai format layout Certify (wajib punya layer sertifikat).",
   "app.editor.leaveTitle": "Keluar tanpa menyimpan?",
   "app.editor.leaveBody":
     "Perubahan tata letak yang belum disimpan akan hilang jika Anda meninggalkan editor sekarang.",

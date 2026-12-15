@@ -1778,6 +1778,13 @@ export const en: Record<TranslationKey, string> = {
   "app.editor.redo": "Redo (Ctrl+Shift+Z)",
   "app.editor.unsaved": "Unsaved changes",
   "app.editor.saved": "Saved",
+  "app.editor.exportJson": "Export layout JSON",
+  "app.editor.importJson": "Import layout JSON",
+  "app.editor.exportSuccess": "Layout JSON file downloaded.",
+  "app.editor.importSuccess": "Layout JSON loaded onto the canvas. Review and click Save.",
+  "app.editor.importInvalidJson": "The file is not valid JSON.",
+  "app.editor.importInvalidLayout":
+    "JSON structure does not match Certify layout format (certificate text layers required).",
   "app.editor.leaveTitle": "Leave without saving?",
   "app.editor.leaveBody": "Unsaved layout changes will be lost if you leave the editor now.",
   "app.editor.leaveConfirm": "Leave",

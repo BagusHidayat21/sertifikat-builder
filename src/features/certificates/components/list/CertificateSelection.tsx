@@ -2,6 +2,7 @@
 
 import {
   FileSpreadsheet,
+  FolderArchive,
   FolderPen,
   Loader2,
   Mail,
@@ -16,6 +17,7 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { cn } from "@/lib/utils";
 import { fetchCertificatesForBulkAction, listMatchingCertificateIds } from "../../actions";
+import { downloadCertificatesZip } from "../../download-zip";
 import { buildCertificateExportRows, certificateExportFileName } from "../../export-rows";
 import { BatchRenameDialog } from "./BatchRenameDialog";
 import { BulkDeleteCertificatesDialog } from "./BulkDeleteCertificatesDialog";
@@ -89,6 +91,7 @@ export function CertificateSelectionBar({
   const pageBox = useRef<HTMLInputElement>(null);
   const [loadingAll, setLoadingAll] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
@@ -165,6 +168,29 @@ export function CertificateSelectionBar({
     }
   }
 
+  async function handleDownloadZip() {
+    if (zipProgress || selectedIds.length === 0) return;
+    setZipProgress({ done: 0, total: selectedIds.length });
+    try {
+      const res = await downloadCertificatesZip(selectedIds, selectionLabel, {
+        onProgress: (done, total) => setZipProgress({ done, total }),
+      });
+      if (res.downloaded === 0) {
+        toast.error(t("app.certs.zip.failed"));
+      } else if (res.failed > 0) {
+        toast.warning(
+          t("app.certs.zip.partial", { downloaded: res.downloaded, failed: res.failed }),
+        );
+      } else {
+        toast.success(t("app.certs.zip.done", { count: res.downloaded }));
+      }
+    } catch {
+      toast.error(t("app.certs.zip.failed"));
+    } finally {
+      setZipProgress(null);
+    }
+  }
+
   return (
     <div
       role="group"
@@ -238,6 +264,21 @@ export function CertificateSelectionBar({
                 <FileSpreadsheet aria-hidden="true" />
               )}
               {t("app.certs.export.excel")}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDownloadZip()}
+              disabled={Boolean(zipProgress)}
+              className={buttonStyles({ variant: "secondary", size: "sm" })}
+            >
+              {zipProgress ? (
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                <FolderArchive aria-hidden="true" />
+              )}
+              {zipProgress
+                ? t("app.certs.zip.progress", { done: zipProgress.done, total: zipProgress.total })
+                : t("app.certs.zip.button")}
             </button>
             <button
               type="button"

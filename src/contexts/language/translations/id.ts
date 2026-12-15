@@ -261,6 +261,7 @@ export const id = {
   "certificates.edit.checking": "Memeriksa apakah gambar bisa dibuat ulang...",
   "certificates.edit.willRerender":
     "Gambar dan PDF akan dibuat ulang dan menimpa file lama saat disimpan. Tautan dan QR tetap sama.",
+  "certificates.edit.customSection": "Data tambahan & nilai ({count})",
   "certificates.edit.noRenderData":
     "Sertifikat ini dibuat sebelum fitur render ulang. Perubahan hanya memperbarui data; gambar dan PDF tetap seperti semula.",
   "certificates.edit.noTemplate":
@@ -1607,6 +1608,13 @@ export const id = {
   "app.certs.bulkRerender.failed": "Gagal merender ulang sertifikat.",
   "app.batch.rerender": "Render ulang batch",
   "app.batch.delete": "Hapus batch",
+  "app.batch.zip": "Unduh ZIP",
+  "app.batch.templateOutdated": "Template diperbarui",
+  "app.certs.zip.button": "Unduh ZIP",
+  "app.certs.zip.progress": "Mengemas ZIP ({done}/{total})…",
+  "app.certs.zip.done": "{count} file sertifikat dikemas ke ZIP.",
+  "app.certs.zip.partial": "{downloaded} file masuk ZIP, {failed} gagal diunduh.",
+  "app.certs.zip.failed": "Gagal mengemas ZIP sertifikat.",
   "app.certs.copyLinkFor": "Salin tautan cek untuk {number}",
   "app.certs.export.excel": "Ekspor Excel",
   "app.certs.export.done": "Rekap {count} sertifikat diunduh.",

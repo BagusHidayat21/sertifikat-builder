@@ -42,6 +42,7 @@ export interface CertificateRow {
   email: string | null;
   templateId: string | null;
   templateName: string | null;
+  templateUpdatedAt: string | null;
   batchName: string | null;
   category: string | null;
   issueDate: string;
@@ -56,7 +57,7 @@ export interface CertificateRow {
 }
 
 const COLUMNS =
-  "id, certificate_no, name, template_id, batch_name, category, issue_date, expired_date, certificate_image_url, certificate_thumbnail_url, score_image_url, pdf_url, xid, created_at, updated_at, members(email), templates(name)";
+  "id, certificate_no, name, template_id, batch_name, category, issue_date, expired_date, certificate_image_url, certificate_thumbnail_url, score_image_url, pdf_url, xid, created_at, updated_at, members(email), templates(name, updated_at)";
 
 /** Today in Indonesia (WIB) as YYYY-MM-DD, the day certificates expire on. */
 export function todayInJakarta(now = new Date()): string {
@@ -65,7 +66,7 @@ export function todayInJakarta(now = new Date()): string {
 
 function toRow(row: Record<string, unknown>): CertificateRow {
   const member = row.members as { email: string | null } | null;
-  const template = row.templates as { name: string } | null;
+  const template = row.templates as { name: string; updated_at?: string | null } | null;
   return {
     id: row.id as string,
     certificateNo: row.certificate_no as string,
@@ -73,6 +74,7 @@ function toRow(row: Record<string, unknown>): CertificateRow {
     email: member?.email ?? null,
     templateId: (row.template_id as string | null) ?? null,
     templateName: template?.name ?? null,
+    templateUpdatedAt: template?.updated_at ?? null,
     batchName: (row.batch_name as string | null) ?? null,
     category: (row.category as string | null) ?? null,
     issueDate: row.issue_date as string,

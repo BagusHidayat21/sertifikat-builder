@@ -18,6 +18,7 @@ import {
   renderCertificateToDataURL,
   type RenderCertificateParams,
 } from "@/lib/render/certificate-render";
+import { autoPopulatePrestasi } from "@/lib/utils/score-predicates";
 import { generateThumbnail } from "@/lib/utils/thumbnail";
 import { filterPhotoLayers } from "@/lib/render/utils/template-asset-url";
 import { usesLegacyAdjustments, type TemplateLayoutConfig } from "@/types/template-layout";
@@ -33,6 +34,8 @@ export interface RerenderEdits {
   description: string;
   issue_date: string;
   expired_date: string;
+  /** Optional overrides for custom/score fields stored in `certificate_render_data`. */
+  customValues?: Record<string, string>;
 }
 
 export interface RerenderInput {
@@ -111,9 +114,9 @@ export async function buildRerenderPlan(input: RerenderInput): Promise<RerenderP
   const defaults = layoutToCertificateDefaults(template, layout);
   if (!defaults) throw new Error("Template layout not configured");
 
-  const certData = followName(renderData.certData, renderData.memberName, name) ?? {};
-  const excelRowData = followName(renderData.excelRowData, renderData.memberName, name);
-  const scoreData = followName(renderData.scoreData, renderData.memberName, name);
+  let certData = followName(renderData.certData, renderData.memberName, name) ?? {};
+  let excelRowData = followName(renderData.excelRowData, renderData.memberName, name);
+  let scoreData = followName(renderData.scoreData, renderData.memberName, name);
   const checkNumber = certificate.check_number || renderData.numberingVars.check_number || "";
   const verifyUrl = buildVerifyUrl(certificate.check_number || edits.certificate_no);
   const numberingVars: Record<string, string> = {
@@ -122,6 +125,36 @@ export async function buildRerenderPlan(input: RerenderInput): Promise<RerenderP
     verify_url: verifyUrl,
     nama_kapital: name.toLocaleUpperCase("id-ID"),
   };
+
+  if (edits.customValues) {
+    const hasExcel = Boolean(excelRowData);
+    const nextExcel = excelRowData ? { ...excelRowData } : undefined;
+    const nextScore = scoreData ? { ...scoreData } : undefined;
+    const nextCert = { ...certData };
+
+    for (const [key, rawValue] of Object.entries(edits.customValues)) {
+      const value = rawValue.trim();
+      if (Object.prototype.hasOwnProperty.call(numberingVars, key)) {
+        numberingVars[key] = value;
+      }
+      if (nextScore && Object.prototype.hasOwnProperty.call(nextScore, key)) {
+        if (value) nextScore[key] = value;
+        else delete nextScore[key];
+      }
+      if (nextExcel && (hasExcel || Object.prototype.hasOwnProperty.call(nextExcel, key))) {
+        if (value) nextExcel[key] = value;
+        else delete nextExcel[key];
+      }
+      if (!hasExcel || Object.prototype.hasOwnProperty.call(nextCert, key)) {
+        if (value) nextCert[key] = value;
+        else delete nextCert[key];
+      }
+    }
+
+    certData = nextCert;
+    excelRowData = nextExcel;
+    scoreData = nextScore ? autoPopulatePrestasi(nextScore) : nextScore;
+  }
 
   const values: RenderValues = {
     memberName: name,

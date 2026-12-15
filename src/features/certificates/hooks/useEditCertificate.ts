@@ -5,6 +5,7 @@ import { confirmToast } from "@/components/shared/ConfirmToast";
 import { getTemplate, type Template } from "@/features/templates";
 import type { TemplateLayoutConfig } from "@/types/template-layout";
 import { certificateImageSrc } from "../image-src";
+import { fieldLabel, issueFields } from "../issue-plan";
 import { getRenderData, saveRenderData } from "../render-data";
 import {
   buildRerenderPlan,
@@ -29,6 +30,70 @@ export interface EditDraft {
 export type EditField = keyof EditDraft;
 export type EditErrors = Partial<Record<EditField, string>>;
 
+export interface CustomEditField {
+  id: string;
+  label: string;
+}
+
+const STANDARD_SKIP_KEYS = new Set([
+  "certificate_no",
+  "name",
+  "nama",
+  "description",
+  "issue_date",
+  "expired_date",
+  "score_date",
+  "expiry_date",
+  "check_number",
+  "verify_url",
+  "nama_kapital",
+]);
+
+function extractCustomFieldsAndValues(
+  template: Template | null,
+  layout: TemplateLayoutConfig | null,
+  renderData: CertificateRenderData | null,
+): { fields: CustomEditField[]; values: Record<string, string> } {
+  if (!renderData) return { fields: [], values: {} };
+  const fields: CustomEditField[] = [];
+  const seen = new Set<string>();
+  const addField = (id: string, label?: string) => {
+    if (!id || STANDARD_SKIP_KEYS.has(id) || seen.has(id)) return;
+    seen.add(id);
+    fields.push({ id, label: label ?? fieldLabel(id) });
+  };
+
+  if (layout) {
+    const discovered = issueFields(layout, Boolean(template?.is_dual_template));
+    for (const f of [...discovered.custom, ...discovered.scores]) {
+      addField(f.id, f.label);
+    }
+  }
+  for (const source of [
+    renderData.numberingVars,
+    renderData.excelRowData,
+    renderData.scoreData,
+    renderData.certData,
+  ]) {
+    if (!source) continue;
+    for (const key of Object.keys(source)) {
+      addField(key);
+    }
+  }
+
+  const values: Record<string, string> = {};
+  for (const { id } of fields) {
+    const raw =
+      renderData.numberingVars?.[id] ??
+      renderData.scoreData?.[id] ??
+      renderData.excelRowData?.[id] ??
+      renderData.certData?.[id] ??
+      "";
+    values[id] = typeof raw === "string" ? raw : String(raw ?? "");
+  }
+  return { fields, values };
+}
+
 /** Everything the dialog needs to know about re-rendering this certificate. */
 interface LoadedContext {
   certificateId: string;
@@ -37,6 +102,8 @@ interface LoadedContext {
   renderData: CertificateRenderData | null;
   blocker: RerenderBlocker | null;
   layoutChanged: boolean;
+  customFields: CustomEditField[];
+  initialCustomValues: Record<string, string>;
 }
 
 interface PreviewState {
@@ -111,13 +178,14 @@ function validate(draft: EditDraft): EditErrors {
   return errors;
 }
 
-function toEdits(draft: EditDraft): RerenderEdits {
+function toEdits(draft: EditDraft, customValues?: Record<string, string>): RerenderEdits {
   return {
     certificate_no: draft.certificate_no.trim(),
     name: draft.name.trim(),
     description: draft.description,
     issue_date: draft.issue_date,
     expired_date: draft.expired_date,
+    ...(customValues ? { customValues } : {}),
   };
 }
 
@@ -129,6 +197,7 @@ interface UseEditCertificateOptions {
 export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
   const [editing, setEditing] = useState<Certificate | null>(null);
   const [draft, setDraft] = useState<EditDraft | null>(null);
+  const [customDraft, setCustomDraft] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Partial<Record<EditField, boolean>>>({});
   const [loaded, setLoaded] = useState<LoadedContext | null>(null);
   const [preview, setPreview] = useState<PreviewState>(EMPTY_PREVIEW);
@@ -137,6 +206,7 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
   const openEdit = useCallback((certificate: Certificate) => {
     setEditing(certificate);
     setDraft(toDraft(certificate));
+    setCustomDraft({});
     setTouched({});
     setPreview(EMPTY_PREVIEW);
   }, []);
@@ -144,6 +214,7 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
   const close = useCallback(() => {
     setEditing(null);
     setDraft(null);
+    setCustomDraft({});
     setPreview(EMPTY_PREVIEW);
   }, []);
 
@@ -160,6 +231,12 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
       ]);
       const layout = template?.layout_config ?? null;
       if (cancelled) return;
+      const { fields: customFields, values: initialCustomValues } = extractCustomFieldsAndValues(
+        template,
+        layout,
+        renderData,
+      );
+      setCustomDraft(initialCustomValues);
       setLoaded({
         certificateId: editingId,
         template,
@@ -167,6 +244,8 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
         renderData,
         blocker: rerenderBlocker({ renderData, template, layout }),
         layoutChanged: !!renderData && !!layout && layoutChangedSince(renderData, layout),
+        customFields,
+        initialCustomValues,
       });
     })();
     return () => {
@@ -189,8 +268,14 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
         : [],
     [draft, original],
   );
-  const hasChanges = changedFields.length > 0;
-  const renderChanged = changedFields.some((f) => RENDERED_FIELDS.includes(f));
+  const customChanged = useMemo(() => {
+    if (!context) return false;
+    return context.customFields.some(
+      ({ id }) => (customDraft[id] ?? "") !== (context.initialCustomValues[id] ?? ""),
+    );
+  }, [context, customDraft]);
+  const hasChanges = changedFields.length > 0 || customChanged;
+  const renderChanged = changedFields.some((f) => RENDERED_FIELDS.includes(f)) || customChanged;
   const willRerender = canRerender && renderChanged;
 
   const setField = useCallback((field: EditField, value: string) => {
@@ -198,13 +283,17 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
     setTouched((s) => ({ ...s, [field]: true }));
   }, []);
 
+  const setCustomField = useCallback((id: string, value: string) => {
+    setCustomDraft((prev) => ({ ...prev, [id]: value }));
+  }, []);
+
   // Live preview of the result: debounced, never uploads, skipped while the form is invalid.
-  const previewKey = draft ? JSON.stringify(toEdits(draft)) : "";
+  const previewKey = draft ? JSON.stringify(toEdits(draft, customDraft)) : "";
   useEffect(() => {
     if (!editing || !context || !canRerender || !renderChanged || hasErrors || !draft) return;
     if (!context.template || !context.layout || !context.renderData) return;
     const { template, layout, renderData } = context;
-    const edits = toEdits(draft);
+    const edits = toEdits(draft, customChanged ? customDraft : undefined);
     let cancelled = false;
     const timer = setTimeout(async () => {
       setPreview((p) => ({ ...p, rendering: true, failed: false }));
@@ -277,7 +366,7 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
           template: context.template,
           layout: context.layout,
           renderData: context.renderData,
-          edits: toEdits(draft),
+          edits: toEdits(draft, customChanged ? customDraft : undefined),
         });
         try {
           await update(editing.id, { ...data, ...files });
@@ -300,7 +389,19 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
     } finally {
       setSaving(false);
     }
-  }, [editing, draft, saving, hasErrors, willRerender, context, update, close, t]);
+  }, [
+    editing,
+    draft,
+    customDraft,
+    customChanged,
+    saving,
+    hasErrors,
+    willRerender,
+    context,
+    update,
+    close,
+    t,
+  ]);
 
   const requestClose = useCallback(async () => {
     if (saving) return;
@@ -318,6 +419,9 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
   return {
     editing,
     draft,
+    customFields: context?.customFields ?? [],
+    customDraft,
+    setCustomField,
     isOpen: !!editing,
     openEdit,
     requestClose,

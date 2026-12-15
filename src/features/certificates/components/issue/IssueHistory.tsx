@@ -22,6 +22,7 @@ import { DeleteBatchButton } from "./DeleteBatchButton";
 import { ExportBatchButton } from "./ExportBatchButton";
 import { PrintBatchButton } from "./PrintBatchButton";
 import { RerenderBatchButton } from "./RerenderBatchButton";
+import { ZipBatchButton } from "./ZipBatchButton";
 
 /** Recipients listed inside an opened issue (scrollable); the rest are on the certificates page. */
 const ITEMS_SHOWN = 50;
@@ -173,6 +174,13 @@ export async function IssueHistory({
               const title = batch.batchName ?? templateName;
               const hidden = batch.items.length - ITEMS_SHOWN;
               const batchIds = batch.items.map((item) => item.id);
+              const batchLabel =
+                batch.batchName ?? `${latest.templateName ?? "sertifikat"} ${batch.issueDate}`;
+              const templateOutdated = Boolean(
+                latest?.templateUpdatedAt &&
+                new Date(latest.templateUpdatedAt).getTime() >
+                  new Date(batch.issuedAt).getTime() + 60_000,
+              );
               const viewAllHref = batch.batchName
                 ? (`${orgHref(slug, "sertifikat")}?batch=${encodeURIComponent(batch.batchName)}` as Route)
                 : batch.templateId
@@ -216,6 +224,11 @@ export async function IssueHistory({
                           <span className="shrink-0 rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-brand-strong">
                             {t("app.issue.history.count", { count: batch.items.length })}
                           </span>
+                          {templateOutdated && (
+                            <span className="hidden shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning sm:inline">
+                              {t("app.batch.templateOutdated")}
+                            </span>
+                          )}
                         </span>
                         <span className="mt-0.5 block truncate text-sm text-ink-soft">
                           {batch.batchName && <>{templateName} · </>}
@@ -276,20 +289,12 @@ export async function IssueHistory({
                             {t("app.issue.history.hidden", { count: hidden })}
                           </span>
                         )}
-                        <PrintBatchButton
-                          certificateIds={batchIds}
-                          label={
-                            batch.batchName ??
-                            `${latest.templateName ?? "sertifikat"} ${batch.issueDate}`
-                          }
-                        />
+                        <PrintBatchButton certificateIds={batchIds} label={batchLabel} />
+                        <ZipBatchButton certificateIds={batchIds} label={batchLabel} />
                         <ExportBatchButton
                           organizationSlug={slug}
                           certificateIds={batchIds}
-                          label={
-                            batch.batchName ??
-                            `${latest.templateName ?? "sertifikat"} ${batch.issueDate}`
-                          }
+                          label={batchLabel}
                         />
                         {canManage && (
                           <>

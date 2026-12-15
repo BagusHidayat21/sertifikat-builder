@@ -307,6 +307,7 @@ export const en: Record<TranslationKey, string> = {
   "certificates.edit.checking": "Checking whether the image can be rendered again...",
   "certificates.edit.willRerender":
     "The image and PDF will be rendered again and overwrite the old files when you save. Links and the QR code stay the same.",
+  "certificates.edit.customSection": "Additional fields & scores ({count})",
   "certificates.edit.noRenderData":
     "This certificate was issued before re-rendering existed. Changes only update the data; the image and PDF stay as they are.",
   "certificates.edit.noTemplate":
@@ -1606,6 +1607,13 @@ export const en: Record<TranslationKey, string> = {
   "app.certs.bulkRerender.failed": "Could not re-render certificates.",
   "app.batch.rerender": "Re-render batch",
   "app.batch.delete": "Delete batch",
+  "app.batch.zip": "Download ZIP",
+  "app.batch.templateOutdated": "Template updated",
+  "app.certs.zip.button": "Download ZIP",
+  "app.certs.zip.progress": "Bundling ZIP ({done}/{total})…",
+  "app.certs.zip.done": "Bundled {count} certificates into ZIP.",
+  "app.certs.zip.partial": "{downloaded} added to ZIP, {failed} failed to download.",
+  "app.certs.zip.failed": "Could not build certificate ZIP.",
   "app.certs.copyLinkFor": "Copy verification link for {number}",
   "app.certs.export.excel": "Export Excel",
   "app.certs.export.done": "Exported {count} certificates.",

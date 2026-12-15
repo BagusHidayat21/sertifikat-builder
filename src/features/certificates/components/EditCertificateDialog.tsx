@@ -133,6 +133,32 @@ export function EditCertificateDialog({ edit, t }: EditCertificateDialogProps) {
                 {field("expired_date", t("certificates.expiredDate"), "date")}
               </div>
               {field("category", t("certificates.category"))}
+              {edit.customFields.length > 0 && (
+                <details className="rounded-lg border border-border bg-muted/20">
+                  <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-foreground">
+                    {t("certificates.edit.customSection").replace(
+                      "{count}",
+                      String(edit.customFields.length),
+                    )}
+                  </summary>
+                  <div className="max-h-72 space-y-2.5 overflow-y-auto border-t border-border p-3">
+                    {edit.customFields.map((item) => (
+                      <div key={item.id} className="space-y-1">
+                        <Label htmlFor={`edit-custom-${item.id}`} className="text-xs">
+                          {item.label}
+                        </Label>
+                        <Input
+                          id={`edit-custom-${item.id}`}
+                          type="text"
+                          value={edit.customDraft[item.id] ?? ""}
+                          onChange={(e) => edit.setCustomField(item.id, e.target.value)}
+                          disabled={saving}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              )}
             </div>
 
             <div className="relative min-w-0 space-y-2">

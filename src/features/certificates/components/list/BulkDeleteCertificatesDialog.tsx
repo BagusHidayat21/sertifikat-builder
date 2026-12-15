@@ -9,7 +9,9 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { FormAlert } from "@/features/auth";
 import { mapInChunks } from "@/lib/utils/chunk";
+import { cleanupOrphanBatchMembers } from "../../actions";
 import { deleteCertificate } from "../../mutations";
+import { getCertificatesByIds } from "../../queries";
 
 const BULK_DELETE_CONCURRENCY = 4;
 
@@ -17,6 +19,8 @@ interface BulkDeleteCertificatesDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   certificateIds: string[];
+  organizationSlug?: string;
+  defaultCleanupOrphans?: boolean;
   onAllDeleted: () => void;
   onPartialDeleted: (remainingFailedIds: string[]) => void;
 }
@@ -30,12 +34,15 @@ export function BulkDeleteCertificatesDialog({
   open,
   onOpenChange,
   certificateIds,
+  organizationSlug,
+  defaultCleanupOrphans = false,
   onAllDeleted,
   onPartialDeleted,
 }: BulkDeleteCertificatesDialogProps) {
   const { t } = useLanguage();
   const router = useRouter();
   const [targetIds, setTargetIds] = useState<string[]>(certificateIds);
+  const [cleanupOrphans, setCleanupOrphans] = useState(defaultCleanupOrphans);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(0);
   const [partialResult, setPartialResult] = useState<{
@@ -48,6 +55,18 @@ export function BulkDeleteCertificatesDialog({
     setRunning(true);
     setDone(0);
     setPartialResult(null);
+
+    let candidateMemberIds: string[] = [];
+    if (organizationSlug && cleanupOrphans) {
+      try {
+        const certs = await getCertificatesByIds(ids);
+        candidateMemberIds = [
+          ...new Set(certs.map((c) => c.member_id).filter((id): id is string => Boolean(id))),
+        ];
+      } catch (err) {
+        console.error("[certificates] failed to resolve member_ids before bulk delete:", err);
+      }
+    }
 
     let deleted = 0;
     const failedIds: string[] = [];
@@ -64,11 +83,24 @@ export function BulkDeleteCertificatesDialog({
       }
     });
 
+    let cleanedMembers = 0;
+    if (organizationSlug && cleanupOrphans && deleted > 0 && candidateMemberIds.length > 0) {
+      const cleanup = await cleanupOrphanBatchMembers(organizationSlug, candidateMemberIds);
+      if (cleanup.ok) cleanedMembers = cleanup.deleted;
+    }
+
     setRunning(false);
     if (deleted > 0) router.refresh();
 
     if (failedIds.length === 0) {
-      toast.success(t("app.certs.bulkDelete.done", { count: deleted }));
+      toast.success(
+        cleanedMembers > 0
+          ? t("app.certs.bulkDelete.doneWithMembers", {
+              count: deleted,
+              members: cleanedMembers,
+            })
+          : t("app.certs.bulkDelete.done", { count: deleted }),
+      );
       onAllDeleted();
       onOpenChange(false);
       return;
@@ -101,6 +133,19 @@ export function BulkDeleteCertificatesDialog({
           <p className="text-[0.9375rem] leading-relaxed text-ink-soft">
             {t("app.certs.bulkDelete.body")}
           </p>
+        )}
+
+        {organizationSlug && (
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-surface/60 px-3 py-2.5 text-xs text-ink">
+            <input
+              type="checkbox"
+              checked={cleanupOrphans}
+              disabled={running}
+              onChange={(e) => setCleanupOrphans(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-brand"
+            />
+            <span>{t("app.certs.bulkDelete.cleanupOrphans")}</span>
+          </label>
         )}
 
         {running && (

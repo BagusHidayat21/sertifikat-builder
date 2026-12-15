@@ -1586,9 +1586,26 @@ export const en: Record<TranslationKey, string> = {
   "app.certs.bulkDelete.confirm": "Delete {count} certificates",
   "app.certs.bulkDelete.progress": "Deleting {done} of {total} certificates…",
   "app.certs.bulkDelete.done": "{count} certificates deleted.",
+  "app.certs.bulkDelete.doneWithMembers":
+    "{count} certificates and {members} unlinked recipient records deleted.",
+  "app.certs.bulkDelete.cleanupOrphans": "Also remove recipients who have no other certificates",
   "app.certs.bulkDelete.partial":
     "{deleted} certificates deleted, but {failed} could not be deleted.",
   "app.certs.bulkDelete.retry": "Retry failed ({count})",
+  "app.certs.bulkRerender.button": "Re-render",
+  "app.certs.bulkRerender.title": "Re-render {count} certificates?",
+  "app.certs.bulkRerender.body":
+    "Certificate images and PDFs will be regenerated with the latest template layout. Certificate numbers, QR codes, and verification links stay unchanged.",
+  "app.certs.bulkRerender.confirm": "Re-render {count} certificates",
+  "app.certs.bulkRerender.progress": "Re-rendering {done} of {total} certificates…",
+  "app.certs.bulkRerender.stop": "Stop",
+  "app.certs.bulkRerender.done": "{count} certificates re-rendered.",
+  "app.certs.bulkRerender.partial":
+    "{updated} re-rendered, {skipped} skipped (missing render data/template), {failed} failed.",
+  "app.certs.bulkRerender.retry": "Retry failed ({count})",
+  "app.certs.bulkRerender.failed": "Could not re-render certificates.",
+  "app.batch.rerender": "Re-render batch",
+  "app.batch.delete": "Delete batch",
   "app.certs.copyLinkFor": "Copy verification link for {number}",
   "app.certs.export.excel": "Export Excel",
   "app.certs.export.done": "Exported {count} certificates.",
@@ -1978,6 +1995,9 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.review.longestChip": "{field} (row {row})",
   "app.issue.review.distributionTitle": "Unique data summary",
   "app.issue.review.distributionHint": "Verify category counts and spelling before issuing.",
+  "app.issue.review.duplicateNumbersTitle": "{count} certificate numbers already exist",
+  "app.issue.review.duplicateNumbersBody":
+    "These numbers are already in the database and will fail when issuing: {sample}. Delete the previous batch first or change the numbers.",
   "app.issue.review.previewPerson": "Recipient",
   "app.issue.review.previewOf": "of {total}",
   "app.issue.review.previewRecord": "row {n}",

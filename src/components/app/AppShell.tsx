@@ -110,7 +110,7 @@ export async function AppShell({ viewer, organization, organizations, children }
           id="konten"
           className="w-full min-w-0 flex-1 overflow-x-clip px-4 pb-10 pt-5 sm:px-5 lg:px-6 lg:pt-6"
         >
-          {children}
+          <div className="mx-auto w-full max-w-[1440px]">{children}</div>
         </main>
       </div>
     </div>

@@ -124,7 +124,6 @@ export async function IssueHistory({
               options={batchFilterOptions}
               searchPlaceholder={t("app.batch.searchOptions")}
               emptyLabel={t("app.batch.noOptions")}
-              className="sm:w-52"
             />
             <FilterCombobox
               name="template"
@@ -135,7 +134,6 @@ export async function IssueHistory({
               searchPlaceholder={t("app.batch.searchOptions")}
               emptyLabel={t("app.batch.noOptions")}
               align="right"
-              className="sm:w-48"
             />
           </ListSearch>
         </div>

@@ -4,9 +4,74 @@ import type { Route } from "next";
 import Link from "next/link";
 import { RotateCcw, Search, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  Children,
+  type FormEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 const DEFAULT_DEBOUNCE_MS = 350;
+
+interface ToolbarGridClasses {
+  form: string;
+  search: string;
+  filterAt: (index: number) => string;
+  actions: string;
+}
+
+/** Adaptive full-width CSS Grid layout per filter count so zero dead space appears across breakpoints. */
+function getToolbarGridClasses(filterCount: number): ToolbarGridClasses {
+  if (filterCount === 0) {
+    return {
+      form: "grid grid-cols-1 gap-2 border-b border-line px-4 py-3 sm:flex sm:items-center sm:px-5",
+      search: "relative w-full min-w-0 sm:min-w-[13rem] sm:flex-1",
+      filterAt: () => "",
+      actions:
+        "flex w-full items-center gap-2 [&>*]:flex-1 sm:w-auto sm:shrink-0 sm:[&>*]:flex-none",
+    };
+  }
+  if (filterCount === 1) {
+    return {
+      form: "grid grid-cols-2 gap-2 border-b border-line px-4 py-3 sm:grid-cols-12 sm:items-center sm:px-5 xl:flex xl:flex-nowrap",
+      search: "relative col-span-2 min-w-0 sm:col-span-6 xl:min-w-[14rem] xl:flex-1",
+      filterAt: () => "col-span-2 min-w-0 sm:col-span-4 xl:w-48 xl:shrink-0",
+      actions:
+        "col-span-2 flex items-center gap-2 [&>*]:flex-1 sm:col-span-2 xl:w-auto xl:shrink-0 xl:[&>*]:flex-none",
+    };
+  }
+  if (filterCount === 2) {
+    return {
+      form: "grid grid-cols-2 gap-2 border-b border-line px-4 py-3 sm:grid-cols-6 sm:items-center sm:px-5 xl:flex xl:flex-nowrap",
+      search: "relative col-span-2 min-w-0 sm:col-span-6 xl:min-w-[14rem] xl:flex-1",
+      filterAt: () => "col-span-1 min-w-0 sm:col-span-2 xl:w-44 2xl:w-48 xl:shrink-0",
+      actions:
+        "col-span-2 flex items-center gap-2 [&>*]:flex-1 sm:col-span-2 xl:w-auto xl:shrink-0 xl:[&>*]:flex-none",
+    };
+  }
+  if (filterCount === 3) {
+    return {
+      form: "grid grid-cols-2 gap-2 border-b border-line px-4 py-3 sm:grid-cols-6 sm:items-center sm:px-5 xl:flex xl:flex-nowrap",
+      search: "relative col-span-2 min-w-0 sm:col-span-4 xl:min-w-[13rem] xl:flex-1",
+      filterAt: (index) => {
+        if (index === 0) return "col-span-1 min-w-0 sm:col-span-2 xl:w-44 2xl:w-48 xl:shrink-0";
+        if (index === 1) return "col-span-1 min-w-0 sm:col-span-2 xl:w-40 2xl:w-48 xl:shrink-0";
+        return "col-span-2 min-w-0 sm:col-span-2 xl:w-36 2xl:w-40 xl:shrink-0";
+      },
+      actions:
+        "col-span-2 flex items-center gap-2 [&>*]:flex-1 sm:col-span-2 xl:w-auto xl:shrink-0 xl:[&>*]:flex-none",
+    };
+  }
+  return {
+    form: "grid grid-cols-2 gap-2 border-b border-line px-4 py-3 sm:grid-cols-6 sm:items-center sm:px-5 xl:grid-cols-12",
+    search: "relative col-span-2 min-w-0 sm:col-span-6 xl:col-span-4",
+    filterAt: () => "col-span-1 min-w-0 sm:col-span-2 xl:col-span-2",
+    actions: "col-span-2 flex items-center gap-2 [&>*]:flex-1 sm:col-span-2 xl:col-span-2",
+  };
+}
 
 interface ListSearchFormProps {
   q: string;
@@ -127,6 +192,8 @@ export function ListSearchForm({
   }
 
   const showReset = Boolean(resetHref && (hasActiveFilters || hasText));
+  const filterItems = Children.toArray(children).filter(Boolean);
+  const grid = getToolbarGridClasses(filterItems.length);
 
   return (
     <form
@@ -134,9 +201,9 @@ export function ListSearchForm({
       role="search"
       onChange={handleFormChange}
       onSubmit={handleSubmit}
-      className="flex flex-col gap-2 border-b border-line px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:px-5"
+      className={grid.form}
     >
-      <div className="relative w-full min-w-0 sm:min-w-[13rem] sm:flex-1">
+      <div className={grid.search}>
         <label className="sr-only" htmlFor="list-search-input">
           {placeholder}
         </label>
@@ -168,27 +235,33 @@ export function ListSearchForm({
       {Object.entries(keep).map(([name, value]) =>
         value ? <input key={name} type="hidden" name={name} value={value} /> : null,
       )}
-      {children}
-      <button
-        type="submit"
-        className="h-10 w-full shrink-0 rounded-[10px] border border-line bg-paper px-4 text-sm font-semibold text-ink transition-colors hover:border-ink/30 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 active:scale-[0.97] motion-reduce:active:scale-100 sm:w-auto"
-      >
-        {submitLabel}
-      </button>
-      {showReset && resetHref && (
-        <Link
-          href={resetHref as Route}
-          onClick={() => {
-            cancelPending();
-            if (inputRef.current) inputRef.current.value = "";
-            setDraftState({ syncedQ: q, hasText: false });
-          }}
-          className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-line bg-paper px-3.5 text-sm font-medium text-ink-soft transition-colors hover:border-ink/30 hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:w-auto"
+      {filterItems.map((item, index) => (
+        <div key={index} className={grid.filterAt(index)}>
+          {item}
+        </div>
+      ))}
+      <div className={grid.actions}>
+        <button
+          type="submit"
+          className="h-10 shrink-0 whitespace-nowrap rounded-[10px] border border-line bg-paper px-4 text-sm font-semibold text-ink transition-colors hover:border-ink/30 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 active:scale-[0.97] motion-reduce:active:scale-100"
         >
-          <RotateCcw className="size-3.5" aria-hidden="true" />
-          {resetLabel}
-        </Link>
-      )}
+          {submitLabel}
+        </button>
+        {showReset && resetHref && (
+          <Link
+            href={resetHref as Route}
+            onClick={() => {
+              cancelPending();
+              if (inputRef.current) inputRef.current.value = "";
+              setDraftState({ syncedQ: q, hasText: false });
+            }}
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-line bg-paper px-3.5 text-sm font-medium text-ink-soft transition-colors hover:border-ink/30 hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          >
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+            {resetLabel}
+          </Link>
+        )}
+      </div>
     </form>
   );
 }

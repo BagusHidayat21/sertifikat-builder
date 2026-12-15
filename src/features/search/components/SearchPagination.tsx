@@ -19,7 +19,7 @@ function pageHref(term: string, page: number): Route {
 }
 
 const pill =
-  "inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-[10px] border px-2.5 text-sm font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
+  "inline-flex h-8 min-w-[2rem] items-center justify-center rounded-lg border px-2 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
 
 /** First / previous / page numbers / next / last links under the results. Works without JavaScript. */
 export async function SearchPagination({ term, page, pageCount }: SearchPaginationProps) {
@@ -29,59 +29,53 @@ export async function SearchPagination({ term, page, pageCount }: SearchPaginati
   const pageNumbers = getPageNumbers(safePage, pageCount);
   const hasPrev = safePage > 1;
   const hasNext = safePage < pageCount;
-  const stepClass = buttonStyles({ variant: "secondary", size: "sm" });
+  const stepClass = buttonStyles({
+    variant: "secondary",
+    size: "sm",
+    className: "h-8 min-w-[1.875rem] px-2 text-xs [&_svg]:size-3.5",
+  });
   const disabledClass = cn(stepClass, "pointer-events-none opacity-45");
 
   return (
     <nav
       aria-label={t("searchPage.pagination.label")}
-      className="mt-6 flex flex-col items-center gap-2.5 border-t border-line pt-4 sm:flex-row sm:justify-between"
+      className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3"
     >
-      <p className="order-2 text-xs tabular-nums text-ink-soft sm:order-1 sm:text-sm">
+      <p className="text-xs tabular-nums text-ink-soft">
         {t("searchPage.pagination.status", { page: safePage, pages: pageCount })}
       </p>
 
-      <div className="order-1 flex w-full items-center justify-between gap-1 sm:order-2 sm:w-auto sm:justify-end">
-        <div className="flex items-center gap-1">
-          {hasPrev ? (
-            <Link
-              href={pageHref(term, 1)}
-              className={cn(stepClass, "px-2")}
-              aria-label={t("app.list.first")}
-              title={t("app.list.first")}
-            >
-              <ChevronsLeft aria-hidden="true" />
-            </Link>
-          ) : (
-            <span
-              className={cn(disabledClass, "px-2")}
-              aria-disabled="true"
-              aria-label={t("app.list.first")}
-            >
-              <ChevronsLeft aria-hidden="true" />
-            </span>
-          )}
+      <div className="flex items-center gap-1">
+        {hasPrev ? (
+          <Link
+            href={pageHref(term, 1)}
+            className={stepClass}
+            aria-label={t("app.list.first")}
+            title={t("app.list.first")}
+          >
+            <ChevronsLeft aria-hidden="true" />
+          </Link>
+        ) : (
+          <span className={disabledClass} aria-disabled="true" aria-label={t("app.list.first")}>
+            <ChevronsLeft aria-hidden="true" />
+          </span>
+        )}
 
-          {hasPrev ? (
-            <Link
-              href={pageHref(term, safePage - 1)}
-              rel="prev"
-              className={cn(stepClass, "px-2.5")}
-            >
-              <ChevronLeft aria-hidden="true" />
-              <span className="hidden md:inline">{t("searchPage.pagination.previous")}</span>
-            </Link>
-          ) : (
-            <span
-              className={cn(disabledClass, "px-2.5")}
-              aria-disabled="true"
-              aria-label={t("searchPage.pagination.previous")}
-            >
-              <ChevronLeft aria-hidden="true" />
-              <span className="hidden md:inline">{t("searchPage.pagination.previous")}</span>
-            </span>
-          )}
-        </div>
+        {hasPrev ? (
+          <Link href={pageHref(term, safePage - 1)} rel="prev" className={stepClass}>
+            <ChevronLeft aria-hidden="true" />
+            <span className="hidden md:inline">{t("searchPage.pagination.previous")}</span>
+          </Link>
+        ) : (
+          <span
+            className={disabledClass}
+            aria-disabled="true"
+            aria-label={t("searchPage.pagination.previous")}
+          >
+            <ChevronLeft aria-hidden="true" />
+            <span className="hidden md:inline">{t("searchPage.pagination.previous")}</span>
+          </span>
+        )}
 
         <div className="hidden items-center gap-1 sm:flex">
           {pageNumbers.map((item, idx) =>
@@ -89,7 +83,7 @@ export async function SearchPagination({ term, page, pageCount }: SearchPaginati
               <span
                 key={`ellipsis-${idx}`}
                 aria-hidden="true"
-                className="inline-flex h-9 min-w-[2rem] items-center justify-center px-1 text-sm text-ink-soft"
+                className="inline-flex h-8 min-w-[1.5rem] items-center justify-center px-0.5 text-xs text-ink-soft"
               >
                 …
               </span>
@@ -119,50 +113,40 @@ export async function SearchPagination({ term, page, pageCount }: SearchPaginati
           )}
         </div>
 
-        <span className="flex-1 text-center text-sm font-medium tabular-nums text-ink-soft sm:hidden">
+        <span className="px-1.5 text-xs font-medium tabular-nums text-ink-soft sm:hidden">
           {safePage} / {pageCount}
         </span>
 
-        <div className="flex items-center gap-1">
-          {hasNext ? (
-            <Link
-              href={pageHref(term, safePage + 1)}
-              rel="next"
-              className={cn(stepClass, "px-2.5")}
-            >
-              <span className="hidden md:inline">{t("searchPage.pagination.next")}</span>
-              <ChevronRight aria-hidden="true" />
-            </Link>
-          ) : (
-            <span
-              className={cn(disabledClass, "px-2.5")}
-              aria-disabled="true"
-              aria-label={t("searchPage.pagination.next")}
-            >
-              <span className="hidden md:inline">{t("searchPage.pagination.next")}</span>
-              <ChevronRight aria-hidden="true" />
-            </span>
-          )}
+        {hasNext ? (
+          <Link href={pageHref(term, safePage + 1)} rel="next" className={stepClass}>
+            <span className="hidden md:inline">{t("searchPage.pagination.next")}</span>
+            <ChevronRight aria-hidden="true" />
+          </Link>
+        ) : (
+          <span
+            className={disabledClass}
+            aria-disabled="true"
+            aria-label={t("searchPage.pagination.next")}
+          >
+            <span className="hidden md:inline">{t("searchPage.pagination.next")}</span>
+            <ChevronRight aria-hidden="true" />
+          </span>
+        )}
 
-          {hasNext ? (
-            <Link
-              href={pageHref(term, pageCount)}
-              className={cn(stepClass, "px-2")}
-              aria-label={t("app.list.last")}
-              title={t("app.list.last")}
-            >
-              <ChevronsRight aria-hidden="true" />
-            </Link>
-          ) : (
-            <span
-              className={cn(disabledClass, "px-2")}
-              aria-disabled="true"
-              aria-label={t("app.list.last")}
-            >
-              <ChevronsRight aria-hidden="true" />
-            </span>
-          )}
-        </div>
+        {hasNext ? (
+          <Link
+            href={pageHref(term, pageCount)}
+            className={stepClass}
+            aria-label={t("app.list.last")}
+            title={t("app.list.last")}
+          >
+            <ChevronsRight aria-hidden="true" />
+          </Link>
+        ) : (
+          <span className={disabledClass} aria-disabled="true" aria-label={t("app.list.last")}>
+            <ChevronsRight aria-hidden="true" />
+          </span>
+        )}
       </div>
     </nav>
   );

@@ -26,11 +26,8 @@ export function RowsPerPageSelect({
   const id = useId();
 
   return (
-    <div className="flex items-center gap-2">
-      <label
-        htmlFor={id}
-        className="whitespace-nowrap text-xs font-medium text-ink-soft sm:text-sm"
-      >
+    <div className="flex items-center gap-1.5">
+      <label htmlFor={id} className="whitespace-nowrap text-xs font-medium text-ink-soft">
         {label}
       </label>
       <div className="relative inline-flex items-center">
@@ -43,7 +40,7 @@ export function RowsPerPageSelect({
             const href = `${path}${withParams(params, { page: 1, perPage: nextSize })}` as Route;
             router.push(href);
           }}
-          className="h-9 cursor-pointer appearance-none rounded-lg border border-line bg-paper pl-2.5 pr-7 text-sm font-medium tabular-nums text-ink transition-colors hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          className="h-8 cursor-pointer appearance-none rounded-lg border border-line bg-paper pl-2 pr-6 text-xs font-medium tabular-nums text-ink transition-colors hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
         >
           {PAGE_SIZE_OPTIONS.map((option) => (
             <option key={option} value={option}>
@@ -52,7 +49,7 @@ export function RowsPerPageSelect({
           ))}
         </select>
         <ChevronDown
-          className="pointer-events-none absolute right-2 size-3.5 text-ink-soft"
+          className="pointer-events-none absolute right-1.5 size-3.5 text-ink-soft"
           aria-hidden="true"
         />
       </div>
@@ -98,11 +95,8 @@ export function JumpToPageForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex items-center gap-1.5">
-      <label
-        htmlFor={id}
-        className="whitespace-nowrap text-xs font-medium text-ink-soft sm:text-sm"
-      >
+    <form onSubmit={handleSubmit} className="flex items-center gap-1">
+      <label htmlFor={id} className="whitespace-nowrap text-xs font-medium text-ink-soft">
         {label}
       </label>
       <input
@@ -115,11 +109,11 @@ export function JumpToPageForm({
         onChange={(event) => setValue(event.target.value)}
         placeholder={String(page)}
         aria-label={ariaLabel}
-        className="h-9 w-12 rounded-lg border border-line bg-paper px-1.5 text-center text-sm tabular-nums text-ink placeholder:text-ink-soft/70 hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:w-14 sm:px-2 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="h-8 w-10 rounded-lg border border-line bg-paper px-1 text-center text-xs tabular-nums text-ink placeholder:text-ink-soft/70 hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:w-12 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       <button
         type="submit"
-        className="h-9 rounded-lg border border-line bg-paper px-2.5 text-xs font-semibold text-ink transition-colors hover:border-ink/30 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 active:scale-[0.97] motion-reduce:active:scale-100"
+        className="h-8 rounded-lg border border-line bg-paper px-2 text-xs font-semibold text-ink transition-colors hover:border-ink/30 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 active:scale-[0.97] motion-reduce:active:scale-100"
       >
         {goLabel}
       </button>

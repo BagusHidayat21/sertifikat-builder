@@ -10,15 +10,13 @@ interface AppPageHeaderProps {
 /** The single h1 of an app page, a line about it, and its main actions. */
 export function AppPageHeader({ title, description, actions }: AppPageHeaderProps) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <div className="min-w-0">
-        <h1 className="text-balance break-words text-[1.75rem] font-bold leading-tight tracking-[-0.01em] text-ink sm:text-[2rem]">
+        <h1 className="text-balance break-words text-[1.5rem] font-bold leading-tight tracking-[-0.01em] text-ink sm:text-[1.75rem]">
           {title}
         </h1>
         {description && (
-          <p className="mt-2 max-w-[60ch] text-[0.9375rem] leading-relaxed text-ink-soft">
-            {description}
-          </p>
+          <p className="mt-1 max-w-[64ch] text-sm leading-relaxed text-ink-soft">{description}</p>
         )}
       </div>
       {actions && (

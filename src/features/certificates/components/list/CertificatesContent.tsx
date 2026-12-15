@@ -117,7 +117,7 @@ export async function CertificatesContent({
     return (
       <li
         key={row.id}
-        className="flex items-center gap-3 px-4 py-3 hover:bg-surface/50 sm:gap-4 sm:px-5"
+        className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-surface/50 sm:gap-3 sm:px-4"
       >
         <CertificateCheckbox id={row.id} number={row.certificateNo} />
         <CertificatePreviewTrigger certificate={certificate} thumbnail={thumbnail}>
@@ -218,7 +218,7 @@ export async function CertificatesContent({
           />
         </ListSearch>
 
-        <div className="flex flex-col gap-2 border-b border-line px-4 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex flex-col gap-2 border-b border-line px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-4">
           <div className="flex items-center justify-between gap-2 text-ink-soft sm:justify-start">
             <span>{t("app.batch.totalCount", { count: total })}</span>
             {filters.batch && (
@@ -304,7 +304,7 @@ export async function CertificatesContent({
                   const groupFilterValue = group.batchName ?? UNGROUPED_BATCH;
                   return (
                     <div key={group.batchName ?? "__ungrouped__"}>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-surface/60 px-4 py-2.5 text-sm sm:px-5">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-surface/60 px-3 py-2 text-sm sm:px-4">
                         <GroupSelectCheckbox
                           ids={group.items.map((item) => item.id)}
                           label={t("app.batch.selectGroup", { name: groupLabel })}

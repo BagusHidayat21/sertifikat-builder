@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  ChevronDown,
   FileSpreadsheet,
   FolderArchive,
   FolderPen,
   Loader2,
   Mail,
+  MoreHorizontal,
   Printer,
   RefreshCw,
   Trash2,
@@ -13,12 +15,12 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/app/Menu";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { cn } from "@/lib/utils";
-import { fetchCertificatesForBulkAction, listMatchingCertificateIds } from "../../actions";
-import { downloadCertificatesZip } from "../../download-zip";
-import { buildCertificateExportRows, certificateExportFileName } from "../../export-rows";
+import { listMatchingCertificateIds } from "../../actions";
+import { exportCertificatesExcel, runCertificatesZipDownload } from "../../export-excel-client";
 import { BatchRenameDialog } from "./BatchRenameDialog";
 import { BulkDeleteCertificatesDialog } from "./BulkDeleteCertificatesDialog";
 import { BulkRerenderDialog } from "./BulkRerenderDialog";
@@ -77,8 +79,9 @@ interface CertificateSelectionBarProps {
 }
 
 /**
- * Above the list: tick the whole page, or every match of the search and filters across pages,
- * then assign a batch/group name or download one print PDF of the ticked certificates.
+ * Responsive selection toolbar across mobile (360–412px), tablet (768–1024px), and desktop (1280px+):
+ * primary Print/Export action stays visible, quick ZIP/Email appear on xl+, and secondary bulk
+ * actions live inside a compact `Lainnya` menu.
  */
 export function CertificateSelectionBar({
   pageIds,
@@ -133,36 +136,7 @@ export function CertificateSelectionBar({
     if (exporting || selectedIds.length === 0) return;
     setExporting(true);
     try {
-      const res = await fetchCertificatesForBulkAction(organizationSlug, selectedIds);
-      if (!res.ok || res.rows.length === 0) {
-        toast.error(t("app.certs.export.failed"));
-        return;
-      }
-      const XLSX = await import("xlsx");
-      const todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(
-        new Date(),
-      );
-      const data = buildCertificateExportRows(res.rows, res.origin, todayIso, {
-        certificateNo: t("app.certs.export.col.number"),
-        name: t("app.certs.export.col.name"),
-        email: t("app.certs.export.col.email"),
-        template: t("app.certs.export.col.template"),
-        batch: t("app.certs.export.col.batch"),
-        issueDate: t("app.certs.export.col.issueDate"),
-        expiredDate: t("app.certs.export.col.expiredDate"),
-        status: t("app.certs.export.col.status"),
-        verifyUrl: t("app.certs.export.col.verifyUrl"),
-        valid: t("app.recent.valid"),
-        expired: t("app.recent.expired"),
-        noExpiry: t("app.certs.noExpiry"),
-      });
-      const sheet = XLSX.utils.json_to_sheet(data);
-      const book = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(book, sheet, "Sertifikat");
-      XLSX.writeFile(book, certificateExportFileName(selectionLabel));
-      toast.success(t("app.certs.export.done", { count: data.length }));
-    } catch {
-      toast.error(t("app.certs.export.failed"));
+      await exportCertificatesExcel(organizationSlug, selectedIds, selectionLabel, t);
     } finally {
       setExporting(false);
     }
@@ -172,20 +146,9 @@ export function CertificateSelectionBar({
     if (zipProgress || selectedIds.length === 0) return;
     setZipProgress({ done: 0, total: selectedIds.length });
     try {
-      const res = await downloadCertificatesZip(selectedIds, selectionLabel, {
-        onProgress: (done, total) => setZipProgress({ done, total }),
-      });
-      if (res.downloaded === 0) {
-        toast.error(t("app.certs.zip.failed"));
-      } else if (res.failed > 0) {
-        toast.warning(
-          t("app.certs.zip.partial", { downloaded: res.downloaded, failed: res.failed }),
-        );
-      } else {
-        toast.success(t("app.certs.zip.done", { count: res.downloaded }));
-      }
-    } catch {
-      toast.error(t("app.certs.zip.failed"));
+      await runCertificatesZipDownload(selectedIds, selectionLabel, t, (done, tot) =>
+        setZipProgress({ done, total: tot }),
+      );
     } finally {
       setZipProgress(null);
     }
@@ -196,11 +159,11 @@ export function CertificateSelectionBar({
       role="group"
       aria-label={t("app.certs.select.label")}
       className={cn(
-        "flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2.5 text-sm sm:px-5",
+        "flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 text-sm sm:px-5",
         count > 0 && "bg-brand/5",
       )}
     >
-      <label className="flex cursor-pointer items-center gap-2.5 text-ink">
+      <label className="flex cursor-pointer items-center gap-2.5 whitespace-nowrap text-ink">
         <input
           ref={pageBox}
           type="checkbox"
@@ -212,64 +175,61 @@ export function CertificateSelectionBar({
       </label>
       {count > 0 && (
         <>
-          <span className="font-semibold text-ink" aria-live="polite">
-            {t("app.certs.select.count", { count })}
-          </span>
-          {canSelectAll && (
-            <button
-              type="button"
-              disabled={loadingAll}
-              onClick={() => void selectAllMatches()}
-              className="inline-flex items-center gap-1.5 text-left font-semibold text-brand hover:underline disabled:opacity-60"
-            >
-              {loadingAll && (
-                <Loader2
-                  className="size-3.5 animate-spin motion-reduce:animate-none"
-                  aria-hidden="true"
-                />
-              )}
-              {t("app.certs.select.all", { count: total })}
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-strong">
+              <span aria-live="polite">{t("app.certs.select.count", { count })}</span>
+              <button
+                type="button"
+                onClick={panel.clearSelection}
+                aria-label={t("app.certs.select.clear")}
+                title={t("app.certs.select.clear")}
+                className="rounded-full p-0.5 text-brand-strong/80 hover:bg-brand/15 hover:text-brand-strong"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            </span>
+            {canSelectAll && (
+              <button
+                type="button"
+                disabled={loadingAll}
+                onClick={() => void selectAllMatches()}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap text-left text-xs font-semibold text-brand hover:underline disabled:opacity-60"
+              >
+                {loadingAll && (
+                  <Loader2
+                    className="size-3.5 animate-spin motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
+                )}
+                {t("app.certs.select.all", { count: total })}
+              </button>
+            )}
+          </div>
+
           <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
             <button
               type="button"
-              onClick={panel.clearSelection}
-              className={buttonStyles({ variant: "ghost", size: "sm" })}
+              onClick={() =>
+                panel.openPrint({
+                  certificateIds: selectedIds,
+                  label: selectionLabel,
+                  defaultMode: "full",
+                })
+              }
+              className={buttonStyles({ size: "sm", className: "whitespace-nowrap" })}
             >
-              <X aria-hidden="true" />
-              {t("app.certs.select.clear")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setDeleteOpen(true)}
-              className={buttonStyles({
-                variant: "secondary",
-                size: "sm",
-                className: "text-danger hover:bg-danger/10",
-              })}
-            >
-              <Trash2 aria-hidden="true" />
-              {t("app.certs.select.delete")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleExportExcel()}
-              disabled={exporting}
-              className={buttonStyles({ variant: "secondary", size: "sm" })}
-            >
-              {exporting ? (
-                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-              ) : (
-                <FileSpreadsheet aria-hidden="true" />
-              )}
-              {t("app.certs.export.excel")}
+              <Printer aria-hidden="true" />
+              {t("app.certs.select.print")}
             </button>
             <button
               type="button"
               onClick={() => void handleDownloadZip()}
               disabled={Boolean(zipProgress)}
-              className={buttonStyles({ variant: "secondary", size: "sm" })}
+              className={buttonStyles({
+                variant: "secondary",
+                size: "sm",
+                className: "hidden whitespace-nowrap xl:inline-flex",
+              })}
             >
               {zipProgress ? (
                 <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -283,45 +243,74 @@ export function CertificateSelectionBar({
             <button
               type="button"
               onClick={() => setEmailOpen(true)}
-              className={buttonStyles({ variant: "secondary", size: "sm" })}
+              className={buttonStyles({
+                variant: "secondary",
+                size: "sm",
+                className: "hidden whitespace-nowrap xl:inline-flex",
+              })}
             >
               <Mail aria-hidden="true" />
               {t("app.certs.bulkEmail.button")}
             </button>
-            <button
-              type="button"
-              onClick={() => setRenameOpen(true)}
-              className={buttonStyles({ variant: "secondary", size: "sm" })}
-            >
-              <FolderPen aria-hidden="true" />
-              {t("app.batch.groupSelected")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setRerenderOpen(true)}
-              className={buttonStyles({ variant: "secondary", size: "sm" })}
-            >
-              <RefreshCw aria-hidden="true" />
-              {t("app.certs.bulkRerender.button")}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                panel.openPrint({
-                  certificateIds: selectedIds,
-                  label:
-                    filters.batch && filters.batch !== "__none__"
-                      ? filters.batch
-                      : `pilihan-${count}`,
-                  defaultMode: "full",
-                })
-              }
-              className={buttonStyles({ size: "sm" })}
-            >
-              <Printer aria-hidden="true" />
-              {t("app.certs.select.print")}
-            </button>
+
+            <Menu>
+              <MenuTrigger asChild>
+                <button
+                  type="button"
+                  className={buttonStyles({
+                    variant: "secondary",
+                    size: "sm",
+                    className: "whitespace-nowrap",
+                  })}
+                >
+                  <MoreHorizontal aria-hidden="true" />
+                  <span>{t("app.actions.more")}</span>
+                  <ChevronDown className="size-3.5 opacity-70" aria-hidden="true" />
+                </button>
+              </MenuTrigger>
+              <MenuContent align="end">
+                <MenuItem
+                  disabled={Boolean(zipProgress)}
+                  onSelect={() => void handleDownloadZip()}
+                  className="xl:hidden"
+                >
+                  <FolderArchive aria-hidden="true" />
+                  {zipProgress
+                    ? t("app.certs.zip.progress", {
+                        done: zipProgress.done,
+                        total: zipProgress.total,
+                      })
+                    : t("app.certs.zip.button")}
+                </MenuItem>
+                <MenuItem onSelect={() => setEmailOpen(true)} className="xl:hidden">
+                  <Mail aria-hidden="true" />
+                  {t("app.certs.bulkEmail.button")}
+                </MenuItem>
+                <MenuItem disabled={exporting} onSelect={() => void handleExportExcel()}>
+                  <FileSpreadsheet aria-hidden="true" />
+                  {t("app.certs.export.excel")}
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem onSelect={() => setRenameOpen(true)}>
+                  <FolderPen aria-hidden="true" />
+                  {t("app.batch.groupSelected")}
+                </MenuItem>
+                <MenuItem onSelect={() => setRerenderOpen(true)}>
+                  <RefreshCw aria-hidden="true" />
+                  {t("app.certs.bulkRerender.button")}
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem
+                  onSelect={() => setDeleteOpen(true)}
+                  className="text-danger data-[highlighted]:bg-danger/10 data-[highlighted]:text-danger"
+                >
+                  <Trash2 aria-hidden="true" />
+                  {t("app.certs.select.delete")}
+                </MenuItem>
+              </MenuContent>
+            </Menu>
           </div>
+
           {renameOpen && (
             <BatchRenameDialog
               key={`sel-${selectedIds.length}-${filters.batch}`}

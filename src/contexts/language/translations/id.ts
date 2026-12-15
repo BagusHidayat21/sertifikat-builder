@@ -1787,6 +1787,8 @@ export const id = {
   "app.editor.importInvalidJson": "File bukan JSON yang valid.",
   "app.editor.importInvalidLayout":
     "Struktur JSON tidak sesuai format layout Certify (wajib punya layer sertifikat).",
+  "app.editor.moreActions": "Aksi lainnya",
+  "app.actions.more": "Lainnya",
   "app.editor.leaveTitle": "Keluar tanpa menyimpan?",
   "app.editor.leaveBody":
     "Perubahan tata letak yang belum disimpan akan hilang jika Anda meninggalkan editor sekarang.",

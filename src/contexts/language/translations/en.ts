@@ -1785,6 +1785,8 @@ export const en: Record<TranslationKey, string> = {
   "app.editor.importInvalidJson": "The file is not valid JSON.",
   "app.editor.importInvalidLayout":
     "JSON structure does not match Certify layout format (certificate text layers required).",
+  "app.editor.moreActions": "More actions",
+  "app.actions.more": "More",
   "app.editor.leaveTitle": "Leave without saving?",
   "app.editor.leaveBody": "Unsaved layout changes will be lost if you leave the editor now.",
   "app.editor.leaveConfirm": "Leave",

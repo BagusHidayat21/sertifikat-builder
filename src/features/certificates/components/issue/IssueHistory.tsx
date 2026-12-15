@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, FileImage, Folder, History, RotateCcw } from "lucide-react";
+import { ArrowRight, ChevronDown, FileImage, Folder, History } from "lucide-react";
 import { EmptyState } from "@/components/app/EmptyState";
 import { FilterCombobox, type FilterOption } from "@/components/app/FilterCombobox";
 import { ListSearch } from "@/components/app/ListSearch";
@@ -17,12 +17,7 @@ import type { BatchOptionsResult, CertificateRow, IssueHistoryFilters } from "..
 import { CertificatePreviewTrigger } from "../list/CertificateActions";
 import { CertificatePanelProvider } from "../list/CertificatePanelProvider";
 import { toCertificateView } from "../list/to-view";
-import { BatchRenameButton } from "./BatchRenameButton";
-import { DeleteBatchButton } from "./DeleteBatchButton";
-import { ExportBatchButton } from "./ExportBatchButton";
-import { PrintBatchButton } from "./PrintBatchButton";
-import { RerenderBatchButton } from "./RerenderBatchButton";
-import { ZipBatchButton } from "./ZipBatchButton";
+import { BatchActionsBar } from "./BatchActionsBar";
 
 /** Recipients listed inside an opened issue (scrollable); the rest are on the certificates page. */
 const ITEMS_SHOWN = 50;
@@ -283,48 +278,20 @@ export async function IssueHistory({
                           );
                         })}
                       </ul>
-                      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line px-4 py-3 text-sm sm:px-5 sm:pl-24">
-                        {hidden > 0 && (
-                          <span className="text-ink-soft">
-                            {t("app.issue.history.hidden", { count: hidden })}
-                          </span>
-                        )}
-                        <PrintBatchButton certificateIds={batchIds} label={batchLabel} />
-                        <ZipBatchButton certificateIds={batchIds} label={batchLabel} />
-                        <ExportBatchButton
-                          organizationSlug={slug}
-                          certificateIds={batchIds}
-                          label={batchLabel}
-                        />
-                        {canManage && (
-                          <>
-                            <BatchRenameButton
-                              organizationSlug={slug}
-                              certificateIds={batchIds}
-                              currentName={batch.batchName}
-                            />
-                            <RerenderBatchButton certificateIds={batchIds} />
-                            <DeleteBatchButton organizationSlug={slug} certificateIds={batchIds} />
-                          </>
-                        )}
-                        {batch.templateId && (
-                          <Link
-                            href={
-                              `${orgHref(slug, "penerbitan/baru")}?template=${batch.templateId}` as Route
-                            }
-                            className={panelLinkClass}
-                          >
-                            <RotateCcw aria-hidden="true" />
-                            {t("app.issue.history.again")}
-                          </Link>
-                        )}
-                        {viewAllHref && (
-                          <Link href={viewAllHref} className={panelLinkClass}>
-                            {t("app.issue.history.viewAll")}
-                            <ArrowRight aria-hidden="true" />
-                          </Link>
-                        )}
-                      </div>
+                      <BatchActionsBar
+                        organizationSlug={slug}
+                        certificateIds={batchIds}
+                        label={batchLabel}
+                        currentName={batch.batchName}
+                        canManage={canManage}
+                        hiddenCount={hidden}
+                        issueAgainHref={
+                          batch.templateId
+                            ? (`${orgHref(slug, "penerbitan/baru")}?template=${batch.templateId}` as Route)
+                            : null
+                        }
+                        viewAllHref={viewAllHref}
+                      />
                     </div>
                   </details>
                 </li>

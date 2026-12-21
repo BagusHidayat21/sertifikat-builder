@@ -100,9 +100,10 @@ describe("certificateValidity", () => {
 });
 
 describe("formatCheckedAt", () => {
-  it("shows Indonesian western time, whatever the server zone", () => {
+  it("defaults to UTC and respects an explicit caller timezone", () => {
     const moment = new Date("2026-12-03T07:05:00Z"); // 14:05 in Jakarta
-    expect(formatCheckedAt(moment, "id")).toMatch(/3 Des 2026.*14[.:]05/);
-    expect(formatCheckedAt(moment, "en")).toMatch(/3 Dec 2026.*14:05/);
+    expect(formatCheckedAt(moment, "en")).toMatch(/3 Dec 2026.*07:05/);
+    expect(formatCheckedAt(moment, "id", "Asia/Jakarta")).toMatch(/3 Des 2026.*14[.:]05/);
+    expect(formatCheckedAt(moment, "en", "Asia/Jakarta")).toMatch(/3 Dec 2026.*14:05/);
   });
 });

@@ -15,10 +15,10 @@ import { toast } from "sonner";
 import { confirmToast } from "@/components/shared/ConfirmToast";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
-export function formatTenantDate(iso: string) {
+export function formatTenantDate(iso: string, locale = "en-GB") {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+  return d.toLocaleDateString(locale, { day: "2-digit", month: "short", year: "numeric" });
 }
 
 function getDescriptionFallback(tenantType?: string | null) {

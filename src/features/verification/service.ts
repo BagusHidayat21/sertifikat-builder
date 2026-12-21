@@ -1,6 +1,6 @@
 import type { Language } from "@/contexts/language/config";
 import { localeForLanguage } from "@/lib/i18n/format";
-import { resolveTimeZone } from "@/lib/i18n/timezone";
+import { DEFAULT_TIMEZONE, resolveTimeZone } from "@/lib/i18n/timezone";
 
 /**
  * Pure helpers for the public check page. No React, no Supabase: easy to test.
@@ -80,13 +80,13 @@ export function certificateValidity(
 }
 
 /**
- * When the page was checked, in the caller's timezone ("3 Des 2026 14.05"), defaulting to Asia/Jakarta
- * for backward compatibility when no timezone is supplied.
+ * When the page was checked, in the caller's timezone ("3 Dec 2026 14:05"), defaulting to
+ * DEFAULT_TIMEZONE (UTC) when no timezone is supplied.
  */
 export function formatCheckedAt(
   moment: Date,
   language: Language,
-  timeZone = "Asia/Jakarta",
+  timeZone = DEFAULT_TIMEZONE,
 ): string {
   return new Intl.DateTimeFormat(localeForLanguage(language), {
     day: "numeric",
@@ -94,6 +94,6 @@ export function formatCheckedAt(
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: resolveTimeZone(timeZone, "Asia/Jakarta"),
+    timeZone: resolveTimeZone(timeZone, DEFAULT_TIMEZONE),
   }).format(moment);
 }

@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { createSessionServerClient } from "@/lib/supabase/server";
 import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
+import { getUserTimeZone } from "@/lib/i18n/server";
 import { DEFAULT_TIMEZONE } from "@/lib/i18n/timezone";
 import { pageRange, PAGE_SIZE, searchPattern } from "@/lib/utils/list-params";
 import { groupIssueBatches, UNGROUPED_BATCH, type IssueBatch } from "./issue-batches";
@@ -112,6 +113,7 @@ function withFilters<Q extends Filterable<Q>>(
   filters: Pick<CertificateFilters, "q" | "template" | "batch"> & {
     status?: CertificateStatus | "";
   },
+  timeZone: string = DEFAULT_TIMEZONE,
 ): Q {
   let out = query;
   const pattern = searchPattern(filters.q);
@@ -126,7 +128,7 @@ function withFilters<Q extends Filterable<Q>>(
   } else if (filters.batch) {
     out = out.eq("batch_name", filters.batch);
   }
-  const today = todayInJakarta();
+  const today = todayInTimeZone(timeZone);
   if (filters.status === "expired") out = out.lt("expired_date", today);
   if (filters.status === "valid") out = out.or(`expired_date.is.null,expired_date.gte.${today}`);
   return out;
@@ -138,7 +140,7 @@ export const listCertificates = cache(
     tenantId: string,
     filters: CertificateFilters,
   ): Promise<{ rows: CertificateRow[]; total: number }> => {
-    const sb = await createSessionServerClient();
+    const [sb, timeZone] = await Promise.all([createSessionServerClient(), getUserTimeZone()]);
     const { from, to } = pageRange(filters.page, filters.perPage ?? PAGE_SIZE);
     const query = withFilters(
       sb
@@ -148,6 +150,7 @@ export const listCertificates = cache(
         .order("created_at", { ascending: false })
         .range(from, to),
       filters,
+      timeZone,
     );
 
     const { data, error, count } = await query;

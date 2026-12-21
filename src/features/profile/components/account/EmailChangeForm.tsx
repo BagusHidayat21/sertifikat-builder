@@ -40,7 +40,9 @@ export function EmailChangeForm({ currentEmail }: EmailChangeFormProps) {
       setNewEmail("");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
-      console.error("[account] email change failed:", msg);
+      if (process.env.NODE_ENV === "development") {
+        console.error("[account] email change failed:", msg);
+      }
       setError(t(emailChangeErrorKey(msg)));
     } finally {
       setSaving(false);

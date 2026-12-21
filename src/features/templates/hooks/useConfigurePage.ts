@@ -57,7 +57,6 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
   const searchParams = useSearchParams();
   const templateId = options.templateId ?? searchParams?.get("template");
   const exitHref: Route = options.exitHref ?? "/dashboard";
-  const managesTitle = false;
 
   const baseState = useConfigureState();
   const {
@@ -274,14 +273,6 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
           return;
         }
         setTemplate(tpl);
-        const titleToSet = `Configure ${tpl.name} | Certify - Certificate Platform`;
-        const setTitle = (title: string) => {
-          if (typeof document !== "undefined") document.title = title;
-        };
-        if (managesTitle) {
-          setTitle(titleToSet);
-          [50, 200, 500].forEach((d) => setTimeout(() => setTitle(titleToSet), d));
-        }
 
         const imgUrl = await getTemplateImageUrl(tpl);
         setTemplateImageUrl(imgUrl);

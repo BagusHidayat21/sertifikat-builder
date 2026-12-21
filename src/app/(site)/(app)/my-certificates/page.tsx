@@ -29,11 +29,12 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function MyCertificatesPage() {
   const viewer = await requireViewer("/my-certificates");
-  const [t, language, items] = await Promise.all([
+  const [t, language, result] = await Promise.all([
     getT(),
     getLanguage(),
     listMyCertificates(),
   ]);
+  const { items, error } = result;
   const today = new Date();
 
   return (
@@ -43,7 +44,14 @@ export default async function MyCertificatesPage() {
         description={t("app.myCerts.lead", { email: viewer.email })}
       />
 
-      {items.length === 0 ? (
+      {error ? (
+        <section className="rounded-2xl border border-danger/30 bg-danger/5 px-6 py-10 text-center">
+          <h2 className="text-base font-semibold text-ink">{t("app.myCerts.errorTitle")}</h2>
+          <p className="mx-auto mt-1.5 max-w-[46ch] text-sm leading-relaxed text-ink-soft">
+            {t("app.myCerts.errorLead")}
+          </p>
+        </section>
+      ) : items.length === 0 ? (
         <section className="rounded-2xl border border-dashed border-line bg-paper px-6 py-12 text-center">
           <div className="mx-auto grid size-12 place-items-center rounded-xl bg-surface text-brand-strong">
             <Award className="size-6" aria-hidden="true" />

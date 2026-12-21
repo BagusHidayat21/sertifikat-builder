@@ -1,23 +1,27 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { checkTenantAccess, getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
 import { generateAndStoreTemplateThumbnail } from "@/lib/render/template-thumbnail";
 
 export const runtime = "nodejs";
+
+const bodySchema = z.object({
+  templateId: z.uuid(),
+});
 
 export async function POST(request: Request) {
   const user = await requireUser(request);
   if (!user.ok) return user.response;
 
   try {
-    const body = await request.json().catch(() => null);
-    const templateId: unknown = body?.templateId;
-
-    if (typeof templateId !== "string" || !templateId) {
+    const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Template ID is required" },
+        { success: false, error: "Valid template ID is required" },
         { status: 400 },
       );
     }
+    const { templateId } = parsed.data;
 
     const supabase = getSupabaseAdmin();
 

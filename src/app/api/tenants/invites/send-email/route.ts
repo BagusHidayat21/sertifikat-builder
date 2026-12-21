@@ -61,17 +61,21 @@ export async function POST(request: NextRequest) {
     }
 
     const token = randomBytes(24).toString("base64url");
-    const { error: insertError } = await sb.from("tenant_invites").insert({
-      tenant_id: tenant.id,
-      token,
-      role: parsed.data.role,
-      status: "pending",
-      expires_at: new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString(),
-      invited_by_user_id: auth.ctx.user.id,
-      created_by_user_id: auth.ctx.user.id,
-    });
-    if (insertError) {
-      console.error("[invites/send-email] insert failed:", insertError.message);
+    const { data: insertedInvite, error: insertError } = await sb
+      .from("tenant_invites")
+      .insert({
+        tenant_id: tenant.id,
+        token,
+        role: parsed.data.role,
+        status: "pending",
+        expires_at: new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString(),
+        invited_by_user_id: auth.ctx.user.id,
+        created_by_user_id: auth.ctx.user.id,
+      })
+      .select("id")
+      .single();
+    if (insertError || !insertedInvite) {
+      console.error("[invites/send-email] insert failed:", insertError?.message);
       return NextResponse.json({ error: "Failed to create invite" }, { status: 500 });
     }
 
@@ -90,7 +94,8 @@ export async function POST(request: NextRequest) {
       actorRole: role,
       action: "tenant_invite.created",
       resourceType: "tenant_invite",
-      resourceId: token,
+      // Store the row UUID, never the secret bearer invite token.
+      resourceId: insertedInvite.id,
       ipAddress: reqMeta.ipAddress,
       userAgent: reqMeta.userAgent,
       metadata: {
@@ -105,11 +110,12 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ ok: true, token, emailed: false, alreadyRegistered: true });
       }
       console.error("[invites/send-email] inviteUserByEmail failed:", inviteError.message);
+      // Do not leak raw upstream error messages to the client.
       return NextResponse.json({
         ok: true,
         token,
         emailed: false,
-        emailError: inviteError.message,
+        alreadyRegistered: false,
       });
     }
 

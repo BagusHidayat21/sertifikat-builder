@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
     if (!misconfigLogged) {
       misconfigLogged = true;
       console.error(
-        `[template-image] ${err instanceof Error ? err.message : err}. Check SUPABASE_SERVICE_ROLE_KEY in .env.development.local.`,
+        `[template-image] ${err instanceof Error ? err.message : err}. Check SUPABASE_SERVICE_ROLE_KEY in .env.local.`,
       );
     }
     return NextResponse.json({ error: "Server misconfigured" }, { status: 503 });

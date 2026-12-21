@@ -1330,6 +1330,8 @@ export const en: Record<TranslationKey, string> = {
   "app.myCerts.issued": "Issued {date}",
   "app.myCerts.view": "View & verify",
   "app.myCerts.downloadPdf": "Download PDF",
+  "app.myCerts.errorTitle": "Could not load certificates",
+  "app.myCerts.errorLead": "Something went wrong while fetching your certificates. Please try refreshing the page in a moment.",
   "app.overview.lead": "{date}. Here is how {org} is doing today.",
   "app.overview.certificates": "Certificates issued",
   "app.overview.thisMonth": "{count} this month",

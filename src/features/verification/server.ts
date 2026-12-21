@@ -87,16 +87,22 @@ export interface MyCertificate {
   updated_at: string | null;
 }
 
+export interface MyCertificatesResult {
+  items: MyCertificate[];
+  error: boolean;
+}
+
 /**
  * Loads certificates issued to the signed-in caller's CONFIRMED email address across all
  * organizations via the `list_my_certificates()` SECURITY DEFINER RPC.
+ * Returns `{ items, error }` so the UI can show an honest retry state instead of a fake empty list.
  */
-export const listMyCertificates = cache(async (): Promise<MyCertificate[]> => {
+export const listMyCertificates = cache(async (): Promise<MyCertificatesResult> => {
   const sb = await createSessionServerClient();
   const { data, error } = await sb.rpc("list_my_certificates");
   if (error) {
     console.error("[my-certificates] RPC failed:", error.message);
-    return [];
+    return { items: [], error: true };
   }
-  return Array.isArray(data) ? (data as MyCertificate[]) : [];
+  return { items: Array.isArray(data) ? (data as MyCertificate[]) : [], error: false };
 });

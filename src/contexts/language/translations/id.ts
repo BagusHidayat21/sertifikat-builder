@@ -1330,6 +1330,8 @@ export const id = {
   "app.myCerts.issued": "Terbit {date}",
   "app.myCerts.view": "Lihat & verifikasi",
   "app.myCerts.downloadPdf": "Unduh PDF",
+  "app.myCerts.errorTitle": "Sertifikat belum bisa dimuat",
+  "app.myCerts.errorLead": "Terjadi kendala saat mengambil data sertifikat Anda. Coba muat ulang halaman beberapa saat lagi.",
   "app.overview.lead": "{date}. Ini keadaan {org} hari ini.",
   "app.overview.certificates": "Sertifikat terbit",
   "app.overview.thisMonth": "{count} bulan ini",

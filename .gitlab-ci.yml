@@ -254,7 +254,6 @@ build:
   artifacts:
     paths:
       - .next/
-      - node_modules/
       - ecosystem.config.js
       - public/
       - next.config.js
@@ -274,7 +273,8 @@ build:
 
 deploy:
   stage: deploy
-  cache: []
+  cache:
+    - *cache_node_modules_ro
   interruptible: false
   resource_group: production-deploy
   timeout: 30m
@@ -288,6 +288,8 @@ deploy:
     - job: build
       artifacts: true
   before_script:
+    - !reference [.pnpm_setup, before_script]
+    - !reference [.ensure_deps, before_script]
     - for cmd in rsync ssh; do command -v "$cmd" >/dev/null || { echo "$cmd is required on the shell runner"; exit 1; }; done
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh

@@ -35,6 +35,69 @@ export function signUpErrorKey(status: number): TranslationKey {
   }
 }
 
+/** Safe, user-friendly message key for a failed email-change request. */
+export function emailChangeErrorKey(message: string): TranslationKey {
+  const text = message.toLowerCase();
+  if (text.includes("already") && (text.includes("registered") || text.includes("exists") || text.includes("use"))) {
+    return "app.account.email.taken";
+  }
+  if (text.includes("too many") || text.includes("rate limit") || text.includes("after")) {
+    return "authPage.error.tooMany";
+  }
+  if (text.includes("error sending") || text.includes("smtp") || text.includes("mail")) {
+    return "authPage.error.emailNotSent";
+  }
+  if (text.includes("reauth") || text.includes("nonce")) {
+    return "app.account.email.reauthRequired";
+  }
+  if (text.includes("invalid") && text.includes("email")) {
+    return "authPage.error.email";
+  }
+  if (text.includes("session") || text.includes("jwt") || text.includes("refresh")) {
+    return "authPage.error.sessionExpired";
+  }
+  return "authPage.error.generic";
+}
+
+/** Safe, user-friendly message key for a failed magic-link request. */
+export function magicLinkErrorKey(message: string): TranslationKey {
+  const text = message.toLowerCase();
+  if (text.includes("too many") || text.includes("rate limit") || text.includes("after")) {
+    return "authPage.error.tooMany";
+  }
+  if (text.includes("error sending") || text.includes("smtp") || text.includes("mail")) {
+    return "authPage.error.emailNotSent";
+  }
+  if (text.includes("invalid") && text.includes("email")) {
+    return "authPage.error.email";
+  }
+  return "authPage.error.generic";
+}
+
+/** Safe, user-friendly message key for a failed password update / OTP reauthentication. */
+export function passwordChangeErrorKey(message: string): TranslationKey {
+  const text = message.toLowerCase();
+  if (text.includes("different") || text.includes("same")) {
+    return "authPage.error.samePassword";
+  }
+  if (text.includes("reauth") || text.includes("nonce") || text.includes("token")) {
+    return "app.account.password.reauthRequired";
+  }
+  if (text.includes("too many") || text.includes("rate limit") || text.includes("after")) {
+    return "authPage.error.tooMany";
+  }
+  if (text.includes("error sending") || text.includes("smtp") || text.includes("mail")) {
+    return "authPage.error.emailNotSent";
+  }
+  if (text.includes("weak") || text.includes("short") || text.includes("at least")) {
+    return "authPage.error.passwordShort";
+  }
+  if (text.includes("session") || text.includes("jwt") || text.includes("refresh")) {
+    return "authPage.error.sessionExpired";
+  }
+  return "authPage.error.generic";
+}
+
 /** Minimum password lengths: new accounts need 8, older accounts may still have 6. */
 export const PASSWORD_MIN_SIGN_UP = 8;
 export const PASSWORD_MIN_SIGN_IN = 6;

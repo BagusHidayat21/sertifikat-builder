@@ -5,6 +5,9 @@ export type { Role, AuthState } from "./types";
 export {
   authCallbackUrl,
   sendPasswordReset,
+  sendMagicLink,
+  requestEmailChange,
+  requestReauthentication,
   updatePassword,
   signInWithEmailPassword,
   signInWithGoogle,

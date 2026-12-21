@@ -100,9 +100,44 @@ export async function sendPasswordReset(email: string) {
   if (error) throw new Error(error.message);
 }
 
-/** Sets a new password for the signed-in person (after following a reset link). */
-export async function updatePassword(password: string) {
-  const { error } = await supabaseClient.auth.updateUser({ password });
+/**
+ * Emails a one-time sign-in link (magic link). The link opens /auth/callback, which completes the
+ * session and redirects to `next` (or /dashboard).
+ */
+export async function sendMagicLink(email: string, next?: string | null) {
+  const { error } = await supabaseClient.auth.signInWithOtp({
+    email: email.trim().toLowerCase(),
+    options: {
+      shouldCreateUser: false,
+      emailRedirectTo: authCallbackUrl(next || "/dashboard"),
+    },
+  });
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Requests an email address change. Supabase emails a confirmation link (change-email template)
+ * to the new address before updating the account.
+ */
+export async function requestEmailChange(newEmail: string) {
+  const { error } = await supabaseClient.auth.updateUser(
+    { email: newEmail.trim().toLowerCase() },
+    { emailRedirectTo: authCallbackUrl("/akun") },
+  );
+  if (error) throw new Error(error.message);
+}
+
+/** Sends a one-time reauthentication OTP code to the signed-in user's email. */
+export async function requestReauthentication() {
+  const { error } = await supabaseClient.auth.reauthenticate();
+  if (error) throw new Error(error.message);
+}
+
+/** Sets a new password for the signed-in person (optionally with a reauthentication OTP nonce). */
+export async function updatePassword(password: string, nonce?: string) {
+  const payload: { password: string; nonce?: string } = { password };
+  if (nonce?.trim()) payload.nonce = nonce.trim();
+  const { error } = await supabaseClient.auth.updateUser(payload);
   if (error) throw new Error(error.message);
 }
 

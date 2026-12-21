@@ -10,18 +10,17 @@ import { useAccountDetailsForm } from "../../hooks/useAccountDetailsForm";
 interface AccountDetailsFormProps {
   fullName: string;
   username: string;
-  email: string;
 }
 
-/** Name and username; the email is shown but changed only through support for now. */
-export function AccountDetailsForm({ fullName, username, email }: AccountDetailsFormProps) {
+/** Name and username; email is managed in the Security panel below. */
+export function AccountDetailsForm({ fullName, username }: AccountDetailsFormProps) {
   const { t } = useLanguage();
   const form = useAccountDetailsForm({ fullName, username });
 
   return (
-    <form onSubmit={form.submit} noValidate className="space-y-5">
+    <form onSubmit={form.submit} noValidate className="space-y-4">
       {form.failed && <FormAlert tone="error">{t("app.account.error.save")}</FormAlert>}
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field
           label={t("app.account.profile.name")}
           name="full_name"
@@ -45,19 +44,9 @@ export function AccountDetailsForm({ fullName, username, email }: AccountDetails
           maxLength={50}
         />
       </div>
-      <Field
-        label={t("app.account.profile.email")}
-        name="email"
-        type="email"
-        value={email}
-        readOnly
-        aria-readonly="true"
-        hint={t("app.account.profile.emailHint")}
-        className="md:max-w-[calc(50%-0.625rem)]"
-      />
-      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
+      <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-end">
         {form.dirty && !form.saving && (
-          <span className="text-sm text-ink-soft" role="status">
+          <span className="text-center text-sm text-ink-soft sm:text-left" role="status">
             {t("app.account.profile.unsaved")}
           </span>
         )}
@@ -65,7 +54,7 @@ export function AccountDetailsForm({ fullName, username, email }: AccountDetails
           type="submit"
           disabled={!form.dirty || form.saving}
           aria-busy={form.saving}
-          className={buttonStyles({ size: "sm" })}
+          className={buttonStyles({ size: "sm", className: "w-full sm:w-auto" })}
         >
           {form.saving && (
             <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />

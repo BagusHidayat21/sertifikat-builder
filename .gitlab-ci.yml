@@ -27,6 +27,7 @@ default:
 .check_rules:
   rules: &check_rules
     - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "staging"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       changes: &code_changes
         - src/**/*
@@ -214,7 +215,7 @@ test:
 # BUILD
 # ─────────────────────────────────────────────
 
-build:
+.build-base:
   stage: build
   cache:
     - *cache_node_modules_ro
@@ -229,13 +230,14 @@ build:
     - !reference [.pnpm_setup, before_script]
     - !reference [.ensure_deps, before_script]
   script:
-    - echo "=== Preparing production environment ==="
-    - test -n "${ENV_PRODUCTION:-}" || { echo "ENV_PRODUCTION is required"; exit 1; }
+    - echo "=== Preparing environment (${ENV_FILE_VAR}) ==="
+    - ENV_FILE_PATH="${!ENV_FILE_VAR:-}"
+    - test -n "$ENV_FILE_PATH" || { echo "${ENV_FILE_VAR} is required"; exit 1; }
     - |
-      if [ -f "$ENV_PRODUCTION" ]; then
-        cp "$ENV_PRODUCTION" .env.production.local
+      if [ -f "$ENV_FILE_PATH" ]; then
+        cp "$ENV_FILE_PATH" .env.production.local
       else
-        echo "ERROR: ENV_PRODUCTION must be a GitLab File variable (path to file)"
+        echo "ERROR: ${ENV_FILE_VAR} must be a GitLab File variable (path to file)"
         exit 1
       fi
     - "test -s .env.production.local || { echo 'ERROR: .env.production.local is empty'; exit 1; }"
@@ -264,19 +266,30 @@ build:
       - .next/cache/**
       - .next/dev/**
     expire_in: 1 hour
+
+build:production:
+  extends: .build-base
+  variables:
+    ENV_FILE_VAR: "ENV_PRODUCTION"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+
+build:staging:
+  extends: .build-base
+  variables:
+    ENV_FILE_VAR: "ENV_SERTIFIKAT"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "staging"'
 
 # ─────────────────────────────────────────────
 # DEPLOY
 # ─────────────────────────────────────────────
 
-deploy:
+.deploy-base:
   stage: deploy
   cache:
     - *cache_node_modules_ro
   interruptible: false
-  resource_group: production-deploy
   timeout: 30m
   retry:
     max: 1
@@ -284,9 +297,6 @@ deploy:
       - runner_system_failure
       - stuck_or_timeout_failure
       - scheduler_failure
-  needs:
-    - job: build
-      artifacts: true
   before_script:
     - !reference [.pnpm_setup, before_script]
     - !reference [.ensure_deps, before_script]
@@ -602,10 +612,36 @@ deploy:
         echo " DEPLOY COMPLETE"
         echo "========================================"
       ENDSSH
+
+deploy:production:
+  extends: .deploy-base
+  resource_group: production-deploy
+  needs:
+    - job: build:production
+      artifacts: true
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   environment:
     name: production
+    url: https://certify.web.id
+
+deploy:staging:
+  extends: .deploy-base
+  resource_group: staging-deploy
+  variables:
+    DEPLOY_HOST: "${DEPLOY_HOST_SERTIFIKAT:-192.168.1.105}"
+    DEPLOY_PATH: "${DEPLOY_PATH_SERTIFIKAT:-/www/wwwroot/Sertifikat}"
+    APP_NAME: "${APP_NAME_SERTIFIKAT:-Sertifikat-Dev}"
+    APP_PORT: "${APP_PORT_SERTIFIKAT:-3001}"
+  needs:
+    - job: build:staging
+      artifacts: true
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "staging"'
+      when: manual
+  environment:
+    name: staging
+    url: https://sertifikat.ubig.co.id
 
 # ─────────────────────────────────────────────
 # NOTIFY (Telegram)
@@ -628,11 +664,14 @@ deploy:
     - command -v curl >/dev/null || { echo "curl is required on the shell runner"; exit 1; }
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "staging"'
 
 notify-failure:
   extends: .notify-base
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+      when: on_failure
+    - if: '$CI_COMMIT_BRANCH == "staging"'
       when: on_failure
   script:
     - |
@@ -648,6 +687,8 @@ notify-success:
   extends: .notify-base
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+      when: on_success
+    - if: '$CI_COMMIT_BRANCH == "staging"'
       when: on_success
   script:
     - |

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Toaster } from "sonner";
 import "./site.css";
+import { SilenceConsole } from "@/components/site/SilenceConsole";
 import { ThemeInitScript } from "@/components/site/ThemeInitScript";
 import { ThemeRestore } from "@/components/site/ThemeRestore";
 import { TimezoneSync } from "@/components/site/TimezoneSync";
@@ -52,6 +53,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <body className={siteFontVariables}>
         <ThemeRestore />
         <TimezoneSync />
+        <SilenceConsole />
         <LanguageProvider initialLanguage={language}>
           <AuthProvider>
             <a

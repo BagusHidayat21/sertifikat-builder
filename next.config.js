@@ -12,6 +12,11 @@ const supabaseHostname = (() => {
 })();
 
 const nextConfig = {
+  compiler: {
+    // Strip console.log/warn/info/debug at build time in production & staging builds;
+    // keep console.error on the server for PM2 logs (browser console.error is silenced by SilenceConsole).
+    removeConsole: process.env.NODE_ENV === "production" ? { exclude: ["error"] } : false,
+  },
   // Type errors fail the build (no ignoreBuildErrors). `pnpm typecheck` gives faster feedback.
   // Route strings in <Link href> and router.push are checked at compile time.
   typedRoutes: true,

@@ -62,7 +62,7 @@ select is(
   (select array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text) from pg_proc p
    join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['list_my_certificates()', 'next_certificate_seq(text)']::text[],
+  array['list_my_certificates()', 'next_certificate_seq(text)', 'tenant_team(uuid)']::text[],
   'only approved RPCs are callable by logged-in users'
 );
 

@@ -39,6 +39,7 @@ export async function SettingsContent({ organization }: { organization: Organiza
           description={t("app.settings.profileLead")}
         >
           <OrganizationSettingsForm
+            tenantId={organization.id}
             slug={organization.slug}
             name={settings.name}
             type={settings.type}

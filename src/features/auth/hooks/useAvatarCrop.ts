@@ -123,7 +123,7 @@ export function useAvatarCrop(
         );
       });
 
-      const fileName = `avatar-${profileId}-${Date.now()}.jpg`;
+      const fileName = `${profileId}/avatar-${Date.now()}.jpg`;
       const { data: uploadData, error: uploadError } = await supabaseClient.storage
         .from("profile")
         .upload(fileName, blob, { cacheControl: "3600", upsert: true, contentType: "image/jpeg" });

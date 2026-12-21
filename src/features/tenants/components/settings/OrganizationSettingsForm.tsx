@@ -20,6 +20,7 @@ const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 
 interface OrganizationSettingsFormProps {
+  tenantId: string;
   slug: string;
   name: string;
   type: string | null;
@@ -96,7 +97,7 @@ export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
     if (file.size > LOGO_MAX_BYTES) return toast.error(t("app.settings.logoSize"));
     setUploading(true);
     const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-    const path = `logos/${generateXIDFilename("logo", extension)}`;
+    const path = `${props.tenantId}/logos/${generateXIDFilename("logo", extension)}`;
     const { data, error } = await supabaseClient.storage
       .from("tenants")
       .upload(path, file, { contentType: file.type, upsert: false });

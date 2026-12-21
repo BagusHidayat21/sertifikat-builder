@@ -1,4 +1,6 @@
 import type { Language } from "@/contexts/language/config";
+import { localeForLanguage } from "@/lib/i18n/format";
+import { DEFAULT_TIMEZONE, resolveTimeZone } from "@/lib/i18n/timezone";
 
 /**
  * Pure helpers for the public check page. No React, no Supabase: easy to test.
@@ -25,7 +27,7 @@ export function formatCertificateDate(value: string | null | undefined, language
   if (!value) return null;
   const date = new Date(value.length === 10 ? `${value}T00:00:00Z` : value);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
+  return new Intl.DateTimeFormat(localeForLanguage(language), {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -78,16 +80,20 @@ export function certificateValidity(
 }
 
 /**
- * When the page was checked, in Indonesian time ("3 Des 2026 14.05"), so a screenshot of the page
- * shows when the check was made. The caller adds the zone name (WIB).
+ * When the page was checked, in the caller's timezone ("3 Dec 2026 14:05"), defaulting to
+ * DEFAULT_TIMEZONE (UTC) when no timezone is supplied.
  */
-export function formatCheckedAt(moment: Date, language: Language): string {
-  return new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
+export function formatCheckedAt(
+  moment: Date,
+  language: Language,
+  timeZone = DEFAULT_TIMEZONE,
+): string {
+  return new Intl.DateTimeFormat(localeForLanguage(language), {
     day: "numeric",
     month: "short",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Asia/Jakarta",
+    timeZone: resolveTimeZone(timeZone, DEFAULT_TIMEZONE),
   }).format(moment);
 }

@@ -1,5 +1,6 @@
 import { getLanguage, getT } from "@/contexts/language/server";
 import { formatCertificateDate, isCertificateExpired } from "@/features/verification";
+import { formatNumber } from "@/lib/i18n/format";
 import type { SearchResult } from "../types";
 import { SearchPagination } from "./SearchPagination";
 import { SearchResultCard } from "./SearchResultCard";
@@ -25,7 +26,7 @@ export async function SearchResults({ term, results, total, page, pageCount }: S
     <section aria-labelledby="search-results" className="mx-auto max-w-3xl">
       <h2 id="search-results" className="text-2xl font-bold text-ink">
         {t(total === 1 ? "searchPage.results.countOne" : "searchPage.results.countMany", {
-          count: total.toLocaleString(language === "id" ? "id-ID" : "en-GB"),
+          count: formatNumber(total, language),
           term,
         })}
       </h2>

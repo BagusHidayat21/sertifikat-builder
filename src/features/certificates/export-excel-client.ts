@@ -2,6 +2,8 @@
 
 import { toast } from "sonner";
 import type { TranslationKey } from "@/contexts/language/config";
+import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
+import { getBrowserTimeZone } from "@/lib/i18n/timezone";
 import { fetchCertificatesForBulkAction } from "./actions";
 import { downloadCertificatesZip } from "./download-zip";
 import { buildCertificateExportRows, certificateExportFileName } from "./export-rows";
@@ -23,9 +25,7 @@ export async function exportCertificatesExcel(
       return;
     }
     const XLSX = await import("xlsx");
-    const todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(
-      new Date(),
-    );
+    const todayIso = formatIsoDateInTimeZone(new Date(), getBrowserTimeZone());
     const data = buildCertificateExportRows(res.rows, res.origin, todayIso, {
       certificateNo: t("app.certs.export.col.number"),
       name: t("app.certs.export.col.name"),
@@ -71,4 +71,3 @@ export async function runCertificatesZipDownload(
     toast.error(t("app.certs.zip.failed"));
   }
 }
-

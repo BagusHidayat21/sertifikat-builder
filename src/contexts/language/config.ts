@@ -10,8 +10,8 @@ export type { TranslationKey };
 export const LANGUAGES = ["id", "en"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-/** Certify is built for Indonesian organisations, so Indonesian is the default. */
-export const DEFAULT_LANGUAGE: Language = "id";
+/** Certify targets international organizations by default, with multi-language support. */
+export const DEFAULT_LANGUAGE: Language = "en";
 
 /** Cookie (and localStorage key) that remembers the visitor's choice. */
 export const LANGUAGE_COOKIE = "ecert-language";
@@ -28,6 +28,18 @@ export function isLanguage(value: unknown): value is Language {
 /** Turns a stored value (cookie, localStorage) into a supported language. */
 export function resolveLanguage(value: string | null | undefined): Language {
   return isLanguage(value) ? value : DEFAULT_LANGUAGE;
+}
+
+/** Detects the best supported language from an HTTP `Accept-Language` header, falling back to English. */
+export function detectLanguageFromHeader(acceptLanguage: string | null | undefined): Language {
+  if (!acceptLanguage) return DEFAULT_LANGUAGE;
+  for (const part of acceptLanguage.split(",")) {
+    const tag = part.split(";")[0]?.trim().toLowerCase();
+    if (!tag) continue;
+    const primary = tag.split("-")[0];
+    if (isLanguage(primary)) return primary;
+  }
+  return DEFAULT_LANGUAGE;
 }
 
 /** Values for `{placeholder}` tokens in a translation, e.g. `t("x", { count: 3 })`. */

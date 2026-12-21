@@ -4,24 +4,21 @@ import { AppPageHeader } from "@/components/app/AppPageHeader";
 import { Panel } from "@/components/app/Panel";
 import { getLanguage, getT } from "@/contexts/language/server";
 import type { Organization } from "@/lib/auth/session-types";
+import { formatDate } from "@/lib/i18n/format";
+import { getUserTimeZone } from "@/lib/i18n/server";
 import { getSiteUrl } from "@/lib/utils/site-url";
 import { getOrganizationSettings, getTeam } from "../../server";
 import { OrganizationSettingsForm } from "./OrganizationSettingsForm";
 
 /** /org/[org]/pengaturan (owner only): the organization's profile and facts about it. */
 export async function SettingsContent({ organization }: { organization: Organization }) {
-  const [t, language] = await Promise.all([getT(), getLanguage()]);
+  const [t, language, timeZone] = await Promise.all([getT(), getLanguage(), getUserTimeZone()]);
   const [settings, team] = await Promise.all([
     getOrganizationSettings(organization.id),
     getTeam(organization.id),
   ]);
   if (!settings) notFound();
-  const created = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Jakarta",
-  }).format(new Date(settings.createdAt));
+  const created = formatDate(settings.createdAt, { language, timeZone, month: "long" });
   const facts = [
     {
       icon: Globe,

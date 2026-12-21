@@ -11,6 +11,7 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { getLanguage, getT } from "@/contexts/language/server";
 import { imageSrc } from "@/features/verification";
 import { hasOrgRole, type Organization } from "@/lib/auth/session-types";
+import { localeForLanguage } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { PAGE_SIZE } from "@/lib/utils/list-params";
 import { getSiteUrl } from "@/lib/utils/site-url";
@@ -64,7 +65,7 @@ export async function CertificatesContent({
     listBatchOptions(organization.id),
   ]);
   const origin = getSiteUrl();
-  const date = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
+  const date = new Intl.DateTimeFormat(localeForLanguage(language), {
     day: "numeric",
     month: "short",
     year: "numeric",

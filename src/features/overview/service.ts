@@ -72,21 +72,28 @@ export function bucketCreatedAtByMonth(
   return counts;
 }
 
+import { DEFAULT_TIMEZONE, resolveTimeZone } from "@/lib/i18n/timezone";
+
 export type DayPart = "morning" | "midday" | "afternoon" | "evening";
 
-/** Part of the day in Indonesia (WIB) for the greeting: pagi, siang, sore, malam. */
-export function dayPartInJakarta(now: Date): DayPart {
+/** Part of the day in any IANA timezone for localized greetings. */
+export function dayPartInTimeZone(now: Date, timeZone: string = DEFAULT_TIMEZONE): DayPart {
   const hour = Number(
     new Intl.DateTimeFormat("en-GB", {
       hour: "numeric",
       hourCycle: "h23",
-      timeZone: "Asia/Jakarta",
+      timeZone: resolveTimeZone(timeZone, DEFAULT_TIMEZONE),
     }).format(now),
   );
   if (hour >= 4 && hour < 11) return "morning";
   if (hour >= 11 && hour < 15) return "midday";
   if (hour >= 15 && hour < 18) return "afternoon";
   return "evening";
+}
+
+/** Part of the day in Indonesia (WIB) for the greeting: pagi, siang, sore, malam. */
+export function dayPartInJakarta(now: Date): DayPart {
+  return dayPartInTimeZone(now, "Asia/Jakarta");
 }
 
 /**

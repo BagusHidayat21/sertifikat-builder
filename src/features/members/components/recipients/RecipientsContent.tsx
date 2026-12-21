@@ -9,6 +9,8 @@ import { orgHref } from "@/components/app/nav";
 import { buttonStyles } from "@/components/site/button-styles";
 import { getLanguage, getT } from "@/contexts/language/server";
 import { hasOrgRole, type Organization } from "@/lib/auth/session-types";
+import { localeForLanguage } from "@/lib/i18n/format";
+import { getUserTimeZone } from "@/lib/i18n/server";
 import { type ListParams, PAGE_SIZE, withParams } from "@/lib/utils/list-params";
 import { listRecipients, type RecipientRow } from "../../server";
 import { AddRecipientButton } from "./AddRecipientButton";
@@ -45,7 +47,7 @@ export async function RecipientsContent({
   organization: Organization;
   params: ListParams;
 }) {
-  const [t, language] = await Promise.all([getT(), getLanguage()]);
+  const [t, language, timeZone] = await Promise.all([getT(), getLanguage(), getUserTimeZone()]);
   const { rows, total } = await listRecipients(
     organization.id,
     params.q,
@@ -53,11 +55,11 @@ export async function RecipientsContent({
     params.perPage,
   );
   const canDelete = hasOrgRole(organization.role, ["owner", "manager"]);
-  const date = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
+  const date = new Intl.DateTimeFormat(localeForLanguage(language), {
     day: "numeric",
     month: "short",
     year: "numeric",
-    timeZone: "Asia/Jakarta",
+    timeZone,
   });
   const path = orgHref(organization.slug, "penerima");
   const perPageParam = params.perPage !== PAGE_SIZE ? String(params.perPage) : undefined;

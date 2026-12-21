@@ -13,6 +13,8 @@ import {
   usesLegacyAdjustments,
 } from "@/types/template-layout";
 import { buildPreviewValues } from "../preview-sample";
+import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
+import { getBrowserTimeZone } from "@/lib/i18n/timezone";
 import { getTemplateImageUrl } from "../service";
 import type { Template } from "../types";
 import type { TextLayer } from "./configure/types";
@@ -29,7 +31,7 @@ interface CalibrationInput {
 }
 
 function todayInJakarta(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+  return formatIsoDateInTimeZone(new Date(), getBrowserTimeZone());
 }
 
 /**

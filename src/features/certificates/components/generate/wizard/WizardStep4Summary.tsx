@@ -11,6 +11,8 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { getTemplatePreviewUrl } from "@/features/templates";
+import { useLanguage } from "@/contexts/language";
+import { formatDate } from "@/lib/i18n/format";
 import { WizardGenerateState } from "./wizard-types";
 
 interface WizardStep4SummaryProps {
@@ -18,6 +20,7 @@ interface WizardStep4SummaryProps {
 }
 
 export function WizardStep4Summary({ state }: WizardStep4SummaryProps) {
+  const { language } = useLanguage();
   const {
     dataSource,
     excelData,
@@ -189,11 +192,7 @@ export function WizardStep4Summary({ state }: WizardStep4SummaryProps) {
                     {safeT("wizardGenerate.issueDateSummaryLabel", "Issue date")}
                   </span>
                   <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                    {new Date(issueDate).toLocaleDateString("id-ID", {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                    })}
+                    {formatDate(issueDate, { language, timeZone: "UTC", month: "long" })}
                   </p>
                 </div>
 
@@ -202,11 +201,7 @@ export function WizardStep4Summary({ state }: WizardStep4SummaryProps) {
                     {safeT("wizardGenerate.expiredDateSummaryLabel", "Expiry date")}
                   </span>
                   <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                    {new Date(expiredDate).toLocaleDateString("id-ID", {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                    })}
+                    {formatDate(expiredDate, { language, timeZone: "UTC", month: "long" })}
                   </p>
                 </div>
               </div>

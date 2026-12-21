@@ -5,9 +5,11 @@ import { orgHref } from "@/components/app/nav";
 import { buttonStyles } from "@/components/site/button-styles";
 import { getLanguage, getT } from "@/contexts/language/server";
 import type { Organization, Viewer } from "@/lib/auth/session-types";
+import { formatDate } from "@/lib/i18n/format";
+import { getUserTimeZone } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
 import { getOverview } from "../server";
-import { dayPartInJakarta } from "../service";
+import { dayPartInTimeZone } from "../service";
 import { GetStarted } from "./GetStarted";
 import { IssuanceChart } from "./IssuanceChart";
 import { OverviewStats } from "./OverviewStats";
@@ -25,22 +27,16 @@ interface OverviewContentProps {
  * certificates on the left; the next step (or shortcuts) and the latest templates on the right.
  */
 export async function OverviewContent({ viewer, organization }: OverviewContentProps) {
-  const [t, language] = await Promise.all([getT(), getLanguage()]);
+  const [t, language, timeZone] = await Promise.all([getT(), getLanguage(), getUserTimeZone()]);
   const now = new Date();
   const overview = await getOverview(organization.id);
   const canDesign = organization.role !== "staff";
-  const today = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Jakarta",
-  }).format(now);
+  const today = formatDate(now, { language, timeZone, weekday: "long", month: "long" });
 
   return (
     <>
       <AppPageHeader
-        title={t(`app.greeting.${dayPartInJakarta(now)}`, { name: viewer.name })}
+        title={t(`app.greeting.${dayPartInTimeZone(now, timeZone)}`, { name: viewer.name })}
         description={t("app.overview.lead", { date: today, org: organization.name })}
         actions={
           <>

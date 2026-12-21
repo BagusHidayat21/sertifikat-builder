@@ -10,6 +10,8 @@ import { orgHref } from "@/components/app/nav";
 import { buttonStyles } from "@/components/site/button-styles";
 import { getLanguage, getT } from "@/contexts/language/server";
 import { imageSrc } from "@/features/verification";
+import { formatDate, formatDateTime } from "@/lib/i18n/format";
+import { getUserTimeZone } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
 import { getSiteUrl } from "@/lib/utils/site-url";
 import { UNGROUPED_BATCH, type IssueBatch } from "../../issue-batches";
@@ -43,22 +45,7 @@ export async function IssueHistory({
   templateOptions,
   batchOptions,
 }: IssueHistoryProps) {
-  const [t, language] = await Promise.all([getT(), getLanguage()]);
-  const locale = language === "id" ? "id-ID" : "en-GB";
-  const issuedAt = new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Jakarta",
-  });
-  const dated = new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  const [t, language, timeZone] = await Promise.all([getT(), getLanguage(), getUserTimeZone()]);
   const origin = getSiteUrl();
   const filtered = Boolean(filters.q || filters.template || filters.batch);
   const names = (items: CertificateRow[]) => {
@@ -235,11 +222,15 @@ export async function IssueHistory({
                       </span>
                       <span className="hidden shrink-0 text-right text-sm md:block">
                         <span className="block tabular-nums text-ink">
-                          {issuedAt.format(new Date(batch.issuedAt))}
+                          {formatDateTime(batch.issuedAt, { language, timeZone })}
                         </span>
                         <span className="block text-ink-soft">
                           {t("app.issue.history.dated", {
-                            date: dated.format(new Date(batch.issueDate)),
+                            date: formatDate(batch.issueDate, {
+                              language,
+                              timeZone: "UTC",
+                              month: "long",
+                            }),
                           })}
                         </span>
                       </span>

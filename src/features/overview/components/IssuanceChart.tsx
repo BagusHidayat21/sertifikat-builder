@@ -4,6 +4,7 @@ import { Panel } from "@/components/app/Panel";
 import { orgHref } from "@/components/app/nav";
 import { buttonStyles } from "@/components/site/button-styles";
 import { getLanguage, getT } from "@/contexts/language/server";
+import { formatNumber, localeForLanguage } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { barHeight } from "../service";
 
@@ -19,8 +20,7 @@ interface IssuanceChartProps {
  */
 export async function IssuanceChart({ slug, months }: IssuanceChartProps) {
   const [t, language] = await Promise.all([getT(), getLanguage()]);
-  const locale = language === "id" ? "id-ID" : "en-GB";
-  const number = new Intl.NumberFormat("id-ID");
+  const locale = localeForLanguage(language);
   const short = new Intl.DateTimeFormat(locale, { month: "short" });
   const long = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" });
   const total = months.reduce((sum, { count }) => sum + count, 0);
@@ -31,7 +31,7 @@ export async function IssuanceChart({ slug, months }: IssuanceChartProps) {
     <Panel
       id="issuance-title"
       title={t("app.chart.title")}
-      description={t("app.chart.lead", { count: number.format(total) })}
+      description={t("app.chart.lead", { count: formatNumber(total, language) })}
     >
       {total === 0 ? (
         <div className="flex flex-col items-center rounded-xl border border-dashed border-line px-6 py-8 text-center">
@@ -68,7 +68,7 @@ export async function IssuanceChart({ slug, months }: IssuanceChartProps) {
                       >
                         {current && count > 0 && (
                           <span className="absolute bottom-full mb-1.5 text-xs font-semibold tabular-nums text-ink">
-                            {number.format(count)}
+                            {formatNumber(count, language)}
                           </span>
                         )}
                         <span
@@ -80,7 +80,7 @@ export async function IssuanceChart({ slug, months }: IssuanceChartProps) {
                           )}
                         >
                           {long.format(month)}:{" "}
-                          {t("app.chart.tooltip", { count: number.format(count) })}
+                          {t("app.chart.tooltip", { count: formatNumber(count, language) })}
                         </span>
                         <span
                           className={cn(
@@ -115,7 +115,7 @@ export async function IssuanceChart({ slug, months }: IssuanceChartProps) {
               {months.map(({ month, count }) => (
                 <tr key={month.toISOString()}>
                   <th scope="row">{long.format(month)}</th>
-                  <td>{number.format(count)}</td>
+                  <td>{formatNumber(count, language)}</td>
                 </tr>
               ))}
             </tbody>

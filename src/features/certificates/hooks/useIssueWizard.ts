@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import type { Member } from "@/features/members";
 import type { Template } from "@/features/templates";
 import { hasSignatureLayers } from "@/lib/render/utils/template-asset-url";
+import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
+import { getBrowserTimeZone } from "@/lib/i18n/timezone";
 import type { DateFormat } from "../components/generate/wizard/wizard-types";
 import {
   defaultValidity,
@@ -25,7 +27,7 @@ export {
 export const ISSUE_STEPS = ["template", "recipients", "details", "review"] as const;
 
 function todayInJakarta(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+  return formatIsoDateInTimeZone(new Date(), getBrowserTimeZone());
 }
 
 interface UseIssueWizardOptions {

@@ -6,6 +6,8 @@ import { Panel, panelLinkClass } from "@/components/app/Panel";
 import { orgHref } from "@/components/app/nav";
 import { getLanguage, getT } from "@/contexts/language/server";
 import type { Organization } from "@/lib/auth/session-types";
+import { formatDate } from "@/lib/i18n/format";
+import { getUserTimeZone } from "@/lib/i18n/server";
 import type { AccountProfile } from "../../server";
 import { AvatarUploader } from "./AvatarUploader";
 import { AccountDetailsForm } from "./AccountDetailsForm";
@@ -22,15 +24,10 @@ interface AccountContentProps {
  * the left; the organizations and facts about the account on the right.
  */
 export async function AccountContent({ profile, organizations }: AccountContentProps) {
-  const [t, language] = await Promise.all([getT(), getLanguage()]);
+  const [t, language, timeZone] = await Promise.all([getT(), getLanguage(), getUserTimeZone()]);
   const name = profile.fullName || profile.email.split("@")[0];
   const joined = profile.createdAt
-    ? new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-GB", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "Asia/Jakarta",
-      }).format(new Date(profile.createdAt))
+    ? formatDate(profile.createdAt, { language, timeZone, month: "long" })
     : null;
   const viaEmail = profile.provider === "email";
 

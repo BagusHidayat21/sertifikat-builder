@@ -59,9 +59,9 @@ export function FilterCombobox({
   }, [allLabel, options, value]);
 
   const filtered = useMemo(() => {
-    const needle = debouncedQuery.trim().toLocaleLowerCase("id-ID");
+    const needle = debouncedQuery.trim().toLowerCase();
     if (!needle) return options;
-    return options.filter((opt) => opt.label.toLocaleLowerCase("id-ID").includes(needle));
+    return options.filter((opt) => opt.label.toLowerCase().includes(needle));
   }, [debouncedQuery, options]);
 
   useEffect(() => {

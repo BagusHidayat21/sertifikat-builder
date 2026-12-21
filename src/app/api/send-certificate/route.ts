@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { DASHBOARD_ROLES } from "@/features/auth/roles";
+import { checkPath } from "@/features/verification/service";
 import { requireRole } from "@/lib/auth/server-auth";
-import { escapeHtml, stripCrlf } from "@/lib/security/html";
+import { renderCertificateEmail } from "@/lib/email/templates";
+import { formatDate } from "@/lib/i18n/format";
+import { stripCrlf } from "@/lib/security/html";
 import { createSessionServerClient } from "@/lib/supabase/server";
+import { getSiteUrl } from "@/lib/utils/site-url";
 
 // Force Node.js runtime (nodemailer isn't supported on Edge runtime)
 export const runtime = "nodejs";
@@ -176,28 +180,27 @@ export async function POST(req: NextRequest) {
             `E-Certificate ${body.certificateNo ? `#${body.certificateNo}` : ""} - Notification`,
           );
 
-    const bodyIntro = `To ${body.recipientEmail},`;
-    const bodyMessage =
-      body.message && body.message.trim().length > 0
-        ? body.message
-        : `
-Certificate Information:
-- Certificate Number: ${body.certificateNo || "N/A"}\n
-- Type: ${body.certificateType || "Digital Certificate"}\n
-- Recipient Name: ${body.recipientName || "N/A"}\n
-- Issue Date: ${body.issueDate || new Date().toLocaleDateString()}\n
-- Expiry Date: ${body.expiryDate || "No Expiration"}`;
+    const siteUrl = getSiteUrl();
+    const verifyUrl = body.certificateNo
+      ? `${siteUrl}${checkPath(body.certificateNo)}`
+      : undefined;
 
     const info = await transporter.sendMail({
       from,
       to: body.recipientEmail,
       subject: computedSubject,
-      html: `
-        <div style="font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; white-space: pre-line; line-height: 1.5;">
-          <div>${escapeHtml(bodyIntro)}</div>
-          <div style="white-space: pre-line;">${escapeHtml(bodyMessage)}</div>
-        </div>
-      `,
+      html: renderCertificateEmail({
+        recipientEmail: body.recipientEmail,
+        recipientName: body.recipientName ?? undefined,
+        certificateNo: body.certificateNo ?? undefined,
+        certificateType: body.certificateType ?? undefined,
+        issueDate: body.issueDate ?? formatDate(new Date(), { language: "id" }),
+        expiryDate: body.expiryDate ?? undefined,
+        customMessage: body.message ?? undefined,
+        verifyUrl,
+        siteUrl,
+        hasScoreAttachment: Boolean(scoreFile),
+      }),
       attachments: [
         {
           filename: mainFile.filename,

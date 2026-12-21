@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { createPublicServerClient } from "@/lib/supabase/server";
+import { createPublicServerClient, createSessionServerClient } from "@/lib/supabase/server";
 import type { Certificate } from "@/features/certificates";
 import { CERT_SELECT_PUBLIC } from "@/features/certificates/selects";
 
@@ -70,3 +70,33 @@ export const getPublicCertificateByShortId = cache(
     return data ?? null;
   },
 );
+
+export interface MyCertificate {
+  id: string;
+  certificate_no: string;
+  name: string;
+  category: string | null;
+  issue_date: string;
+  expired_date: string | null;
+  is_public: boolean;
+  certificate_image_url: string | null;
+  certificate_thumbnail_url: string | null;
+  pdf_url: string | null;
+  tenant_name: string | null;
+  template_name: string | null;
+  updated_at: string | null;
+}
+
+/**
+ * Loads certificates issued to the signed-in caller's CONFIRMED email address across all
+ * organizations via the `list_my_certificates()` SECURITY DEFINER RPC.
+ */
+export const listMyCertificates = cache(async (): Promise<MyCertificate[]> => {
+  const sb = await createSessionServerClient();
+  const { data, error } = await sb.rpc("list_my_certificates");
+  if (error) {
+    console.error("[my-certificates] RPC failed:", error.message);
+    return [];
+  }
+  return Array.isArray(data) ? (data as MyCertificate[]) : [];
+});

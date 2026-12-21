@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { auditRequestMeta, writeAuditLog } from "@/lib/audit/server";
 import { getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
 import { createSessionServerClient } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/utils/site-url";
@@ -80,6 +81,22 @@ export async function POST(request: NextRequest) {
     const admin = getSupabaseAdmin();
     const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo,
+    });
+
+    const reqMeta = auditRequestMeta(request);
+    await writeAuditLog(admin, {
+      tenantId: tenant.id,
+      actorUserId: auth.ctx.user.id,
+      actorRole: role,
+      action: "tenant_invite.created",
+      resourceType: "tenant_invite",
+      resourceId: token,
+      ipAddress: reqMeta.ipAddress,
+      userAgent: reqMeta.userAgent,
+      metadata: {
+        target_role: parsed.data.role,
+        emailed: !inviteError,
+      },
     });
 
     if (inviteError) {

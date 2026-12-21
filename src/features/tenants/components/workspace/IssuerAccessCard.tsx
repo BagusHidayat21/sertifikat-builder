@@ -1,36 +1,15 @@
-"use client";
-
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { MailOpen, Sparkles } from "lucide-react";
-import { toast } from "sonner";
+import Link from "next/link";
+import { Award, MailOpen } from "lucide-react";
 import { buttonStyles } from "@/components/site/button-styles";
-import { useAuth } from "@/contexts/AuthContext";
-import { useLanguage } from "@/contexts/language";
-import { authFetch } from "@/lib/api/auth-fetch";
+import { getT } from "@/contexts/language/server";
 
 /**
- * For an account without organizations and without issuer access: join through an invitation,
- * or turn on issuer access (the free demo subscription, /api/subscription/demo) and create one.
+ * For an account without organizations and without issuer access: join through an invitation
+ * or open the recipient portal (/my-certificates). Free self-promotion via /api/subscription/demo
+ * has been removed per docs/SAAS_BLUEPRINT.md (M2).
  */
-export function IssuerAccessCard() {
-  const { t } = useLanguage();
-  const { refreshRole } = useAuth();
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-
-  const activate = async () => {
-    setPending(true);
-    try {
-      const response = await authFetch("/api/subscription/demo", { method: "POST" });
-      if (!response.ok) throw new Error(String(response.status));
-      await refreshRole();
-      router.refresh();
-    } catch {
-      toast.error(t("app.access.failed"));
-      setPending(false);
-    }
-  };
+export async function IssuerAccessCard() {
+  const t = await getT();
 
   return (
     <section aria-labelledby="access-title" className="space-y-4">
@@ -46,17 +25,17 @@ export function IssuerAccessCard() {
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">{t("app.access.inviteBody")}</p>
         </div>
         <div className="rounded-2xl border border-line bg-paper p-6">
-          <Sparkles className="size-6 text-brand-strong" aria-hidden="true" />
-          <h2 className="mt-4 font-semibold text-ink">{t("app.access.issuerTitle")}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">{t("app.access.issuerBody")}</p>
-          <button
-            type="button"
-            onClick={activate}
-            disabled={pending}
+          <Award className="size-6 text-brand-strong" aria-hidden="true" />
+          <h2 className="mt-4 font-semibold text-ink">{t("app.access.recipientTitle")}</h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+            {t("app.access.recipientBody")}
+          </p>
+          <Link
+            href="/my-certificates"
             className={buttonStyles({ size: "sm", className: "mt-5" })}
           >
-            {t(pending ? "app.access.activating" : "app.access.activate")}
-          </button>
+            {t("app.access.openMyCerts")}
+          </Link>
         </div>
       </div>
     </section>

@@ -69,7 +69,7 @@ function SheetContent({
         className={cn(
           // Opens with a slow ease-out, closes faster. Reduced motion: fade only.
           "bg-background fixed z-50 flex flex-col gap-4 shadow-lg",
-          "data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:ease-[cubic-bezier(0.32,0.72,0,1)]",
+          "data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:[animation-timing-function:cubic-bezier(0.32,0.72,0,1)]",
           "data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:ease-in",
           "motion-reduce:data-[state=open]:fade-in-0 motion-reduce:data-[state=closed]:fade-out-0",
           side === "right" &&

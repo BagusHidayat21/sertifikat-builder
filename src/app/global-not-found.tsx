@@ -6,7 +6,7 @@ import { siteFontVariables } from "@/components/site/fonts";
 import { getLanguage, getT } from "@/contexts/language/server";
 
 /**
- * 404 for URLs that match no route at all. The app has two root layouts ((site) and (legacy)),
+ * 404 for URLs that match no route at all.
  * so this page brings its own <html>, fonts and stylesheet (experimental.globalNotFound).
  */
 

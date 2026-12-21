@@ -17,7 +17,7 @@ import { getSiteUrl } from "@/lib/utils/site-url";
  * The page chrome lives one level down:
  * - (main)/layout.tsx: header + footer, for content pages (/, /faq, /search, /cek, ...)
  * - (auth)/layout.tsx: a lean frame for sign-in, sign-up and password pages
- * Pages that are not redesigned yet live under (legacy), with their own root layout.
+ * - (app)/layout.tsx: authenticated dashboard and organization pages
  * Rules: docs/DESIGN_SYSTEM.md.
  */
 

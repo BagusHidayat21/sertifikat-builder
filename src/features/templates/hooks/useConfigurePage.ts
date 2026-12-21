@@ -45,9 +45,9 @@ import {
 } from "./configure/history";
 
 interface ConfigurePageOptions {
-  /** The template to edit; by default read from ?template= (legacy /templates/configure). */
+  /** The template to edit; by default read from ?template=. */
   templateId?: string;
-  /** Where to go after saving or when the template is missing. Default: the legacy list. */
+  /** Where to go after saving or when the template is missing. */
   exitHref?: Route;
 }
 
@@ -57,8 +57,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
   const searchParams = useSearchParams();
   const templateId = options.templateId ?? searchParams?.get("template");
   const exitHref: Route = options.exitHref ?? "/dashboard";
-  // The new dashboard sets the title through metadata; only the legacy page sets it here.
-  const managesTitle = options.templateId === undefined;
+  const managesTitle = false;
 
   const baseState = useConfigureState();
   const {

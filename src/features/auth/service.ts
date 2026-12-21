@@ -24,7 +24,9 @@ export async function signInWithEmailPassword(email: string, password: string) {
     });
 
     if (error) {
-      console.error("Supabase auth error:", error);
+      if (process.env.NODE_ENV === "development") {
+        console.error("Supabase auth error:", error);
+      }
       if (
         error.message.toLowerCase().includes("invalid login") ||
         error.message.toLowerCase().includes("invalid credentials")

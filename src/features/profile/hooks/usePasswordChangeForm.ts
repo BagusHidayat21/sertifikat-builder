@@ -27,7 +27,9 @@ export function usePasswordChangeForm() {
       toast.success(t("app.account.password.otpSent"));
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
-      console.error("[account] reauthenticate failed:", msg);
+      if (process.env.NODE_ENV === "development") {
+        console.error("[account] reauthenticate failed:", msg);
+      }
       setError(passwordChangeErrorKey(msg));
     } finally {
       setSendingOtp(false);
@@ -51,7 +53,9 @@ export function usePasswordChangeForm() {
       toast.success(t("app.account.password.saved"));
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
-      console.error("[account] password update failed:", msg);
+      if (process.env.NODE_ENV === "development") {
+        console.error("[account] password update failed:", msg);
+      }
       const key = passwordChangeErrorKey(msg);
       if (key === "app.account.password.reauthRequired") {
         setOtpVisible(true);

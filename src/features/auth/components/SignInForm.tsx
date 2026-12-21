@@ -45,7 +45,9 @@ export function SignInForm({ next }: SignInFormProps) {
       if (lower.includes("signups not allowed") || lower.includes("user not found")) {
         setMagicSent(true);
       } else {
-        console.error("[auth] magic link failed:", msg);
+        if (process.env.NODE_ENV === "development") {
+          console.error("[auth] magic link failed:", msg);
+        }
         setMagicError(t(magicLinkErrorKey(msg)));
       }
     } finally {

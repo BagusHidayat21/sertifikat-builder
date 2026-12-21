@@ -16,7 +16,7 @@ Dokumentasi resmi: <https://supabase.com/docs/guides/self-hosting/enable-mcp>
 | Studio          | `supabase-certify-studio`, listen `3000` di dalam container          |
 | Studio MCP port | `192.168.1.173:8300` → `studio:3000` (`STUDIO_MCP_PORT`)             |
 | Reverse proxy   | NPM di LXC **161** (`nginx-proxy`), Access List **MCP** (id `1`)     |
-| URL MCP         | `https://mcp-spbs-certify.ubig.web.id/api/mcp`                       |
+| URL MCP         | `https://mcp-spbs.certify.web.id/api/mcp` (prod) / `https://mcp-spbs-sertifikat.ubig.web.id/api/mcp` (dev & internal UBIG) |
 | SSL             | Let's Encrypt, auto-renew lewat NPM (cert id `341`)                  |
 
 Alur request:
@@ -160,10 +160,20 @@ Tanpa header tersebut, NPM mengembalikan `401 Authorization required`. Kredensia
 `~/.config/opencode/opencode.jsonc`:
 
 ```jsonc
+// Prod (certify.web.id)
 "supabase-certify": {
   "enabled": true,
   "type": "remote",
-  "url": "https://mcp-spbs-certify.ubig.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
+  "url": "https://mcp-spbs.certify.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
+  "headers": {
+    "Authorization": "Basic bWNwQHViaWcud2ViLmlkOjJkZGZEbDRONVlKN3lyb3pQTFp2"
+  }
+},
+// Dev & sertifikat internal UBIG (sertifikat.ubig.co.id)
+"supabase-sertifikat": {
+  "enabled": true,
+  "type": "remote",
+  "url": "https://mcp-spbs-sertifikat.ubig.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
   "headers": {
     "Authorization": "Basic bWNwQHViaWcud2ViLmlkOjJkZGZEbDRONVlKN3lyb3pQTFp2"
   }
@@ -176,7 +186,13 @@ Tanpa header tersebut, NPM mengembalikan `401 Authorization required`. Kredensia
 {
   "mcpServers": {
     "supabase-certify": {
-      "url": "https://mcp-spbs-certify.ubig.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
+      "url": "https://mcp-spbs.certify.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
+      "headers": {
+        "Authorization": "Basic bWNwQHViaWcud2ViLmlkOjJkZGZEbDRONVlKN3lyb3pQTFp2"
+      }
+    },
+    "supabase-sertifikat": {
+      "url": "https://mcp-spbs-sertifikat.ubig.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
       "headers": {
         "Authorization": "Basic bWNwQHViaWcud2ViLmlkOjJkZGZEbDRONVlKN3lyb3pQTFp2"
       }

@@ -5,8 +5,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog";
 import { SelectField } from "@/components/app/fields";
+import { Field } from "@/components/site/Field";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
+import { isValidEmail } from "@/features/auth/errors";
+import { authFetch } from "@/lib/api/auth-fetch";
 import { createInvite, pruneInactiveInvites, revokeInvite } from "../../actions";
 
 async function copy(text: string): Promise<boolean> {
@@ -95,11 +98,15 @@ export function PruneInvitesButton({ slug }: { slug: string }) {
   );
 }
 
-/** "Invite" button: pick a role, get a link to share. */
+/** "Invite" button: pick a role, optionally email the invite via Supabase Auth, or get a link to share. */
 export function InviteButton({ slug, origin }: { slug: string; origin: string }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [role, setRole] = useState<"staff" | "manager">("staff");
+  const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [emailedTo, setEmailedTo] = useState<string | null>(null);
+  const [alreadyRegistered, setAlreadyRegistered] = useState(false);
   const [link, setLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -107,12 +114,57 @@ export function InviteButton({ slug, origin }: { slug: string; origin: string })
     setOpen(next);
     if (!next) {
       setLink(null);
+      setEmail("");
+      setEmailError(null);
+      setEmailedTo(null);
+      setAlreadyRegistered(false);
       setRole("staff");
     }
   }
 
   async function create() {
+    const trimmed = email.trim().toLowerCase();
+    if (trimmed && !isValidEmail(trimmed)) {
+      setEmailError(t("authPage.error.email"));
+      return;
+    }
+    setEmailError(null);
     setBusy(true);
+
+    if (trimmed) {
+      try {
+        const res = await authFetch("/api/tenants/invites/send-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug, role, email: trimmed }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          token?: string;
+          emailed?: boolean;
+          alreadyRegistered?: boolean;
+        };
+        if (res.ok && data.ok && data.token) {
+          setLink(`${origin}/invite/${data.token}`);
+          if (data.emailed) {
+            setEmailedTo(trimmed);
+            toast.success(t("app.team.inviteEmailed", { email: trimmed }));
+          } else if (data.alreadyRegistered) {
+            setAlreadyRegistered(true);
+          } else {
+            toast.error(t("app.team.inviteEmailFallback"));
+          }
+        } else {
+          toast.error(t("app.error.save"));
+        }
+      } catch {
+        toast.error(t("app.error.save"));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     const result = await createInvite(slug, role);
     setBusy(false);
     if (result.ok && result.token) setLink(`${origin}/invite/${result.token}`);
@@ -143,9 +195,30 @@ export function InviteButton({ slug, origin }: { slug: string; origin: string })
             <option value="staff">{t("app.role.staff")}</option>
             <option value="manager">{t("app.role.manager")}</option>
           </SelectField>
+          <Field
+            label={t("app.team.inviteEmailLabel")}
+            type="email"
+            name="invite-email"
+            inputMode="email"
+            placeholder="nama@domain.com"
+            hint={t("app.team.inviteEmailHint")}
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setEmailError(null);
+            }}
+            error={emailError ?? undefined}
+            disabled={Boolean(link)}
+          />
           {link && (
             <div className="rounded-xl border border-line bg-surface p-3">
-              <p className="text-sm font-semibold text-ink">{t("app.team.linkReady")}</p>
+              <p className="text-sm font-semibold text-ink">
+                {emailedTo
+                  ? t("app.team.inviteEmailed", { email: emailedTo })
+                  : alreadyRegistered
+                    ? t("app.team.inviteAlreadyRegistered")
+                    : t("app.team.linkReady")}
+              </p>
               <p className="mt-1 break-all font-mono text-xs text-ink-soft">{link}</p>
               <div className="mt-3">
                 <CopyInviteButton url={link} />
@@ -172,7 +245,7 @@ export function InviteButton({ slug, origin }: { slug: string; origin: string })
               {busy && (
                 <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
               )}
-              {t("app.team.createLink")}
+              {t(email.trim() ? "app.team.sendInviteEmail" : "app.team.createLink")}
             </button>
           )}
         </div>

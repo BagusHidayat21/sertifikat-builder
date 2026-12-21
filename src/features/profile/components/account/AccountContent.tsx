@@ -11,6 +11,8 @@ import { getUserTimeZone } from "@/lib/i18n/server";
 import type { AccountProfile } from "../../server";
 import { AvatarUploader } from "./AvatarUploader";
 import { AccountDetailsForm } from "./AccountDetailsForm";
+import { AccountTabs } from "./AccountTabs";
+import { EmailChangeForm } from "./EmailChangeForm";
 import { PasswordChangeForm } from "./PasswordChangeForm";
 import { SignOutButton } from "./SignOutButton";
 
@@ -35,41 +37,76 @@ export async function AccountContent({ profile, organizations }: AccountContentP
     <>
       <AppPageHeader title={t("app.account.title")} description={t("app.account.lead")} />
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
-        <div className="min-w-0 space-y-5">
+      {/* Compact summary header: avatar, info, change photo & sign out in one clean row */}
+      <div className="mb-4 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-paper px-4 py-3.5 sm:px-5 sm:py-4">
+        <AvatarUploader profileId={profile.id} name={name} avatarUrl={profile.avatarUrl}>
+          <p className="truncate text-base font-bold text-ink sm:text-lg">{name}</p>
+          <p className="break-all text-sm text-ink-soft sm:truncate">
+            {profile.username ? `@${profile.username} · ${profile.email}` : profile.email}
+          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
+            <span className="inline-flex items-center gap-1.5">
+              <KeyRound className="size-3.5 shrink-0" aria-hidden="true" />
+              {t(`app.account.provider.${profile.provider}`)}
+            </span>
+            {joined && (
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
+                {t("app.account.info.joined")}: {joined}
+              </span>
+            )}
+          </div>
+        </AvatarUploader>
+        <div className="w-full shrink-0 border-t border-line pt-3 sm:w-auto sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0 [&>button]:w-full sm:[&>button]:w-auto">
+          <SignOutButton label={t("app.account.info.signOut")} />
+        </div>
+      </div>
+
+      <AccountTabs
+        labels={{
+          profile: t("app.account.profile.title"),
+          security: t("app.account.security.title"),
+          orgs: t("app.org.yours"),
+        }}
+        profile={
           <Panel
             id="account-profile"
             title={t("app.account.profile.title")}
             description={t("app.account.profile.lead")}
           >
-            <div className="mb-5 flex flex-wrap items-center gap-4 rounded-xl bg-surface px-4 py-3.5">
-              <AvatarUploader profileId={profile.id} name={name} avatarUrl={profile.avatarUrl}>
-                <p className="truncate text-lg font-bold text-ink">{name}</p>
-                <p className="truncate text-sm text-ink-soft">
-                  {profile.username ? `@${profile.username} · ${profile.email}` : profile.email}
-                </p>
-              </AvatarUploader>
-            </div>
             <AccountDetailsForm
               fullName={profile.fullName}
               username={profile.username ?? ""}
-              email={profile.email}
             />
           </Panel>
-
+        }
+        security={
           <Panel
-            id="account-password"
-            title={t(viaEmail ? "app.account.password.title" : "app.account.password.titleAdd")}
+            id="account-security"
+            title={t("app.account.security.title")}
             description={t(
               viaEmail ? "app.account.password.lead" : "app.account.password.leadProvider",
               { provider: t(`app.account.provider.${profile.provider}`) },
             )}
           >
-            <PasswordChangeForm />
-          </Panel>
-        </div>
+            <div className="space-y-6">
+              <div>
+                <h3 className="mb-3 text-sm font-semibold text-ink">
+                  {t("app.account.email.title")}
+                </h3>
+                <EmailChangeForm currentEmail={profile.email} />
+              </div>
 
-        <div className="min-w-0 space-y-5">
+              <div className="border-t border-line pt-6">
+                <h3 className="mb-3 text-sm font-semibold text-ink">
+                  {t(viaEmail ? "app.account.password.title" : "app.account.password.titleAdd")}
+                </h3>
+                <PasswordChangeForm />
+              </div>
+            </div>
+          </Panel>
+        }
+        orgs={
           <Panel
             id="account-orgs"
             title={t("app.org.yours")}
@@ -105,35 +142,8 @@ export async function AccountContent({ profile, organizations }: AccountContentP
               <p className="px-5 pb-5 text-sm text-ink-soft">{t("app.account.orgs.empty")}</p>
             )}
           </Panel>
-
-          <Panel id="account-info" title={t("app.account.info.title")}>
-            <dl className="space-y-3 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                <dt className="flex items-center gap-2 text-ink-soft">
-                  <KeyRound className="size-4 shrink-0" aria-hidden="true" />
-                  {t("app.account.info.method")}
-                </dt>
-                <dd className="min-w-0 font-semibold text-ink">
-                  {t(`app.account.provider.${profile.provider}`)}
-                </dd>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                <dt className="flex items-center gap-2 text-ink-soft">
-                  <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
-                  {t("app.account.info.joined")}
-                </dt>
-                <dd className="min-w-0 font-semibold text-ink">{joined ?? "–"}</dd>
-              </div>
-            </dl>
-            <div className="mt-5 border-t border-line pt-4">
-              <SignOutButton label={t("app.account.info.signOut")} />
-              <p className="mt-2 text-xs leading-relaxed text-ink-soft">
-                {t("app.account.info.signOutNote")}
-              </p>
-            </div>
-          </Panel>
-        </div>
-      </div>
+        }
+      />
     </>
   );
 }

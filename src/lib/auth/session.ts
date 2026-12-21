@@ -52,7 +52,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 /** The signed-in user, or a redirect to /masuk that comes back to `returnTo` afterwards. */
 export async function requireViewer(returnTo: string): Promise<Viewer> {
   const viewer = await getViewer();
-  if (!viewer) redirect(`/masuk?next=${encodeURIComponent(returnTo)}`);
+  if (!viewer) redirect(`/login?next=${encodeURIComponent(returnTo)}`);
   return viewer;
 }
 

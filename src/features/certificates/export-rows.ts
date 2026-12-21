@@ -1,4 +1,4 @@
-/** Builds the public verification URL (short `/c/{xid}` when available, otherwise `/cek/{no}`). */
+/** Builds the public verification URL (short `/c/{xid}` when available, otherwise `/verify/{no}`). */
 export function certificateVerifyUrl(
   origin: string,
   certificateNo: string,

@@ -97,7 +97,7 @@ export function signInWithGitHub() {
  */
 export async function sendPasswordReset(email: string) {
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-    redirectTo: authCallbackUrl("/atur-ulang-sandi"),
+    redirectTo: authCallbackUrl("/reset-password"),
   });
   if (error) throw new Error(error.message);
 }
@@ -124,7 +124,7 @@ export async function sendMagicLink(email: string, next?: string | null) {
 export async function requestEmailChange(newEmail: string) {
   const { error } = await supabaseClient.auth.updateUser(
     { email: newEmail.trim().toLowerCase() },
-    { emailRedirectTo: authCallbackUrl("/akun") },
+    { emailRedirectTo: authCallbackUrl("/account") },
   );
   if (error) throw new Error(error.message);
 }

@@ -37,7 +37,7 @@ export async function IssueTemplates({ slug, templates }: IssueTemplatesProps) {
   const notReady = templates.length - ready.length;
   const shown = ready.length > SHOWN + 1 ? ready.slice(0, SHOWN) : ready;
   const hidden = ready.length - shown.length;
-  const issueWith = (id: string) => `${orgHref(slug, "penerbitan/baru")}?template=${id}` as Route;
+  const issueWith = (id: string) => `${orgHref(slug, "issuance/new")}?template=${id}` as Route;
 
   return (
     <Panel
@@ -45,7 +45,7 @@ export async function IssueTemplates({ slug, templates }: IssueTemplatesProps) {
       title={t("app.issue.templates.title")}
       description={t("app.issue.templates.lead")}
       action={
-        <Link href={orgHref(slug, "template")} className={panelLinkClass}>
+        <Link href={orgHref(slug, "templates")} className={panelLinkClass}>
           {t("app.issue.templates.manage")}
           <ArrowRight aria-hidden="true" />
         </Link>
@@ -124,7 +124,7 @@ export async function IssueTemplates({ slug, templates }: IssueTemplatesProps) {
           {hidden > 0 && (
             <li className="min-w-0">
               <Link
-                href={orgHref(slug, "penerbitan/baru")}
+                href={orgHref(slug, "issuance/new")}
                 className="flex h-full min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line px-4 py-6 text-center transition-colors hover:border-brand hover:bg-brand/5"
               >
                 <LayoutGrid className="size-5 text-brand-strong" aria-hidden="true" />
@@ -142,7 +142,7 @@ export async function IssueTemplates({ slug, templates }: IssueTemplatesProps) {
         <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-3 text-xs text-ink-soft">
           {t("app.issue.templates.notReady", { count: notReady })}
           <Link
-            href={orgHref(slug, "template")}
+            href={orgHref(slug, "templates")}
             className="font-semibold text-brand-strong hover:text-ink"
           >
             {t("app.issue.finishTemplate")}

@@ -89,7 +89,7 @@ export function OrgSwitcher({
         </MenuItem>
         {canCreate && (
           <MenuItem asChild>
-            <Link href="/dashboard/baru" onClick={onNavigate}>
+            <Link href="/dashboard/new" onClick={onNavigate}>
               <Plus className="text-ink-soft" aria-hidden="true" />
               {t("app.org.create")}
             </Link>

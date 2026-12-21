@@ -42,7 +42,7 @@ function buildCertificatesHref(slug: string, params: Record<string, string | und
   for (const [key, value] of Object.entries(params)) {
     if (value) query.set(key, value);
   }
-  const base = orgHref(slug, "sertifikat");
+  const base = orgHref(slug, "certificates");
   const qs = query.toString();
   return (qs ? `${base}?${qs}` : base) as Route;
 }
@@ -168,7 +168,7 @@ export async function CertificatesContent({
 
   const issueButton = (
     <Link
-      href={orgHref(organization.slug, "penerbitan/baru")}
+      href={orgHref(organization.slug, "issuance/new")}
       className={buttonStyles({ size: "sm" })}
     >
       <Stamp aria-hidden="true" />
@@ -279,7 +279,7 @@ export async function CertificatesContent({
               body={t("app.list.noMatchBody")}
               action={
                 <Link
-                  href={orgHref(organization.slug, "sertifikat")}
+                  href={orgHref(organization.slug, "certificates")}
                   className={buttonStyles({ variant: "secondary", size: "sm" })}
                 >
                   {t("app.certs.clearFilters")}
@@ -352,7 +352,7 @@ export async function CertificatesContent({
         )}
 
         <Pagination
-          path={orgHref(organization.slug, "sertifikat")}
+          path={orgHref(organization.slug, "certificates")}
           page={filters.page}
           total={total}
           params={keep}

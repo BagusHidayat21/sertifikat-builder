@@ -11,7 +11,7 @@ export interface NavItem {
 /** Links in the site header (desktop and mobile menu). Add a page here to show it in the menu. */
 export const headerNav: NavItem[] = [
   { href: "/#cara-kerja", label: "site.nav.howItWorks" },
-  { href: "/search", label: "site.nav.verify", alsoActiveOn: ["/cek"] },
+  { href: "/search", label: "site.nav.verify", alsoActiveOn: ["/verify"] },
   { href: "/faq", label: "site.nav.faq" },
   { href: "/about", label: "site.nav.about" },
 ];

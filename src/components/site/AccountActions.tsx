@@ -41,7 +41,7 @@ export function AccountActions({ stacked = false, onNavigate }: AccountActionsPr
   return (
     <div className={layout}>
       <Link
-        href="/masuk"
+        href="/login"
         onClick={onNavigate}
         className={buttonStyles({
           variant: stacked ? "secondary" : "ghost",
@@ -52,7 +52,7 @@ export function AccountActions({ stacked = false, onNavigate }: AccountActionsPr
         {t("site.account.signIn")}
       </Link>
       <Link
-        href="/daftar"
+        href="/register"
         onClick={onNavigate}
         className={buttonStyles({ size: "sm", className: width })}
       >

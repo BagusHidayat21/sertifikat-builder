@@ -6,7 +6,7 @@ import { buttonStyles, type ButtonStyleProps } from "./button-styles";
 export async function SignUpButton({ size = "lg" }: Pick<ButtonStyleProps, "size">) {
   const t = await getT();
   return (
-    <Link href="/daftar" className={buttonStyles({ size })}>
+    <Link href="/register" className={buttonStyles({ size })}>
       {t("site.account.signUp")}
     </Link>
   );

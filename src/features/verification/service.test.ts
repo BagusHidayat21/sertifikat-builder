@@ -48,8 +48,8 @@ describe("formatCertificateDate", () => {
 
 describe("checkPath", () => {
   it("keeps slashes in certificate numbers and encodes the rest", () => {
-    expect(checkPath("LPC/K3/2026/0141")).toBe("/cek/LPC/K3/2026/0141");
-    expect(checkPath("A B#1")).toBe("/cek/A%20B%231");
+    expect(checkPath("LPC/K3/2026/0141")).toBe("/verify/LPC/K3/2026/0141");
+    expect(checkPath("A B#1")).toBe("/verify/A%20B%231");
   });
 });
 

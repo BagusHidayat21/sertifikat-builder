@@ -34,22 +34,22 @@ export const appNavGroups: readonly AppNavGroup[] = [
   {
     items: [
       { segment: "", label: "app.nav.overview", icon: Home },
-      { segment: "penerbitan", label: "app.nav.batches", icon: Stamp },
-      { segment: "sertifikat", label: "app.nav.certificates", icon: FileBadge },
+      { segment: "issuance", label: "app.nav.batches", icon: Stamp },
+      { segment: "certificates", label: "app.nav.certificates", icon: FileBadge },
     ],
   },
   {
     label: "app.nav.group.library",
     items: [
-      { segment: "template", label: "app.nav.templates", icon: LayoutTemplate },
-      { segment: "penerima", label: "app.nav.recipients", icon: Users },
+      { segment: "templates", label: "app.nav.templates", icon: LayoutTemplate },
+      { segment: "recipients", label: "app.nav.recipients", icon: Users },
     ],
   },
   {
     label: "app.nav.group.organization",
     items: [
-      { segment: "tim", label: "app.nav.team", icon: UsersRound },
-      { segment: "pengaturan", label: "app.nav.settings", icon: Settings, roles: ["owner"] },
+      { segment: "team", label: "app.nav.team", icon: UsersRound },
+      { segment: "settings", label: "app.nav.settings", icon: Settings, roles: ["owner"] },
     ],
   },
 ];
@@ -61,7 +61,7 @@ export const appNav: readonly AppNavItem[] = appNavGroups.flatMap((group) => gro
  * in the sidebar list: the account card at the sidebar's foot leads to it.
  */
 export const accountNavItem: AppNavItem = {
-  segment: "akun",
+  segment: "account",
   label: "app.account.title",
   icon: UserRound,
 };

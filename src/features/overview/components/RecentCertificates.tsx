@@ -30,7 +30,7 @@ export async function RecentCertificates({ slug, certificates }: RecentCertifica
       flush
       action={
         certificates.length > 0 && (
-          <Link href={orgHref(slug, "sertifikat")} className={panelLinkClass}>
+          <Link href={orgHref(slug, "certificates")} className={panelLinkClass}>
             {t("app.recent.all")}
             <ArrowRight aria-hidden="true" />
           </Link>
@@ -44,7 +44,7 @@ export async function RecentCertificates({ slug, certificates }: RecentCertifica
             {t("app.recent.empty")}
           </p>
           <Link
-            href={orgHref(slug, "penerbitan/baru")}
+            href={orgHref(slug, "issuance/new")}
             className={buttonStyles({ variant: "secondary", size: "sm", className: "mt-5" })}
           >
             {t("app.action.issue")}

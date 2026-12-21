@@ -19,7 +19,7 @@ export function ForgotPasswordForm() {
           <p className="mt-1">{t("authPage.forgot.sentBody", { email: form.email.trim() })}</p>
         </FormAlert>
         <Link
-          href="/masuk"
+          href="/login"
           className="inline-block font-semibold text-brand-strong underline-offset-4 hover:underline"
         >
           {t("authPage.backToSignIn")}

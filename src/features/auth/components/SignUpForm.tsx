@@ -27,7 +27,7 @@ export function SignUpForm({ next }: SignUpFormProps) {
           <p className="mt-1">{t("authPage.checkEmail.body", { email: form.email.trim() })}</p>
         </FormAlert>
         <Link
-          href={authHref("/masuk", next)}
+          href={authHref("/login", next)}
           className="inline-block font-semibold text-brand-strong underline-offset-4 hover:underline"
         >
           {t("authPage.backToSignIn")}
@@ -45,7 +45,7 @@ export function SignUpForm({ next }: SignUpFormProps) {
           <FormAlert tone="error">
             {t(form.errors.form)}{" "}
             {form.errors.form === "authPage.error.emailTaken" && (
-              <Link href={authHref("/masuk", next)} className="font-semibold underline">
+              <Link href={authHref("/login", next)} className="font-semibold underline">
                 {t("site.account.signIn")}
               </Link>
             )}

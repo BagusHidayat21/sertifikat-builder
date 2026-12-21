@@ -36,8 +36,8 @@ export function formatCertificateDate(value: string | null | undefined, language
 }
 
 /** Public address of a certificate's check page. Numbers may contain "/", kept as path parts. */
-export function checkPath(certificateNo: string): `/cek/${string}` {
-  return `/cek/${certificateNo.split("/").map(encodeURIComponent).join("/")}`;
+export function checkPath(certificateNo: string): `/verify/${string}` {
+  return `/verify/${certificateNo.split("/").map(encodeURIComponent).join("/")}`;
 }
 
 /**

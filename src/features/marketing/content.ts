@@ -287,7 +287,7 @@ export const aboutStory: Feature[] = [
 
 export interface Audience extends Feature {
   link: TranslationKey;
-  href: "/daftar" | "/search";
+  href: "/register" | "/search";
 }
 
 /** /about: the three kinds of people who use Certify. */
@@ -297,7 +297,7 @@ export const audiences: Audience[] = [
     title: "aboutPage.audience.issuers.title",
     body: "aboutPage.audience.issuers.body",
     link: "aboutPage.audience.issuers.link",
-    href: "/daftar",
+    href: "/register",
   },
   {
     icon: UserRoundCheck,

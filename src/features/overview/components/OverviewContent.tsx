@@ -42,7 +42,7 @@ export async function OverviewContent({ viewer, organization }: OverviewContentP
           <>
             {canDesign && (
               <Link
-                href={orgHref(organization.slug, "template/baru")}
+                href={orgHref(organization.slug, "templates/new")}
                 className={buttonStyles({ variant: "secondary", size: "sm" })}
               >
                 <Plus aria-hidden="true" />
@@ -50,7 +50,7 @@ export async function OverviewContent({ viewer, organization }: OverviewContentP
               </Link>
             )}
             <Link
-              href={orgHref(organization.slug, "penerbitan/baru")}
+              href={orgHref(organization.slug, "issuance/new")}
               className={buttonStyles({ size: "sm" })}
             >
               <Stamp aria-hidden="true" />

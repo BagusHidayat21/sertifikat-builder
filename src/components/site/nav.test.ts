@@ -13,7 +13,7 @@ describe("isNavItemActive", () => {
   });
 
   it("matches the extra paths", () => {
-    expect(isNavItemActive(item("/search", ["/cek"]), "/cek/LPC/2026/01")).toBe(true);
+    expect(isNavItemActive(item("/search", ["/verify"]), "/verify/LPC/2026/01")).toBe(true);
   });
 
   it("never marks a link to a section as current", () => {
@@ -21,7 +21,7 @@ describe("isNavItemActive", () => {
   });
 
   it("marks only one header item on each guest page", () => {
-    for (const path of ["/search", "/cek/X-1", "/faq", "/about"]) {
+    for (const path of ["/search", "/verify/X-1", "/faq", "/about"]) {
       expect(headerNav.filter((nav) => isNavItemActive(nav, path))).toHaveLength(1);
     }
   });

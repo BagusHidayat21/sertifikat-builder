@@ -26,7 +26,7 @@ export async function TemplateShelf({ slug, templates, canDesign }: TemplateShel
       title={t("app.shelf.title")}
       action={
         templates.length > 0 && (
-          <Link href={orgHref(slug, "template")} className={panelLinkClass}>
+          <Link href={orgHref(slug, "templates")} className={panelLinkClass}>
             {t("app.shelf.manage")}
             <ArrowRight aria-hidden="true" />
           </Link>
@@ -39,7 +39,7 @@ export async function TemplateShelf({ slug, templates, canDesign }: TemplateShel
           <p className="mt-3 text-sm leading-relaxed text-ink-soft">{t("app.shelf.empty")}</p>
           {canDesign && (
             <Link
-              href={orgHref(slug, "template/baru")}
+              href={orgHref(slug, "templates/new")}
               className={buttonStyles({ variant: "secondary", size: "sm", className: "mt-5" })}
             >
               {t("app.shelf.upload")}
@@ -53,7 +53,7 @@ export async function TemplateShelf({ slug, templates, canDesign }: TemplateShel
             return (
               <li key={template.id}>
                 <Link
-                  href={orgHref(slug, "template")}
+                  href={orgHref(slug, "templates")}
                   className="group block rounded-xl border border-line p-2 transition-colors hover:border-brand/50 hover:bg-surface/60"
                 >
                   <span className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-lg bg-surface">

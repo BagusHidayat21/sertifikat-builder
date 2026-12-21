@@ -19,7 +19,7 @@ interface BulkRerenderDialogProps {
 
 /**
  * Re-renders selected certificates or a whole batch in place using the template's latest layout,
- * keeping existing certificate numbers, QR codes, and `/cek/...` URLs intact.
+ * keeping existing certificate numbers, QR codes, and `/verify/...` URLs intact.
  */
 export function BulkRerenderDialog({
   open,

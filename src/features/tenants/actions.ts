@@ -29,7 +29,7 @@ export async function createOrganization(
   formData: FormData,
 ): Promise<CreateOrganizationState> {
   const viewer = await getViewer();
-  if (!viewer) redirect("/masuk?next=/dashboard/baru");
+  if (!viewer) redirect("/login?next=/dashboard/new");
   if (viewer.role !== "owner") return { error: "forbidden" };
 
   const parsed = createSchema.safeParse({

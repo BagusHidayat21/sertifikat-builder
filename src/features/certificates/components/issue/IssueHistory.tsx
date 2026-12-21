@@ -88,7 +88,7 @@ export async function IssueHistory({
       flush
       action={
         hasAnyCerts && (
-          <Link href={orgHref(slug, "sertifikat")} className={panelLinkClass}>
+          <Link href={orgHref(slug, "certificates")} className={panelLinkClass}>
             {t("app.recent.all")}
             <ArrowRight aria-hidden="true" />
           </Link>
@@ -101,7 +101,7 @@ export async function IssueHistory({
             q={filters.q}
             placeholder={t("app.batch.historySearch")}
             hasActiveFilters={filtered}
-            resetHref={orgHref(slug, "penerbitan")}
+            resetHref={orgHref(slug, "issuance")}
           >
             <FilterCombobox
               name="batch"
@@ -134,7 +134,7 @@ export async function IssueHistory({
             body={t("app.list.noMatchBody")}
             action={
               <Link
-                href={orgHref(slug, "penerbitan")}
+                href={orgHref(slug, "issuance")}
                 className={buttonStyles({ variant: "secondary", size: "sm" })}
               >
                 {t("app.certs.clearFilters")}
@@ -167,9 +167,9 @@ export async function IssueHistory({
                   new Date(batch.issuedAt).getTime() + 60_000,
               );
               const viewAllHref = batch.batchName
-                ? (`${orgHref(slug, "sertifikat")}?batch=${encodeURIComponent(batch.batchName)}` as Route)
+                ? (`${orgHref(slug, "certificates")}?batch=${encodeURIComponent(batch.batchName)}` as Route)
                 : batch.templateId
-                  ? (`${orgHref(slug, "sertifikat")}?template=${batch.templateId}` as Route)
+                  ? (`${orgHref(slug, "certificates")}?template=${batch.templateId}` as Route)
                   : null;
               return (
                 <li key={batch.key} className="min-w-0">
@@ -281,7 +281,7 @@ export async function IssueHistory({
                         hiddenCount={hidden}
                         issueAgainHref={
                           batch.templateId
-                            ? (`${orgHref(slug, "penerbitan/baru")}?template=${batch.templateId}` as Route)
+                            ? (`${orgHref(slug, "issuance/new")}?template=${batch.templateId}` as Route)
                             : null
                         }
                         viewAllHref={viewAllHref}

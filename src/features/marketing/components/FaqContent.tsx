@@ -31,7 +31,7 @@ export async function FaqContent() {
       icon: Sparkles,
       title: t("faqPage.more.issue.title"),
       body: t("faqPage.more.issue.body"),
-      href: "/daftar" as const,
+      href: "/register" as const,
       link: t("site.account.signUp"),
     },
   ];

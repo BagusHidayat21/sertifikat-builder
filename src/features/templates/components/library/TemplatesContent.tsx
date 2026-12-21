@@ -30,7 +30,7 @@ export async function TemplatesContent({
   const editorHref = (id: string) => orgHref(organization.slug, `template/${id}`);
   const issueHref = (id: string) =>
     // The id comes from the database; penerbitan/baru is a real route.
-    `${orgHref(organization.slug, "penerbitan/baru")}?template=${id}` as Route;
+    `${orgHref(organization.slug, "issuance/new")}?template=${id}` as Route;
 
   return (
     <>
@@ -48,7 +48,7 @@ export async function TemplatesContent({
           q={q}
           placeholder={t("app.templates.search")}
           hasActiveFilters={Boolean(q)}
-          resetHref={orgHref(organization.slug, "template")}
+          resetHref={orgHref(organization.slug, "templates")}
         />
         {templates.length === 0 ? (
           q ? (
@@ -58,7 +58,7 @@ export async function TemplatesContent({
               body={t("app.list.noMatchBody")}
               action={
                 <Link
-                  href={orgHref(organization.slug, "template")}
+                  href={orgHref(organization.slug, "templates")}
                   className={buttonStyles({ variant: "secondary", size: "sm" })}
                 >
                   {t("app.list.resetFilters")}

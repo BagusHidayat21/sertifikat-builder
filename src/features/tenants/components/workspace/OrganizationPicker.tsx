@@ -37,7 +37,7 @@ export async function OrganizationPicker({ viewer, organizations }: Organization
         </div>
         {viewer.role === "owner" && (
           <Link
-            href="/dashboard/baru"
+            href="/dashboard/new"
             className={buttonStyles({ variant: "secondary", size: "sm" })}
           >
             <Plus aria-hidden="true" />

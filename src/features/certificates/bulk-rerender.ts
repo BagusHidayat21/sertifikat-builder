@@ -1,7 +1,7 @@
 /**
  * Bulk re-renders issued certificates from their stored `certificate_render_data` and the
  * template's latest `layout_config`, overwriting existing Storage files so certificate numbers,
- * XIDs, QR codes, and `/cek/...` URLs remain unchanged.
+ * XIDs, QR codes, and `/verify/...` URLs remain unchanged.
  */
 
 import { getTemplatesByIds, type Template } from "@/features/templates";

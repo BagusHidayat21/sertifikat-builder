@@ -45,6 +45,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     email,
     name: (profile?.full_name as string | undefined)?.trim() || email.split("@")[0],
     avatarUrl: (profile?.avatar_url as string | null | undefined) ?? null,
+    emailConfirmed: Boolean(user.email_confirmed_at),
     role: normalizeRole(profile?.role) ?? "user",
   };
 });

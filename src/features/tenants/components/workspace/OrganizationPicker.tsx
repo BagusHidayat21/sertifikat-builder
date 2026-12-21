@@ -11,17 +11,29 @@ import { IssuerAccessCard } from "./IssuerAccessCard";
 interface OrganizationPickerProps {
   viewer: Viewer;
   organizations: Organization[];
+  certificateCount?: number;
 }
 
 /**
  * /dashboard. With organizations: pick one. Without: an owner creates the first one; anyone else
- * learns that they need an invitation, or can turn on issuer access for themselves.
+ * learns that they need an invitation or opens their recipient portal (/my-certificates).
  */
-export async function OrganizationPicker({ viewer, organizations }: OrganizationPickerProps) {
+export async function OrganizationPicker({
+  viewer,
+  organizations,
+  certificateCount,
+}: OrganizationPickerProps) {
   const t = await getT();
 
   if (organizations.length === 0) {
-    return viewer.role === "owner" ? <CreateOrganizationPanel first /> : <IssuerAccessCard />;
+    return viewer.role === "owner" ? (
+      <CreateOrganizationPanel first />
+    ) : (
+      <IssuerAccessCard
+        emailConfirmed={viewer.emailConfirmed}
+        certificateCount={certificateCount}
+      />
+    );
   }
 
   return (

@@ -4,30 +4,21 @@ Aturan tampilan untuk frontend baru (`src/app/(site)/`). Bila kode lama mengajar
 
 Arah visual: **biru Certify + cetak resmi**. Logo dan biru tetap. Ciri khasnya diambil dari dunia sertifikat: pola garis guilloché seperti di uang dan ijazah, QR, dan nomor seri. Ciri khas itu hanya muncul lewat **satu benda**, yaitu sertifikat contoh (`CertificateSpecimen`): bergerak di hero, diam di halaman masuk/daftar, dan diberi penanda bernomor (1 nomor, 2 QR) di panduan "Di mana nomornya?" pada `/search`. Bagian lain tenang dan rapi.
 
-## 1. Dua root layout
+## 1. Satu root layout `(site)`
 
-| Folder              | Isi                                               | Stylesheet                                    |
-| ------------------- | ------------------------------------------------- | --------------------------------------------- |
-| `src/app/(site)/`   | Semua halaman tamu yang sudah didesain ulang      | `(site)/site.css` (token, tanpa `!important`) |
-| `src/app/(legacy)/` | Halaman dashboard lama, dibekukan sampai dipindah | `(legacy)/globals.css`                        |
+Migrasi dari `(legacy)` sudah selesai: seluruh halaman kini berada di bawah root layout tunggal `src/app/(site)/layout.tsx` dengan stylesheet `(site)/site.css` (token, tanpa `!important`). Folder `(legacy)` dan `globals.css` sudah dihapus ([ADR 0006](adr/0006-two-root-layouts-for-redesign.md)).
 
-Di dalam `(site)` ada dua route group, masing-masing dengan layout sendiri:
+Di dalam `(site)` ada tiga route group, masing-masing dengan layout sendiri:
 
 | Group    | Bingkai                                                                                                                                            | Halaman                                                                                      |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `(main)` | `SiteHeader` + `<main id="konten">` + `SiteFooter`                                                                                                 | `/`, `/about`, `/faq`, `/search`, `/cek/...`, `/c/redirect/...`                              |
-| `(app)`  | Di balik login. `AccountFrame` (bilah atas saja) untuk `/dashboard` dan `/akun`; `AppShell` (sidebar + bilah atas) untuk `/org/[org]/…`. Lihat §10 | `/dashboard`, `/org/[org]/...`                                                               |
-| `(auth)` | Dua kolom: form di kiri (logo, toggle, tautan kecil di bawah), `AuthShowcase` di kanan mulai `lg`                                                  | `/masuk`, `/daftar`, `/lupa-sandi`, `/atur-ulang-sandi`, `/auth/callback`, `/invite/[token]` |
+| `(main)` | `SiteHeader` + `<main id="konten">` + `SiteFooter`                                                                                                 | `/`, `/about`, `/faq`, `/search`, `/verify/[...certificate_no]`, `/c/redirect/[id]`          |
+| `(app)`  | Di balik login. `AccountFrame` (bilah atas saja) untuk `/dashboard`, `/dashboard/new`, `/account`, `/my-certificates`; `AppShell` untuk `/org/[org]/…`. Lihat §10 | `/dashboard`, `/account`, `/my-certificates`, `/org/[org]/...`                             |
+| `(auth)` | Dua kolom: form di kiri (logo, toggle, tautan kecil di bawah), `AuthShowcase` di kanan mulai `lg`                                                  | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/auth/callback`, `/invite/[token]` |
 
 - URL tidak terpengaruh nama folder dalam kurung.
-- Pindah antar kedua root = full page load. Itu yang membuat CSS lama tidak bocor ke halaman baru ([ADR 0006](adr/0006-two-root-layouts-for-redesign.md)).
 - `src/app/global-not-found.tsx` menangani URL yang tidak ada (dengan tampilan baru).
-
-**Memindah halaman ke desain baru:**
-
-1. `git mv src/app/(legacy)/<grup>/<rute> src/app/(site)/<grup-baru>/<rute>` (`(main)` untuk halaman dengan header, `(auth)` untuk form akun).
-2. Tulis ulang tampilannya dengan token dan komponen di bawah, sebagai Server Component (skill `/server-page`).
-3. Jalankan `pnpm find:unused`, lalu hapus komponen lama yang tidak terpakai lagi.
+- Rute lama (`/cek/*`, `/certificate/*`, `/masuk`, `/daftar`, `/akun`, dll.) diarahkan 308 ke rute kanonis berbahasa Inggris.
 
 ## 2. Warna
 
@@ -114,7 +105,7 @@ Skala (rem, basis 16 px; **jangan** mengubah `html { font-size }`):
 | Landing `/` | `features/marketing/components/landing/` | Referensi pola: Visme. Urutan: `Hero` (judul di tengah, pil jenis dokumen, panggung produk bergrid titik dengan `SpecimenShowcase` + `StageNote` melayang, form cek), `ProofStrip` (fakta tanpa angka), `HowItWorks`, `FeatureTabs` (tab Radix, panel `forceMount` agar teks ada di HTML; gambar layar tiruan di `visuals/` dengan bingkai `Window`), `VerifyShowcase`, `UseCases` (kategori template yang ada di dashboard), `LandingFaq`, `ClosingCta` (pita `brand-strong`) |
 | `/faq` | `FaqContent` + island `FaqBrowser` | Kotak cari yang menyaring saat mengetik (tanpa JS semua tampil), kartu kelompok sebagai lompatan, lalu blok "Belum menemukan jawabannya?" |
 | `/about` | `AboutContent` + `about/` | `AboutHero` (pernyataan + sertifikat contoh), misi, `AboutStory` (dua masalah lalu jawabannya di satu garis), prinsip, untuk siapa, `ClosingCta` |
-| Halaman cek (`/cek`) | `features/verification/components/` | `CheckStatusBand` (pita status: hijau bila sah, tenang dengan tanda merah bila masa berlaku habis, plus waktu cek WIB), `CertificateViewer` (depan/belakang bergantian), `CertificateRecord` (data + unduh), `SharePanel` (QR halaman + tautan). Sertifikat yang tidak ditemukan dijelaskan sebagai kemungkinan salah ketik, bukan tuduhan palsu |
+| Halaman verifikasi (`/verify`) | `features/verification/components/` | `CheckStatusBand` (pita status: hijau bila sah, tenang dengan tanda merah bila masa berlaku habis, plus waktu cek sesuai timezone pengguna), `CertificateViewer` (depan/belakang bergantian), `CertificateRecord` (data + unduh), `SharePanel` (QR halaman + tautan). Sertifikat yang tidak ditemukan dijelaskan sebagai kemungkinan salah ketik, bukan tuduhan palsu |
 | `AccountActions`, `SignUpButton` | `components/site/` | Masuk / Coba gratis / Buka dashboard |
 | `LanguageToggle`, `ThemeToggle`, `MobileNav` | `components/site/` | Island client kecil |
 | `StatusMessage` | `components/site/StatusMessage.tsx` | 404 dan halaman error |
@@ -151,7 +142,7 @@ Aturan:
 - Kontras AA: pakai pasangan token di §2.
 - Tombol ikon wajib `aria-label`. Ikon dekoratif `aria-hidden`.
 - Form tetap jalan tanpa JavaScript bila bisa (contoh: form cek sertifikat = GET `/search`).
-- E2E menjalankan axe di mode terang dan gelap untuk setiap halaman tamu (`landing`, `guest-pages`, `auth` spec). Halaman baru memakai helper `e2e/support/a11y.ts`.
+- E2E menjalankan axe di mode terang dan gelap untuk setiap halaman tamu (`landing`, `guest-pages`, `auth`, `verification` spec). Halaman baru memakai helper `e2e/support/a11y.ts`.
 
 ## 8. Teks
 
@@ -181,14 +172,14 @@ Dashboard memakai token dan font yang sama dengan situs, tetapi lebih padat. Ora
 - **Judul halaman:** `AppPageHeader` (satu `h1` tebal 1,75–2 rem, satu kalimat penjelas, aksi di kanan). Ringkasan memakai salam sesuai jam WIB dengan nama lengkap akun dan tanggal hari ini.
 - **Panel:** `components/app/Panel.tsx` (`rounded-2xl border border-line bg-paper`, judul `h2` 15 px, keterangan, aksi "Lihat semua" dengan `panelLinkClass`). Daftar dalam panel memakai `flush` dan `divide-y divide-line`. Keadaan kosong: kotak bergaris putus-putus dengan ikon, satu kalimat, dan satu tombol `secondary`.
 - **Ringkasan `/org/[org]`** (`features/overview/components/`): `OverviewStats` (empat angka dalam satu panel bergaris, ikon kecil di petak `bg-brand/10`), lalu dua kolom mulai `xl`: kiri `IssuanceChart` (batang 6 bulan, bulan berjalan biru penuh dengan label angka, bulan lain `brand/30`, tooltip saat hover, tabel `sr-only`) dan `RecentCertificates`; kanan `GetStarted` (selama belum selesai; di layar sempit tampil paling atas) atau `QuickActions`, lalu `TemplateShelf`.
-- **Akun `/org/[org]/akun`** (`features/profile/components/account/`): halaman akun tampil di dalam `AppShell` supaya sidebar dan bilah atas tetap ada; jalannya lewat kartu akun di kaki sidebar. `/akun` membuka organisasi pertama (tanpa organisasi: `AccountFrame wide`), dan `/profile` lama dialihkan ke `/akun` (308). Kiri: profil (nama, nama pengguna, email hanya-baca) dan kata sandi; kanan: organisasi Anda dan info akun dengan tombol keluar. Simpan profil lewat `PATCH /api/profile`.
-- **Bagian organisasi** (rute di `(site)/(app)/org/[org]/(shell)/`, isi di `features/<x>/components/`): `template` (kartu dengan thumbnail, pita "Selesaikan letak data" untuk draf), `penerbitan` (kartu template siap dengan gambar aslinya, yang membuka wizard langsung di langkah Penerima; di bawahnya riwayat penerbitan: sertifikat yang terbit bersamaan dari satu template digabung per sesi, bisa dibuka untuk melihat penerimanya di panel samping) dan `penerbitan/baru` (wizard satu halaman: Template → Penerima → Detail → Tinjau, ringkasan lengket di kanan mulai `xl`, pratinjau penerima pertama dengan renderer penerbitan, lalu progres di halaman; `?template=` dan `?sumber=` memilih awalnya), `sertifikat` (daftar dengan filter template dan status; klik baris atau "Pratinjau" membuka `AppSheet` di kanan berisi gambar, data, tautan cek, dan aksi, tanpa meninggalkan daftar), `penerima` (tambah, ubah, impor Excel dengan unduhan contoh), `tim` (anggota, peran, undangan), `pengaturan` (hanya pemilik). Editor letak `template/[id]` ada di grup `(editor)`: layar penuh tanpa sidebar, dengan bilah atas sendiri.
+- **Akun `/org/[org]/account`** (`features/profile/components/account/`): halaman akun tampil di dalam `AppShell` supaya sidebar dan bilah atas tetap ada; jalannya lewat kartu akun di kaki sidebar. `/account` membuka organisasi pertama (tanpa organisasi: `AccountFrame wide`), dan `/profile` / `/akun` lama dialihkan 308. Kiri: profil (nama, nama pengguna, email hanya-baca) dan kata sandi; kanan: organisasi Anda dan info akun dengan tombol keluar. Simpan profil lewat `PATCH /api/profile`.
+- **Bagian organisasi** (rute di `(site)/(app)/org/[org]/(shell)/`, isi di `features/<x>/components/`): `templates` (kartu dengan thumbnail, pita "Selesaikan letak data" untuk draf), `issuance` (kartu template siap dengan gambar aslinya, yang membuka wizard langsung di langkah Penerima; di bawahnya riwayat penerbitan: sertifikat yang terbit bersamaan dari satu template digabung per sesi, bisa dibuka untuk melihat penerimanya di panel samping) dan `issuance/new` (wizard satu halaman: Template → Penerima → Detail → Tinjau, ringkasan lengket di kanan mulai `xl`, pratinjau penerima pertama dengan renderer penerbitan, lalu progres di halaman; `?template=` dan `?sumber=` memilih awalnya), `certificates` (daftar dengan filter template dan status; klik baris atau "Pratinjau" membuka `AppSheet` di kanan berisi gambar, data, tautan verifikasi, dan aksi, tanpa meninggalkan daftar), `recipients` (tambah, ubah, impor Excel dengan unduhan contoh), `team` (anggota, peran, undangan), `settings` (hanya pemilik). Editor letak `templates/[id]` ada di grup `(editor)`: layar penuh tanpa sidebar, dengan bilah atas sendiri.
 - **Pola daftar:** cari dan filter lewat form GET (`ListSearch`, `?q=&page=`), halaman lewat tautan (`Pagination`, 20 per halaman, `lib/utils/list-params.ts`). Data diambil di server (`features/<x>/server.ts`), jadi tombol kembali dan tautan langsung bekerja.
-- **Dialog dan mutasi:** `AppDialog` (Radix, ukuran `sm`/`md`/`lg`/`xl`), `ConfirmDialog` untuk hapus (tombol `bg-danger`), `EmptyState` untuk daftar kosong, `fields.tsx` untuk textarea dan select. Simpan lewat Server Action di `features/<x>/actions.ts` (`organizationForAction(slug, roles)` dulu, lalu zod, lalu `refresh()`); form memakai `useActionState` + `useActionDone`, dan isinya dipasang hanya saat dialog terbuka supaya keadaan lama tidak tersisa.
+- **Dialog dan mutasi:** `AppDialog` (Radix, ukuran `sm`/`md`/`lg`/`xl`), `ConfirmDialog` untuk hapus (tombol `bg-danger`), `EmptyState` untuk daftar kosong, `fields.tsx` untuk textarea dan select. Simpan lewat Server Action di `features/<x>/actions.ts` atau `actions/*.ts` (`organizationForAction(slug, roles)` dulu, lalu zod, lalu `refresh()`); form memakai `useActionState` + `useActionDone`, dan isinya dipasang hanya saat dialog terbuka supaya keadaan lama tidak tersisa.
 - **Panel samping:** `components/app/AppSheet.tsx` (Radix, dari kanan, selebar layar di ponsel, `sm:max-w-xl`) untuk melihat satu data dari daftar; aksi di kaki panel. Gambar yang perlu diperiksa detailnya dibuka di `ImageLightbox` (layar penuh, zoom, geser, sisi depan/belakang).
-- **Bagian lama yang dipakai ulang:** kanvas editor (`templates/components/configure/`), dialog ubah sertifikat, dan potong foto profil masih bergaya lama. Mesin penerbitan (`useCertificateGenerate`) dipakai wizard baru dalam mode `silent` dengan `onProgress`; modal penerbitan lama hanya untuk `(legacy)`.
+- **Mesin penerbitan & editor:** kanvas editor (`templates/components/configure/`), dialog ubah sertifikat, dan potong foto profil sebagian masih memakai warna Tailwind mentah yang dapat dirapikan terpisah. Mesin penerbitan berada di `features/certificates/generation/` (`run-generation-batch.ts`, `generate-single.ts`) dan `hooks/useIssueRun.ts`.
 - **Kepadatan:** area kerja `pt-5 lg:pt-6`, judul halaman → isi `mb-6`, jarak antar panel `gap-5`, isi panel `px-5` dengan header `pt-4`, baris daftar `py-2.5`–`py-3`. Isi `text-sm`/`text-[0.9375rem]`, panel `rounded-2xl border border-line bg-paper`, tabel dan daftar dipisah `divide-y divide-line`. Tanpa bayangan, kecuali menu yang melayang (`Menu`) dan tooltip grafik.
-- **Angka:** angka asli dari database saja (`Intl.NumberFormat("id-ID")`). Beberapa angka digabung dalam satu panel bergaris, bukan kartu-kartu identik.
+- **Angka:** angka asli dari database saja, diformat sesuai locale pengguna lewat `src/lib/i18n/format.ts`. Beberapa angka digabung dalam satu panel bergaris, bukan kartu-kartu identik.
 - **Langkah berurutan** (checklist "Mulai di sini", wizard penerbitan) memakai nomor dalam lingkaran yang disambung garis; langkah berikutnya biru penuh, selesai = lingkaran `verified` dengan centang.
-- **Menu tarik-turun:** `components/app/Menu.tsx` (Radix, warna dari token). `ui/dropdown-menu` masih berwarna lama sampai R6.
+- **Menu tarik-turun:** `components/app/Menu.tsx` (Radix, warna dari token).
 - **Ciri khas:** thumbnail sertifikat asli di kartu template, baris batch, dan pratinjau. Bagian lain tenang.

@@ -2,7 +2,7 @@
 
 - **Status:** Digantikan oleh [0007](0007-session-in-cookies.md)
 - **Tanggal:** 2026-12-02
-- **Terkait:** ROADMAP fase 3, [SECURITY_REMEDIATION_PLAN.md](../SECURITY_REMEDIATION_PLAN.md)
+- **Terkait:** ROADMAP fase 3, [SECURITY.md](../SECURITY.md) (dokumen rencana lama sudah digabungkan dan dihapus)
 
 ## Konteks
 

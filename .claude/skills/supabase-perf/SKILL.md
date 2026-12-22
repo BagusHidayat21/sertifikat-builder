@@ -33,5 +33,5 @@ Jalankan pencarian cepat di area target:
 ## 3. Verifikasi
 
 1. Pastikan fungsi murni baru (bucketing, chunking, mapping) punya `*.test.ts`.
-2. Jalankan `export PATH=$HOME/.nvm/versions/node/v24.22.3/bin:$PATH && pnpm check && pnpm build`.
+2. Pastikan Node.js >=24 tersedia di `PATH`, lalu jalankan `pnpm check && pnpm build`.
 3. Laporkan jumlah query **sebelum vs sesudah** untuk tiap hotspot yang diperbaiki.

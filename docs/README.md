@@ -16,13 +16,9 @@ Mulai dari [CLAUDE.md](../CLAUDE.md) (ringkasan aturan) dan [CONTRIBUTING.md](..
 | Mengerjakan PDF sertifikat                                                   | [CERTIFICATE_PDF.md](CERTIFICATE_PDF.md)             |
 | Mengubah service worker / PWA                                                | [PWA.md](PWA.md)                                     |
 | Menghubungkan AI client ke database atau dev server (MCP)                    | [MCP.md](MCP.md)                                     |
+| Arsitektur & milestone transformasi Commercial SaaS (M1–M7)                  | [SAAS_BLUEPRINT.md](SAAS_BLUEPRINT.md)               |
 | Merencanakan pekerjaan besar berikutnya                                      | [ROADMAP.md](ROADMAP.md)                             |
 | Tahu kenapa sesuatu dibuat begitu                                            | [adr/](adr/)                                         |
-
-Riwayat (tidak perlu dibaca untuk pekerjaan sehari-hari):
-
-- [SECURITY_REMEDIATION_PLAN.md](SECURITY_REMEDIATION_PLAN.md): audit & perbaikan keamanan Oktober 2026.
-- [CLEANUP_PLAN.md](CLEANUP_PLAN.md): pembersihan kode mati & keputusan yang masih terbuka.
 
 ## Aturan untuk agen AI
 

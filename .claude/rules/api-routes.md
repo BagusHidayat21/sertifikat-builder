@@ -5,7 +5,7 @@ paths:
 
 # Aturan API Route (`src/app/api/**/route.ts`)
 
-Setiap `route.ts` bisa dipanggil siapa saja di internet dengan `curl`. Proteksi halaman di UI tidak melindunginya.
+Setiap `route.ts` bisa dipanggil siapa saja di internet dengan `curl`. Proteksi halaman di UI tidak melindunginya. Detail model ancaman & checklist keamanan: `docs/SECURITY.md`.
 
 ## Urutan wajib di setiap handler
 
@@ -20,7 +20,7 @@ Setiap `route.ts` bisa dipanggil siapa saja di internet dengan `curl`. Proteksi 
    if (!auth.ok) return auth.response;
    ```
 2. **Validasi input** dengan `zod` (`schema.safeParse(body)`). Jika gagal, kembalikan 400. Batasi panjang string dan ukuran file (maks 15 MB).
-3. **Otorisasi objek**: jika request menyebut ID (templateId, certificateId), panggil `requireUser` **dulu** (agar yang belum login tidak bisa mengintip keberadaan objek), ambil `tenant_id` objek itu dari DB, lalu cek dengan `checkTenantAccess(user.ctx, tenantId)`. Jangan percaya `tenant_id` yang dikirim client untuk objek yang sudah ada. Pola lengkap: `src/app/api/templates/update/route.ts`.
+3. **Otorisasi objek**: jika request menyebut ID (certificateId, templateId, slug), panggil `requireUser` **dulu** (agar yang belum login tidak bisa mengintip keberadaan objek), ambil `tenant_id` objek itu dari DB, lalu cek dengan `checkTenantAccess(user.ctx, tenantId)`. Jangan percaya `tenant_id` yang dikirim client untuk objek yang sudah ada. Pola lengkap: `src/app/api/certificates/[certificateId]/route.ts` dan `src/app/api/tenants/invites/send-email/route.ts`.
 4. **Akses data** via `getSupabaseAdmin()`. Jangan `createClient(url, key)` baru di route. Jangan pernah fallback ke anon key.
 5. **Respons minimal**: kembalikan hanya field yang dibutuhkan UI. Error ke client cukup pesan umum, sedangkan detailnya di `console.error`.
 
@@ -35,7 +35,7 @@ Setiap `route.ts` bisa dipanggil siapa saja di internet dengan `curl`. Proteksi 
 
 ## Konvensi
 
-- `export const runtime = "nodejs"` untuk route yang memakai `sharp`, `nodemailer`, atau `fs`.
-- Nama folder route memakai kebab-case dan kata benda (`/api/tenants/[tenantId]/members`). Operasi ditentukan oleh method HTTP, bukan nama URL baru.
-- Hindari query DB serial di dalam loop (`for ... await supabase.from(...)`): gunakan batch `.in()` / `.upsert()` dengan `POSTGREST_IN_CHUNK` atau konkurensi terbatas lewat `mapInChunks` (`@/lib/utils/chunk`).
+- Next.js 16 Route Handlers berjalan di Node.js secara default — tidak perlu `export const runtime = "nodejs"`.
+- Nama folder route memakai kebab-case dan kata benda (`/api/certificates/[certificateId]`, `/api/tenants/invites/send-email`). Operasi ditentukan oleh method HTTP, bukan nama URL baru.
+- Hindari query DB serial di dalam loop: pakai pola batch/chunk di `.claude/skills/supabase-perf/SKILL.md` (`/supabase-perf`).
 - Setelah mengubah route, uji minimal: tanpa token → 401, user tanpa akses → 403, user sah → 2xx.

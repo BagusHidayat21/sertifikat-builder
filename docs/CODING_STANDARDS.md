@@ -62,8 +62,7 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 
 - Format kode otomatis dengan Prettier (`pnpm format`); jangan mengatur gaya manual.
 - Tailwind utility + `cn()` dari `@/lib/utils` untuk class kondisional.
-- **Halaman baru (`src/app/(site)/`) mengikuti [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)**: hanya token (`bg-paper`, `text-ink`, `border-line`, `bg-brand-strong`, ...), tombol lewat `buttonStyles()`, tanpa `dark:` untuk warna, tanpa `gradient-primary`, tanpa CSS global baru.
-- Kode di `(legacy)` dibekukan: perbaiki bug seperlunya, jangan ditiru.
+- **Halaman (`src/app/(site)/`) mengikuti [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)**: hanya token (`bg-paper`, `text-ink`, `border-line`, `bg-brand-strong`, ...), tombol lewat `buttonStyles()`, tanpa `dark:` untuk warna, tanpa `gradient-primary`, tanpa CSS global baru. Seluruh 7 aturan React Compiler & strict TS di `eslint.config.mjs` aktif pada level `"error"` (0 error, 0 warning).
 - Komponen dasar memakai shadcn di `components/ui/` (dialog, sheet, select, ...). Warnanya otomatis mengikuti token di halaman baru. Jangan membuat dialog/select baru dari nol.
 - Semua teks lewat i18n (`t("key")`). Key baru wajib ada di `id.ts` **dan** `en.ts`, dengan format `section.subKey`.
 - Aksesibilitas: tombol ikon punya `aria-label`, input punya label, fokus keyboard terlihat, `prefers-reduced-motion` dihormati, kontras AA di terang + gelap. Halaman baru diuji axe di E2E ([DESIGN_SYSTEM.md §7](DESIGN_SYSTEM.md#7-aksesibilitas-wajib)).
@@ -86,7 +85,7 @@ Aturan khusus area ada di `.claude/rules/`. Arsitektur dan penempatan file ada d
 ## 9. File & kode mati
 
 - Tidak ada file `*.bak`, `*_backup.*`, `*_new.*`, `*-fixed.*`, `test-*.ts` di `src/`. Gunakan branch git untuk eksperimen.
-- File yang tidak diimpor dari mana pun dihapus (deteksi dengan `pnpm find:unused`; riwayat pembersihan di [CLEANUP_PLAN.md](CLEANUP_PLAN.md)).
+- File yang tidak diimpor dari mana pun dihapus (deteksi dengan `pnpm find:unused`).
 - Tidak ada folder `src/scripts/`. Script hanya ada di `scripts/<admin|storage|migrations|dev>/` (lihat [scripts/README.md](../scripts/README.md)).
 
 ## 10. Definition of Done (checklist PR)

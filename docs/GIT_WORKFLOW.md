@@ -37,7 +37,7 @@ Format: `<tipe>(<scope opsional>): <ringkasan imperatif, huruf kecil, ≤ 72 kar
 ```
 fix(api): require tenant access on templates/update
 feat(certificates): add date format option to wizard
-chore(deps): upgrade next to 16.4.2
+chore(deps): upgrade next to 16.4.6
 refactor(templates): move editor into features/templates
 docs: add CLAUDE.md and architecture guide
 ```
@@ -47,7 +47,7 @@ docs: add CLAUDE.md and architecture guide
 - Scope mengikuti nama fitur/folder: `api`, `auth`, `certificates`, `templates`, `tenants`, `members`, `db`, `deps`, `ci`.
 - Satu commit = satu perubahan logis. Pindah file (`git mv`) dan ubah isi file sebaiknya dipisah ke commit berbeda agar diff mudah direview.
 - Body commit (opsional) menjelaskan **mengapa**, bukan apa.
-- **Dilarang** di-commit: `.env*` (kecuali `.env.example`), `node_modules/`, `.next/`, file backup (`*.bak`), dump database, file hasil upload/generate di `public/template/`.
+- **Dilarang** di-commit: `.env*` (kecuali `.env.example`), `node_modules/`, `.next/`, file backup (`*.bak`), dump database, aset lokal mentah hasil upload/generate.
 
 ---
 
@@ -81,7 +81,7 @@ docs: add CLAUDE.md and architecture guide
 
 1. Di GitLab, **Revert** MR yang bermasalah. Ini membuat MR baru, lalu merge untuk deploy ulang versi lama.
 2. Folder di server tidak berisi `.git` (rsync memakai `--exclude '.git'`), jadi tidak bisa `git checkout` versi lama di server. Rollback **selalu** lewat revert di GitLab.
-3. Migrasi DB tidak ikut ter-revert. Jalankan bagian `-- ROLLBACK` di file migrasinya secara manual bila perlu.
+3. Migrasi DB bersifat **maju saja** (lihat [DATABASE.md §4](DATABASE.md#4-menulis-migrasi-baru)). Tidak ada blok rollback manual di file migrasi; jika perlu membalik perubahan, buat migrasi baru yang membaliknya atau lakukan restore backup.
 
 ---
 

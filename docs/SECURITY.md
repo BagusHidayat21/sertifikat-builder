@@ -1,6 +1,6 @@
 # Kebijakan Keamanan Pengembangan
 
-Aturan permanen untuk menulis kode yang aman di Certify. Daftar kerentanan yang **sedang** diperbaiki beserta langkah teknisnya ada di [SECURITY_REMEDIATION_PLAN.md](SECURITY_REMEDIATION_PLAN.md).
+Aturan permanen untuk menulis kode yang aman di Certify. Dokumen ini adalah sumber tunggal untuk klasifikasi endpoint API dan kebijakan keamanan aplikasi.
 
 Disusun dari:
 
@@ -20,27 +20,31 @@ Disusun dari:
 | SMTP                                                        | Dipakai sebagai relay spam / phishing atas nama domain kita       |
 | Server (aaPanel, jaringan `192.168.x`)                      | SSRF lewat fetch server-side, penulisan file lewat path traversal |
 
-Penting: **registrasi terbuka dan role global `owner` bisa didapat gratis** (demo subscription). Karena itu "sudah login" atau "role owner" **bukan** bukti berhak. Bukti berhak adalah **keanggotaan aktif di tenant pemilik data**.
+Penting: **registrasi terbuka**, sehingga "sudah login" **bukan** bukti berhak atas data organisasi. Bukti berhak adalah **keanggotaan aktif di tenant pemilik data** (diperiksa di route handler/Server Action dan RLS). Endpoint lama `api/subscription/demo` sudah dihapus.
 
 ---
 
 ## 2. Klasifikasi setiap endpoint
 
-Setiap `src/app/api/**/route.ts` wajib masuk salah satu kelas berikut. Kelasnya ditulis sebagai komentar di atas handler.
+Setiap `src/app/api/**/route.ts` wajib masuk salah satu kelas berikut. Kelasnya ditulis sebagai komentar di atas handler. Saat ini ada **9 route aktif**:
 
-| Kelas             | Guard                                                                                             | Contoh                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| **PUBLIC**        | Tidak ada, dengan komentar `// PUBLIC: <alasan>`. Wajib validasi input ketat + batas ukuran       | `auth/register`, `template-image` (hanya bucket `templates`) |
-| **AUTHENTICATED** | `requireUser`                                                                                     | `profile`, `tenants/invites/accept`, `subscription/demo`     |
-| **DASHBOARD**     | `requireRole(DASHBOARD_ROLES)`                                                                    | `send-certificate`, `upload-to-storage`                      |
-| **TENANT**        | `requireTenantAccess(req, tenantId)` dengan `tenantId` diambil dari DB untuk objek yang sudah ada | `templates/*`, `tenants/[tenantId]/members`                  |
-| **INTERNAL**      | `internalOnly(req)` (header `x-internal-secret`)                                                  | `regenerate-thumbnails`, `debug/*` (+ 404 di production)     |
+| Route                                    | Method       | Kelas             | Guard                                                                          |
+| ---------------------------------------- | ------------ | ----------------- | ------------------------------------------------------------------------------ |
+| `auth/register`                          | `POST`       | **PUBLIC**        | `// PUBLIC:` — validasi zod, tidak menerima role dari client                   |
+| `template-image`                         | `GET`        | **PUBLIC**        | `* PUBLIC:` — proxy gambar terbatas pada bucket `templates` & ekstensi gambar |
+| `profile`                                | `GET`, `PATCH` | **AUTHENTICATED** | `requireUser`                                                                  |
+| `tenants/invites/accept`                 | `POST`       | **AUTHENTICATED** | `requireUser` (token divalidasi server; role tidak pernah dinaikkan ke `owner`) |
+| `send-certificate`                       | `POST`       | **DASHBOARD**     | `requireRole(DASHBOARD_ROLES)` + `checkTenantAccess` bila `certificateId` diisi |
+| `upload-to-storage`                      | `POST`       | **TENANT**        | `requireTenantAccess(request, tenantId)`                                       |
+| `certificates/[certificateId]`           | `PATCH`, `DELETE` | **TENANT**   | `requireUser` + `checkTenantAccess(ctx, tenant_id, ["owner", "manager"])`      |
+| `tenants/invites/send-email`             | `POST`       | **TENANT**        | `requireUser` + `checkTenantAccess(ctx, tenant.id, ["owner", "manager"])`      |
+| `regenerate-thumbnails`                  | `POST`       | **INTERNAL**      | `internalOnly(request)` (header `x-internal-secret`)                           |
 
 Cara mengecek route yang belum diklasifikasikan:
 
 ```bash
-for f in $(find src/app/api -name route.ts); do
-  grep -qE "requireUser|requireRole|requireTenantAccess|internalOnly|// PUBLIC:" "$f" || echo "BELUM DIAMANKAN: $f"
+for f in $(find src/app/api -name route.ts | sort); do
+  grep -qE "requireUser|requireRole|requireTenantAccess|checkTenantAccess|internalOnly|PUBLIC:" "$f" || echo "BELUM DIAMANKAN: $f"
 done
 ```
 
@@ -91,7 +95,7 @@ Output harus kosong.
 - Modul yang memegang secret atau akses server diawali `import "server-only"` (`server-auth.ts`, `lib/supabase/server.ts`, `features/*/server.ts`).
 - Server Component membaca data publik dengan `createPublicServerClient()` (anon, RLS). Service role tidak dipakai di Server Component.
 - Server Action (bila dipakai) adalah endpoint POST publik: cek auth + zod + keanggotaan tenant di dalam action itu sendiri.
-- Halaman yang menampilkan data orang (`/cek`, `/certificate`) diberi `robots: noindex`.
+- Halaman yang menampilkan data orang (`/verify`, `/cek` & `/certificate` yang di-redirect 308) diberi `robots: noindex`.
 - Type error menggagalkan build (`ignoreBuildErrors` tidak boleh dipakai lagi).
 - Jangan aktifkan `images.dangerouslyAllowSVG` atau `dangerouslyAllowLocalIP`.
 
@@ -100,7 +104,12 @@ Output harus kosong.
 - Node.js **LTS yang masih didukung** (saat ini Node 24). Node 20 EOL sejak 30 April 2026.
 - Next.js selalu di patch terbaru dari major yang dipakai.
 - `pnpm audit --prod` dicek setiap PR yang mengubah `package.json`, dan minimal sebulan sekali. Target: 0 critical/high di dependency runtime.
-- Advisory yang diterima (risk accepted) dicatat beserta alasannya di [SECURITY_REMEDIATION_PLAN.md](SECURITY_REMEDIATION_PLAN.md).
+- Advisory yang diterima (risk accepted) dicatat beserta alasannya di deskripsi MR terkait.
+
+### Checklist operasional manual (di luar repo)
+
+- [ ] Rotasi secret jika pernah terekspos (termasuk kredensial MCP NPM Access List — lihat [MCP.md](MCP.md)): Supabase `JWT_SECRET` (lalu generate ulang anon & service role key) serta password SMTP.
+- [ ] Pastikan runtime server production menjalankan **Node 24 LTS** (bukan Node 20 yang sudah EOL).
 
 ---
 

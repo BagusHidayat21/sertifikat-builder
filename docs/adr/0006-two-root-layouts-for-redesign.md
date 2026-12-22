@@ -1,6 +1,6 @@
 # 0006. Dua root layout untuk membangun ulang frontend
 
-- **Status:** Diterima
+- **Status:** Selesai / dipensiunkan (seluruh halaman sudah berada di satu root layout `(site)`; folder `(legacy)` dan `globals.css` sudah dihapus)
 - **Tanggal:** 2026-12-02
 - **Terkait:** branch `feat/redesign-landing`, [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), ROADMAP fase R1–R6
 
@@ -45,4 +45,4 @@ Halaman dipindah dari `(legacy)` ke `(site)` satu per satu. Setelah `(legacy)` k
   - ada dua set provider dan font selama masa transisi;
   - `globalNotFound` masih fitur eksperimental Next.js.
 - Pembaruan (R2–R4): semua halaman tamu sudah pindah. `(site)` sekarang dibagi menjadi route group `(main)` (header + footer) dan `(auth)` (form akun), masing-masing dengan layout bersarang di bawah root `(site)`. Pindah antara keduanya tidak memicu full page load karena root layout-nya sama. `(legacy)` tinggal berisi dashboard.
-- Berikutnya: fase R5–R6 di [ROADMAP](../ROADMAP.md). Tailwind 4 dimigrasi setelah `(legacy)` dihapus, karena tanpa CSS lama migrasinya jauh lebih sederhana.
+- Pembaruan (R5–R6 selesai): migrasi dashboard ke `(site)/(app)` selesai; `(legacy)` dan `globals.css` sudah dihapus sehingga aplikasi kembali memakai satu root layout `src/app/(site)/layout.tsx`. Catatan ini dipertahankan sebagai riwayat arsitektur (ADR immutable). Migrasi Tailwind 4 dilacak di [ROADMAP.md](../ROADMAP.md).

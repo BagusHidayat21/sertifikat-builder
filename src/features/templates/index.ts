@@ -3,7 +3,6 @@
  */
 export type { Template, CreateTemplateData, UpdateTemplateData } from "./types";
 export {
-  getTemplates,
   getTemplatesForTenant,
   getTemplate,
   getTemplatesByIds,

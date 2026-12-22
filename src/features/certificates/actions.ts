@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { orgHref } from "@/components/app/nav";
 import { saveIssuedRecipients } from "@/features/members";
 import { imageSrc } from "@/features/verification";
 import { organizationForAction } from "@/lib/auth/session";
@@ -202,8 +203,8 @@ export async function renameCertificateBatch(
         .in("id", chunk);
       if (error) throw new Error(error.message);
     }
-    revalidatePath(`/org/${organization.slug}/sertifikat`);
-    revalidatePath(`/org/${organization.slug}/penerbitan`);
+    revalidatePath(orgHref(organization.slug, "certificates"));
+    revalidatePath(orgHref(organization.slug, "issuance"));
     return { ok: true, updated: uniqueIds.length };
   } catch (err) {
     console.error("[certificates] renameCertificateBatch failed:", err);
@@ -319,7 +320,7 @@ export async function cleanupOrphanBatchMembers(
       deleted += data?.length ?? 0;
     }
 
-    revalidatePath(`/org/${organization.slug}/penerima`);
+    revalidatePath(orgHref(organization.slug, "recipients"));
     return { ok: true, deleted };
   } catch (err) {
     console.error("[certificates] cleanupOrphanBatchMembers failed:", err);

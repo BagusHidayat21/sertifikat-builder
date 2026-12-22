@@ -34,7 +34,7 @@ export function NewTemplateButton({
         open={open}
         onOpenChange={setOpen}
         // The id comes from the insert just made; the route exists.
-        editorHref={(id) => `/org/${slug}/template/${id}` as Route}
+        editorHref={(id) => `/org/${slug}/templates/${id}` as Route}
       />
     </>
   );

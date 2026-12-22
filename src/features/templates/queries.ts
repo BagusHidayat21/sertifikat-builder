@@ -5,15 +5,6 @@ import type { TemplateLayoutConfig } from "@/types/template-layout";
 
 // ─── Read queries ─────────────────────────────────────────────────────────────
 
-export async function getTemplates(): Promise<Template[]> {
-  const { data, error } = await supabaseClient
-    .from("templates")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) throw new Error(`Failed to fetch templates: ${error.message}`);
-  return (data as Template[]) || [];
-}
-
 export async function getTemplatesForTenant(tenantId: string): Promise<Template[]> {
   if (!tenantId) return [];
   const { data, error } = await supabaseClient

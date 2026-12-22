@@ -3,8 +3,6 @@ import { getSupabaseAdmin, internalOnly } from "@/lib/auth/server-auth";
 import { generateAndStoreTemplateThumbnail } from "@/lib/render/template-thumbnail";
 import { mapInChunks } from "@/lib/utils/chunk";
 
-export const runtime = "nodejs";
-
 const THUMBNAIL_CONCURRENCY = 5;
 
 function needsStorageThumbnail(value: string | null | undefined): boolean {

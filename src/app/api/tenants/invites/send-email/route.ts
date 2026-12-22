@@ -2,8 +2,7 @@ import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auditRequestMeta, writeAuditLog } from "@/lib/audit/server";
-import { getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
-import { createSessionServerClient } from "@/lib/supabase/server";
+import { checkTenantAccess, getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
 import { getSiteUrl } from "@/lib/utils/site-url";
 
 const INVITE_DAYS = 7;
@@ -36,9 +35,9 @@ export async function POST(request: NextRequest) {
     }
 
     const email = parsed.data.email.trim().toLowerCase();
-    const sb = await createSessionServerClient();
+    const admin = getSupabaseAdmin();
 
-    const { data: tenant } = await sb
+    const { data: tenant } = await admin
       .from("tenants")
       .select("id, slug")
       .eq("slug", parsed.data.slug)
@@ -47,21 +46,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Organization not found" }, { status: 404 });
     }
 
-    const { data: membership } = await sb
-      .from("tenant_members")
-      .select("role, status")
-      .eq("tenant_id", tenant.id)
-      .eq("user_id", auth.ctx.user.id)
-      .maybeSingle();
-
-    const role = String(membership?.role ?? "").toLowerCase();
-    const status = String(membership?.status ?? "active").toLowerCase();
-    if (status !== "active" || (role !== "owner" && role !== "manager")) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    const access = await checkTenantAccess(auth.ctx, tenant.id, ["owner", "manager"]);
+    if (!access.ok) return access.response;
 
     const token = randomBytes(24).toString("base64url");
-    const { data: insertedInvite, error: insertError } = await sb
+    const { data: insertedInvite, error: insertError } = await admin
       .from("tenant_invites")
       .insert({
         tenant_id: tenant.id,
@@ -82,7 +71,6 @@ export async function POST(request: NextRequest) {
     const origin = getSiteUrl();
     const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(`/invite/${token}`)}`;
 
-    const admin = getSupabaseAdmin();
     const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo,
     });
@@ -91,7 +79,7 @@ export async function POST(request: NextRequest) {
     await writeAuditLog(admin, {
       tenantId: tenant.id,
       actorUserId: auth.ctx.user.id,
-      actorRole: role,
+      actorRole: auth.ctx.role,
       action: "tenant_invite.created",
       resourceType: "tenant_invite",
       // Store the row UUID, never the secret bearer invite token.

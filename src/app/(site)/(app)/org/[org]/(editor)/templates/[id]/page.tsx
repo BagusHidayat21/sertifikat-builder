@@ -25,7 +25,7 @@ export default async function TemplateEditorPage({
   params,
 }: PageProps<"/org/[org]/templates/[id]">) {
   const { org, id } = await params;
-  await requireViewer(`/org/${org}/template/${id}`);
+  await requireViewer(`${orgHref(org, "templates")}/${id}`);
   const organization = await requireOrganization(org);
   const template = await getTemplateCard(organization.id, id);
   if (!template) notFound();

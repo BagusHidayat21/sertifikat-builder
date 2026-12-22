@@ -239,8 +239,8 @@ export function useCertificateGenerate({
     let certThumbUrl: string;
     try {
       [certImgUrl, certThumbUrl] = await Promise.all([
-        uploadWithRetry(certImgDataUrl, certFileName),
-        uploadWithRetry(certThumb, `${xid}_cert.webp`),
+        uploadWithRetry(certImgDataUrl, certFileName, selectedTenantId),
+        uploadWithRetry(certThumb, `${xid}_cert.webp`, selectedTenantId),
       ]);
     } catch (uploadErr) {
       if (uploadErr instanceof UploadRejectedError) throw uploadErr;
@@ -291,8 +291,8 @@ export function useCertificateGenerate({
           maxWidth: 1200,
         });
         [scoreImgUrl, scoreThumbUrl] = await Promise.all([
-          uploadWithRetry(scoreImgDataUrl, `${xid}_score.png`),
-          uploadWithRetry(scoreThumb, `preview/${xid}_score.webp`),
+          uploadWithRetry(scoreImgDataUrl, `${xid}_score.png`, selectedTenantId),
+          uploadWithRetry(scoreThumb, `preview/${xid}_score.webp`, selectedTenantId),
         ]);
       } catch (err) {
         if (isBatchFatal(err)) throw err;
@@ -316,6 +316,7 @@ export function useCertificateGenerate({
         pdfUrl = await uploadWithRetry(
           await bytesToDataUrl(pdfBytes, "application/pdf"),
           `${xid}.pdf`,
+          selectedTenantId,
         );
       } catch (err) {
         if (isBatchFatal(err)) throw err;

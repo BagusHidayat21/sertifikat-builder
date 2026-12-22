@@ -42,6 +42,7 @@ export interface RerenderInput {
   certificate: Pick<
     Certificate,
     | "id"
+    | "tenant_id"
     | "xid"
     | "public_id"
     | "check_number"
@@ -305,28 +306,38 @@ export async function rerenderCertificate(input: RerenderInput): Promise<Rerende
     pdf = await bytesToDataUrl(bytes, "application/pdf");
   }
 
-  // 2) Upload over the existing paths.
+  // 2) Upload over the existing paths (tenant-checked on the server).
+  const tenantId = certificate.tenant_id;
+  if (!tenantId) throw new Error("Certificate is missing tenant_id");
   const result: RerenderResult = { renderData: plan.renderData };
   result.certificate_image_url = await uploadWithRetry(
     frontPng,
     storageName(certificate.certificate_image_url, `${xid}_cert.png`),
+    tenantId,
   );
   result.certificate_thumbnail_url = await uploadWithRetry(
     frontThumb,
     storageName(certificate.certificate_thumbnail_url, `${xid}_cert.webp`),
+    tenantId,
   );
   if (backPng && backThumb) {
     result.score_image_url = await uploadWithRetry(
       backPng,
       storageName(certificate.score_image_url, `${xid}_score.png`),
+      tenantId,
     );
     result.score_thumbnail_url = await uploadWithRetry(
       backThumb,
       storageName(certificate.score_thumbnail_url, `preview/${xid}_score.webp`),
+      tenantId,
     );
   }
   if (pdf) {
-    result.pdf_url = await uploadWithRetry(pdf, storageName(certificate.pdf_url, `${xid}.pdf`));
+    result.pdf_url = await uploadWithRetry(
+      pdf,
+      storageName(certificate.pdf_url, `${xid}.pdf`),
+      tenantId,
+    );
   }
   return result;
 }

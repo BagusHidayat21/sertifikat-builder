@@ -37,38 +37,36 @@ certify/
     ├── proxy.ts             # redirect /c/{xid} (bukan lapisan otorisasi)
     ├── app/
     │   ├── global-not-found.tsx  global-error.tsx  robots.ts  sitemap.ts  manifest.ts
-    │   ├── (site)/          # ROOT LAYOUT BARU: layout.tsx (html, provider) + site.css + opengraph-image
-    │   │   ├── (main)/      # dengan header + footer: /, about, faq, search, cek, c/redirect (+ not-found, error)
-    │   │   └── (auth)/      # tampilan ramping dua kolom: masuk, daftar, lupa-sandi, atur-ulang-sandi, auth/callback, invite
-    │   ├── (legacy)/        # root layout lama (layout.tsx + globals.css + not-found.tsx), dibekukan, dihapus di fase R6
-    │   │   └── (dashboard)/ # butuh login: tenants, templates, certificates, data, profile (+ error.tsx)
+    │   ├── (site)/          # ROOT LAYOUT TUNGGAL: layout.tsx (html, provider) + site.css + opengraph-image
+    │   │   ├── (main)/      # dengan header + footer: /, about, faq, search, verify, c/redirect (+ not-found, error)
+    │   │   ├── (auth)/      # tampilan ramping dua kolom: login, register, forgot-password, reset-password, auth/callback, invite
+    │   │   └── (app)/       # dashboard di balik login: /dashboard, /account, /my-certificates, /org/[org]/…
     │   └── api/             # route handler (endpoint publik di internet)
     ├── features/            # logika per fitur (lihat bagian 4)
     │   ├── auth/  profile/  tenants/  members/  templates/
     │   └── certificates/  search/  verification/  marketing/ (landing, FAQ, Tentang)
     ├── components/
-    │   ├── site/            # shell desain baru: SiteHeader, SiteFooter, PageHeader, Field, buttonStyles, Container, toggle, StatusMessage
+    │   ├── site/            # shell publik: SiteHeader, SiteFooter, PageHeader, Field, buttonStyles, inputStyles, SegmentErrorView, Container, toggle, StatusMessage
+    │   ├── app/             # shell dashboard: OrgMark, Menu, AppDialog, fields, ConfirmDialog
     │   ├── ui/              # primitive shadcn (button, dialog, ...), tanpa logika bisnis
-    │   ├── layout/          # shell lama (dibekukan): header, sidebar, avatar, switcher tema/bahasa, StatusScreen
     │   └── shared/          # komponen generik: ErrorBoundary, ConfirmToast
-    ├── contexts/            # AuthContext, ThemeContext (lama), ModalContext, language/ (terjemahan id/en, server.ts = getT() dari cookie)
-    ├── hooks/               # hook generik lintas fitur (useDebounce)
+    ├── contexts/            # AuthContext (ramping), language/ (terjemahan id/en, server.ts = getT() dari cookie)
+    ├── hooks/               # hook generik lintas fitur (useDebounce, useCopyToClipboard, useActionDone)
     ├── lib/
-    │   ├── auth/            # server-auth.ts (guard API; SERVER ONLY)
+    │   ├── auth/            # server-auth.ts (guard API; SERVER ONLY), session.ts (SSR), permissions.ts (RBAC blueprint)
     │   ├── api/             # authFetch (client)
+    │   ├── email/           # nodemailer + branded HTML templates
     │   ├── security/        # safe-path, escapeHtml
-    │   ├── supabase/        # client.ts (satu-satunya client browser), server.ts (anon untuk Server Component, server-only)
-    │   ├── render/          # engine render sertifikat ke canvas
+    │   ├── supabase/        # client.ts, server.ts (anon SSR, server-only), storage-paths.ts, storage-cleanup.ts
+    │   ├── render/          # engine render sertifikat ke canvas & PDF
     │   ├── utils/           # util murni: cn, variable-parser, excel-mapping, qr-code, xid, ...
-    │   └── cache/  constants/  debug/
+    │   └── constants/
     └── types/               # tipe lintas fitur (template-layout, rich-text, ...)
 ```
 
 > **Aturan root.** Root hanya berisi config tool yang memang harus ada di sana dan dokumen utama. Jangan menambah folder baru di root. Data lokal (backup, dump SQL, template mentah) disimpan di luar repo atau di folder yang sudah di-gitignore (`/backups/`, `/Template/`). Config tool yang bisa ditaruh di `package.json` (Prettier) ditaruh di sana. Paket dikelola **hanya dengan pnpm**.
 
-> **Dua root layout** ([ADR 0006](adr/0006-two-root-layouts-for-redesign.md)): `(site)` untuk desain baru, `(legacy)` untuk halaman lama. Pindah antar keduanya = full page load, sehingga CSS lama tidak bocor ke halaman baru. Aturan tampilan: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
-
-> Route group `(site)`, `(main)`, `(auth)`, `(legacy)`, `(dashboard)` **tidak muncul di URL**. Fungsinya hanya mengelompokkan folder. Cek akses tetap dilakukan di tiap halaman/hook dan di API + RLS, bukan oleh nama folder.
+> **Satu root layout `(site)`**: migrasi dari `(legacy)` sudah selesai (seluruh halaman berada di bawah `src/app/(site)/` dengan token di `site.css`). Route group `(site)`, `(main)`, `(auth)`, `(app)` **tidak muncul di URL**. Cek akses tetap dilakukan di tiap halaman/action (`requireViewer`/`requireOrganization`) dan di API + RLS, bukan oleh nama folder.
 
 ---
 
@@ -194,13 +192,10 @@ Formatting otomatis: `pnpm format` (Prettier; konfigurasinya di key `prettier` p
 
 Daftar lengkap, urutan, dan rencananya ada di [ROADMAP.md](ROADMAP.md) (fase 2–5). Ringkasan:
 
-1. **Halaman dashboard masih client component** dengan data di `useEffect`, dan masih di `(legacy)`. Semua halaman tamu sudah di `(site)`. Fase R5 dan 3.
-2. ~~Session di `localStorage`~~: selesai, session di cookie ([ADR 0007](adr/0007-session-in-cookies.md)).
-3. **Bahasa di halaman `(legacy)` dipilih di client** setelah hydration. Halaman `(site)` sudah membaca cookie di server.
-4. **Nomor sertifikat dihitung di client** (`certificates/service.ts`), rawan bentrok. ROADMAP 5.1.
-5. **Peringatan lint** (40) dan **file besar** (`useCertificateGenerate`, `CanvasEditor`, `useConfigurePage`, `text-render`). Batas: komponen ≤300 baris, hook ≤250. ROADMAP 5.2–5.3.
-6. **Cache client buatan sendiri** (`lib/cache/*`). Fase 4.
-7. **Thumbnail template masih ditulis ke disk lokal** (`public/template/thumbnails`), hilang setiap deploy (rsync `--delete`) dan tidak dibagi antar instance PM2. ROADMAP 5.5.
-8. **`lib/debug/positioning-debug.ts`** dipanggil dari `CanvasEditor`. Buang, atau bungkus `process.env.NODE_ENV === "development"`.
-9. **Tailwind 3**. Tailwind 4 dimigrasi setelah `(legacy)` dan `globals.css` dihapus (fase R6).
-10. **Dua root layout** selama masa transisi: dua set provider dan font, full page load antar keduanya. Hilang di fase R6.
+1. ~~Halaman dashboard di `(legacy)`~~: selesai, seluruh halaman berada di `(site)/(app)` dengan session di cookie ([ADR 0007](adr/0007-session-in-cookies.md)).
+2. ~~Cache client buatan sendiri (`lib/cache/*`) & `lib/debug/positioning-debug.ts`~~: selesai dihapus.
+3. ~~De-hook `useCertificateGenerate` & pemecahan action besar~~: selesai (dipecah ke `certificates/generation/*`, `certificates/actions/*`, `members/actions/*`).
+4. **Migrasi RPC scaling lokal** (`supabase/migrations/20261222010323_audit_scaling_rpcs.sql`): `allocate_certificate_seq_batch`, `list_tenant_batch_counts`, dan `find_referenced_storage_paths` menunggu verifikasi Docker lokal dan penerapan oleh maintainer.
+5. **Thumbnail template masih ditulis ke disk lokal** (`public/template/thumbnails`), hilang setiap deploy (rsync `--delete`) dan tidak dibagi antar instance PM2. ROADMAP 5.5.
+6. **Tailwind 3**: migrasi ke Tailwind 4 dapat dilakukan kapan saja karena `(legacy)` dan `globals.css` sudah dihapus.
+7. **Warna mentah Tailwind di sidebar kanvas editor** (`features/templates/components/configure/*`): migrasi visual ke token semantik dapat dilakukan terpisah dengan pengecekan visual.

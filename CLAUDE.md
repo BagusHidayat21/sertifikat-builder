@@ -36,15 +36,16 @@ Langkah verifikasi lengkap: skill `/verify` ([.claude/skills/verify](.claude/ski
 
 ## Peta kode
 
-- `src/app/` — **routing saja**, dengan dua root layout ([ADR 0006](docs/adr/0006-two-root-layouts-for-redesign.md)):
-  - `(site)/` = desain baru (`site.css`). `(site)/(main)/` = halaman dengan header + footer (`/`, about, faq, search, cek, c/redirect). `(site)/(auth)/` = masuk, daftar, lupa-sandi, atur-ulang-sandi, auth/callback, invite. `(site)/(app)/` = dashboard baru di balik login: `/dashboard`, `/org/[org]/…` (shell di `components/app/`). Halaman baru di sini.
-  - `(legacy)/(dashboard)/` = halaman dashboard lama yang dibekukan (butuh login).
+- `src/app/` — **routing saja**, dengan satu root layout `(site)/` (`site.css`):
+  - `(site)/(main)/` = halaman dengan header + footer (`/`, about, faq, search, verify, c/redirect).
+  - `(site)/(auth)/` = login, register, forgot-password, reset-password, auth/callback, invite.
+  - `(site)/(app)/` = dashboard di balik login: `/dashboard`, `/account`, `/my-certificates`, `/org/[org]/…` (shell di `components/app/`).
   - `api/**/route.ts` = endpoint publik di internet. `page.tsx` tipis.
   - File konvensi: `global-not-found.tsx`, `global-error.tsx`, `not-found.tsx`/`error.tsx` per grup, `robots.ts`, `sitemap.ts`, `manifest.ts`, `(site)/opengraph-image.tsx`.
-- `src/features/<domain>/` — logika per domain: `types.ts`, `queries.ts`, `mutations.ts` (client, anon + RLS), `server.ts` (**server-only** DAL), `service.ts`, `hooks/`, `components/`, `index.ts`. Domain: auth, profile, tenants, members, templates, certificates, search, verification, marketing (landing, FAQ, Tentang).
-- `src/components/` — `site/` (shell desain baru: header, footer, `buttonStyles`, toggle), `ui/` (shadcn), `layout/` (shell lama, dibekukan), `shared/` (generik). Tanpa logika bisnis.
-- `src/lib/` — `auth/server-auth.ts` (guard API, server-only), `supabase/client.ts` (client browser), `supabase/server.ts` (client server anon, server-only), `api/auth-fetch.ts`, `security/`, `render/`, `utils/`.
-- `src/contexts/` — Auth, Theme (lama), Modal, language (id/en; `server.ts` = `getLanguage()`/`getT()` dari cookie). `src/hooks/` — hook generik. `src/proxy.ts` — redirect `/c/{xid}`.
+- `src/features/<domain>/` — logika per domain: `types.ts`, `queries.ts`, `mutations.ts` (client, anon + RLS), `server.ts` (**server-only** DAL), `server-queries.ts`, `actions.ts` / `actions/`, `service.ts`, `storage.ts`, `hooks/`, `components/`, `index.ts`. Domain: auth, profile, tenants, members, templates, certificates, search, verification, marketing (landing, FAQ, Tentang).
+- `src/components/` — `site/` (shell publik: header, footer, `buttonStyles`, `inputStyles`, `SegmentErrorView`, toggle), `app/` (shell dashboard), `ui/` (shadcn), `shared/` (generik). Tanpa logika bisnis.
+- `src/lib/` — `auth/server-auth.ts` (guard API, server-only), `auth/session.ts` (session cookie SSR), `auth/permissions.ts` (blueprint RBAC), `supabase/client.ts` (client browser), `supabase/server.ts` (client server anon, server-only), `supabase/storage-paths.ts`, `supabase/storage-cleanup.ts`, `api/auth-fetch.ts`, `email/`, `security/`, `render/`, `utils/`.
+- `src/contexts/` — `AuthContext.tsx` (ramping: `{ initialized, isAuthenticated, signIn, signInWithOAuth, signOut }`), `language/` (id/en; `server.ts` = `getLanguage()`/`getT()` dari cookie). `src/hooks/` — hook generik (`useDebounce`, `useCopyToClipboard`, `useActionDone`). `src/proxy.ts` — refresh session cookie & redirect `/c/{xid}`.
 - `e2e/` — Playwright. Unit test di samping file: `*.test.ts`.
 - `supabase/` — skema sebagai kode (Supabase CLI): `migrations/`, `seed.sql` (data dev lokal), `tests/database/` (pgTAP), `config.jsonc` (stack lokal). `scripts/` — alat Node.
 
@@ -118,9 +119,8 @@ Aturan lengkap: [docs/SECURITY.md](docs/SECURITY.md).
 - Satu-satunya config Next: `next.config.js` (tetap `.js` karena pipeline deploy menyalinnya dengan nama itu). Error tipe sekarang menggagalkan build.
 - `proxy.ts` (ex-middleware) **harus di `src/`** agar terdeteksi. Ia bukan lapisan otorisasi.
 - Session Supabase ada di **cookie** (`@supabase/ssr`, [ADR 0007](docs/adr/0007-session-in-cookies.md)). Halaman dan Server Action mengenali user lewat `src/lib/auth/session.ts` (`requireViewer`, `requireOrganization`). Itu wajib dipanggil di setiap page/action, tidak cukup di layout. API `/api/*` tetap **hanya** menerima `Authorization: Bearer` (`authFetch`); jangan membuatnya menerima cookie (CSRF). `proxy.ts` me-refresh cookie, bukan otorisasi.
-- Bahasa disimpan di cookie `ecert-language` (default `id`). Halaman `(site)` membacanya di server lewat `getT()`, sehingga dirender per request. Halaman `(legacy)` masih memilih bahasa di client setelah hydration.
-- Pindah antara halaman `(site)` dan `(legacy)` selalu full page load. Itu disengaja (ADR 0006); jangan "memperbaikinya" dengan satu root layout.
-- `certificate_no` dan `check_number` dihitung di client → rawan bentrok bila generate bersamaan. Nomor sertifikat bisa mengandung `/` (rute `/cek/[...certificate_no]`).
+- Bahasa disimpan di cookie `ecert-language` (default `id`). Halaman `(site)` membacanya di server lewat `getT()`, sehingga dirender per request.
+- `certificate_no` dan `check_number`: batch sequence RPC `allocate_certificate_seq_batch` sudah disiapkan di migrasi lokal `supabase/migrations/20261222010323_audit_scaling_rpcs.sql` (belum diterapkan ke server). Nomor sertifikat bisa mengandung `/` (rute `/verify/[...certificate_no]`).
 - `public/sw.js` (service worker) tidak melewati bundler: setelah mengubahnya naikkan `VERSION` di dalamnya. Jangan pernah meng-cache HTML, `/api/*`, atau origin lain di sana ([docs/PWA.md](docs/PWA.md)).
 - `.next/` menyimpan tipe lama setelah file dipindah; bila `tsc` mengeluh soal path lama, hapus `.next/`.
 - Saat mematikan `next start` di background, matikan proses `next-server` (cek port dengan `ss -ltnp`), bukan hanya proses `pnpm` induknya.

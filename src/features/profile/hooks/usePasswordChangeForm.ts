@@ -3,8 +3,12 @@
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import type { TranslationKey } from "@/contexts/language/config";
-import { PASSWORD_MIN_SIGN_UP, requestReauthentication, updatePassword } from "@/features/auth";
-import { passwordChangeErrorKey } from "@/features/auth/errors";
+import {
+  PASSWORD_MIN_SIGN_UP,
+  passwordChangeErrorKey,
+  requestReauthentication,
+  updatePassword,
+} from "@/features/auth";
 import { useLanguage } from "@/contexts/language";
 
 /** A new password for the signed-in account, typed twice, with optional OTP reauthentication. */

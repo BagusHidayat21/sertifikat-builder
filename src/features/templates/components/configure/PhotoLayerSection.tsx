@@ -10,17 +10,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  AlignCenterHorizontal,
-  AlignCenterVertical,
-  Eye,
-  EyeOff,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { Eye, EyeOff, Trash2, Upload } from "lucide-react";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { proxiedTemplateAssetUrl } from "@/lib/render/utils/template-asset-url";
 import type { PhotoLayerConfig } from "@/types/template-layout";
+import { PositionControls } from "./shared/PositionControls";
 
 interface PhotoLayerSectionProps {
   photoLayers: PhotoLayerConfig[];
@@ -183,73 +177,27 @@ export function PhotoLayerSection({
             </div>
 
             {/* Position */}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label className="text-xs">{t("configure.xPosition")} (px)</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  max={templateImageDimensions?.width || STANDARD_CANVAS_WIDTH}
-                  step="1"
-                  value={Math.round(
-                    selectedPhoto.xPercent *
-                      (templateImageDimensions?.width || STANDARD_CANVAS_WIDTH),
-                  )}
-                  onChange={(e) => {
-                    const templateWidth = templateImageDimensions?.width || STANDARD_CANVAS_WIDTH;
-                    const xPx = Number(e.target.value);
-                    updatePhotoLayer(selectedPhoto.id, { x: xPx, xPercent: xPx / templateWidth });
-                  }}
-                  className="h-8 text-xs"
-                />
-              </div>
-              <div>
-                <Label className="text-xs">{t("configure.yPosition")} (px)</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  max={templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT}
-                  step="1"
-                  value={Math.round(
-                    selectedPhoto.yPercent *
-                      (templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT),
-                  )}
-                  onChange={(e) => {
-                    const templateHeight =
-                      templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT;
-                    const yPx = Number(e.target.value);
-                    updatePhotoLayer(selectedPhoto.id, { y: yPx, yPercent: yPx / templateHeight });
-                  }}
-                  className="h-8 text-xs"
-                />
-              </div>
-            </div>
-            {onCenter && (
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onCenter(selectedPhoto.id, "x")}
-                  className="h-7 text-[11px] gap-1"
-                  title={t("configure.centerHorizontal")}
-                >
-                  <AlignCenterHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="truncate">{t("configure.centerHorizontal")}</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onCenter(selectedPhoto.id, "y")}
-                  className="h-7 text-[11px] gap-1"
-                  title={t("configure.centerVertical")}
-                >
-                  <AlignCenterVertical className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="truncate">{t("configure.centerVertical")}</span>
-                </Button>
-              </div>
-            )}
+            <PositionControls
+              x={selectedPhoto.xPercent * (templateImageDimensions?.width || STANDARD_CANVAS_WIDTH)}
+              y={
+                selectedPhoto.yPercent * (templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT)
+              }
+              maxX={templateImageDimensions?.width || STANDARD_CANVAS_WIDTH}
+              maxY={templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT}
+              onChangeX={(xPx) => {
+                const templateWidth = templateImageDimensions?.width || STANDARD_CANVAS_WIDTH;
+                updatePhotoLayer(selectedPhoto.id, { x: xPx, xPercent: xPx / templateWidth });
+              }}
+              onChangeY={(yPx) => {
+                const templateHeight = templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT;
+                updatePhotoLayer(selectedPhoto.id, { y: yPx, yPercent: yPx / templateHeight });
+              }}
+              onCenter={onCenter ? (axis) => onCenter(selectedPhoto.id, axis) : undefined}
+              xLabel={`${t("configure.xPosition")} (px)`}
+              yLabel={`${t("configure.yPosition")} (px)`}
+              centerXLabel={t("configure.centerHorizontal")}
+              centerYLabel={t("configure.centerVertical")}
+            />
 
             {/* Size */}
             <div className="grid grid-cols-2 gap-2">

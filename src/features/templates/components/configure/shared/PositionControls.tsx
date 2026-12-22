@@ -7,6 +7,8 @@ import { Label } from "@/components/ui/label";
 interface PositionControlsProps {
   x: number;
   y: number;
+  maxX?: number;
+  maxY?: number;
   onChangeX: (value: number) => void;
   onChangeY: (value: number) => void;
   onCenter?: (axis: "x" | "y") => void;
@@ -20,6 +22,8 @@ interface PositionControlsProps {
 export function PositionControls({
   x,
   y,
+  maxX,
+  maxY,
   onChangeX,
   onChangeY,
   onCenter,
@@ -33,54 +37,62 @@ export function PositionControls({
   const yId = `${id}-y`;
 
   return (
-    <div className="space-y-1.5">
-      <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2">
         <div>
-          <Label htmlFor={xId} className="text-[10px] sm:text-xs text-ink-soft">
+          <Label htmlFor={xId} className="text-xs">
             {xLabel}
           </Label>
           <Input
             id={xId}
             type="number"
+            min="0"
+            max={maxX}
+            step="1"
             value={Math.round(x)}
             onChange={(e) => onChangeX(Number(e.target.value) || 0)}
-            className="mt-1 h-8 text-xs sm:h-9 sm:text-sm"
+            className="h-8 text-xs"
           />
         </div>
         <div>
-          <Label htmlFor={yId} className="text-[10px] sm:text-xs text-ink-soft">
+          <Label htmlFor={yId} className="text-xs">
             {yLabel}
           </Label>
           <Input
             id={yId}
             type="number"
+            min="0"
+            max={maxY}
+            step="1"
             value={Math.round(y)}
             onChange={(e) => onChangeY(Number(e.target.value) || 0)}
-            className="mt-1 h-8 text-xs sm:h-9 sm:text-sm"
+            className="h-8 text-xs"
           />
         </div>
       </div>
       {onCenter && (
-        <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => onCenter("x")}
-            className="h-7 gap-1 text-[10px] sm:h-8 sm:text-xs"
+            className="h-7 text-[11px] gap-1"
+            title={centerXLabel}
           >
-            <AlignCenterHorizontal className="size-3.5" aria-hidden="true" />
-            {centerXLabel}
+            <AlignCenterHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{centerXLabel}</span>
           </Button>
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => onCenter("y")}
-            className="h-7 gap-1 text-[10px] sm:h-8 sm:text-xs"
+            className="h-7 text-[11px] gap-1"
+            title={centerYLabel}
           >
-            <AlignCenterVertical className="size-3.5" aria-hidden="true" />
-            {centerYLabel}
+            <AlignCenterVertical className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{centerYLabel}</span>
           </Button>
         </div>
       )}

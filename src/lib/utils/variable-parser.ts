@@ -99,13 +99,11 @@ export function replaceVariablesInRichText(
   data: Record<string, string | undefined>,
 ): RichText {
   try {
-    const clonedRichText: RichText = JSON.parse(JSON.stringify(richText));
-
     return (
-      clonedRichText
+      richText
         .map((span) => {
           if (!hasVariables(span.text)) {
-            return span;
+            return { ...span };
           }
           const newText = replaceVariables(span.text, data, "");
           return { ...span, text: newText };

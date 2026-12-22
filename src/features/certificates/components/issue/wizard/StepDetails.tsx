@@ -5,6 +5,7 @@ import { TextareaField, SelectField } from "@/components/app/fields";
 import { Field } from "@/components/site/Field";
 import { useLanguage } from "@/contexts/language";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
+import { extractVariablesFromLayer } from "@/lib/utils/variable-parser";
 import { ISSUE_DATE_FORMATS, type IssueDateFormat } from "../../../types";
 import type { IssueWizardState } from "../../../hooks/useIssueWizard";
 import { fieldLabel, isRequired, numberingDate, type Validity } from "../../../issue-plan";
@@ -38,9 +39,13 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
   const { t } = useLanguage();
   const { fields, layout } = wizard;
   const excel = wizard.fromSheet;
-  const usesDescription = JSON.stringify(layout?.certificate?.textLayers ?? []).includes(
-    "description",
-  );
+  const usesDescription = (layout?.certificate?.textLayers ?? []).some((layer) => {
+    if (layer.id === "description") return true;
+    if (extractVariablesFromLayer(layer).includes("description")) return true;
+    if (layer.showWhen?.filled?.includes("description")) return true;
+    if (layer.showWhen?.empty?.includes("description")) return true;
+    return false;
+  });
   const dateFields = excel ? [] : fields.custom.filter((field) => field.date);
   const otherFields = fields.custom.filter((field) => !dateFields.includes(field));
   const numbering = layout?.numbering?.certificateNo;

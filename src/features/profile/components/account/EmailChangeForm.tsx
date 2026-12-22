@@ -5,8 +5,7 @@ import { Loader2 } from "lucide-react";
 import { Field } from "@/components/site/Field";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
-import { FormAlert, requestEmailChange } from "@/features/auth";
-import { emailChangeErrorKey, isValidEmail } from "@/features/auth/errors";
+import { FormAlert, emailChangeErrorKey, isValidEmail, requestEmailChange } from "@/features/auth";
 
 interface EmailChangeFormProps {
   currentEmail: string;

@@ -5,7 +5,15 @@ import { confirmToast } from "@/components/shared/ConfirmToast";
 import { getTemplate, type Template } from "@/features/templates";
 import type { TemplateLayoutConfig } from "@/types/template-layout";
 import { certificateImageSrc } from "../image-src";
-import { fieldLabel, issueFields } from "../issue-plan";
+import {
+  extractCustomFieldsAndValues,
+  type CustomEditField,
+  type EditDraft,
+  type EditErrors,
+  type EditField,
+} from "../edit-draft";
+
+export type { CustomEditField, EditDraft, EditErrors, EditField };
 import { getRenderData, saveRenderData } from "../render-data";
 import {
   buildRerenderPlan,
@@ -17,82 +25,6 @@ import {
   type RerenderEdits,
 } from "../rerender";
 import type { Certificate, CertificateRenderData, UpdateCertificateData } from "../types";
-
-export interface EditDraft {
-  certificate_no: string;
-  name: string;
-  description: string;
-  issue_date: string;
-  expired_date: string;
-  category: string;
-}
-
-export type EditField = keyof EditDraft;
-export type EditErrors = Partial<Record<EditField, string>>;
-
-export interface CustomEditField {
-  id: string;
-  label: string;
-}
-
-const STANDARD_SKIP_KEYS = new Set([
-  "certificate_no",
-  "name",
-  "nama",
-  "description",
-  "issue_date",
-  "expired_date",
-  "score_date",
-  "expiry_date",
-  "check_number",
-  "verify_url",
-  "nama_kapital",
-]);
-
-function extractCustomFieldsAndValues(
-  template: Template | null,
-  layout: TemplateLayoutConfig | null,
-  renderData: CertificateRenderData | null,
-): { fields: CustomEditField[]; values: Record<string, string> } {
-  if (!renderData) return { fields: [], values: {} };
-  const fields: CustomEditField[] = [];
-  const seen = new Set<string>();
-  const addField = (id: string, label?: string) => {
-    if (!id || STANDARD_SKIP_KEYS.has(id) || seen.has(id)) return;
-    seen.add(id);
-    fields.push({ id, label: label ?? fieldLabel(id) });
-  };
-
-  if (layout) {
-    const discovered = issueFields(layout, Boolean(template?.is_dual_template));
-    for (const f of [...discovered.custom, ...discovered.scores]) {
-      addField(f.id, f.label);
-    }
-  }
-  for (const source of [
-    renderData.numberingVars,
-    renderData.excelRowData,
-    renderData.scoreData,
-    renderData.certData,
-  ]) {
-    if (!source) continue;
-    for (const key of Object.keys(source)) {
-      addField(key);
-    }
-  }
-
-  const values: Record<string, string> = {};
-  for (const { id } of fields) {
-    const raw =
-      renderData.numberingVars?.[id] ??
-      renderData.scoreData?.[id] ??
-      renderData.excelRowData?.[id] ??
-      renderData.certData?.[id] ??
-      "";
-    values[id] = typeof raw === "string" ? raw : String(raw ?? "");
-  }
-  return { fields, values };
-}
 
 /** Everything the dialog needs to know about re-rendering this certificate. */
 interface LoadedContext {

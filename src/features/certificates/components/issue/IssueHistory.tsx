@@ -1,7 +1,5 @@
-import type { Route } from "next";
-import Image from "next/image";
+import { ArrowRight, History } from "lucide-react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, FileImage, Folder, History } from "lucide-react";
 import { EmptyState } from "@/components/app/EmptyState";
 import { FilterCombobox, type FilterOption } from "@/components/app/FilterCombobox";
 import { ListSearch } from "@/components/app/ListSearch";
@@ -9,20 +7,12 @@ import { Panel, panelLinkClass } from "@/components/app/Panel";
 import { orgHref } from "@/components/app/nav";
 import { buttonStyles } from "@/components/site/button-styles";
 import { getLanguage, getT } from "@/contexts/language/server";
-import { imageSrc } from "@/features/verification";
-import { formatDate, formatDateTime } from "@/lib/i18n/format";
 import { getUserTimeZone } from "@/lib/i18n/server";
-import { cn } from "@/lib/utils";
 import { getSiteUrl } from "@/lib/utils/site-url";
 import { UNGROUPED_BATCH, type IssueBatch } from "../../issue-batches";
 import type { BatchOptionsResult, CertificateRow, IssueHistoryFilters } from "../../server";
-import { CertificatePreviewTrigger } from "../list/CertificateActions";
 import { CertificatePanelProvider } from "../list/CertificatePanelProvider";
-import { toCertificateView } from "../list/to-view";
-import { BatchActionsBar } from "./BatchActionsBar";
-
-/** Recipients listed inside an opened issue (scrollable); the rest are on the certificates page. */
-const ITEMS_SHOWN = 50;
+import { IssueBatchCard } from "./IssueBatchCard";
 
 interface IssueHistoryProps {
   slug: string;
@@ -79,6 +69,14 @@ export async function IssueHistory({
     filtered ||
     batchOptions.batches.length > 0 ||
     batchOptions.ungroupedCount > 0;
+  const cardLabels = {
+    noTemplate: t("app.issue.history.noTemplate"),
+    count: (count: number) => t("app.issue.history.count", { count }),
+    templateOutdated: t("app.batch.templateOutdated"),
+    dated: (date: string) => t("app.issue.history.dated", { date }),
+    valid: t("app.recent.valid"),
+    expired: t("app.recent.expired"),
+  };
 
   return (
     <Panel
@@ -151,146 +149,19 @@ export async function IssueHistory({
       ) : (
         <CertificatePanelProvider canManage={canManage}>
           <ul className="divide-y divide-line">
-            {batches.map((batch) => {
-              const [latest] = batch.items;
-              const thumbnail = imageSrc(latest?.thumbnailUrl ?? latest?.imageUrl);
-              const many = batch.items.length > 1;
-              const templateName = latest?.templateName ?? t("app.issue.history.noTemplate");
-              const title = batch.batchName ?? templateName;
-              const hidden = batch.items.length - ITEMS_SHOWN;
-              const batchIds = batch.items.map((item) => item.id);
-              const batchLabel =
-                batch.batchName ?? `${latest.templateName ?? "sertifikat"} ${batch.issueDate}`;
-              const templateOutdated = Boolean(
-                latest?.templateUpdatedAt &&
-                new Date(latest.templateUpdatedAt).getTime() >
-                  new Date(batch.issuedAt).getTime() + 60_000,
-              );
-              const viewAllHref = batch.batchName
-                ? (`${orgHref(slug, "certificates")}?batch=${encodeURIComponent(batch.batchName)}` as Route)
-                : batch.templateId
-                  ? (`${orgHref(slug, "certificates")}?template=${batch.templateId}` as Route)
-                  : null;
-              return (
-                <li key={batch.key} className="min-w-0">
-                  <details className="group/issue min-w-0">
-                    <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface/50 sm:gap-4 sm:px-5 [&::-webkit-details-marker]:hidden">
-                      <span
-                        aria-hidden="true"
-                        className="relative hidden h-12 w-16 shrink-0 sm:block"
-                      >
-                        {many && (
-                          <span className="absolute inset-0 translate-x-1 -translate-y-1 rounded-[3px] border border-line bg-surface" />
-                        )}
-                        <span className="absolute inset-0 grid place-items-center overflow-hidden rounded-[3px] border border-line bg-surface">
-                          {thumbnail ? (
-                            <Image
-                              src={thumbnail}
-                              alt=""
-                              fill
-                              sizes="64px"
-                              unoptimized
-                              className="object-cover"
-                            />
-                          ) : (
-                            <FileImage className="size-4 text-ink-soft" />
-                          )}
-                        </span>
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-2">
-                          {batch.batchName && (
-                            <Folder
-                              aria-hidden="true"
-                              className="size-4 shrink-0 text-brand-strong"
-                            />
-                          )}
-                          <span className="truncate font-semibold text-ink">{title}</span>
-                          <span className="shrink-0 rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-brand-strong">
-                            {t("app.issue.history.count", { count: batch.items.length })}
-                          </span>
-                          {templateOutdated && (
-                            <span className="hidden shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning sm:inline">
-                              {t("app.batch.templateOutdated")}
-                            </span>
-                          )}
-                        </span>
-                        <span className="mt-0.5 block truncate text-sm text-ink-soft">
-                          {batch.batchName && <>{templateName} · </>}
-                          {names(batch.items)}
-                        </span>
-                      </span>
-                      <span className="hidden shrink-0 text-right text-sm md:block">
-                        <span className="block tabular-nums text-ink">
-                          {formatDateTime(batch.issuedAt, { language, timeZone })}
-                        </span>
-                        <span className="block text-ink-soft">
-                          {t("app.issue.history.dated", {
-                            date: formatDate(batch.issueDate, {
-                              language,
-                              timeZone: "UTC",
-                              month: "long",
-                            }),
-                          })}
-                        </span>
-                      </span>
-                      <ChevronDown
-                        aria-hidden="true"
-                        className="size-4 shrink-0 text-ink-soft transition-transform group-open/issue:rotate-180 motion-reduce:transition-none"
-                      />
-                    </summary>
-
-                    <div className="border-t border-line bg-surface/40">
-                      <ul className="max-h-96 divide-y divide-line/70 overflow-y-auto overscroll-contain">
-                        {batch.items.slice(0, ITEMS_SHOWN).map((item) => {
-                          const certificate = toCertificateView(item, origin);
-                          return (
-                            <li
-                              key={item.id}
-                              className="flex min-w-0 items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-5 sm:pl-24"
-                            >
-                              <CertificatePreviewTrigger
-                                certificate={certificate}
-                                thumbnail={imageSrc(item.thumbnailUrl ?? item.imageUrl)}
-                              >
-                                <span className="font-mono text-[0.8125rem]">
-                                  {item.certificateNo}
-                                </span>
-                                {item.email && <> · {item.email}</>}
-                              </CertificatePreviewTrigger>
-                              <span
-                                className={cn(
-                                  "hidden shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold sm:inline",
-                                  certificate.expired
-                                    ? "bg-danger/10 text-danger"
-                                    : "bg-verified/10 text-verified",
-                                )}
-                              >
-                                {t(certificate.expired ? "app.recent.expired" : "app.recent.valid")}
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                      <BatchActionsBar
-                        organizationSlug={slug}
-                        certificateIds={batchIds}
-                        label={batchLabel}
-                        currentName={batch.batchName}
-                        canManage={canManage}
-                        hiddenCount={hidden}
-                        issueAgainHref={
-                          batch.templateId
-                            ? (`${orgHref(slug, "issuance/new")}?template=${batch.templateId}` as Route)
-                            : null
-                        }
-                        viewAllHref={viewAllHref}
-                      />
-                    </div>
-                  </details>
-                </li>
-              );
-            })}
+            {batches.map((batch) => (
+              <IssueBatchCard
+                key={batch.key}
+                batch={batch}
+                slug={slug}
+                origin={origin}
+                canManage={canManage}
+                language={language}
+                timeZone={timeZone}
+                namesSummary={names(batch.items)}
+                labels={cardLabels}
+              />
+            ))}
           </ul>
         </CertificatePanelProvider>
       )}

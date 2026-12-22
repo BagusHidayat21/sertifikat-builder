@@ -104,7 +104,17 @@ describe("drawWrappedText letterSpacing", () => {
     // Character-by-character drawing with letterSpacing: 2 distinct lines ("aa" then "bb").
     const lines = [...new Set(drawn.map((d) => d.y))];
     expect(lines).toHaveLength(2);
-    expect(drawn.filter((d) => d.y === lines[0]).map((d) => d.text).join("")).toBe("aa");
-    expect(drawn.filter((d) => d.y === lines[1]).map((d) => d.text).join("")).toBe("bb");
+    expect(
+      drawn
+        .filter((d) => d.y === lines[0])
+        .map((d) => d.text)
+        .join(""),
+    ).toBe("aa");
+    expect(
+      drawn
+        .filter((d) => d.y === lines[1])
+        .map((d) => d.text)
+        .join(""),
+    ).toBe("bb");
   });
 });

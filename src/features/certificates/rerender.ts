@@ -13,20 +13,19 @@ import {
   type RenderValues,
   type TextLayerSource,
 } from "@/lib/render/build-render-params";
-import {
-  renderCertificate,
-  renderCertificateToDataURL,
-  type RenderCertificateParams,
-} from "@/lib/render/certificate-render";
-import { autoPopulatePrestasi } from "@/lib/utils/score-predicates";
-import { generateThumbnail } from "@/lib/utils/thumbnail";
+import { renderCertificate, type RenderCertificateParams } from "@/lib/render/certificate-render";
 import { filterPhotoLayers } from "@/lib/render/utils/template-asset-url";
+import { autoPopulatePrestasi } from "@/lib/utils/score-predicates";
 import { usesLegacyAdjustments, type TemplateLayoutConfig } from "@/types/template-layout";
 import { layoutToCertificateDefaults } from "./layout-defaults";
 import { buildVerifyUrl } from "./numbering";
+import {
+  renderCertificatePdfDataUrl,
+  renderSideWithThumbnail,
+  uploadCertificateAssets,
+} from "./render-assets";
 import { storagePathOf } from "./storage-paths";
 import type { Certificate, CertificateRenderData, UpdateCertificateData } from "./types";
-import { bytesToDataUrl, uploadWithRetry } from "./upload";
 
 export interface RerenderEdits {
   certificate_no: string;
@@ -279,65 +278,50 @@ export type RerenderResult = Pick<
 
 export async function rerenderCertificate(input: RerenderInput): Promise<RerenderResult> {
   const { certificate, layout } = input;
-  const plan = await buildRerenderPlan(input);
-  const xid = certificate.xid || certificate.public_id;
-  const thumbOptions = { format: "webp", quality: 0.85, maxWidth: 1200 } as const;
-
-  // 1) Render everything in memory.
-  const frontPng = await renderCertificateToDataURL(plan.front);
-  const frontThumb = await generateThumbnail(frontPng, thumbOptions);
-  let backPng: string | null = null;
-  let backThumb: string | null = null;
-  if (plan.back) {
-    backPng = await renderCertificateToDataURL(plan.back);
-    backThumb = await generateThumbnail(backPng, thumbOptions);
-  }
-  let pdf: string | null = null;
-  const pdfBackground = layout.pdfBackground;
-  if (pdfBackground?.certificate) {
-    const { renderCertificatePdf } = await import("@/lib/render/pdf/certificate-pdf");
-    const pages = [{ ...plan.front, background: pdfBackground.certificate }];
-    if (plan.back && plan.backHasLayers && pdfBackground.score) {
-      pages.push({ ...plan.back, background: pdfBackground.score });
-    }
-    const bytes = await renderCertificatePdf(pages, {
-      title: `${input.edits.certificate_no} - ${plan.renderData.memberName}`,
-    });
-    pdf = await bytesToDataUrl(bytes, "application/pdf");
-  }
-
-  // 2) Upload over the existing paths (tenant-checked on the server).
   const tenantId = certificate.tenant_id;
   if (!tenantId) throw new Error("Certificate is missing tenant_id");
-  const result: RerenderResult = { renderData: plan.renderData };
-  result.certificate_image_url = await uploadWithRetry(
-    frontPng,
-    storageName(certificate.certificate_image_url, `${xid}_cert.png`),
+  const plan = await buildRerenderPlan(input);
+  const xid = certificate.xid || certificate.public_id;
+
+  // 1) Render everything in memory before uploading.
+  const [front, back, pdf] = await Promise.all([
+    renderSideWithThumbnail(plan.front),
+    plan.back ? renderSideWithThumbnail(plan.back) : Promise.resolve(null),
+    layout.pdfBackground?.certificate
+      ? renderCertificatePdfDataUrl({
+          front: plan.front,
+          back: plan.back && plan.backHasLayers ? plan.back : null,
+          pdfBackground: layout.pdfBackground,
+          title: `${input.edits.certificate_no} - ${plan.renderData.memberName}`,
+        })
+      : Promise.resolve(null),
+  ]);
+
+  // 2) Upload all assets in parallel over existing paths (tenant-checked on server).
+  const uploaded = await uploadCertificateAssets({
     tenantId,
-  );
-  result.certificate_thumbnail_url = await uploadWithRetry(
-    frontThumb,
-    storageName(certificate.certificate_thumbnail_url, `${xid}_cert.webp`),
-    tenantId,
-  );
-  if (backPng && backThumb) {
-    result.score_image_url = await uploadWithRetry(
-      backPng,
-      storageName(certificate.score_image_url, `${xid}_score.png`),
-      tenantId,
-    );
-    result.score_thumbnail_url = await uploadWithRetry(
-      backThumb,
-      storageName(certificate.score_thumbnail_url, `preview/${xid}_score.webp`),
-      tenantId,
-    );
-  }
-  if (pdf) {
-    result.pdf_url = await uploadWithRetry(
-      pdf,
-      storageName(certificate.pdf_url, `${xid}.pdf`),
-      tenantId,
-    );
-  }
-  return result;
+    frontPng: {
+      dataUrl: front.png,
+      path: storageName(certificate.certificate_image_url, `${xid}_cert.png`),
+    },
+    frontThumb: {
+      dataUrl: front.thumb,
+      path: storageName(certificate.certificate_thumbnail_url, `${xid}_cert.webp`),
+    },
+    backPng: back
+      ? {
+          dataUrl: back.png,
+          path: storageName(certificate.score_image_url, `${xid}_score.png`),
+        }
+      : undefined,
+    backThumb: back
+      ? {
+          dataUrl: back.thumb,
+          path: storageName(certificate.score_thumbnail_url, `preview/${xid}_score.webp`),
+        }
+      : undefined,
+    pdf: pdf ? { dataUrl: pdf, path: storageName(certificate.pdf_url, `${xid}.pdf`) } : undefined,
+  });
+
+  return { renderData: plan.renderData, ...uploaded };
 }

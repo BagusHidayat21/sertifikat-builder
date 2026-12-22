@@ -10,7 +10,8 @@ import type { ExcelTarget } from "../issue-plan";
 import { buildIssueParams, type IssueAnswers } from "../issue-params";
 import { buildRetryGenerateParams } from "../issue-retry";
 import type { RowRange } from "../row-range";
-import { type GenerateSummary, useCertificateGenerate } from "./useCertificateGenerate";
+import type { GenerateSummary } from "../generate-helpers";
+import { runGenerationBatch } from "../generation/run-generation-batch";
 
 export type IssueRunState =
   | { phase: "idle" }
@@ -40,11 +41,11 @@ export function useIssueRun(tenantId: string, slug: string) {
     null,
   );
   const lastParamsRef = useRef<IssueGenerateParams | null>(null);
-  const generate = useCertificateGenerate({
-    selectedTenantId: tenantId,
+  const runDeps = {
+    tenantId,
     refresh: async () => router.refresh(),
     t: (key: string) => t(key),
-  });
+  };
 
   const running = state.phase === "running";
   useEffect(() => {
@@ -116,7 +117,7 @@ export function useIssueRun(tenantId: string, slug: string) {
     setState({ phase: "running", done: 0, total: resolved.total });
     setRetryPlan(null);
     lastParamsRef.current = resolved.params;
-    const summary = await generate.handleQuickGenerate(resolved.params, {
+    const summary = await runGenerationBatch(runDeps, resolved.params, {
       silent: true,
       onProgress: (done, all) => setState({ phase: "running", done, total: all }),
     });
@@ -134,7 +135,7 @@ export function useIssueRun(tenantId: string, slug: string) {
     setRetryPlan(null);
     lastParamsRef.current = params;
     setState({ phase: "running", done: 0, total });
-    const summary = await generate.handleQuickGenerate(params, {
+    const summary = await runGenerationBatch(runDeps, params, {
       silent: true,
       onProgress: (done, all) => setState({ phase: "running", done, total: all }),
     });

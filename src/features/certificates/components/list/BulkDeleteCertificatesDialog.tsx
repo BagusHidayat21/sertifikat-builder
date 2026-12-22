@@ -2,7 +2,7 @@
 
 import { Loader2, RotateCcw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog";
 import { buttonStyles } from "@/components/site/button-styles";
@@ -49,6 +49,14 @@ export function BulkDeleteCertificatesDialog({
     deleted: number;
     failedIds: string[];
   } | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   async function runDelete(ids: string[]) {
     if (running || ids.length === 0) return;
@@ -79,10 +87,11 @@ export function BulkDeleteCertificatesDialog({
         console.error(`[certificates] bulk delete failed for ${id}:`, err);
         failedIds.push(id);
       } finally {
-        setDone((prev) => prev + 1);
+        if (mountedRef.current) setDone((prev) => prev + 1);
       }
     });
 
+    if (!mountedRef.current) return;
     let cleanedMembers = 0;
     if (organizationSlug && cleanupOrphans && deleted > 0 && candidateMemberIds.length > 0) {
       const cleanup = await cleanupOrphanBatchMembers(organizationSlug, candidateMemberIds);

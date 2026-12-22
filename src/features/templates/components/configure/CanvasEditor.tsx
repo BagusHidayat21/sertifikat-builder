@@ -3,7 +3,6 @@ import Image from "next/image";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { proxiedTemplateAssetUrl } from "@/lib/render/utils/template-asset-url";
 import { DUMMY_DATA } from "@/features/templates/hooks/useConfigurePage";
-import { logPreviewPositioning } from "@/lib/debug/positioning-debug";
 import { QrCode } from "lucide-react";
 import { supabaseClient } from "@/lib/supabase/client";
 import { fitLayerSingleLine, isRecipientNameLayer } from "@/lib/render/utils/fit-text";
@@ -262,7 +261,6 @@ export function CanvasEditor({
                   });
                   const isSelected = selectedLayerId === layer.id;
                   const templateWidth = templateImageDimensions.width;
-                  const templateHeight = templateImageDimensions.height;
                   const layerXPercent =
                     layer.xPercent !== undefined && layer.xPercent !== null
                       ? layer.xPercent
@@ -380,19 +378,6 @@ export function CanvasEditor({
                         return "translate(0%, -50%)";
                     }
                   };
-
-                  if (
-                    layer.id === "certificate_no" ||
-                    layer.id === "issue_date" ||
-                    layer.id === "Nilai / Prestasi"
-                  ) {
-                    logPreviewPositioning(
-                      layer.id,
-                      layer,
-                      { width: templateWidth, height: templateHeight },
-                      getTransform(),
-                    );
-                  }
 
                   const isSpecialNoWrap =
                     layer.id === "certificate_no" ||

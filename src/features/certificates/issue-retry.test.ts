@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { QuickGenerateParams } from "./components/generate/QuickGenerateModal";
+import type { IssueGenerateParams } from "./types";
 import { buildRetryGenerateParams, suggestBatchNameFromFilename } from "./issue-retry";
 
 describe("suggestBatchNameFromFilename", () => {
@@ -24,12 +24,12 @@ describe("suggestBatchNameFromFilename", () => {
 
 describe("buildRetryGenerateParams", () => {
   const baseParams = {
-    template: {} as QuickGenerateParams["template"],
+    template: {} as IssueGenerateParams["template"],
     certificateData: { issue_date: "2026-12-14" },
-  } as QuickGenerateParams;
+  } as IssueGenerateParams;
 
   it("slices excelData to only deduplicated valid failed indices", () => {
-    const previous: QuickGenerateParams = {
+    const previous: IssueGenerateParams = {
       ...baseParams,
       excelData: [{ name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }],
     };
@@ -41,13 +41,13 @@ describe("buildRetryGenerateParams", () => {
   });
 
   it("slices members to only failed indices", () => {
-    const previous: QuickGenerateParams = {
+    const previous: IssueGenerateParams = {
       ...baseParams,
       members: [
         { id: "1", name: "Alice" },
         { id: "2", name: "Bob" },
         { id: "3", name: "Cara" },
-      ] as QuickGenerateParams["members"],
+      ] as IssueGenerateParams["members"],
     };
 
     const retry = buildRetryGenerateParams(previous, [2, 0]);
@@ -57,7 +57,7 @@ describe("buildRetryGenerateParams", () => {
   });
 
   it("returns null when there are no valid failed indices", () => {
-    const previous: QuickGenerateParams = {
+    const previous: IssueGenerateParams = {
       ...baseParams,
       excelData: [{ name: "A" }],
     };

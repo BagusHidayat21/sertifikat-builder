@@ -80,7 +80,11 @@ export function PasswordChangeForm() {
           type="submit"
           disabled={!form.password || form.saving}
           aria-busy={form.saving}
-          className={buttonStyles({ variant: "secondary", size: "sm", className: "w-full sm:w-auto" })}
+          className={buttonStyles({
+            variant: "secondary",
+            size: "sm",
+            className: "w-full sm:w-auto",
+          })}
         >
           {form.saving && (
             <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />

@@ -145,7 +145,11 @@ export function MyCertificatesList({ items }: MyCertificatesListProps) {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("app.myCerts.filterAll")}>
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label={t("app.myCerts.filterAll")}
+        >
           {filterOptions.map((opt) => {
             const active = status === opt.key;
             return (
@@ -163,10 +167,7 @@ export function MyCertificatesList({ items }: MyCertificatesListProps) {
               >
                 <span>{opt.label}</span>
                 <span
-                  className={cn(
-                    "tabular-nums",
-                    active ? "text-on-brand/85" : "text-ink-soft/80",
-                  )}
+                  className={cn("tabular-nums", active ? "text-on-brand/85" : "text-ink-soft/80")}
                 >
                   {opt.count}
                 </span>
@@ -231,9 +232,7 @@ export function MyCertificatesList({ items }: MyCertificatesListProps) {
                         <span className="truncate text-xs text-ink-soft">{item.tenantName}</span>
                       )}
                     </div>
-                    <h2 className="mt-1.5 truncate text-sm font-semibold text-ink">
-                      {item.title}
-                    </h2>
+                    <h2 className="mt-1.5 truncate text-sm font-semibold text-ink">{item.title}</h2>
                     <p className="mt-0.5 truncate font-mono text-xs text-ink-soft">
                       {item.certificateNo}
                     </p>
@@ -274,11 +273,7 @@ export function MyCertificatesList({ items }: MyCertificatesListProps) {
                       className: cn("ml-auto", copied && "text-verified hover:text-verified"),
                     })}
                   >
-                    {copied ? (
-                      <Check aria-hidden="true" />
-                    ) : (
-                      <Link2 aria-hidden="true" />
-                    )}
+                    {copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
                     {t(copied ? "app.myCerts.linkCopied" : "app.myCerts.copyLink")}
                   </button>
                 </div>

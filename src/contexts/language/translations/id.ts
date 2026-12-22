@@ -839,7 +839,8 @@ export const id = {
   "authPage.magicLink.toggle": "Masuk dengan tautan email",
   "authPage.magicLink.submit": "Kirim tautan masuk",
   "authPage.magicLink.back": "Kembali ke kata sandi",
-  "authPage.magicLink.sent": "Jika email {email} terdaftar, kami sudah mengirim tautan masuk sekali pakai.",
+  "authPage.magicLink.sent":
+    "Jika email {email} terdaftar, kami sudah mengirim tautan masuk sekali pakai.",
   "authPage.signIn.noAccount": "Belum punya akun?",
   "authPage.signUp.metaTitle": "Daftar",
   "authPage.signUp.title": "Buat akun Certify",
@@ -1252,16 +1253,20 @@ export const id = {
   "app.account.password.otpSent": "Kode verifikasi dikirim ke email Anda.",
   "app.account.password.otpLabel": "Kode verifikasi",
   "app.account.password.otpHint": "Masukkan kode 6 digit yang dikirim ke email Anda.",
-  "app.account.password.reauthRequired": "Demi keamanan, kirim dan masukkan kode verifikasi (OTP) terlebih dahulu.",
+  "app.account.password.reauthRequired":
+    "Demi keamanan, kirim dan masukkan kode verifikasi (OTP) terlebih dahulu.",
   "app.account.security.title": "Keamanan",
   "app.account.email.title": "Ubah alamat email",
-  "app.account.email.lead": "Kami akan mengirim tautan konfirmasi ke alamat email baru sebelum perubahan berlaku.",
+  "app.account.email.lead":
+    "Kami akan mengirim tautan konfirmasi ke alamat email baru sebelum perubahan berlaku.",
   "app.account.email.newLabel": "Alamat email baru",
   "app.account.email.submit": "Kirim tautan konfirmasi",
-  "app.account.email.sent": "Tautan konfirmasi telah dikirim ke {email}. Buka email tersebut untuk menyelesaikan perubahan.",
+  "app.account.email.sent":
+    "Tautan konfirmasi telah dikirim ke {email}. Buka email tersebut untuk menyelesaikan perubahan.",
   "app.account.email.same": "Alamat email baru sama dengan email saat ini.",
   "app.account.email.taken": "Alamat email ini sudah digunakan oleh akun lain.",
-  "app.account.email.reauthRequired": "Demi keamanan, verifikasi ulang identitas Anda terlebih dahulu sebelum mengganti email.",
+  "app.account.email.reauthRequired":
+    "Demi keamanan, verifikasi ulang identitas Anda terlebih dahulu sebelum mengganti email.",
   "app.account.provider.email": "Email dan kata sandi",
   "app.account.provider.google": "Google",
   "app.account.provider.github": "GitHub",
@@ -1318,7 +1323,8 @@ export const id = {
   "app.access.activating": "Mengaktifkan…",
   "app.access.failed": "Akses penerbit belum aktif. Coba lagi sebentar lagi.",
   "app.access.recipientTitle": "Sertifikat saya",
-  "app.access.recipientBody": "Lihat, verifikasi, dan unduh sertifikat yang diterbitkan ke email terkonfirmasi Anda dari berbagai organisasi.",
+  "app.access.recipientBody":
+    "Lihat, verifikasi, dan unduh sertifikat yang diterbitkan ke email terkonfirmasi Anda dari berbagai organisasi.",
   "app.access.openMyCerts": "Buka sertifikat saya",
   "app.access.certCount": "{count} sertifikat",
   "app.access.certCountNone": "0 sertifikat",
@@ -1345,7 +1351,8 @@ export const id = {
   "app.myCerts.filterValid": "Sah",
   "app.myCerts.filterExpired": "Kedaluwarsa",
   "app.myCerts.noMatchesTitle": "Tidak ada sertifikat yang cocok",
-  "app.myCerts.noMatchesLead": "Ubah kata kunci pencarian atau filter status untuk melihat sertifikat lainnya.",
+  "app.myCerts.noMatchesLead":
+    "Ubah kata kunci pencarian atau filter status untuk melihat sertifikat lainnya.",
   "app.myCerts.resetFilters": "Reset filter",
   "app.myCerts.valid": "Sah",
   "app.myCerts.expired": "Kedaluwarsa",
@@ -1358,7 +1365,8 @@ export const id = {
   "app.myCerts.linkCopied": "Tautan disalin",
   "app.myCerts.copyFailed": "Tautan gagal disalin. Coba lagi.",
   "app.myCerts.errorTitle": "Sertifikat belum bisa dimuat",
-  "app.myCerts.errorLead": "Terjadi kendala saat mengambil data sertifikat Anda. Coba muat ulang halaman beberapa saat lagi.",
+  "app.myCerts.errorLead":
+    "Terjadi kendala saat mengambil data sertifikat Anda. Coba muat ulang halaman beberapa saat lagi.",
   "app.overview.lead": "{date}. Ini keadaan {org} hari ini.",
   "app.overview.certificates": "Sertifikat terbit",
   "app.overview.thisMonth": "{count} bulan ini",
@@ -1555,7 +1563,8 @@ export const id = {
   "app.team.sendInviteEmail": "Kirim undangan",
   "app.team.inviteEmailed": "Undangan dikirim ke {email}.",
   "app.team.inviteAlreadyRegistered": "Email sudah terdaftar — bagikan tautan di bawah ini.",
-  "app.team.inviteEmailFallback": "Tautan dibuat, tetapi email gagal dikirim. Bagikan tautan secara manual.",
+  "app.team.inviteEmailFallback":
+    "Tautan dibuat, tetapi email gagal dikirim. Bagikan tautan secara manual.",
   "app.team.linkReady": "Tautan siap dibagikan",
   "app.team.copy": "Salin tautan",
   "app.team.copied": "Tersalin",

@@ -8,9 +8,7 @@ export {
   getTemplate,
   getTemplatesByIds,
   getTemplateLayout,
-  isTemplateReadyForQuickGenerate,
 } from "./queries";
-export { createTemplate, updateTemplate, deleteTemplate } from "./mutations";
 export {
   uploadTemplateImage,
   uploadOriginalImage,

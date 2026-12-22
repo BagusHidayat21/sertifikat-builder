@@ -31,9 +31,7 @@ export async function IssuerAccessCard({
               ? t("app.access.certCount", { count: certificateCount })
               : t("app.access.certCountNone"),
           className:
-            certificateCount > 0
-              ? "bg-verified/10 text-verified"
-              : "bg-surface text-ink-soft",
+            certificateCount > 0 ? "bg-verified/10 text-verified" : "bg-surface text-ink-soft",
         }
       : null;
 

@@ -5,7 +5,7 @@ import { TextareaField, SelectField } from "@/components/app/fields";
 import { Field } from "@/components/site/Field";
 import { useLanguage } from "@/contexts/language";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
-import { DATE_FORMATS, type DateFormat } from "../../generate/wizard/wizard-types";
+import { ISSUE_DATE_FORMATS, type IssueDateFormat } from "../../../types";
 import type { IssueWizardState } from "../../../hooks/useIssueWizard";
 import { fieldLabel, isRequired, numberingDate, type Validity } from "../../../issue-plan";
 import { sampleNumbers } from "../../../numbering";
@@ -144,7 +144,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
           <SelectField
             label={t("app.issue.details.format")}
             value={wizard.dateFormat}
-            onChange={(e) => wizard.setDateFormat(e.target.value as DateFormat)}
+            onChange={(e) => wizard.setDateFormat(e.target.value as IssueDateFormat)}
             hint={
               wizard.expiredDate && !datesWrong
                 ? t("app.issue.details.validUntil", {
@@ -153,7 +153,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
                 : undefined
             }
           >
-            {DATE_FORMATS.map((format) => (
+            {ISSUE_DATE_FORMATS.map((format) => (
               <option key={format} value={format}>
                 {formatDateString(wizard.issueDate || "2026-08-17", format)}
               </option>

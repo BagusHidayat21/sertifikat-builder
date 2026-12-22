@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/language";
 import { prepareSheetIssuance } from "../actions";
-import type { QuickGenerateParams } from "../components/generate/QuickGenerateModal";
+import type { IssueGenerateParams } from "../types";
 import type { ExcelTarget } from "../issue-plan";
 import { buildIssueParams, type IssueAnswers } from "../issue-params";
 import { buildRetryGenerateParams } from "../issue-retry";
@@ -36,10 +36,10 @@ export function useIssueRun(tenantId: string, slug: string) {
   const { t } = useLanguage();
   const router = useRouter();
   const [state, setState] = useState<IssueRunState>({ phase: "idle" });
-  const [retryPlan, setRetryPlan] = useState<{ params: QuickGenerateParams; total: number } | null>(
+  const [retryPlan, setRetryPlan] = useState<{ params: IssueGenerateParams; total: number } | null>(
     null,
   );
-  const lastParamsRef = useRef<QuickGenerateParams | null>(null);
+  const lastParamsRef = useRef<IssueGenerateParams | null>(null);
   const generate = useCertificateGenerate({
     selectedTenantId: tenantId,
     refresh: async () => router.refresh(),
@@ -57,9 +57,9 @@ export function useIssueRun(tenantId: string, slug: string) {
   }, [running]);
 
   async function resolveParams(
-    issue: QuickGenerateParams,
+    issue: IssueGenerateParams,
     sheetContext?: SheetIssueContext,
-  ): Promise<{ params: QuickGenerateParams; total: number } | null> {
+  ): Promise<{ params: IssueGenerateParams; total: number } | null> {
     if (!sheetContext) return { params: issue, total: issue.members?.length ?? 0 };
 
     const prepared = await prepareSheetIssuance(slug, {
@@ -91,7 +91,7 @@ export function useIssueRun(tenantId: string, slug: string) {
       sheetRows: prepared.rows,
     });
 
-    const enriched: QuickGenerateParams = {
+    const enriched: IssueGenerateParams = {
       ...rebuilt,
       excelData: (rebuilt.excelData ?? []).map((row, index) => ({
         ...row,
@@ -103,7 +103,7 @@ export function useIssueRun(tenantId: string, slug: string) {
   }
 
   async function start(
-    issue: QuickGenerateParams,
+    issue: IssueGenerateParams,
     total: number,
     sheetContext?: SheetIssueContext,
   ) {

@@ -69,9 +69,7 @@ describe("imageSrc", () => {
       `https://cdn.example/a.png?foo=1&v=${ms}`,
     );
     expect(imageSrc("certificates/a.png", iso)).toBe(`/certificates/a.png?v=${ms}`);
-    expect(imageSrc("https://cdn.example/a.png", "invalid-date")).toBe(
-      "https://cdn.example/a.png",
-    );
+    expect(imageSrc("https://cdn.example/a.png", "invalid-date")).toBe("https://cdn.example/a.png");
     expect(imageSrc("https://cdn.example/a.png", null)).toBe("https://cdn.example/a.png");
   });
 });

@@ -38,9 +38,7 @@ export default async function MyCertificatesPage() {
 
   // Skip the RPC when the email is unconfirmed: `list_my_certificates()` intentionally returns no
   // rows until `auth.users.email_confirmed_at` is set, so we show an explicit warning instead.
-  const result = viewer.emailConfirmed
-    ? await listMyCertificates()
-    : { items: [], error: false };
+  const result = viewer.emailConfirmed ? await listMyCertificates() : { items: [], error: false };
 
   const origin = getSiteUrl();
   const today = new Date();
@@ -139,7 +137,10 @@ export default async function MyCertificatesPage() {
               <Search aria-hidden="true" />
               {t("app.myCerts.searchCta")}
             </Link>
-            <Link href="/dashboard?semua=1" className={buttonStyles({ variant: "ghost", size: "sm" })}>
+            <Link
+              href="/dashboard?semua=1"
+              className={buttonStyles({ variant: "ghost", size: "sm" })}
+            >
               {t("app.myCerts.backDashboard")}
             </Link>
           </div>

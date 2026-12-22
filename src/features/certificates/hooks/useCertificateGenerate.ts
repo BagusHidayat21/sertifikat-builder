@@ -16,7 +16,6 @@ import {
   generateCertificateNumber,
   getCurrentUserTenantRoleForCertificate,
   getExistingCertificateNumbers,
-  invalidateCertificatesCache,
 } from "@/features/certificates";
 import {
   renderCertificateToDataURL,
@@ -45,7 +44,7 @@ import {
   type RenderDataEntry,
 } from "@/features/certificates/render-data";
 import { ImageLoadError } from "@/lib/render/utils/image-loader";
-import { QuickGenerateParams } from "@/features/certificates/components/generate/QuickGenerateModal";
+import type { IssueGenerateParams } from "@/features/certificates/types";
 import {
   type BatchGenerateContext,
   type BeforeIssueCheck,
@@ -452,7 +451,7 @@ export function useCertificateGenerate({
    * Checks every Excel row before any certificate number is reserved, so a typo in row 40 does not
    * leave 39 numbered certificates and a gap. Dates fall back to the ones chosen in the wizard.
    */
-  function prepareExcelRows(params: QuickGenerateParams) {
+  function prepareExcelRows(params: IssueGenerateParams) {
     const valid: Array<{
       row: Record<string, unknown>;
       name: string;
@@ -508,7 +507,7 @@ export function useCertificateGenerate({
   }
 
   const handleQuickGenerate = async (
-    params: QuickGenerateParams,
+    params: IssueGenerateParams,
     options: GenerateRunOptions = {},
   ): Promise<GenerateSummary> => {
     const { onProgress, silent = false } = options;
@@ -632,7 +631,6 @@ export function useCertificateGenerate({
             }
           } finally {
             await flushRenderData();
-            if (generated > 0) await invalidateCertificatesCache();
           }
           notify.dismiss(loadingToast);
           report(total, generated, failures, warnings);
@@ -806,7 +804,6 @@ export function useCertificateGenerate({
           }
         } finally {
           await flushRenderData();
-          if (generated > 0) await invalidateCertificatesCache();
         }
         notify.dismiss(loadingToast);
         report(total, generated, failures, warnings);

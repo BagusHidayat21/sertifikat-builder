@@ -118,12 +118,6 @@ export const getInviteOverview = cache(async (tenantId: string): Promise<InviteO
   return { active, inactiveCount };
 });
 
-/** Open invite links of an organization (owners and managers only, by RLS). */
-export const listInvites = cache(async (tenantId: string): Promise<TeamInvite[]> => {
-  const overview = await getInviteOverview(tenantId);
-  return overview.active;
-});
-
 /** The editable details of an organization. */
 export const getOrganizationSettings = cache(
   async (tenantId: string): Promise<OrganizationSettings | null> => {

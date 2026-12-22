@@ -181,9 +181,7 @@ export async function POST(req: NextRequest) {
           );
 
     const siteUrl = getSiteUrl();
-    const verifyUrl = body.certificateNo
-      ? `${siteUrl}${checkPath(body.certificateNo)}`
-      : undefined;
+    const verifyUrl = body.certificateNo ? `${siteUrl}${checkPath(body.certificateNo)}` : undefined;
 
     const info = await transporter.sendMail({
       from,

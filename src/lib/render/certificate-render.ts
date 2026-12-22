@@ -593,8 +593,3 @@ export async function drawCertificateLayers(
 
   return boxes;
 }
-
-export function generatePNGFilename(prefix: string = "generated"): string {
-  const timestamp = Date.now();
-  return `${prefix}_${timestamp}.png`;
-}

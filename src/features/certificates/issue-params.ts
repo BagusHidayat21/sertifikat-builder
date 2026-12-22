@@ -6,8 +6,7 @@
 import type { Member } from "@/features/members";
 import type { Template } from "@/features/templates";
 import type { RenderValues } from "@/lib/render/build-render-params";
-import type { QuickGenerateParams } from "./components/generate/QuickGenerateModal";
-import type { DateFormat } from "./components/generate/wizard/wizard-types";
+import type { IssueDateFormat, IssueGenerateParams } from "./types";
 import { toIsoDate } from "@/lib/utils/excel-import";
 import { autoPopulatePrestasi } from "@/lib/utils/score-predicates";
 import { type IssueFields, isRequired, isSheetSource, mapRows } from "./issue-plan";
@@ -25,7 +24,7 @@ export interface IssueAnswers {
   mapping: Record<string, string>;
   issueDate: string;
   expiredDate: string;
-  dateFormat: DateFormat;
+  dateFormat: IssueDateFormat;
   description: string;
   /** Optional group/batch name stored on every certificate created in this run. */
   batchName?: string;
@@ -49,7 +48,7 @@ function pick(values: Record<string, string> | undefined, ids: string[]): Record
   return out;
 }
 
-export function buildIssueParams(answers: IssueAnswers): QuickGenerateParams {
+export function buildIssueParams(answers: IssueAnswers): IssueGenerateParams {
   const { template, fields } = answers;
   const dates = {
     certificate_no: "",

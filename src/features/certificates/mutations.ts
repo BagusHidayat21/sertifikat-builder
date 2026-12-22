@@ -6,20 +6,9 @@ import {
   generateCertificateNumber,
   generatePublicId,
   getCurrentUserTenantRoleForCertificate,
-  invalidateCertificatesCache,
 } from "./service";
+import { CERT_SELECT_FULL } from "./selects";
 import { generateXID } from "@/lib/utils/generate-xid";
-
-const CERT_SELECT_FULL = `
-  *,
-  templates (
-    id,
-    name,
-    category,
-    orientation
-  ),
-  members:members(*)
-`;
 
 // ─── Create ───────────────────────────────────────────────────────────────────
 
@@ -92,9 +81,6 @@ export async function createCertificate(
     }
     throw new Error(`Failed to create certificate: ${error.message}`);
   }
-  if (!options.skipCacheInvalidation) {
-    await invalidateCertificatesCache();
-  }
   return data;
 }
 
@@ -162,7 +148,6 @@ export async function updateCertificate(
   if (!response.ok || !body?.ok || !body.certificate) {
     throw new Error(body?.error ?? `Failed to update certificate (${response.status})`);
   }
-  await invalidateCertificatesCache();
   return body.certificate;
 }
 
@@ -182,17 +167,4 @@ export async function deleteCertificate(id: string): Promise<void> {
       },
     );
   }
-  await invalidateCertificatesCache();
-}
-
-// ─── Availability checks ──────────────────────────────────────────────────────
-
-export async function isCertificateNumberAvailable(certificateNo: string): Promise<boolean> {
-  const existing = await getCertificateByNumber(certificateNo);
-  return existing === null;
-}
-
-export async function isCheckNumberAvailable(checkNumber: string): Promise<boolean> {
-  const existing = await getCertificateByNumber(checkNumber);
-  return existing === null;
 }

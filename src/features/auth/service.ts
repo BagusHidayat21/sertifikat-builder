@@ -6,9 +6,9 @@
  *
  * Exports:
  *  - signInWithEmailPassword
- *  - authCallbackUrl, signInWithGoogle, signInWithGitHub
+ *  - authCallbackUrl, signInWithGoogle
  *  - sendPasswordReset, updatePassword
- *  - getUserAccess, getUserRole (role + subscription from `profiles`)
+ *  - getUserAccess (role + subscription from `profiles`)
  */
 
 import { supabaseClient } from "@/lib/supabase/client";
@@ -84,10 +84,6 @@ async function signInWithProvider(provider: "google" | "github") {
 
 export function signInWithGoogle() {
   return signInWithProvider("google");
-}
-
-export function signInWithGitHub() {
-  return signInWithProvider("github");
 }
 
 /**
@@ -167,8 +163,4 @@ export async function getUserAccess(userId: string): Promise<AccountAccess> {
   }
   if (!data || data.is_active === false) return { role: null, hasSubscription: false };
   return { role: normalizeRole(data.role), hasSubscription: data.subscription === true };
-}
-
-export async function getUserRole(userId: string): Promise<Role> {
-  return (await getUserAccess(userId)).role;
 }

@@ -53,9 +53,7 @@ export function EmailChangeForm({ currentEmail }: EmailChangeFormProps) {
     <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
       {error && <FormAlert tone="error">{error}</FormAlert>}
       {sentTo && (
-        <FormAlert tone="info">
-          {t("app.account.email.sent", { email: sentTo })}
-        </FormAlert>
+        <FormAlert tone="info">{t("app.account.email.sent", { email: sentTo })}</FormAlert>
       )}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field
@@ -86,7 +84,11 @@ export function EmailChangeForm({ currentEmail }: EmailChangeFormProps) {
           type="submit"
           disabled={!newEmail.trim() || saving}
           aria-busy={saving}
-          className={buttonStyles({ variant: "secondary", size: "sm", className: "w-full shrink-0 sm:w-auto" })}
+          className={buttonStyles({
+            variant: "secondary",
+            size: "sm",
+            className: "w-full shrink-0 sm:w-auto",
+          })}
         >
           {saving && (
             <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />

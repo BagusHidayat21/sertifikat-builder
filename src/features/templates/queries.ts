@@ -59,15 +59,3 @@ export async function getTemplateLayout(templateId: string): Promise<TemplateLay
   if (error) throw new Error(`Failed to get layout: ${error.message}`);
   return data?.layout_config ?? null;
 }
-
-export async function isTemplateReadyForQuickGenerate(
-  templateId: string,
-): Promise<{ ready: boolean; message?: string }> {
-  const template = await getTemplate(templateId);
-  if (!template) return { ready: false, message: "Template not found" };
-  if (!template.layout_config)
-    return { ready: false, message: "Template has no layout configured" };
-  if (!template.is_layout_configured)
-    return { ready: false, message: "Layout is not fully configured" };
-  return { ready: true };
-}

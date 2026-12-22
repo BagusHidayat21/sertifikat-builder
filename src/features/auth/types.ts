@@ -8,16 +8,9 @@
 export type Role = "owner" | "manager" | "staff" | "user" | null;
 
 export type AuthState = {
-  role: Role;
-  email: string | null;
   isAuthenticated: boolean;
-  hasSubscription: boolean;
-  loading: boolean;
-  error: string | null;
   initialized: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signInWithOAuth: (provider: "google" | "github") => Promise<void>;
+  signInWithOAuth: (provider: "google") => Promise<void>;
   signOut: () => Promise<void>;
-  localSignOut: () => Promise<void>;
-  refreshRole: () => Promise<void>;
 };

@@ -74,10 +74,7 @@ export async function AccountContent({ profile, organizations }: AccountContentP
             title={t("app.account.profile.title")}
             description={t("app.account.profile.lead")}
           >
-            <AccountDetailsForm
-              fullName={profile.fullName}
-              username={profile.username ?? ""}
-            />
+            <AccountDetailsForm fullName={profile.fullName} username={profile.username ?? ""} />
           </Panel>
         }
         security={

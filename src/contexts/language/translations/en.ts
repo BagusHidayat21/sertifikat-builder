@@ -1252,16 +1252,20 @@ export const en: Record<TranslationKey, string> = {
   "app.account.password.otpSent": "A verification code was sent to your email.",
   "app.account.password.otpLabel": "Verification code",
   "app.account.password.otpHint": "Enter the 6-digit code sent to your email.",
-  "app.account.password.reauthRequired": "For security, please send and enter the verification code (OTP) first.",
+  "app.account.password.reauthRequired":
+    "For security, please send and enter the verification code (OTP) first.",
   "app.account.security.title": "Security",
   "app.account.email.title": "Change email address",
-  "app.account.email.lead": "We will send a confirmation link to the new email address before the change takes effect.",
+  "app.account.email.lead":
+    "We will send a confirmation link to the new email address before the change takes effect.",
   "app.account.email.newLabel": "New email address",
   "app.account.email.submit": "Send confirmation link",
-  "app.account.email.sent": "A confirmation link was sent to {email}. Open it to finish changing your email.",
+  "app.account.email.sent":
+    "A confirmation link was sent to {email}. Open it to finish changing your email.",
   "app.account.email.same": "The new email address is the same as your current one.",
   "app.account.email.taken": "This email address is already used by another account.",
-  "app.account.email.reauthRequired": "For security, please verify your identity again before changing your email.",
+  "app.account.email.reauthRequired":
+    "For security, please verify your identity again before changing your email.",
   "app.account.provider.email": "Email and password",
   "app.account.provider.google": "Google",
   "app.account.provider.github": "GitHub",
@@ -1318,7 +1322,8 @@ export const en: Record<TranslationKey, string> = {
   "app.access.activating": "Turning on…",
   "app.access.failed": "Issuer access was not turned on. Try again in a moment.",
   "app.access.recipientTitle": "My certificates",
-  "app.access.recipientBody": "View, verify, and download certificates issued to your confirmed email address across organizations.",
+  "app.access.recipientBody":
+    "View, verify, and download certificates issued to your confirmed email address across organizations.",
   "app.access.openMyCerts": "Open my certificates",
   "app.access.certCount": "{count} certificates",
   "app.access.certCountNone": "0 certificates",
@@ -1330,8 +1335,7 @@ export const en: Record<TranslationKey, string> = {
     "For security, certificates issued to {email} are only shown after this email address is confirmed. Open the confirmation link in your inbox.",
   "app.myCerts.goAccount": "Open account settings",
   "app.myCerts.emptyTitle": "No certificates yet",
-  "app.myCerts.emptyLead":
-    "Certificates issued using {email} will automatically appear here.",
+  "app.myCerts.emptyLead": "Certificates issued using {email} will automatically appear here.",
   "app.myCerts.searchCta": "Search by number",
   "app.myCerts.backDashboard": "Back to dashboard",
   "app.myCerts.retry": "Try again",
@@ -1358,7 +1362,8 @@ export const en: Record<TranslationKey, string> = {
   "app.myCerts.linkCopied": "Link copied",
   "app.myCerts.copyFailed": "Could not copy the link. Try again.",
   "app.myCerts.errorTitle": "Could not load certificates",
-  "app.myCerts.errorLead": "Something went wrong while fetching your certificates. Please try refreshing the page in a moment.",
+  "app.myCerts.errorLead":
+    "Something went wrong while fetching your certificates. Please try refreshing the page in a moment.",
   "app.overview.lead": "{date}. Here is how {org} is doing today.",
   "app.overview.certificates": "Certificates issued",
   "app.overview.thisMonth": "{count} this month",
@@ -1554,7 +1559,8 @@ export const en: Record<TranslationKey, string> = {
   "app.team.sendInviteEmail": "Send invite",
   "app.team.inviteEmailed": "Invitation sent to {email}.",
   "app.team.inviteAlreadyRegistered": "This email already has an account — share the link below.",
-  "app.team.inviteEmailFallback": "Link created, but the email could not be sent. Share the link manually.",
+  "app.team.inviteEmailFallback":
+    "Link created, but the email could not be sent. Share the link manually.",
   "app.team.linkReady": "The link is ready to share",
   "app.team.copy": "Copy link",
   "app.team.copied": "Copied",

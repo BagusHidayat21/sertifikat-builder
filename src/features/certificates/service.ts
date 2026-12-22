@@ -4,7 +4,6 @@ import type { TenantRole } from "@/features/tenants";
 import {
   allocateAtomicNumber,
   defaultCertificateScope,
-  defaultCheckScope,
   formatDatePrefix,
   formatDefaultCertificateNo,
   parseLegacySequence,
@@ -60,38 +59,6 @@ export async function generateCertificateNumber(date?: Date): Promise<string> {
   });
 }
 
-export async function generateCheckNumber(templateId?: string): Promise<string> {
-  const scope = defaultCheckScope(templateId);
-
-  return allocateAtomicNumber(scope, {
-    nextSeq: rpcNextSeq,
-    exists: async (candidate) => {
-      let query = supabaseClient
-        .from("certificates")
-        .select("id")
-        .eq("check_number", candidate)
-        .limit(1);
-      if (templateId) query = query.eq("template_id", templateId);
-      const { data } = await query;
-      return Boolean(data && data.length > 0);
-    },
-    legacyMaxSeq: async () => {
-      let query = supabaseClient
-        .from("certificates")
-        .select("check_number")
-        .not("check_number", "is", null)
-        .order("check_number", { ascending: false })
-        .limit(1);
-      if (templateId) query = query.eq("template_id", templateId);
-      const { data, error } = await query;
-      if (error || !data || data.length === 0 || !data[0].check_number) return 0;
-      const parsed = Number.parseInt(data[0].check_number, 10);
-      return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-    },
-    format: (seq) => String(seq).padStart(3, "0"),
-  });
-}
-
 // ─── Tenant role guard (internal, used by mutations) ────────────────────────
 
 export async function getCurrentUserTenantRoleForCertificate(
@@ -114,17 +81,4 @@ export async function getCurrentUserTenantRoleForCertificate(
 
   const role = (data?.role as string | null)?.toLowerCase() as TenantRole | null;
   return role === "owner" || role === "manager" || role === "staff" ? role : null;
-}
-
-// ─── Cache invalidation helper ───────────────────────────────────────────────
-
-export async function invalidateCertificatesCache(): Promise<void> {
-  if (typeof window !== "undefined") {
-    try {
-      const { dataCache, CACHE_KEYS } = await import("@/lib/cache/data-cache");
-      dataCache.delete(CACHE_KEYS.CERTIFICATES);
-    } catch {
-      // Cache module not available
-    }
-  }
 }

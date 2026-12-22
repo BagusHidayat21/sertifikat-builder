@@ -4,6 +4,42 @@
  * Extracted from lib/supabase/certificates.ts so that types can be imported
  * independently from database query logic.
  */
+import type { Member } from "@/features/members";
+import type { Template } from "@/features/templates";
+import type { DateFormat } from "@/types/certificate-generator";
+
+export type IssueDateFormat = "dd-mm-yyyy" | "mm-dd-yyyy" | "yyyy-mm-dd" | "dd-indonesian-yyyy";
+
+export const ISSUE_DATE_FORMATS: IssueDateFormat[] = [
+  "dd-mm-yyyy",
+  "mm-dd-yyyy",
+  "yyyy-mm-dd",
+  "dd-indonesian-yyyy",
+];
+
+export interface IssueGenerateParams {
+  template: Template;
+  dataSource: "excel" | "member";
+  dateFormat: DateFormat;
+  excelData?: Array<Record<string, unknown>>;
+  member?: Member;
+  members?: Member[];
+  certificateData?: {
+    certificate_no: string;
+    description: string;
+    issue_date: string;
+    expired_date: string;
+    /** True when the certificate never expires; stops the generator's 3-year default. */
+    no_expiry?: boolean;
+  };
+  scoreDataMap?: Record<string, Record<string, string>>;
+  excelMainMapping?: Record<string, string>;
+  excelScoreMapping?: Record<string, string>;
+  /** Optional group/batch name stored on every certificate created in this run. */
+  batchName?: string;
+  /** Whether to include `signature` photo layers on generated certificates (default: true). */
+  includeSignatures?: boolean;
+}
 
 export interface TextLayer {
   id: string;

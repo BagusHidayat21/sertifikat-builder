@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLanguage } from "@/contexts/language";
 import type { RenderValues } from "@/lib/render/build-render-params";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
-import { checkDuplicateCertificateNumbers } from "../../../actions";
+import { checkDuplicateCertificateNumbers } from "../../../actions/issuance";
 import type { IssueWizardState } from "../../../hooks/useIssueWizard";
 import { type NameFitCandidate, useNameFitWarnings } from "../../../hooks/useNameFitWarnings";
 import type { IssueAnswers } from "../../../issue-params";

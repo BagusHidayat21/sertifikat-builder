@@ -10,7 +10,7 @@ import { useLanguage } from "@/contexts/language";
 import { FormAlert } from "@/features/auth";
 import { authFetch } from "@/lib/api/auth-fetch";
 import { mapInChunks } from "@/lib/utils/chunk";
-import { fetchCertificatesForBulkAction } from "../../actions";
+import { fetchCertificatesForBulkAction } from "../../actions/bulk";
 import {
   certificateVerifyUrl,
   partitionBulkEmailTargets,

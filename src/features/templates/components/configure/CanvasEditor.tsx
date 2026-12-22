@@ -177,7 +177,7 @@ export function CanvasEditor({
                       }`}
                     >
                       <Image
-                        src={template.certificate_image_url}
+                        src={proxiedTemplateAssetUrl(template.certificate_image_url)}
                         alt={`${template.name} - Certificate`}
                         fill
                         className="object-contain"
@@ -197,7 +197,7 @@ export function CanvasEditor({
                       }`}
                     >
                       <Image
-                        src={template.score_image_url}
+                        src={proxiedTemplateAssetUrl(template.score_image_url)}
                         alt={`${template.name} - Score`}
                         fill
                         className="object-contain"
@@ -210,16 +210,17 @@ export function CanvasEditor({
                   )}
                   {((configMode === "certificate" && !imagesLoaded.certificate) ||
                     (configMode === "score" && !imagesLoaded.score)) && (
-                    <div className="absolute inset-0 bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-                      <div className="animate-pulse text-gray-400 dark:text-gray-500 text-sm">
+                    <div className="absolute inset-0 bg-surface flex items-center justify-center">
+                      <div className="animate-pulse text-ink-soft text-sm">
                         Loading {configMode} image...
                       </div>
                     </div>
                   )}
-                  {(!template.certificate_image_url || !template.score_image_url) && (
+                  {((configMode === "certificate" && !template.certificate_image_url) ||
+                    (configMode === "score" && !template.score_image_url)) && (
                     <div className="absolute inset-0">
                       <Image
-                        src={templateImageUrl}
+                        src={proxiedTemplateAssetUrl(templateImageUrl)}
                         alt={`${template.name} - ${configMode}`}
                         fill
                         className="object-contain"
@@ -644,7 +645,7 @@ export function CanvasEditor({
                 })}
 
               {/* QR Code Layers */}
-              {qrLayers
+              {[...qrLayers]
                 .sort((a, b) => a.zIndex - b.zIndex)
                 .map((layer) => {
                   const layerXPercent =
@@ -699,10 +700,6 @@ export function CanvasEditor({
                         width={200}
                         height={200}
                         className="w-full h-full object-contain p-1"
-                        style={{
-                          opacity: layer.opacity,
-                          transform: `rotate(${layer.rotation}deg)`,
-                        }}
                         onError={(e) => {
                           const target = e.target as HTMLImageElement;
                           target.style.display = "none";

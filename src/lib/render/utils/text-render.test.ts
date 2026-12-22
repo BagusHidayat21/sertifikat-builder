@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drawRichText } from "./text-render";
+import { computeLegacyMicroYAdjustment, drawRichText, drawWrappedText } from "./text-render";
 
 /** A canvas stand-in: every character is 10 px wide, 20 px in a bold font. Records fillText. */
 function fakeContext() {
@@ -62,5 +62,49 @@ describe("drawRichText wrapping", () => {
     // 30 + 40 + 20 = 90 px wide, ending at x = 500.
     expect(drawn[0].x).toBe(410);
     expect(box).toMatchObject({ x: 410, width: 90 });
+  });
+});
+
+describe("computeLegacyMicroYAdjustment", () => {
+  it("scales linearly by scaleFactor instead of scaleFactor^2", () => {
+    const at1x = computeLegacyMicroYAdjustment("certificate_no", 18, 1, true, false);
+    const at2x = computeLegacyMicroYAdjustment("certificate_no", 36, 2, true, false);
+    expect(at2x).toBeCloseTo(at1x * 2, 5);
+    expect(computeLegacyMicroYAdjustment("certificate_no", 36, 2, false, false)).toBe(0);
+  });
+
+  it("applies the same adjustment for generic 16-20px layers across scales", () => {
+    const at1x = computeLegacyMicroYAdjustment("subtitle", 18, 1, true, false);
+    const at3x = computeLegacyMicroYAdjustment("subtitle", 54, 3, true, false);
+    expect(at1x).toBeCloseTo(7.2, 5);
+    expect(at3x).toBeCloseTo(21.6, 5);
+  });
+});
+
+describe("drawWrappedText letterSpacing", () => {
+  it("wraps lines when letterSpacing pushes width past maxWidth", () => {
+    const { ctx, drawn } = fakeContext();
+    // "aa bb": 5 chars * 10px = 50px base, + 4 * 5px spacing = 70px > 60px -> must wrap!
+    drawWrappedText(
+      ctx,
+      "aa bb",
+      0,
+      100,
+      60,
+      10,
+      1,
+      "left",
+      "subtitle",
+      undefined,
+      false,
+      5,
+      1,
+      false,
+    );
+    // Character-by-character drawing with letterSpacing: 2 distinct lines ("aa" then "bb").
+    const lines = [...new Set(drawn.map((d) => d.y))];
+    expect(lines).toHaveLength(2);
+    expect(drawn.filter((d) => d.y === lines[0]).map((d) => d.text).join("")).toBe("aa");
+    expect(drawn.filter((d) => d.y === lines[1]).map((d) => d.text).join("")).toBe("bb");
   });
 });

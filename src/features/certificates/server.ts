@@ -169,7 +169,7 @@ const ID_PAGE_SIZE = 1000;
 /** Ids of every certificate matching the list's search and filters (all pages), newest first. */
 export const listCertificateIds = cache(
   async (tenantId: string, filters: CertificateFilters): Promise<string[]> => {
-    const sb = await createSessionServerClient();
+    const [sb, timeZone] = await Promise.all([createSessionServerClient(), getUserTimeZone()]);
     const ids: string[] = [];
     for (let offset = 0; ; offset += ID_PAGE_SIZE) {
       const { data, error } = await withFilters(
@@ -181,6 +181,7 @@ export const listCertificateIds = cache(
           .order("id", { ascending: false })
           .range(offset, offset + ID_PAGE_SIZE - 1),
         filters,
+        timeZone,
       );
       if (error) throw new Error(`Loading certificate ids failed: ${error.message}`);
       const page = (data ?? []) as { id: string }[];
@@ -208,6 +209,25 @@ export const listTemplateOptions = cache(
 /** Distinct batch/group names of an organization's certificates (newest first) with counts. */
 export const listBatchOptions = cache(async (tenantId: string): Promise<BatchOptionsResult> => {
   const sb = await createSessionServerClient();
+  const { data: rpcData, error: rpcError } = await sb.rpc("list_tenant_batch_counts", {
+    p_tenant_id: tenantId,
+  });
+
+  if (!rpcError && Array.isArray(rpcData)) {
+    const batches: BatchOption[] = [];
+    let ungroupedCount = 0;
+    for (const row of rpcData as { batch_name: string | null; cert_count: number | string }[]) {
+      const count = Number(row.cert_count ?? 0);
+      if (!row.batch_name) {
+        ungroupedCount += count;
+      } else {
+        batches.push({ name: row.batch_name, count });
+      }
+    }
+    return { batches, ungroupedCount };
+  }
+
+  // Fallback for environments where the `list_tenant_batch_counts` migration has not been applied yet.
   const counts = new Map<string, BatchOption>();
   let ungroupedCount = 0;
 
@@ -243,6 +263,8 @@ export const listBatchOptions = cache(async (tenantId: string): Promise<BatchOpt
 
 /** How many of the newest certificates unfiltered issue history reads back. */
 const HISTORY_WINDOW = 2000;
+/** Safety cap when issue history is filtered so large tenants never pull unbounded rows into memory. */
+const HISTORY_FILTERED_CAP = 5000;
 
 /**
  * The organization's issues: certificates grouped by `batch_name` (or by template + date + short
@@ -254,9 +276,9 @@ export const listRecentIssues = cache(
     filters: IssueHistoryFilters = { q: "", template: "", batch: "" },
     limit = 20,
   ): Promise<IssueBatch<CertificateRow>[]> => {
-    const sb = await createSessionServerClient();
+    const [sb, timeZone] = await Promise.all([createSessionServerClient(), getUserTimeZone()]);
     const filtered = Boolean(filters.q || filters.template || filters.batch);
-    const maxRows = filtered ? Number.POSITIVE_INFINITY : HISTORY_WINDOW;
+    const maxRows = filtered ? HISTORY_FILTERED_CAP : HISTORY_WINDOW;
     const rows: CertificateRow[] = [];
 
     for (let offset = 0; rows.length < maxRows; offset += ID_PAGE_SIZE) {
@@ -270,6 +292,7 @@ export const listRecentIssues = cache(
           .order("id", { ascending: false })
           .range(offset, end),
         filters,
+        timeZone,
       );
       if (error) throw new Error(`Loading recent issues failed: ${error.message}`);
       const page = (data ?? []).map((row) => toRow(row as Record<string, unknown>));

@@ -10,7 +10,8 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { useActionDone } from "@/hooks/useActionDone";
 import { FormAlert } from "@/features/auth";
-import { checkDuplicateRecipients, type SaveRecipientState, saveRecipient } from "../../actions";
+import { type SaveRecipientState, saveRecipient } from "../../actions/crud";
+import { checkDuplicateRecipients } from "../../actions/import";
 import type { MemberField } from "../../service";
 import type { RecipientView } from "./types";
 

@@ -7,7 +7,7 @@ import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog"
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { FormAlert } from "@/features/auth";
-import { checkDuplicateRecipients, importRecipients } from "../../actions";
+import { checkDuplicateRecipients, importRecipients } from "../../actions/import";
 import type { DuplicateCheckSummary } from "../../recipients-utils";
 import { IMPORT_LIMIT, IMPORT_TEMPLATE_HEADERS, type ImportPlan, planImport } from "../../service";
 

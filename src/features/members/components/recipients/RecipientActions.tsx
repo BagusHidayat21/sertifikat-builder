@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/app/Menu";
 import { useLanguage } from "@/contexts/language";
-import { deleteRecipient } from "../../actions";
+import { deleteRecipient } from "../../actions/crud";
 import { RecipientDetailDialog } from "./RecipientDetailDialog";
 import { RecipientFormDialog } from "./RecipientFormDialog";
 import type { RecipientView } from "./types";

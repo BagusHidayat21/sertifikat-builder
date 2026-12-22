@@ -30,6 +30,32 @@ async function rpcNextSeq(scope: string): Promise<number | null> {
   return data;
 }
 
+/**
+ * Reserves `count` contiguous sequence numbers atomically in Postgres using
+ * `allocate_certificate_seq_batch`, falling back to sequential RPC calls on pre-migration DBs.
+ */
+export async function allocateSequenceBatch(
+  scope: string,
+  count: number,
+): Promise<{ firstSeq: number; lastSeq: number } | null> {
+  if (count < 1) return null;
+  const { data, error } = await supabaseClient.rpc("allocate_certificate_seq_batch", {
+    p_scope: scope,
+    p_count: count,
+  });
+  if (error) return null;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (
+    row &&
+    typeof row.first_seq === "number" &&
+    typeof row.last_seq === "number" &&
+    row.last_seq >= row.first_seq
+  ) {
+    return { firstSeq: row.first_seq, lastSeq: row.last_seq };
+  }
+  return null;
+}
+
 export async function generateCertificateNumber(date?: Date): Promise<string> {
   const targetDate = date || new Date();
   const prefix = formatDatePrefix(targetDate);

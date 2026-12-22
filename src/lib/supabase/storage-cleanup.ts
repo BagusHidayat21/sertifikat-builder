@@ -1,210 +1,48 @@
 /**
- * Bucket-scoped Supabase Storage path extraction and safe old-file cleanup helpers.
+ * Bucket-scoped Supabase Storage safe old-file cleanup helpers.
+ * Pure path logic lives in `./storage-paths` and is re-exported here for convenience.
  *
- * Pure path logic lives here alongside minimal structural client helpers so API routes
- * (`getSupabaseAdmin`), Server Actions (`createSessionServerClient`), and browser mutations
- * (`supabaseClient`) can all share the exact same safety rules:
- * - Only paths inside the expected bucket are ever considered (external URLs, other buckets,
- *   local `/template/...` assets, `data:`/`blob:` URLs, and path traversals are ignored).
- * - Old files are removed ONLY after the database update/delete has succeeded.
- * - Shared / protected assets (e.g. `signatures/`, `qr/`, `expired.png` in `templates`) and
- *   paths still referenced by another row in the database are never deleted.
- * - If a reference check query fails, cleanup fails safe (deletes nothing) rather than risking
- *   a broken link.
+ * Uses the `find_referenced_storage_paths(p_bucket, p_candidates)` Postgres RPC (migration
+ * `20261222010323_audit_scaling_rpcs`) when available so only candidate paths are checked across
+ * all tenants in SQL instead of streaming every row of `layout_config` JSONB into memory.
  */
+import { chunkArray } from "@/lib/utils/chunk";
+import {
+  bucketStoragePathOf,
+  bucketStoragePathsOf,
+  collectTemplateLayoutValues,
+  collectTemplateStoragePaths,
+  isProtectedTemplateAssetPath,
+  replacedBucketStoragePaths,
+  TEMPLATE_STORAGE_COLUMNS,
+  type StorageBucket,
+  type TemplateStorageRow,
+} from "./storage-paths";
 
-export type StorageBucket = "certificates" | "templates" | "tenants" | "profile";
-
-const ALL_BUCKETS: readonly StorageBucket[] = ["certificates", "templates", "tenants", "profile"];
-
-/** Matches any Supabase Storage endpoint pathname regardless of bucket. */
-const ANY_STORAGE_ENDPOINT_PATH_RE = /^\/storage\/v1\/(?:object|render\/image)\//;
-
-/** Matches any URI scheme (http:, https:, data:, blob:, javascript:, etc.). */
-const SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
-
-/**
- * Shared/system paths inside the `templates` bucket that must never be deleted automatically
- * when editing or deleting an individual template.
- */
-const PROTECTED_TEMPLATE_PREFIXES = ["signatures/", "qr/"] as const;
-const PROTECTED_TEMPLATE_FILES = new Set(["expired.png"]);
+export {
+  bucketStoragePathOf,
+  bucketStoragePathsOf,
+  collectTemplateLayoutValues,
+  collectTemplateStoragePaths,
+  isProtectedTemplateAssetPath,
+  replacedBucketStoragePaths,
+  TEMPLATE_STORAGE_COLUMNS,
+  type StorageBucket,
+  type TemplateStorageRow,
+};
 
 const REFERENCE_PAGE_SIZE = 1000;
-
-/** Validates and normalizes an object path inside a bucket (no empty segments, `.` or `..`). */
-function normalizeBucketPath(rawPath: string): string | null {
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(rawPath);
-  } catch {
-    return null;
-  }
-
-  if (!decoded || decoded.includes("\\") || decoded.includes("\0")) return null;
-
-  const segments = decoded.split("/");
-  if (segments.some((part) => part === "" || part === "." || part === "..")) return null;
-
-  return segments.join("/");
-}
-
-function storageEndpointPattern(bucket: StorageBucket): RegExp {
-  return new RegExp(
-    `^/storage/v1/(?:object|render/image)/(?:public|sign|authenticated)/${bucket}/(.+)$`,
-  );
-}
-
-/**
- * Extracts a safe relative object path inside `bucket` from a stored URL or relative path.
- * Strictly ignores other buckets, external non-storage URLs (e.g. Google avatars),
- * protocol-relative URLs, `data:`/`blob:` URLs, local public paths (e.g. `/template/...`),
- * and path traversals.
- */
-export function bucketStoragePathOf(bucket: StorageBucket, raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed.startsWith("//")) return null;
-
-  const bucketEndpointRe = storageEndpointPattern(bucket);
-
-  if (SCHEME_RE.test(trimmed)) {
-    let parsed: URL;
-    try {
-      parsed = new URL(trimmed);
-    } catch {
-      return null;
-    }
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
-    // Match against the raw pathname before URL dot-segment normalization so `./` and `../` are rejected.
-    const rawPathnameMatch = /^https?:\/\/[^/?#]+(\/[^?#]*)/i.exec(trimmed);
-    if (!rawPathnameMatch) return null;
-    const match = bucketEndpointRe.exec(rawPathnameMatch[1]);
-    return match ? normalizeBucketPath(match[1]) : null;
-  }
-
-  const withoutQuery = trimmed.split(/[?#]/, 1)[0];
-  if (!withoutQuery) return null;
-
-  const storageMatch = bucketEndpointRe.exec(withoutQuery);
-  if (storageMatch) {
-    return normalizeBucketPath(storageMatch[1]);
-  }
-  if (ANY_STORAGE_ENDPOINT_PATH_RE.test(withoutQuery)) {
-    return null;
-  }
-
-  if (withoutQuery.startsWith("/")) {
-    const prefix = `/${bucket}/`;
-    if (!withoutQuery.startsWith(prefix)) return null;
-    return normalizeBucketPath(withoutQuery.slice(prefix.length));
-  }
-
-  const normalized = normalizeBucketPath(withoutQuery);
-  if (!normalized) return null;
-
-  const [firstSegment, ...rest] = normalized.split("/");
-  if (firstSegment === bucket) {
-    return rest.length > 0 ? rest.join("/") : null;
-  }
-  if (ALL_BUCKETS.includes(firstSegment as StorageBucket)) {
-    return null;
-  }
-
-  return normalized;
-}
-
-/** Deduplicated object paths inside `bucket` extracted from stored URLs or paths. */
-export function bucketStoragePathsOf(bucket: StorageBucket, values: readonly unknown[]): string[] {
-  const paths = new Set<string>();
-  for (const value of values) {
-    const path = bucketStoragePathOf(bucket, value);
-    if (path) paths.add(path);
-  }
-  return [...paths];
-}
-
-/**
- * Returns paths referenced in `previousValues` that are no longer referenced in `nextValues`.
- */
-export function replacedBucketStoragePaths(
-  bucket: StorageBucket,
-  previousValues: readonly unknown[],
-  nextValues: readonly unknown[],
-): string[] {
-  const nextPaths = new Set(bucketStoragePathsOf(bucket, nextValues));
-  return bucketStoragePathsOf(bucket, previousValues).filter((path) => !nextPaths.has(path));
-}
-
-/** True when a path in the `templates` bucket is a shared/system asset that should stay untouched. */
-export function isProtectedTemplateAssetPath(path: string): boolean {
-  if (PROTECTED_TEMPLATE_FILES.has(path)) return true;
-  return PROTECTED_TEMPLATE_PREFIXES.some((prefix) => path.startsWith(prefix));
-}
-
-export interface TemplateStorageRow {
-  image_path?: string | null;
-  preview_image_path?: string | null;
-  thumbnail_path?: string | null;
-  preview_thumbnail_path?: string | null;
-  certificate_thumbnail_path?: string | null;
-  certificate_image_url?: string | null;
-  score_image_url?: string | null;
-  layout_config?: unknown;
-}
-
-/** All columns needed to inspect every `templates`-bucket asset referenced by a template row. */
-export const TEMPLATE_STORAGE_COLUMNS =
-  "image_path, preview_image_path, thumbnail_path, preview_thumbnail_path, certificate_thumbnail_path, certificate_image_url, score_image_url, layout_config";
-
-/** Collects raw URL/path references inside a template's `layout_config` JSONB. */
-export function collectTemplateLayoutValues(layoutConfig: unknown): string[] {
-  if (!layoutConfig || typeof layoutConfig !== "object") return [];
-  const layout = layoutConfig as {
-    certificate?: { photoLayers?: Array<{ src?: unknown; storagePath?: unknown }> };
-    score?: { photoLayers?: Array<{ src?: unknown; storagePath?: unknown }> };
-    pdfBackground?: {
-      certificate?: { url?: unknown };
-      score?: { url?: unknown };
-    };
-  };
-
-  const values: string[] = [];
-  const add = (val: unknown) => {
-    if (typeof val === "string" && val.trim()) values.push(val);
-  };
-
-  for (const side of [layout.certificate, layout.score]) {
-    for (const layer of side?.photoLayers ?? []) {
-      add(layer?.src);
-      add(layer?.storagePath);
-    }
-  }
-  add(layout.pdfBackground?.certificate?.url);
-  add(layout.pdfBackground?.score?.url);
-  return values;
-}
-
-/** Collects every deduplicated `templates`-bucket storage path referenced by a template row. */
-export function collectTemplateStoragePaths(row: TemplateStorageRow | null | undefined): string[] {
-  if (!row) return [];
-  return bucketStoragePathsOf("templates", [
-    row.image_path,
-    row.preview_image_path,
-    row.thumbnail_path,
-    row.preview_thumbnail_path,
-    row.certificate_thumbnail_path,
-    row.certificate_image_url,
-    row.score_image_url,
-    ...collectTemplateLayoutValues(row.layout_config),
-  ]);
-}
+const STORAGE_REMOVE_CHUNK = 50;
 
 /**
  * Minimal structural Supabase client interface needed by the safe-cleanup helpers.
  * Satisfied by `supabaseClient`, `createSessionServerClient()`, and `getSupabaseAdmin()`.
  */
 export interface StorageCleanupClient {
+  rpc?: (
+    fn: string,
+    args: Record<string, unknown>,
+  ) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>;
   from: (table: string) => {
     select: (columns: string) => {
       range: (
@@ -251,11 +89,40 @@ async function fetchAllRows<T>(
   return { rows, error: null };
 }
 
+function isMissingRpcError(err: { code?: string; message: string }): boolean {
+  return err.code === "PGRST202" || /find_referenced_storage_paths/i.test(err.message);
+}
+
+async function checkReferencedViaRpc(
+  client: StorageCleanupClient,
+  bucket: "templates" | "tenants" | "profile",
+  candidates: readonly string[],
+): Promise<{ referenced: Set<string>; error: string | null } | null> {
+  if (typeof client.rpc !== "function") return null;
+  const { data, error } = await client.rpc("find_referenced_storage_paths", {
+    p_bucket: bucket,
+    p_candidates: [...candidates],
+  });
+  if (error) {
+    if (isMissingRpcError(error)) return null;
+    return { referenced: new Set(), error: error.message };
+  }
+  const referenced = new Set<string>();
+  if (Array.isArray(data)) {
+    for (const item of data) {
+      if (typeof item === "string" && item) referenced.add(item);
+    }
+  }
+  return { referenced, error: null };
+}
+
 async function removeUnreferencedPaths(
   client: StorageCleanupClient,
   bucket: StorageBucket,
   candidatePaths: readonly string[],
-  loadReferencedPaths: () => Promise<{ referenced: Set<string>; error: string | null }>,
+  loadReferencedPaths: (
+    eligible: readonly string[],
+  ) => Promise<{ referenced: Set<string>; error: string | null }>,
   options?: { isProtected?: (path: string) => boolean },
 ): Promise<SafeCleanupResult> {
   const uniqueCandidates = [...new Set(candidatePaths.filter(Boolean))];
@@ -277,7 +144,7 @@ async function removeUnreferencedPaths(
     return { removed: [], skipped: [...protectedPaths], error: null };
   }
 
-  const { referenced, error: lookupError } = await loadReferencedPaths();
+  const { referenced, error: lookupError } = await loadReferencedPaths(eligible);
   if (lookupError) {
     // Fail safe: never delete files when we could not verify whether another row still uses them.
     return { removed: [], skipped: uniqueCandidates, error: lookupError };
@@ -297,12 +164,16 @@ async function removeUnreferencedPaths(
     return { removed: [], skipped, error: null };
   }
 
-  const { error: removeError } = await client.storage.from(bucket).remove(toRemove);
-  if (removeError) {
-    return { removed: [], skipped: uniqueCandidates, error: removeError.message };
+  const removed: string[] = [];
+  for (const part of chunkArray(toRemove, STORAGE_REMOVE_CHUNK)) {
+    const { error: removeError } = await client.storage.from(bucket).remove(part);
+    if (removeError) {
+      return { removed, skipped: uniqueCandidates, error: removeError.message };
+    }
+    removed.push(...part);
   }
 
-  return { removed: toRemove, skipped, error: null };
+  return { removed, skipped, error: null };
 }
 
 /**
@@ -318,7 +189,9 @@ export async function cleanupUnusedTemplateFiles(
     client,
     "templates",
     candidatePaths,
-    async () => {
+    async (eligible) => {
+      const rpcResult = await checkReferencedViaRpc(client, "templates", eligible);
+      if (rpcResult) return rpcResult;
       const { rows, error } = await fetchAllRows<TemplateStorageRow>(
         client,
         "templates",
@@ -345,7 +218,9 @@ export async function cleanupUnusedTenantFiles(
   client: StorageCleanupClient,
   candidatePaths: readonly string[],
 ): Promise<SafeCleanupResult> {
-  return removeUnreferencedPaths(client, "tenants", candidatePaths, async () => {
+  return removeUnreferencedPaths(client, "tenants", candidatePaths, async (eligible) => {
+    const rpcResult = await checkReferencedViaRpc(client, "tenants", eligible);
+    if (rpcResult) return rpcResult;
     const { rows, error } = await fetchAllRows<{
       logo_url?: string | null;
       cover_url?: string | null;
@@ -369,7 +244,9 @@ export async function cleanupUnusedProfileFiles(
   client: StorageCleanupClient,
   candidatePaths: readonly string[],
 ): Promise<SafeCleanupResult> {
-  return removeUnreferencedPaths(client, "profile", candidatePaths, async () => {
+  return removeUnreferencedPaths(client, "profile", candidatePaths, async (eligible) => {
+    const rpcResult = await checkReferencedViaRpc(client, "profile", eligible);
+    if (rpcResult) return rpcResult;
     const { rows, error } = await fetchAllRows<{ avatar_url?: string | null }>(
       client,
       "profiles",

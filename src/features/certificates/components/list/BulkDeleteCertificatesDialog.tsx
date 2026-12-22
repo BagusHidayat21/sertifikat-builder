@@ -9,7 +9,7 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { FormAlert } from "@/features/auth";
 import { mapInChunks } from "@/lib/utils/chunk";
-import { cleanupOrphanBatchMembers } from "../../actions";
+import { cleanupOrphanBatchMembers } from "../../actions/bulk";
 import { deleteCertificate } from "../../mutations";
 import { getCertificatesByIds } from "../../queries";
 

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/language";
-import { prepareSheetIssuance } from "../actions";
+import { prepareSheetIssuance } from "../actions/issuance";
 import type { IssueGenerateParams } from "../types";
 import type { ExcelTarget } from "../issue-plan";
 import { buildIssueParams, type IssueAnswers } from "../issue-params";

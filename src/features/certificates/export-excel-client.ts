@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import type { TranslationKey } from "@/contexts/language/config";
 import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
 import { getBrowserTimeZone } from "@/lib/i18n/timezone";
-import { fetchCertificatesForBulkAction } from "./actions";
+import { fetchCertificatesForBulkAction } from "./actions/bulk";
 import { downloadCertificatesZip } from "./download-zip";
 import { buildCertificateExportRows, certificateExportFileName } from "./export-rows";
 

@@ -71,7 +71,12 @@ const archRules = defineConfig([
   },
   {
     files: ["src/features/**", "src/components/layout/**", "src/contexts/**", "src/hooks/**"],
-    ignores: ["src/features/*/server.ts", "src/features/*/actions.ts"],
+    ignores: [
+      "src/features/*/server.ts",
+      "src/features/*/server-queries.ts",
+      "src/features/*/actions.ts",
+      "src/features/*/actions/*.ts",
+    ],
     rules: { "no-restricted-imports": ["error", { patterns: [serverOnly, serverDataOnly] }] },
   },
   {
@@ -88,7 +93,12 @@ const archRules = defineConfig([
   {
     // Feature DAL files and Server Actions may use the server Supabase client, but never the
     // service role key.
-    files: ["src/features/*/server.ts", "src/features/*/actions.ts"],
+    files: [
+      "src/features/*/server.ts",
+      "src/features/*/server-queries.ts",
+      "src/features/*/actions.ts",
+      "src/features/*/actions/*.ts",
+    ],
     rules: { "no-restricted-imports": ["error", { patterns: [serverOnly] }] },
   },
 ]);

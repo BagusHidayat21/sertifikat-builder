@@ -22,6 +22,7 @@ export {
 export type { CreateCertificateOptions } from "./mutations";
 export { createCertificate, updateCertificate, deleteCertificate } from "./mutations";
 export {
+  allocateSequenceBatch,
   generatePublicId,
   generateCertificateNumber,
   getCurrentUserTenantRoleForCertificate,

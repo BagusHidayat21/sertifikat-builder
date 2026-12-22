@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { organizationForAction } from "@/lib/auth/session";
 import { createSessionServerClient } from "@/lib/supabase/server";
+import { mapInChunks } from "@/lib/utils/chunk";
 import {
   TEMPLATE_STORAGE_COLUMNS,
   cleanupUnusedTemplateFiles,
@@ -200,7 +201,7 @@ export async function duplicateTemplate(
 
   const copyGroup = generateXID();
   const copiedPaths: string[] = [];
-  const clonedBySourcePath = new Map<string, string>();
+  const inFlightBySourcePath = new Map<string, Promise<string | null>>();
 
   async function cloneAsset(
     raw: string | null,
@@ -213,25 +214,31 @@ export async function duplicateTemplate(
       return { ok: true, value: raw };
     }
 
-    const existingDest = clonedBySourcePath.get(ref.path);
-    if (existingDest) {
-      return { ok: true, value: ref.isUrl ? publicUrl(existingDest) : existingDest };
+    let pending = inFlightBySourcePath.get(ref.path);
+    if (!pending) {
+      const ext = assetExtension(ref.path);
+      const destPath = options.prefix
+        ? `${options.prefix}/${generateXIDFilename("photo", ext)}`
+        : generateXIDFilename("tpl", ext);
+
+      pending = sb.storage
+        .from("templates")
+        .copy(ref.path, destPath)
+        .then(({ error: copyError }) => {
+          if (copyError) {
+            console.error("[templates] asset clone failed:", ref.path, copyError.message);
+            return null;
+          }
+          copiedPaths.push(destPath);
+          return destPath;
+        });
+      inFlightBySourcePath.set(ref.path, pending);
     }
 
-    const ext = assetExtension(ref.path);
-    const destPath = options.prefix
-      ? `${options.prefix}/${generateXIDFilename("photo", ext)}`
-      : generateXIDFilename("tpl", ext);
-
-    const { error: copyError } = await sb.storage.from("templates").copy(ref.path, destPath);
-    if (copyError) {
-      console.error("[templates] asset clone failed:", ref.path, copyError.message);
-      if (options.required) return { ok: false, value: null };
-      return { ok: true, value: null };
+    const destPath = await pending;
+    if (!destPath) {
+      return options.required ? { ok: false, value: null } : { ok: true, value: null };
     }
-
-    clonedBySourcePath.set(ref.path, destPath);
-    copiedPaths.push(destPath);
     return { ok: true, value: ref.isUrl ? publicUrl(destPath) : destPath };
   }
 
@@ -243,23 +250,25 @@ export async function duplicateTemplate(
     }
   }
 
-  const imagePath = await cloneAsset(source.image_path as string | null, { required: true });
-  const previewImagePath = await cloneAsset(source.preview_image_path as string | null, {
-    required: false,
-  });
-  const certImageUrl = await cloneAsset(source.certificate_image_url as string | null, {
-    required: true,
-  });
-  const scoreImageUrl = await cloneAsset(source.score_image_url as string | null, {
-    required: Boolean(source.is_dual_template),
-  });
-  const thumbPath = await cloneAsset(source.thumbnail_path as string | null, { required: false });
-  const previewThumbPath = await cloneAsset(source.preview_thumbnail_path as string | null, {
-    required: false,
-  });
-  const certThumbPath = await cloneAsset(source.certificate_thumbnail_path as string | null, {
-    required: false,
-  });
+  const [
+    imagePath,
+    previewImagePath,
+    certImageUrl,
+    scoreImageUrl,
+    thumbPath,
+    previewThumbPath,
+    certThumbPath,
+  ] = await Promise.all([
+    cloneAsset(source.image_path as string | null, { required: true }),
+    cloneAsset(source.preview_image_path as string | null, { required: false }),
+    cloneAsset(source.certificate_image_url as string | null, { required: true }),
+    cloneAsset(source.score_image_url as string | null, {
+      required: Boolean(source.is_dual_template),
+    }),
+    cloneAsset(source.thumbnail_path as string | null, { required: false }),
+    cloneAsset(source.preview_thumbnail_path as string | null, { required: false }),
+    cloneAsset(source.certificate_thumbnail_path as string | null, { required: false }),
+  ]);
 
   if (!imagePath.ok || !certImageUrl.ok || !scoreImageUrl.ok) {
     await rollbackCopied();
@@ -268,12 +277,16 @@ export async function duplicateTemplate(
 
   const rawLayout = (source.layout_config as TemplateLayoutConfig | null) ?? null;
   const remappedUrls = new Map<string, string>();
-  for (const url of collectLayoutAssetUrls(rawLayout)) {
+  const layoutUrls = collectLayoutAssetUrls(rawLayout);
+  const layoutResults = await mapInChunks(layoutUrls, 1, 4, async ([url]) => {
     const isPhotoLayer = url.includes("/photo_layers/");
     const cloned = await cloneAsset(url, {
       required: true,
       prefix: isPhotoLayer ? `photo_layers/${copyGroup}` : undefined,
     });
+    return { url, cloned };
+  });
+  for (const { url, cloned } of layoutResults) {
     if (!cloned.ok) {
       await rollbackCopied();
       return { ok: false };

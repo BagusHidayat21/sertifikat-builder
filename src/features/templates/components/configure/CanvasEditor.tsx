@@ -4,17 +4,11 @@ import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/c
 import { proxiedTemplateAssetUrl } from "@/lib/render/utils/template-asset-url";
 import { DUMMY_DATA } from "@/features/templates/hooks/useConfigurePage";
 import { QrCode } from "lucide-react";
-import { supabaseClient } from "@/lib/supabase/client";
+import { getQRPreviewUrl } from "@/features/templates/storage";
 import { fitLayerSingleLine, isRecipientNameLayer } from "@/lib/render/utils/fit-text";
 import { applyTextTransform, applyTextTransformToRichText } from "@/lib/render/utils/text-case";
 import type { TextLayerConfig, PhotoLayerConfig, QRCodeLayerConfig } from "@/types/template-layout";
 import type { Template } from "@/features/templates";
-
-// Get QR preview image URL from storage
-function getQRPreviewUrl(): string {
-  const { data } = supabaseClient.storage.from("templates").getPublicUrl("qr/QR.png");
-  return data.publicUrl;
-}
 
 interface CanvasEditorProps {
   template: Template;
@@ -47,8 +41,8 @@ interface CanvasEditorProps {
     e: React.PointerEvent,
     direction: "right" | "left" | "top" | "bottom" | "corner",
   ) => void;
-  handlePhotoLayerMouseDown: (id: string, e: React.MouseEvent) => void;
-  handleQRLayerMouseDown: (id: string, e: React.MouseEvent) => void;
+  handlePhotoLayerMouseDown: (id: string, e: React.PointerEvent | React.MouseEvent) => void;
+  handleQRLayerMouseDown: (id: string, e: React.PointerEvent | React.MouseEvent) => void;
   snapGuides?: { x: boolean; y: boolean };
 }
 
@@ -598,7 +592,7 @@ export function CanvasEditor({
                         setSelectedLayerId(null);
                         setSelectedQRLayerId(null);
                       }}
-                      onMouseDown={(e) => {
+                      onPointerDown={(e) => {
                         if (!isSelected) {
                           e.stopPropagation();
                           setSelectedPhotoLayerId(layer.id);
@@ -683,7 +677,7 @@ export function CanvasEditor({
                         setSelectedLayerId(null);
                         setSelectedPhotoLayerId(null);
                       }}
-                      onMouseDown={(e) => {
+                      onPointerDown={(e) => {
                         if (!isSelected) {
                           e.stopPropagation();
                           setSelectedQRLayerId(layer.id);

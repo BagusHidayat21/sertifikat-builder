@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { z } from "zod";
 import { createSessionServerClient } from "@/lib/supabase/server";
 import { searchPattern } from "@/lib/utils/list-params";
 import type { Template } from "./types";
@@ -67,7 +68,7 @@ export const listTemplates = cache(async (tenantId: string, q: string): Promise<
 /** One template of the organization (null when it belongs elsewhere or does not exist). */
 export const getTemplateCard = cache(
   async (tenantId: string, id: string): Promise<TemplateCard | null> => {
-    if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+    if (!z.uuid().safeParse(id).success) return null;
     const sb = await createSessionServerClient();
     const { data, error } = await sb
       .from("templates")
@@ -95,15 +96,14 @@ export const listIssueTemplates = cache(async (tenantId: string): Promise<IssueT
     .from("templates")
     .select("*")
     .eq("tenant_id", tenantId)
+    .not("layout_config", "is", null)
     .or("status.eq.ready,is_layout_configured.eq.true")
     .order("updated_at", { ascending: false })
     .limit(200);
   if (error) throw new Error(`Loading templates for issuing failed: ${error.message}`);
-  return (data ?? [])
-    .filter((row) => Boolean((row as { layout_config?: unknown }).layout_config))
-    .map((row) => ({
-      template: row as Template,
-      image: pictureOf(row as { image_path: unknown; certificate_image_url: unknown }),
-      updatedAt: (row as { updated_at: string }).updated_at,
-    }));
+  return (data ?? []).map((row) => ({
+    template: row as Template,
+    image: pictureOf(row as { image_path: unknown; certificate_image_url: unknown }),
+    updatedAt: (row as { updated_at: string }).updated_at,
+  }));
 });

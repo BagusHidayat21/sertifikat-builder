@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Check,
@@ -14,13 +13,10 @@ import {
   Undo2,
   Upload,
 } from "lucide-react";
-import { useRef, useState } from "react";
-import { toast } from "sonner";
+import { useRef } from "react";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/app/Menu";
-import { orgHref } from "@/components/app/nav";
 import { buttonStyles } from "@/components/site/button-styles";
-import { useLanguage } from "@/contexts/language";
-import { duplicateTemplate } from "../../actions";
+import { useDuplicateTemplate } from "../../hooks/useDuplicateTemplate";
 
 export interface TemplateEditorLabels {
   back: string;
@@ -81,27 +77,12 @@ export function TemplateEditorHeader({
   onPreview,
   onSave,
 }: TemplateEditorHeaderProps) {
-  const { t } = useLanguage();
-  const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [duplicating, setDuplicating] = useState(false);
+  const { duplicating, duplicate } = useDuplicateTemplate(slug);
 
   async function handleDuplicate() {
-    if (duplicating || saving) return;
-    setDuplicating(true);
-    try {
-      const result = await duplicateTemplate(slug, templateId);
-      if (result.ok && result.id) {
-        toast.success(t("app.templates.duplicated"));
-        router.push(orgHref(slug, `template/${result.id}`));
-        return;
-      }
-      toast.error(t("app.templates.duplicateFailed"));
-    } catch {
-      toast.error(t("app.templates.duplicateFailed"));
-    } finally {
-      setDuplicating(false);
-    }
+    if (saving) return;
+    await duplicate(templateId);
   }
 
   return (

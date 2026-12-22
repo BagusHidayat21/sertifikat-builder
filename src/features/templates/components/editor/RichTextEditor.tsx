@@ -5,7 +5,6 @@ import {
   RichText,
   TextSpan,
   applyPlainTextEdit,
-  applyStyleToRange,
   getSelectionOffsets,
   richTextToPlainText,
   spliceRichText,
@@ -316,30 +315,4 @@ export function RichTextEditor({
       }}
     />
   );
-}
-
-// Helper hook to apply styles to selection
-export function useRichTextSelection(richText: RichText, onChange: (richText: RichText) => void) {
-  const [selectionRange, setSelectionRange] = useState<{ start: number; end: number }>({
-    start: 0,
-    end: 0,
-  });
-
-  const applyStyle = (style: Partial<Omit<TextSpan, "text">>) => {
-    const { start, end } = selectionRange;
-
-    if (start === end) {
-      const newRichText = richText.map((span) => ({ ...span, ...style }));
-      onChange(newRichText);
-    } else {
-      const newRichText = applyStyleToRange(richText, start, end, style);
-      onChange(newRichText);
-    }
-  };
-
-  return {
-    selectionRange,
-    setSelectionRange,
-    applyStyle,
-  };
 }

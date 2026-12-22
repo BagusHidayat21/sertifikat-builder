@@ -7,8 +7,8 @@ import {
   getTemplateImageUrl,
   getTemplateScoreImageUrl,
   saveTemplateLayout,
-  getTemplateLayout,
 } from "@/features/templates";
+import { migrateLayoutToV11 } from "./configure/migrate-layout";
 import { toast } from "sonner";
 import type { TemplateLayoutConfig, TextLayerConfig, PrintSettings } from "@/types/template-layout";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
@@ -137,7 +137,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
   };
   const dragState = useConfigureDrag(dragCtx);
 
-  const existingLayoutRef = useRef<Awaited<ReturnType<typeof getTemplateLayout>> | null>(null);
+  const existingLayoutRef = useRef<TemplateLayoutConfig | null>(null);
   // Printing on pre-printed paper: edited in the sidebar, saved with the layout.
   const [printSettings, setPrintSettings] = useState<PrintSettings>({});
   const lastCertDimensionsRef = useRef<{ width: number; height: number } | null>(null);
@@ -257,9 +257,12 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
   }, [isDirty]);
 
   useEffect(() => {
+    let cancelled = false;
     let timeoutId: NodeJS.Timeout;
     async function loadTemplate() {
-      timeoutId = setTimeout(() => setLoading(false), 10000);
+      timeoutId = setTimeout(() => {
+        if (!cancelled) setLoading(false);
+      }, 10000);
       if (!templateId) {
         toast.error(t("configure.noTemplateId"));
         router.push(exitHref);
@@ -267,6 +270,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
       }
       try {
         const tpl = await getTemplate(templateId);
+        if (cancelled) return;
         if (!tpl) {
           toast.error(t("configure.templateNotFound"));
           router.push(exitHref);
@@ -274,83 +278,11 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
         }
         setTemplate(tpl);
 
-        const imgUrl = await getTemplateImageUrl(tpl);
+        const imgUrl = getTemplateImageUrl(tpl);
         setTemplateImageUrl(imgUrl);
 
-        const existingLayout = await getTemplateLayout(templateId);
-        const isV11Layout = existingLayout?.version === "1.1";
-        if (!isV11Layout && existingLayout?.certificate?.textLayers) {
-          const hasDesc = existingLayout.certificate.textLayers.some(
-            (l: TextLayerConfig) => l.id === "description",
-          );
-          existingLayout.certificate.textLayers = existingLayout.certificate.textLayers.map(
-            (l: TextLayerConfig) =>
-              l.id === "description"
-                ? {
-                    ...l,
-                    defaultText:
-                      l.defaultText ||
-                      "Penghargaan diberikan kepada yang bersangkutan atas dedikasi dan kontribusinya",
-                    useDefaultText: true,
-                  }
-                : l,
-          );
-          if (!hasDesc)
-            existingLayout.certificate.textLayers.push({
-              id: "description",
-              x: 400,
-              y: 390,
-              xPercent: 400 / STANDARD_CANVAS_WIDTH,
-              yPercent: 390 / STANDARD_CANVAS_HEIGHT,
-              fontSize: 18,
-              color: "#000000",
-              fontWeight: "normal",
-              fontFamily: "Arial",
-              textAlign: "center",
-              maxWidth: 480,
-              lineHeight: 1.4,
-              visible: true,
-              defaultText:
-                "Penghargaan diberikan kepada yang bersangkutan atas dedikasi dan kontribusinya",
-              useDefaultText: true,
-            } as TextLayerConfig);
-        }
-        if (!isV11Layout && existingLayout?.score?.textLayers) {
-          const hasDesc = existingLayout.score.textLayers.some(
-            (l: TextLayerConfig) => l.id === "description",
-          );
-          existingLayout.score.textLayers = existingLayout.score.textLayers.map(
-            (l: TextLayerConfig) =>
-              l.id === "description"
-                ? {
-                    ...l,
-                    defaultText:
-                      l.defaultText ||
-                      "Penghargaan diberikan kepada yang bersangkutan atas dedikasi dan kontribusinya",
-                    useDefaultText: true,
-                  }
-                : l,
-          );
-          if (!hasDesc)
-            existingLayout.score.textLayers.push({
-              id: "description",
-              x: 400,
-              y: 390,
-              xPercent: 400 / STANDARD_CANVAS_WIDTH,
-              yPercent: 390 / STANDARD_CANVAS_HEIGHT,
-              fontSize: 18,
-              color: "#000000",
-              fontWeight: "normal",
-              fontFamily: "Arial",
-              textAlign: "center",
-              maxWidth: 480,
-              lineHeight: 1.4,
-              visible: true,
-              defaultText:
-                "Penghargaan diberikan kepada yang bersangkutan atas dedikasi dan kontribusinya",
-              useDefaultText: true,
-            } as TextLayerConfig);
-        }
+        // getTemplate() already loads layout_config; skip the redundant second round-trip.
+        const existingLayout = migrateLayoutToV11(tpl.layout_config ?? null);
         existingLayoutRef.current = existingLayout;
         setPrintSettings(existingLayout?.print ?? {});
 
@@ -451,6 +383,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     }
     loadTemplate();
     return () => {
+      cancelled = true;
       if (timeoutId) clearTimeout(timeoutId);
     };
   }, [templateId, router]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -11,10 +11,9 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { FormAlert } from "@/features/auth";
 import { useActionDone } from "@/hooks/useActionDone";
-import { supabaseClient } from "@/lib/supabase/client";
-import { generateXIDFilename } from "@/lib/utils/generate-xid";
 import { type SaveOrganizationState, saveOrganization } from "../../actions";
 import { organizationTypes } from "../../content";
+import { removeTenantLogo, uploadTenantLogo } from "../../storage";
 
 const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const LOGO_MAX_BYTES = 2 * 1024 * 1024;
@@ -74,10 +73,7 @@ export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
       const pendingPath = pendingLogoPathRef.current;
       if (pendingPath) {
         pendingLogoPathRef.current = null;
-        supabaseClient.storage
-          .from("tenants")
-          .remove([pendingPath])
-          .catch((err) => console.error("[tenants] pending logo cleanup failed:", err));
+        void removeTenantLogo(pendingPath);
       }
     };
   }, []);
@@ -86,26 +82,23 @@ export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
     const pendingPath = pendingLogoPathRef.current;
     if (!pendingPath) return;
     pendingLogoPathRef.current = null;
-    supabaseClient.storage
-      .from("tenants")
-      .remove([pendingPath])
-      .catch((err) => console.error("[tenants] pending logo cleanup failed:", err));
+    void removeTenantLogo(pendingPath);
   }
 
   async function upload(file: File) {
     if (!LOGO_TYPES.includes(file.type)) return toast.error(t("app.settings.logoType"));
     if (file.size > LOGO_MAX_BYTES) return toast.error(t("app.settings.logoSize"));
     setUploading(true);
-    const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-    const path = `${props.tenantId}/logos/${generateXIDFilename("logo", extension)}`;
-    const { data, error } = await supabaseClient.storage
-      .from("tenants")
-      .upload(path, file, { contentType: file.type, upsert: false });
-    setUploading(false);
-    if (error || !data) return toast.error(t("app.settings.logoFailed"));
-    discardPendingLogo();
-    pendingLogoPathRef.current = data.path;
-    setLogo(supabaseClient.storage.from("tenants").getPublicUrl(data.path).data.publicUrl);
+    try {
+      const { path, publicUrl } = await uploadTenantLogo(props.tenantId, file);
+      discardPendingLogo();
+      pendingLogoPathRef.current = path;
+      setLogo(publicUrl);
+    } catch {
+      toast.error(t("app.settings.logoFailed"));
+    } finally {
+      setUploading(false);
+    }
   }
 
   const invalid = (field: "name" | "description" | "logo") => state.invalid?.includes(field);

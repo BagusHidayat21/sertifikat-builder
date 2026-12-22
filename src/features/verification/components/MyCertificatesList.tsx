@@ -1,12 +1,15 @@
 "use client";
 
 import type { Route } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Award, Check, Download, ExternalLink, Link2, Search, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
+import { useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/lib/utils";
 
 export interface MyCertificateItem {
@@ -38,16 +41,9 @@ interface MyCertificatesListProps {
 export function MyCertificatesList({ items }: MyCertificatesListProps) {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
+  const debouncedQuery = useDebounce(query, 150);
   const [status, setStatus] = useState<StatusFilter>("all");
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (copyTimer.current) clearTimeout(copyTimer.current);
-    },
-    [],
-  );
+  const { isCopied, copy } = useCopyToClipboard(2000);
 
   const counts = useMemo(() => {
     let valid = 0;
@@ -60,7 +56,7 @@ export function MyCertificatesList({ items }: MyCertificatesListProps) {
   }, [items]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = debouncedQuery.trim().toLowerCase();
     return items.filter((item) => {
       if (status === "valid" && item.expired) return false;
       if (status === "expired" && !item.expired) return false;
@@ -75,16 +71,12 @@ export function MyCertificatesList({ items }: MyCertificatesListProps) {
         .filter(Boolean)
         .some((field) => String(field).toLowerCase().includes(q));
     });
-  }, [items, query, status]);
+  }, [items, debouncedQuery, status]);
 
   async function handleCopyLink(item: MyCertificateItem) {
-    try {
-      await navigator.clipboard.writeText(item.verifyUrl);
-      setCopiedId(item.id);
+    if (await copy(item.verifyUrl, item.id)) {
       toast.success(t("app.myCerts.linkCopied"));
-      if (copyTimer.current) clearTimeout(copyTimer.current);
-      copyTimer.current = setTimeout(() => setCopiedId(null), 2000);
-    } catch {
+    } else {
       toast.error(t("app.myCerts.copyFailed"));
     }
   }
@@ -195,20 +187,22 @@ export function MyCertificatesList({ items }: MyCertificatesListProps) {
       ) : (
         <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {filtered.map((item) => {
-            const copied = copiedId === item.id;
+            const copied = isCopied(item.id);
             return (
               <li
                 key={item.id}
                 className="flex flex-col overflow-hidden rounded-2xl border border-line bg-paper"
               >
                 <div className="flex flex-1 gap-4 p-4">
-                  <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-line bg-surface">
+                  <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-line bg-surface">
                     {item.thumbUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <Image
                         src={item.thumbUrl}
                         alt={item.certificateNo}
-                        className="size-full object-cover"
+                        fill
+                        sizes="112px"
+                        unoptimized
+                        className="object-cover"
                       />
                     ) : (
                       <div className="grid size-full place-items-center text-ink-soft">

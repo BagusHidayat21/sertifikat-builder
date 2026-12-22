@@ -53,30 +53,27 @@ export function RecipientActions({ slug, recipient, canDelete }: RecipientAction
         </MenuContent>
       </Menu>
 
-      <RecipientDetailDialog
-        open={dialog === "detail"}
-        onOpenChange={close}
-        recipient={recipient}
-      />
-      <RecipientFormDialog
-        slug={slug}
-        open={dialog === "edit"}
-        onOpenChange={close}
-        recipient={recipient}
-      />
-      <ConfirmDialog
-        open={dialog === "delete"}
-        onOpenChange={close}
-        title={t("app.recipients.deleteTitle")}
-        body={t("app.recipients.deleteBody", { name: recipient.name })}
-        confirmLabel={t("common.delete")}
-        onConfirm={async () => {
-          const { ok } = await deleteRecipient(slug, recipient.id);
-          if (ok) toast.success(t("app.recipients.deleted"));
-          else toast.error(t("app.error.delete"));
-          return ok;
-        }}
-      />
+      {dialog === "detail" && (
+        <RecipientDetailDialog open onOpenChange={close} recipient={recipient} />
+      )}
+      {dialog === "edit" && (
+        <RecipientFormDialog slug={slug} open onOpenChange={close} recipient={recipient} />
+      )}
+      {dialog === "delete" && (
+        <ConfirmDialog
+          open
+          onOpenChange={close}
+          title={t("app.recipients.deleteTitle")}
+          body={t("app.recipients.deleteBody", { name: recipient.name })}
+          confirmLabel={t("common.delete")}
+          onConfirm={async () => {
+            const { ok } = await deleteRecipient(slug, recipient.id);
+            if (ok) toast.success(t("app.recipients.deleted"));
+            else toast.error(t("app.error.delete"));
+            return ok;
+          }}
+        />
+      )}
     </>
   );
 }

@@ -717,6 +717,7 @@ export const en: Record<TranslationKey, string> = {
   "profile.messages.photoUploaded": "Profile photo uploaded successfully",
   "profile.messages.photoUploadFailed": "Failed to upload profile photo",
   "profile.messages.invalidFileType": "Please upload an image file",
+  "profile.messages.fileTooLarge": "Image must be smaller than 5MB",
   "profile.messages.profileUpdated": "Profile updated successfully!",
   "profile.messages.profileUpdateFailed": "Failed to update profile",
 

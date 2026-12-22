@@ -30,8 +30,8 @@ function Notice({ tone, children }: { tone: "info" | "warning"; children: ReactN
       className={cn(
         "flex items-start gap-2 rounded-lg border p-3 text-sm",
         tone === "warning"
-          ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
-          : "border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-200",
+          ? "border-warning/30 bg-warning/10 text-warning"
+          : "border-brand/20 bg-brand/5 text-ink",
       )}
     >
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

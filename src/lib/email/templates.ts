@@ -4,23 +4,13 @@
  * Pure table layout + inline CSS + HTML bgcolor attributes for Gmail (Web, iOS, Android) & Outlook.
  */
 
+import { escapeHtml } from "@/lib/security/html";
+
 const FONT =
   "'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const MONO = "'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace";
 
-export function escapeEmailHtml(value: string): string {
-  return value.replace(
-    /[&<>"']/g,
-    (ch) =>
-      ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-      })[ch] ?? ch,
-  );
-}
+export const escapeEmailHtml = escapeHtml;
 
 function safeHref(url: string | undefined): string | null {
   if (!url) return null;

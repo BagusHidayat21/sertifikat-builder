@@ -1,7 +1,5 @@
-"use client";
-
 import { type SelectHTMLAttributes, type TextareaHTMLAttributes, useId } from "react";
-import { inputStyles } from "@/components/site/Field";
+import { inputStyles } from "@/components/site/input-styles";
 import { cn } from "@/lib/utils";
 
 interface Wrapped {

@@ -107,6 +107,7 @@ interface PdfJobResources {
     img: HTMLImageElement,
     width: number,
     height: number,
+    grayscale?: boolean,
   ) => Promise<PDFImage>;
   ensureFontsLoaded: (textLayers: CertificatePdfPage["textLayers"]) => Promise<void>;
   scratchCanvas: HTMLCanvasElement;
@@ -192,11 +193,11 @@ function createJobResources(doc: PDFDocument): PdfJobResources {
       }
       return cached;
     },
-    getEmbeddedJpg(url, img, width, height) {
-      const key = `${url}#${width}x${height}`;
+    getEmbeddedJpg(url, img, width, height, grayscale = false) {
+      const key = `${url}#${width}x${height}${grayscale ? ":gray" : ""}`;
       let cached = embeddedJpgs.get(key);
       if (!cached) {
-        cached = doc.embedJpg(imageToJpeg(img, width, height));
+        cached = doc.embedJpg(imageToJpeg(img, width, height, grayscale));
         embeddedJpgs.set(key, cached);
       }
       return cached;
@@ -293,6 +294,8 @@ async function addPage(
   const geo: PageGeometry = { sx, sy, pageH };
   const page = doc.addPage([pageW, pageH]);
 
+  const monochrome = Boolean(print?.forceMonochrome);
+
   // The paper's own design: always in the full version, in the print version only when the
   // template says the background is printed too (a plain back page with its tables in the image).
   if (isDrawnIn(mode, input.backgroundLayer ?? "preprinted")) {
@@ -300,7 +303,13 @@ async function addPage(
       const background = await resources.getEmbeddedBackground(input.background);
       page.drawPage(background, { x: 0, y: 0, width: pageW, height: pageH });
     } else {
-      const image = await resources.getEmbeddedJpg(input.templateImageUrl, img, width, height);
+      const image = await resources.getEmbeddedJpg(
+        input.templateImageUrl,
+        img,
+        width,
+        height,
+        monochrome,
+      );
       page.drawImage(image, { x: 0, y: 0, width: pageW, height: pageH });
     }
   }
@@ -313,7 +322,6 @@ async function addPage(
       translate(mmToPt(print.offsetXMm), -mmToPt(print.offsetYMm)),
     );
   }
-  const monochrome = Boolean(print?.forceMonochrome);
 
   const canvas = resources.scratchCanvas;
   const target = resources.scratchCtx;
@@ -340,6 +348,7 @@ async function addPage(
 
   // Photo layers stay raster; they were painted on the canvas, which is otherwise transparent.
   if (recorder.imageCount() > 0) {
+    if (monochrome) convertCanvasToGrayscale(target, width, height);
     const overlay = await doc.embedPng(canvas.toDataURL("image/png"));
     page.drawImage(overlay, { x: 0, y: 0, width: pageW, height: pageH });
   }
@@ -372,8 +381,30 @@ async function addPage(
   if (print && shifted) page.pushOperators(popGraphicsState());
 }
 
+/** Convert raster canvas pixels in-place to grayscale (Rec. 709), preserving alpha. */
+function convertCanvasToGrayscale(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+): void {
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const { data } = imageData;
+  for (let i = 0; i < data.length; i += 4) {
+    const gray = Math.round(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
+    data[i] = gray;
+    data[i + 1] = gray;
+    data[i + 2] = gray;
+  }
+  ctx.putImageData(imageData, 0, 0);
+}
+
 /** The template image as JPEG bytes (pdf-lib embeds PNG and JPEG only; templates may be WebP). */
-function imageToJpeg(img: HTMLImageElement, width: number, height: number): string {
+function imageToJpeg(
+  img: HTMLImageElement,
+  width: number,
+  height: number,
+  grayscale = false,
+): string {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -383,6 +414,7 @@ function imageToJpeg(img: HTMLImageElement, width: number, height: number): stri
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(img, 0, 0, width, height);
+    if (grayscale) convertCanvasToGrayscale(ctx, width, height);
     return canvas.toDataURL("image/jpeg", 0.92);
   } finally {
     canvas.width = 0;

@@ -1736,6 +1736,10 @@ export const en: Record<TranslationKey, string> = {
   "app.print.mode": "PDF mode",
   "app.print.mode.full": "Full PDF (with template design & signatures)",
   "app.print.mode.print": "Blank-paper print version (without paper design)",
+  "app.print.color": "Print color",
+  "app.print.color.template": "Follow template setting",
+  "app.print.color.color": "Color",
+  "app.print.color.monochrome": "Black & white",
   "app.print.title": "Print version for pre-printed paper",
   "app.print.lead":
     "Only the certificate's content without the paper's design, to print on paper whose design is printed already. Positions match the full certificate exactly.",
@@ -1851,6 +1855,11 @@ export const en: Record<TranslationKey, string> = {
   "app.editor.print.lead":
     "For paper whose design is printed already: the printer adds only the certificate's content.",
   "app.editor.print.monochrome": "Print all text and lines in black",
+  "app.editor.print.colorLabel": "Default print color",
+  "app.editor.print.color": "Color",
+  "app.editor.print.monochromeOption": "Black & white",
+  "app.editor.print.colorHint":
+    "Used for preview and blanko download default. You can still override it when downloading the PDF.",
   "app.editor.print.offsetX": "Move right (mm)",
   "app.editor.print.offsetY": "Move down (mm)",
   "app.editor.print.offsetHint":

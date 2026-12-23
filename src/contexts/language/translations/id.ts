@@ -1740,6 +1740,10 @@ export const id = {
   "app.print.mode": "Mode PDF",
   "app.print.mode.full": "PDF utuh (dengan desain template & tanda tangan)",
   "app.print.mode.print": "Versi cetak blanko (tanpa desain kertas)",
+  "app.print.color": "Warna cetak",
+  "app.print.color.template": "Ikuti pengaturan template",
+  "app.print.color.color": "Berwarna",
+  "app.print.color.monochrome": "Hitam putih",
   "app.print.title": "Versi cetak untuk kertas blanko",
   "app.print.lead":
     "Hanya isi sertifikat tanpa desain kertas, untuk dicetak di kertas blanko yang desainnya sudah tercetak. Posisinya sama persis dengan sertifikat lengkap.",
@@ -1856,6 +1860,11 @@ export const id = {
   "app.editor.print.lead":
     "Untuk kertas yang desainnya sudah tercetak: printer hanya mencetak isi sertifikat.",
   "app.editor.print.monochrome": "Cetak semua teks dan garis hitam",
+  "app.editor.print.colorLabel": "Warna cetak default",
+  "app.editor.print.color": "Berwarna",
+  "app.editor.print.monochromeOption": "Hitam putih",
+  "app.editor.print.colorHint":
+    "Berlaku untuk pratinjau dan default unduhan blanko. Tetap bisa diganti saat mengunduh PDF.",
   "app.editor.print.offsetX": "Geser ke kanan (mm)",
   "app.editor.print.offsetY": "Geser ke bawah (mm)",
   "app.editor.print.offsetHint":

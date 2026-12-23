@@ -327,6 +327,14 @@ build:staging:
       fi
     - chmod 644 ~/.ssh/known_hosts
   script:
+    - |
+      if [ "${DEPLOY_TARGET:-production}" = "staging" ]; then
+        DEPLOY_HOST="${DEPLOY_HOST_SERTIFIKAT:-192.168.1.105}"
+        DEPLOY_PATH="${DEPLOY_PATH_SERTIFIKAT:-/www/wwwroot/Sertifikat}"
+        APP_NAME="${APP_NAME_SERTIFIKAT:-Sertifikat-Dev}"
+        APP_PORT="${APP_PORT_SERTIFIKAT:-3001}"
+      fi
+      echo "Deploy target: ${DEPLOY_TARGET:-production} -> $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH ($APP_NAME :$APP_PORT)"
     - echo "=== Checking deployment artifact ==="
     - test -d .next
     - test -f .next/BUILD_ID
@@ -641,10 +649,7 @@ deploy:staging:
   extends: .deploy-base
   resource_group: staging-deploy
   variables:
-    DEPLOY_HOST: "${DEPLOY_HOST_SERTIFIKAT:-192.168.1.105}"
-    DEPLOY_PATH: "${DEPLOY_PATH_SERTIFIKAT:-/www/wwwroot/Sertifikat}"
-    APP_NAME: "${APP_NAME_SERTIFIKAT:-Sertifikat-Dev}"
-    APP_PORT: "${APP_PORT_SERTIFIKAT:-3001}"
+    DEPLOY_TARGET: "staging"
   needs:
     - job: build:staging
       artifacts: true

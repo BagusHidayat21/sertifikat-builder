@@ -1239,7 +1239,7 @@ export const en: Record<TranslationKey, string> = {
   "app.billing.currency.SGD": "SGD (Singapore)",
   "app.billing.currency.GBP": "GBP (UK)",
   "app.billing.card.balance": "Credit balance",
-  "app.billing.card.currency": "Wallet currency: {currency} (tax-exclusive)",
+  "app.billing.card.currency": "Currency: {currency}",
   "app.billing.card.capacity": "Issuance capacity",
   "app.billing.card.capacityHint": "Estimated certificates from current balance",
   "app.billing.card.capacityUnlimited": "Unlimited issuance (internal account)",
@@ -1258,11 +1258,9 @@ export const en: Record<TranslationKey, string> = {
   "app.billing.welcomeAlreadyClaimed": "Welcome bonus has already been claimed by this account.",
   "app.billing.welcomeClaimFailed": "Could not claim the welcome bonus. Try again shortly.",
   "app.billing.topupTitle": "Top up credits",
-  "app.billing.topupLeadIdr":
-    "Pay via Midtrans (QRIS, Virtual Account, e-Wallet) with 11% VAT itemized separately — 100% credit value added.",
-  "app.billing.topupLeadGlobal":
-    "Global payments via Stripe (Cards, Apple Pay, Google Pay) with automated tax invoices — 100% credit value added.",
-  "app.billing.topupComingM4": "Automated checkout launches in M4",
+  "app.billing.topupLeadIdr": "Top up via QRIS, Virtual Account, or e-Wallet.",
+  "app.billing.topupLeadGlobal": "Top up via Card, Apple Pay, or Google Pay.",
+  "app.billing.topupComingM4": "Coming soon",
   "app.billing.topupOwnerOnly": "Only the organization owner can top up credits",
   "app.billing.ledgerTitle": "Credit transaction ledger",
   "app.billing.ledgerLead": "Immutable record of every credit addition and issuance charge.",

@@ -1240,7 +1240,7 @@ export const id = {
   "app.billing.currency.SGD": "SGD (Singapura)",
   "app.billing.currency.GBP": "GBP (Inggris)",
   "app.billing.card.balance": "Saldo kredit",
-  "app.billing.card.currency": "Mata uang wallet: {currency} (di luar pajak)",
+  "app.billing.card.currency": "Mata uang: {currency}",
   "app.billing.card.capacity": "Kapasitas terbit",
   "app.billing.card.capacityHint": "Estimasi jumlah sertifikat dari saldo saat ini",
   "app.billing.card.capacityUnlimited": "Penerbitan tanpa batas (akun internal)",
@@ -1259,11 +1259,9 @@ export const id = {
   "app.billing.welcomeAlreadyClaimed": "Bonus uji coba sudah pernah diklaim oleh akun ini.",
   "app.billing.welcomeClaimFailed": "Gagal mengklaim bonus. Coba lagi sebentar lagi.",
   "app.billing.topupTitle": "Isi saldo (Top-Up)",
-  "app.billing.topupLeadIdr":
-    "Pembayaran via Midtrans (QRIS, Virtual Account, e-Wallet) dengan PPN 11% terpisah di invoice — saldo masuk utuh 100%.",
-  "app.billing.topupLeadGlobal":
-    "Pembayaran global via Stripe (Kartu, Apple Pay, Google Pay) dengan invoice pajak otomatis — saldo masuk utuh 100%.",
-  "app.billing.topupComingM4": "Checkout otomatis hadir di tahap M4",
+  "app.billing.topupLeadIdr": "Isi saldo via QRIS, Virtual Account, atau e-Wallet.",
+  "app.billing.topupLeadGlobal": "Isi saldo via Kartu, Apple Pay, atau Google Pay.",
+  "app.billing.topupComingM4": "Segera tersedia",
   "app.billing.topupOwnerOnly": "Hanya pemilik organisasi yang dapat mengisi saldo",
   "app.billing.ledgerTitle": "Riwayat transaksi kredit",
   "app.billing.ledgerLead": "Catatan permanen setiap penambahan dan pemotongan saldo.",

@@ -7,7 +7,7 @@ import { generatePairedXIDFilenames } from "@/lib/utils/generate-xid";
 import { autoPopulatePrestasi } from "@/lib/utils/score-predicates";
 import { usesLegacyAdjustments, type TemplateLayoutConfig } from "@/types/template-layout";
 import { type BatchGenerateContext, isBatchFatal } from "../generate-helpers";
-import { createCertificate } from "../mutations";
+import { createCertificate, InsufficientCreditsError, PromoInvalidError } from "../mutations";
 import type { CreateCertificateData } from "../types";
 import {
   allocateCertificateNumbers,
@@ -274,8 +274,13 @@ export async function generateSingleCertificate(input: GenerateSingleInput) {
       skipRoleCheck: batchContext?.skipRoleCheck,
       skipDuplicateCheck: true,
       minimalReturn: true,
+      idempotencyKey: `${tenantId}:${xid}`,
+      promoCode: batchContext?.promoCode,
     });
   } catch (dbErr) {
+    if (dbErr instanceof InsufficientCreditsError || dbErr instanceof PromoInvalidError) {
+      throw dbErr;
+    }
     throw new Error(`[Database Phase] ${String(dbErr)}`);
   }
 

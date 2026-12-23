@@ -13,7 +13,7 @@ Database memakai Supabase **self-hosted**: Postgres 17, Auth, Storage, dan Postg
 ```
 supabase/
 ├── config.jsonc              # config stack LOKAL (port, auth URL, Postgres 17). Bukan config server
-├── migrations/               # 16 file migrasi berurutan menurut timestamp (`pnpm db:new <nama>`)
+├── migrations/               # 19 file migrasi berurutan menurut timestamp (`pnpm db:new <nama>`)
 │   ├── 20261202101818_foundation.sql                  # schema private, default privileges aman, set_updated_at()
 │   ├── 20261202102026_profiles.sql                    # profiles + trigger akun baru + is_dashboard_user()
 │   ├── 20261202102028_tenants.sql                     # tenants, tenant_members, tenant_invites + is_tenant_member()
@@ -29,9 +29,12 @@ supabase/
 │   ├── 20261215050000_global_i18n_preferences.sql     # M1: preferred_locale, timezone, billing_currency
 │   ├── 20261221130000_m2_rbac_storage_audit.sql       # M2: platform_role, audit_logs, storage helpers, list_my_certificates()
 │   ├── 20261221133000_m2_security_hardening.sql       # M2: guard immutability, active tenant helper, write storage helpers
-│   └── 20261222010323_audit_scaling_rpcs.sql          # lokal, menunggu verifikasi Docker & apply prod: allocate_certificate_seq_batch, list_tenant_batch_counts, find_referenced_storage_paths
+│   ├── 20261222010323_audit_scaling_rpcs.sql          # allocate_certificate_seq_batch, list_tenant_batch_counts, find_referenced_storage_paths
+│   ├── 20261223013955_tenant_code.sql                 # kode organisasi unik ({CODE}-{YYMMDD}-{SEQ:03})
+│   ├── 20261223015952_template_slugs.sql              # slug template unik per tenant (/org/[org]/templates/[slug])
+│   └── 20261224010000_m3_billing_and_atomic_issuance.sql # M3: wallet, pricing, promo, ledger immutable, billing_exempt, atomic issuance RPC, self-serve create_organization
 ├── seed.sql                  # data dev lokal (akun owner, tenant, sertifikat contoh). Tidak pernah ke server
-└── tests/database/*.test.sql # 9 file pgTAP (00_conventions s.d. 08_audit_scaling_rpcs)
+└── tests/database/*.test.sql # 12 file pgTAP (00_conventions s.d. 11_m3_billing_and_atomic_issuance)
 ```
 
 Delapan file pertama adalah **baseline** skema. `scripts/sql/` berisi [`seed-test-owner.sql`](../scripts/sql/seed-test-owner.sql) untuk membuat akun owner dan tenant di project uji. (Skrip transisi lama `adopt-supabase-baseline.sql` sudah dihapus setelah baseline selesai.)

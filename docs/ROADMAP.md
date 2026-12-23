@@ -12,7 +12,7 @@ Status per **22 Desember 2026**.
 | 3    | Session di cookie (`@supabase/ssr`), guard dashboard di server, Server Actions | **Selesai** (branch `feat/dashboard-v2`, [ADR 0007](adr/0007-session-in-cookies.md)) |
 | 4    | Cache Components & buang cache client                                          | Sebagian (`lib/cache/` sudah dihapus; `cacheComponents` masih rencana)               |
 | 5    | Kualitas berkelanjutan (lint, compiler, CSP, observability, data)              | Sebagian besar selesai (lihat rincian di bawah)                                      |
-| M    | Transformasi Commercial SaaS (M1–M7)                                           | **M1–M2 selesai**; M3–M7 terencana — lihat [SAAS_BLUEPRINT.md](SAAS_BLUEPRINT.md)    |
+| M    | Transformasi Commercial SaaS (M1–M7)                                           | **M1–M3 selesai**; M4–M7 terencana — lihat [SAAS_BLUEPRINT.md](SAAS_BLUEPRINT.md)    |
 
 Keputusan yang mendasari: [docs/adr/](adr/). Pedoman teknis: [NEXTJS_BEST_PRACTICES.md](NEXTJS_BEST_PRACTICES.md).
 

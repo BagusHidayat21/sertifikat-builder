@@ -1,20 +1,35 @@
 "use client";
 
+import { Gift } from "lucide-react";
 import { useActionState } from "react";
 import { Field } from "@/components/site/Field";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
+import { CURRENCY_OPTIONS } from "@/features/billing";
+import { formatMoney } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { createOrganization, type CreateOrganizationState } from "../../actions";
 import { organizationTypes } from "../../content";
 
-/** Name and kind of the new organization; the Server Action opens it when it is created. */
+/** Name, kind, and billing currency of the new organization; auto-grants 1x welcome bonus. */
 export function CreateOrganizationForm() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [state, action, pending] = useActionState<CreateOrganizationState, FormData>(
     createOrganization,
     {},
   );
+  const defaultCurrency = language === "id" ? "IDR" : "USD";
+
+  const errorMessage =
+    state.error === "email_unconfirmed"
+      ? t("app.org.emailUnconfirmed")
+      : state.error === "org_limit"
+        ? t("app.org.limitReached")
+        : state.error === "forbidden"
+          ? t("app.org.forbidden")
+          : state.error === "failed"
+            ? t("app.org.createFailed")
+            : null;
 
   return (
     <form action={action} className="space-y-6">
@@ -51,12 +66,44 @@ export function CreateOrganizationForm() {
         </div>
       </fieldset>
 
-      {state.error && state.error !== "name" && (
+      <fieldset>
+        <legend className="text-sm font-semibold text-ink">{t("app.org.currency")}</legend>
+        <p className="mt-1 text-xs text-ink-soft">{t("app.org.currencyHint")}</p>
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {CURRENCY_OPTIONS.map((opt) => (
+            <label
+              key={opt.code}
+              className="flex cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-line bg-paper px-3.5 py-2.5 text-sm text-ink transition-colors hover:border-ink/30 has-[:checked]:border-brand has-[:checked]:bg-brand/5"
+            >
+              <span className="flex items-center gap-2.5">
+                <input
+                  type="radio"
+                  name="currency"
+                  value={opt.code}
+                  defaultChecked={opt.code === defaultCurrency}
+                  className="size-4 accent-[rgb(var(--c-brand-strong))]"
+                />
+                <span className="font-medium">{t(opt.regionLabelKey)}</span>
+              </span>
+              <span className="text-xs font-semibold tabular-nums text-ink-soft">
+                {formatMoney(opt.unitPriceMinor, opt.code, language)}/cert
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="flex items-start gap-2.5 rounded-xl border border-brand/25 bg-brand/5 px-3.5 py-3 text-xs leading-relaxed text-ink">
+        <Gift className="mt-0.5 size-4 shrink-0 text-brand-strong" aria-hidden="true" />
+        <span>{t("app.org.welcomeNote")}</span>
+      </div>
+
+      {errorMessage && (
         <p
           role="alert"
           className="rounded-[10px] border border-danger/40 bg-danger/5 px-3.5 py-3 text-sm text-ink"
         >
-          {t(state.error === "forbidden" ? "app.org.forbidden" : "app.org.createFailed")}
+          {errorMessage}
         </p>
       )}
 

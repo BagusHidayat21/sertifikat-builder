@@ -24,7 +24,7 @@ export function PersonalMobileNav({
 }: PersonalMobileNavProps) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
-  const showSwitcher = organizations.length > 0 || canCreate;
+  const showSwitcher = organizations.length > 0;
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>

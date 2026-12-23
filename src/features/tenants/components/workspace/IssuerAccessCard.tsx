@@ -125,11 +125,21 @@ export async function IssuerAccessCard({
             <Building2 className="size-5 text-ink-soft" aria-hidden="true" />
           </div>
           <p className="mt-3 text-2xl font-bold tabular-nums text-ink">{organizations.length}</p>
-          <p className="mt-1 text-xs text-ink-soft">
-            {organizations.length > 0
-              ? t("app.access.statOrgsJoined", { count: organizations.length })
-              : t("app.access.statOrgsHint")}
-          </p>
+          {organizations.length > 0 ? (
+            <p className="mt-1 text-xs text-ink-soft">
+              {t("app.access.statOrgsJoined", { count: organizations.length })}
+            </p>
+          ) : canCreate ? (
+            <Link
+              href="/dashboard/new"
+              className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand-strong hover:underline"
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              {t("app.org.create")}
+            </Link>
+          ) : (
+            <p className="mt-1 text-xs text-ink-soft">{t("app.access.statOrgsHint")}</p>
+          )}
         </div>
 
         <div className="min-w-0 rounded-2xl border border-line bg-paper p-5">

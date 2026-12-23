@@ -12,17 +12,21 @@ import {
 } from "@/lib/supabase/storage-cleanup";
 import { organizationTypes } from "./content";
 
-export type CreateOrganizationState = { error?: "forbidden" | "name" | "failed"; name?: string };
+export type CreateOrganizationState = {
+  error?: "forbidden" | "email_unconfirmed" | "org_limit" | "name" | "failed";
+  name?: string;
+};
 
 const createSchema = z.object({
   name: z.string().trim().min(2).max(100),
   type: z.enum(organizationTypes.map((type) => type.value) as [string, ...string[]]),
+  currency: z.enum(["IDR", "USD", "EUR", "SGD", "GBP"]).default("IDR"),
 });
 
 /**
- * Creates an organization for the signed-in user and opens it. The database makes the creator
- * its owner member (trigger) and gives it a unique slug; RLS allows the insert only for
- * dashboard roles, and the global owner role is checked here as well.
+ * Creates a Free Tier organization via the `create_organization` RPC (email confirmed required,
+ * capped at 3 orgs per regular account, uncapped for global owners) and auto-grants the 1x
+ * 10-certificate welcome bonus on the user's first organization.
  */
 export async function createOrganization(
   _previous: CreateOrganizationState,
@@ -30,25 +34,36 @@ export async function createOrganization(
 ): Promise<CreateOrganizationState> {
   const viewer = await getViewer();
   if (!viewer) redirect("/login?next=/dashboard/new");
-  if (viewer.role !== "owner") return { error: "forbidden" };
 
   const parsed = createSchema.safeParse({
     name: formData.get("name"),
     type: formData.get("type"),
+    currency: formData.get("currency") || "IDR",
   });
   if (!parsed.success) return { error: "name", name: String(formData.get("name") ?? "") };
 
   const sb = await createSessionServerClient();
-  const { data, error } = await sb
-    .from("tenants")
-    .insert({ name: parsed.data.name, tenant_type: parsed.data.type, owner_user_id: viewer.id })
-    .select("slug")
-    .single();
-  if (error || !data) {
-    console.error("[tenants] create failed:", error?.message);
+  const { data, error } = await sb.rpc("create_organization", {
+    p_name: parsed.data.name,
+    p_type: parsed.data.type,
+    p_currency: parsed.data.currency,
+  });
+
+  if (error) {
+    const msg = error.message ?? "";
+    if (msg.includes("EMAIL_NOT_CONFIRMED")) {
+      return { error: "email_unconfirmed", name: parsed.data.name };
+    }
+    if (msg.includes("ORG_LIMIT_REACHED")) {
+      return { error: "org_limit", name: parsed.data.name };
+    }
+    console.error("[tenants] create_organization failed:", msg);
     return { error: "failed", name: parsed.data.name };
   }
-  redirect(`/org/${data.slug as string}`);
+
+  const row = (Array.isArray(data) ? data[0] : data) as { slug?: string } | undefined;
+  if (!row?.slug) return { error: "failed", name: parsed.data.name };
+  redirect(`/org/${row.slug}`);
 }
 
 // ─── Team ────────────────────────────────────────────────────────────────────

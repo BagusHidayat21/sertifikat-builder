@@ -37,7 +37,7 @@ export async function AppShell({ viewer, organization, organizations, children }
     role,
     logoUrl,
   }));
-  const canCreate = viewer.role === "owner";
+  const canCreate = viewer.role === "owner" || viewer.emailConfirmed;
   const personal = {
     name: viewer.name,
     email: viewer.email,

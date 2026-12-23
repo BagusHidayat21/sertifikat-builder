@@ -45,8 +45,8 @@ export async function PersonalShell({
     role,
     logoUrl,
   }));
-  const canCreate = viewer.role === "owner";
-  const showSwitcher = orgItems.length > 0 || canCreate;
+  const canCreate = viewer.role === "owner" || viewer.emailConfirmed;
+  const showSwitcher = orgItems.length > 0;
   const personal = {
     name: viewer.name,
     email: viewer.email,

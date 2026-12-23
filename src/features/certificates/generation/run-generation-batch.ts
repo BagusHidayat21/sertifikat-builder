@@ -14,7 +14,9 @@ import {
   quietToast,
   RENDER_DATA_FLUSH_SIZE,
   SYSTEM_COLUMNS,
+  UploadRejectedError,
 } from "../generate-helpers";
+import { InsufficientCreditsError, PromoInvalidError } from "../mutations";
 import { layoutToCertificateDefaults } from "../layout-defaults";
 import { getExistingCertificateNumbers } from "../queries";
 import { saveRenderDataMany, type RenderDataEntry } from "../render-data";
@@ -30,8 +32,10 @@ export interface RunGenerationDeps {
 }
 
 function failureReason(err: unknown, t: (key: string) => string): string {
-  if (isBatchFatal(err)) {
-    if (err instanceof ImageLoadError) return t("certGenerate.templateImageUnavailable");
+  if (err instanceof InsufficientCreditsError) return t("app.billing.insufficientCredits");
+  if (err instanceof PromoInvalidError) return t("app.billing.promoInvalid");
+  if (err instanceof ImageLoadError) return t("certGenerate.templateImageUnavailable");
+  if (err instanceof UploadRejectedError) {
     return t(err.status === 401 ? "certGenerate.sessionExpired" : "certGenerate.uploadRejected");
   }
   return t("certGenerate.renderFailed");
@@ -80,7 +84,7 @@ export async function runGenerationBatch(
   options: GenerateRunOptions = {},
 ): Promise<GenerateSummary> {
   const { tenantId, refresh, t } = deps;
-  const { onProgress, silent = false } = options;
+  const { onProgress, silent = false, promoCode, beforeIssue } = options;
   const notify = silent ? quietToast : toast;
   const summary: GenerateSummary = {
     total: 0,
@@ -130,6 +134,15 @@ export async function runGenerationBatch(
         throw new Error("No member(s) provided for certificate generation");
       }
       const total = params.members.length;
+      if (beforeIssue) {
+        const gate = await beforeIssue(total);
+        if (!gate.ok) {
+          notify.dismiss(loadingToast);
+          summary.error = gate.reason;
+          notify.error(gate.reason, { duration: 6000 });
+          return summary;
+        }
+      }
       let generated = 0;
       let done = 0;
       onProgress?.(0, total);
@@ -147,6 +160,7 @@ export async function runGenerationBatch(
       const batchContext: BatchGenerateContext = {
         skipRoleCheck: true,
         tenantCode,
+        promoCode,
         existingNumbers,
         enqueueRenderData: (entry) => pendingRenderData.push(entry),
       };
@@ -205,6 +219,15 @@ export async function runGenerationBatch(
       }
 
       const total = rows.valid.length;
+      if (beforeIssue) {
+        const gate = await beforeIssue(total);
+        if (!gate.ok) {
+          notify.dismiss(loadingToast);
+          summary.error = gate.reason;
+          notify.error(gate.reason, { duration: 6000 });
+          return summary;
+        }
+      }
       let generated = 0;
       let done = 0;
       onProgress?.(0, total);
@@ -222,6 +245,7 @@ export async function runGenerationBatch(
       const batchContext: BatchGenerateContext = {
         skipRoleCheck: true,
         tenantCode,
+        promoCode,
         existingNumbers,
         enqueueRenderData: (entry) => pendingRenderData.push(entry),
       };

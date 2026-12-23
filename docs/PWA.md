@@ -12,7 +12,7 @@ Mengikuti [panduan PWA Next.js](https://nextjs.org/docs/app/guides/progressive-w
 | [`public/icons/`](../public/icons/)                                                                     | Ikon: `icon-192.png`, `icon-512.png` (purpose `any`), `icon-maskable-512.png`, `apple-touch-icon.png` (180px, iOS)                         |
 | [`public/sw.js`](../public/sw.js)                                                                       | Service worker (JavaScript biasa, tidak lewat bundler)                                                                                     |
 | [`public/offline.html`](../public/offline.html)                                                         | Halaman mandiri (HTML + CSS inline, dua bahasa) yang ditampilkan saat navigasi gagal karena offline                                        |
-| [`src/components/shared/ServiceWorkerRegister.tsx`](../src/components/shared/ServiceWorkerRegister.tsx) | Mendaftarkan `/sw.js` (hanya di production), dipasang di kedua root layout (`src/app/(site)/layout.tsx` dan `src/app/(legacy)/layout.tsx`) |
+| [`src/components/shared/ServiceWorkerRegister.tsx`](../src/components/shared/ServiceWorkerRegister.tsx) | Mendaftarkan `/sw.js` di production; di development aktif membatalkan registrasi SW dan menghapus cache `certify-*` agar chunk dev tidak basi. Dipasang di root layout tunggal (`src/app/(site)/layout.tsx`) |
 | [`next.config.js`](../next.config.js)                                                                   | Header khusus `/sw.js`: `Cache-Control: no-cache`, CSP `script-src 'self'`                                                                 |
 | [`scripts/dev/generate-pwa-icons.js`](../scripts/dev/generate-pwa-icons.js)                             | Membuat ulang semua ikon dari `public/favicon.png` (`pnpm pwa:icons`)                                                                      |
 
@@ -23,14 +23,14 @@ Service worker berjalan di sisi browser dan bisa menyajikan data lama ke penggun
 1. **Yang di-cache:** hanya aset statis ber-hash `/_next/static/**` dan `/icons/**` (cache-first), plus `offline.html`, `icon-192.png`, `favicon.png` saat install.
 2. **Tidak pernah di-cache:** HTML halaman (navigasi selalu ke jaringan; offline.html hanya muncul saat jaringan gagal), `/api/*`, dan semua origin lain (Supabase, font, dll). Dengan begitu pengguna yang login tidak mungkin melihat data basi atau data pengguna lain.
 3. Hanya request `GET` dari origin yang sama yang disentuh.
-4. **Setiap kali mengubah `public/sw.js`, naikkan `VERSION`** di bagian atasnya. Cache lama dengan versi berbeda dihapus saat service worker baru aktif.
+4. **Setiap kali mengubah `public/sw.js`, naikkan `VERSION`** di bagian atasnya (saat ini `VERSION = "v2"`, cache `certify-static-v2`). Cache lama dengan versi berbeda dihapus saat service worker baru aktif.
 5. Perubahan pada `manifest.ts` atau ikon tidak butuh menaikkan versi, tetapi browser yang sudah memasang aplikasi memperbaruinya perlahan.
 
-Service worker tidak didaftarkan saat `pnpm dev` agar hot reload tidak membingungkan. Untuk mencobanya lokal: `pnpm build && pnpm start`, lalu buka http://localhost:3000 (localhost dianggap aman, HTTPS tidak wajib). Di server production wajib HTTPS.
+Service worker melewati caching pada `localhost`/`127.0.0.1` (`IS_LOCALHOST` di `public/sw.js`), dan `ServiceWorkerRegister.tsx` membatalkan registrasi SW saat `pnpm dev` agar hot reload tidak menyajikan data basi. Untuk mencobanya lokal: `pnpm build && pnpm start`, lalu buka `http://localhost:3000` (localhost dianggap aman, HTTPS tidak wajib). Di server production wajib HTTPS.
 
 ## Cara menguji
 
-**Otomatis (sudah dijalankan saat fitur ini dibuat, memakai Chrome headless):** service worker `activated` dengan scope `/`, cache `certify-static-v1` terisi, `Page.getInstallabilityErrors` kosong, manifest tanpa galat, halaman offline tampil saat server dimatikan, dan `/api/*` tidak masuk cache.
+**Otomatis (saat fitur ini dibuat, memakai Chrome headless):** service worker `activated` dengan scope `/`, cache `certify-static-v2` (versi saat ini) terisi di non-localhost, `Page.getInstallabilityErrors` kosong, manifest tanpa galat, halaman offline tampil saat server dimatikan, dan `/api/*` tidak masuk cache.
 
 **Manual di Chrome:**
 
@@ -40,7 +40,7 @@ Service worker tidak didaftarkan saat `pnpm dev` agar hot reload tidak membingun
 4. Application → Service workers → centang **Offline** (atau matikan server), muat ulang halaman mana saja: halaman "Anda sedang offline" tampil.
 5. (Opsional) Lighthouse → kategori _Progressive Web App_.
 
-**iOS:** Safari → Bagikan → _Add to Home Screen_. iOS memakai `apple-touch-icon.png` dan meta `apple-mobile-web-app-*` yang diatur di root layout (`src/app/(site)/layout.tsx`, `src/app/(legacy)/layout.tsx`).
+**iOS:** Safari → Bagikan → _Add to Home Screen_. iOS memakai `apple-touch-icon.png` dan meta `apple-mobile-web-app-*` yang diatur di root layout (`src/app/(site)/layout.tsx`).
 
 ## Mengganti logo / nama
 

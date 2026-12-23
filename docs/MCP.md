@@ -16,14 +16,14 @@ Dokumentasi resmi: <https://supabase.com/docs/guides/self-hosting/enable-mcp>
 | Studio          | `supabase-certify-studio`, listen `3000` di dalam container          |
 | Studio MCP port | `192.168.1.173:8300` → `studio:3000` (`STUDIO_MCP_PORT`)             |
 | Reverse proxy   | NPM di LXC **161** (`nginx-proxy`), Access List **MCP** (id `1`)     |
-| URL MCP         | `https://mcp-spbs.certify.web.id/api/mcp` (prod) / `https://mcp-spbs-sertifikat.ubig.web.id/api/mcp` (dev & internal UBIG) |
+| URL MCP         | `https://mcp-spbs.certify.web.id/api/mcp` (prod; konfirmasi hostname prod) / `https://mcp-spbs-sertifikat.ubig.web.id/api/mcp` (dev & internal UBIG) |
 | SSL             | Let's Encrypt, auto-renew lewat NPM (cert id `341`)                  |
 
 Alur request:
 
 ```
 AI client
-  → https://mcp-spbs-certify.ubig.web.id/api/mcp   (TLS, Let's Encrypt)
+  → https://mcp-spbs.certify.web.id/api/mcp   (TLS, Let's Encrypt; konfirmasi hostname prod)
   → NPM (LXC 161) : basic auth Access List "MCP"
   → 192.168.1.173:8300  (Studio)
   → Studio /api/mcp
@@ -129,7 +129,7 @@ Proxy host dibuat lewat API NPM (port admin `8181`), bukan lewat UI:
 
 | Field                                                            | Nilai                              |
 | ---------------------------------------------------------------- | ---------------------------------- |
-| `domain_names`                                                   | `["mcp-spbs-certify.ubig.web.id"]` |
+| `domain_names`                                                   | `["mcp-spbs.certify.web.id"]` *(konfirmasi hostname prod)* |
 | `forward_scheme` / `forward_host` / `forward_port`               | `http` / `192.168.1.173` / `8300`  |
 | `access_list_id`                                                 | `1` (Access List **MCP**)          |
 | `certificate_id`                                                 | `341` (Let's Encrypt)              |
@@ -149,7 +149,7 @@ Endpoint memakai **HTTP Basic** dengan kredensial Access List MCP:
 
 Tanpa header tersebut, NPM mengembalikan `401 Authorization required`. Kredensial disimpan di sisi client sebagai header `Authorization: Basic <base64(user:pass)>`.
 
-> **Jangan** memakai `DASHBOARD_USERNAME`/`DASHBOARD_PASSWORD` dari `.env` Supabase untuk MCP. Itu untuk login Studio dan tidak melewati NPM.
+> **Peringatan keamanan:** Jangan pernah menyimpan token Basic Auth asli di dokumentasi atau repositori. Kredensial sebelumnya sempat ter-commit secara plaintext di file ini — **segera rotasi password** pada NPM Access List `MCP` (id `1`) lalu perbarui konfigurasi di semua client.
 
 ---
 
@@ -166,7 +166,7 @@ Tanpa header tersebut, NPM mengembalikan `401 Authorization required`. Kredensia
   "type": "remote",
   "url": "https://mcp-spbs.certify.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
   "headers": {
-    "Authorization": "Basic bWNwQHViaWcud2ViLmlkOjJkZGZEbDRONVlKN3lyb3pQTFp2"
+    "Authorization": "Basic <BASE64_CREDENTIAL>"
   }
 },
 // Dev & sertifikat internal UBIG (sertifikat.ubig.co.id)
@@ -175,7 +175,7 @@ Tanpa header tersebut, NPM mengembalikan `401 Authorization required`. Kredensia
   "type": "remote",
   "url": "https://mcp-spbs-sertifikat.ubig.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
   "headers": {
-    "Authorization": "Basic bWNwQHViaWcud2ViLmlkOjJkZGZEbDRONVlKN3lyb3pQTFp2"
+    "Authorization": "Basic <BASE64_CREDENTIAL>"
   }
 }
 ```
@@ -188,13 +188,13 @@ Tanpa header tersebut, NPM mengembalikan `401 Authorization required`. Kredensia
     "supabase-certify": {
       "url": "https://mcp-spbs.certify.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
       "headers": {
-        "Authorization": "Basic bWNwQHViaWcud2ViLmlkOjJkZGZEbDRONVlKN3lyb3pQTFp2"
+        "Authorization": "Basic <BASE64_CREDENTIAL>"
       }
     },
     "supabase-sertifikat": {
       "url": "https://mcp-spbs-sertifikat.ubig.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
       "headers": {
-        "Authorization": "Basic bWNwQHViaWcud2ViLmlkOjJkZGZEbDRONVlKN3lyb3pQTFp2"
+        "Authorization": "Basic <BASE64_CREDENTIAL>"
       }
     }
   }
@@ -219,13 +219,14 @@ Dengan cara ini `STUDIO_MCP_BIND=127.0.0.1` sudah cukup.
 ## 6. Verifikasi
 
 ```bash
+# konfirmasi hostname prod terlebih dahulu (tabel §1)
 # tanpa auth → 401
 curl -sS -o /dev/null -w '%{http_code}\n' -X POST \
-  https://mcp-spbs-certify.ubig.web.id/api/mcp
+  https://mcp-spbs.certify.web.id/api/mcp
 
 # dengan auth → 200 + serverInfo
 curl -sS -u 'mcp@ubig.web.id:<password>' -X POST \
-  https://mcp-spbs-certify.ubig.web.id/api/mcp \
+  https://mcp-spbs.certify.web.id/api/mcp \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"probe","version":"1"}}}'
@@ -255,6 +256,7 @@ curl -sS -X POST https://supabase-certify.ubig.web.id/api/mcp  # 403 Access is f
 
 | Tanggal    | Perubahan                                                                                                                                                                                                           |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-22 | Kredensial Basic Auth plaintext dihapus dari §5 (ganti `<BASE64_CREDENTIAL>`, rotasi NPM Access List wajib) dan hostname diselaraskan ke `mcp-spbs.certify.web.id` (konfirmasi prod).                              |
 | 2026-12-02 | `next-devtools-mcp` didaftarkan di `.mcp.json` (bagian 9).                                                                                                                                                          |
 | 2026-12-02 | MCP Studio dipublish ke `192.168.1.173:8300`; proxy host NPM `mcp-spbs-certify.ubig.web.id` + Access List MCP + Let's Encrypt. Percobaan membuka `/mcp` di Envoy dibatalkan karena membuka akses tanpa autentikasi. |
 

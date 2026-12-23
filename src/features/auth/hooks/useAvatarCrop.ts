@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { supabaseClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
+import { removeProfileAvatar, uploadProfileAvatar } from "@/features/profile/storage";
 
 type TranslationFn = (key: string) => string;
 
@@ -27,17 +27,23 @@ export function useAvatarCrop(
   // upload state
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const pendingAvatarFileRef = useRef<string | null>(null);
+  const tempImageUrlRef = useRef("");
 
-  // ── cleanup pending file on unmount ───────────────────────────────────────
+  useEffect(() => {
+    tempImageUrlRef.current = tempImageUrl;
+  }, [tempImageUrl]);
+
+  // ── cleanup pending file and preview object URL on unmount ────────────────
   useEffect(() => {
     return () => {
+      if (tempImageUrlRef.current) {
+        URL.revokeObjectURL(tempImageUrlRef.current);
+        tempImageUrlRef.current = "";
+      }
       const pending = pendingAvatarFileRef.current;
       if (pending) {
         pendingAvatarFileRef.current = null;
-        supabaseClient.storage
-          .from("profile")
-          .remove([pending])
-          .catch((err) => console.error("Failed to cleanup avatar on unmount:", err));
+        void removeProfileAvatar(pending);
       }
     };
   }, []);
@@ -50,8 +56,11 @@ export function useAvatarCrop(
         return;
       }
       if (file.size > 5 * 1024 * 1024) {
-        toast.error("Image must be smaller than 5MB");
+        toast.error(t("profile.messages.fileTooLarge"));
         return;
+      }
+      if (tempImageUrlRef.current) {
+        URL.revokeObjectURL(tempImageUrlRef.current);
       }
       const url = URL.createObjectURL(file);
       setTempImageUrl(url);
@@ -123,22 +132,11 @@ export function useAvatarCrop(
         );
       });
 
-      const fileName = `avatar-${profileId}-${Date.now()}.jpg`;
-      const { data: uploadData, error: uploadError } = await supabaseClient.storage
-        .from("profile")
-        .upload(fileName, blob, { cacheControl: "3600", upsert: true, contentType: "image/jpeg" });
-      if (uploadError) throw uploadError;
-
-      const {
-        data: { publicUrl },
-      } = supabaseClient.storage.from("profile").getPublicUrl(uploadData.path);
+      const { path, publicUrl } = await uploadProfileAvatar(profileId, blob);
       const supersededPending = pendingAvatarFileRef.current;
-      pendingAvatarFileRef.current = uploadData.path;
-      if (supersededPending && supersededPending !== uploadData.path) {
-        supabaseClient.storage
-          .from("profile")
-          .remove([supersededPending])
-          .catch((err) => console.error("Failed to cleanup superseded pending avatar:", err));
+      pendingAvatarFileRef.current = path;
+      if (supersededPending && supersededPending !== path) {
+        void removeProfileAvatar(supersededPending);
       }
       const saved = await onUploaded(publicUrl);
       if (saved === true) {
@@ -147,13 +145,12 @@ export function useAvatarCrop(
         const failedPath = pendingAvatarFileRef.current;
         pendingAvatarFileRef.current = null;
         if (failedPath) {
-          supabaseClient.storage
-            .from("profile")
-            .remove([failedPath])
-            .catch((err) => console.error("Failed to discard unpersisted avatar:", err));
+          void removeProfileAvatar(failedPath);
         }
       }
-      toast.success(t("profile.messages.photoUploaded"));
+      if (saved !== false) {
+        toast.success(t("profile.messages.photoUploaded"));
+      }
     } catch (err) {
       console.error("Avatar upload error:", err);
       toast.error(t("profile.messages.photoUploadFailed"));
@@ -211,10 +208,7 @@ export function useAvatarCrop(
     const pending = pendingAvatarFileRef.current;
     if (!pending) return;
     pendingAvatarFileRef.current = null;
-    supabaseClient.storage
-      .from("profile")
-      .remove([pending])
-      .catch((err) => console.error("Failed to cleanup discarded avatar:", err));
+    void removeProfileAvatar(pending);
   }, []);
 
   return {

@@ -6,7 +6,6 @@ import {
   LANGUAGE_COOKIE,
   LANGUAGE_COOKIE_MAX_AGE,
   createTranslator,
-  getDictionary,
   isLanguage,
   type Language,
   type Translate,
@@ -85,11 +84,9 @@ export function LanguageProvider({ children, initialLanguage }: LanguageProvider
     document.documentElement.lang = language;
   }, [language]);
 
-  const dictionary = getDictionary(language);
   const t = useMemo(() => {
-    void dictionary;
     return createTranslator(language) as LanguageContextType["t"];
-  }, [language, dictionary]);
+  }, [language]);
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t }}>

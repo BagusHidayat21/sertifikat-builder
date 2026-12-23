@@ -34,8 +34,8 @@ export function isDashboardRole(role: Role): boolean {
   return DASHBOARD_ROLES.has(role);
 }
 
-/** "/masuk?next=/invite/abc": a link to an auth page that returns to `next` afterwards. */
-export function authHref(page: "/masuk" | "/daftar", next?: string | null): Route {
+/** "/login?next=/invite/abc": a link to an auth page that returns to `next` afterwards. */
+export function authHref(page: "/login" | "/register", next?: string | null): Route {
   const safe = safeNextPath(next);
   return (safe ? `${page}?${NEXT_PARAM}=${encodeURIComponent(safe)}` : page) as Route;
 }

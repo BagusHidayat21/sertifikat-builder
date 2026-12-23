@@ -61,7 +61,7 @@ export async function RecipientsContent({
     year: "numeric",
     timeZone,
   });
-  const path = orgHref(organization.slug, "penerima");
+  const path = orgHref(organization.slug, "recipients");
   const perPageParam = params.perPage !== PAGE_SIZE ? String(params.perPage) : undefined;
   const resetHref = `${path}${withParams({}, { perPage: perPageParam })}` as Route;
 

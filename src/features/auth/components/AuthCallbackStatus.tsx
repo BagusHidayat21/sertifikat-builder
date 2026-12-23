@@ -19,7 +19,7 @@ export function AuthCallbackStatus() {
           title={t("authPage.callback.failedTitle")}
           lead={t("authPage.callback.failedBody")}
         />
-        <Link href="/masuk" className={buttonStyles({ className: "w-full" })}>
+        <Link href="/login" className={buttonStyles({ className: "w-full" })}>
           {t("authPage.backToSignIn")}
         </Link>
       </div>

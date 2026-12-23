@@ -45,7 +45,7 @@ export async function ClosingCta() {
             <p className="mt-4 text-lg leading-relaxed opacity-90">{t("landing.cta.lead")}</p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link
-                href="/daftar"
+                href="/register"
                 className="inline-flex h-12 items-center rounded-[10px] bg-paper px-6 font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-surface active:scale-[0.97] focus-visible:outline-brand-on motion-reduce:active:scale-100"
               >
                 {t("site.account.signUp")}

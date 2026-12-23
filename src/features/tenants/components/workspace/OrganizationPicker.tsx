@@ -6,22 +6,39 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { getT } from "@/contexts/language/server";
 import type { Organization, Viewer } from "@/lib/auth/session-types";
 import { CreateOrganizationPanel } from "./CreateOrganizationPanel";
-import { IssuerAccessCard } from "./IssuerAccessCard";
+import { IssuerAccessCard, type RecentCertificateSummary } from "./IssuerAccessCard";
 
 interface OrganizationPickerProps {
   viewer: Viewer;
   organizations: Organization[];
+  certificateCount?: number;
+  recentCertificates?: RecentCertificateSummary[];
 }
 
 /**
  * /dashboard. With organizations: pick one. Without: an owner creates the first one; anyone else
- * learns that they need an invitation, or can turn on issuer access for themselves.
+ * gets the personal dashboard hub (certificates, quick verify, join by invite, account links).
  */
-export async function OrganizationPicker({ viewer, organizations }: OrganizationPickerProps) {
+export async function OrganizationPicker({
+  viewer,
+  organizations,
+  certificateCount,
+  recentCertificates,
+}: OrganizationPickerProps) {
   const t = await getT();
 
   if (organizations.length === 0) {
-    return viewer.role === "owner" ? <CreateOrganizationPanel first /> : <IssuerAccessCard />;
+    return viewer.role === "owner" ? (
+      <CreateOrganizationPanel first />
+    ) : (
+      <IssuerAccessCard
+        name={viewer.name}
+        email={viewer.email}
+        emailConfirmed={viewer.emailConfirmed}
+        certificateCount={certificateCount}
+        recentCertificates={recentCertificates}
+      />
+    );
   }
 
   return (
@@ -37,7 +54,7 @@ export async function OrganizationPicker({ viewer, organizations }: Organization
         </div>
         {viewer.role === "owner" && (
           <Link
-            href="/dashboard/baru"
+            href="/dashboard/new"
             className={buttonStyles({ variant: "secondary", size: "sm" })}
           >
             <Plus aria-hidden="true" />

@@ -4,9 +4,9 @@ Empat lapis pengujian, dari yang paling murah:
 
 | Lapis              | Alat                         | Menguji                                                                                                                             | Jalan di CI                                                            |
 | ------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Unit               | Vitest (`pnpm test`)         | Fungsi murni: `lib/`, `features/*/service.ts`, parser, formatter, keamanan path/HTML                                                | Ya, setiap branch/MR                                                   |
+| Unit               | Vitest (`pnpm test`)         | Fungsi murni (60 file `*.test.ts`, 424 test): `lib/`, `features/*/service.ts`, parser, formatter, keamanan path/HTML                | Ya, setiap branch/MR                                                   |
 | E2E smoke          | Playwright (`pnpm test:e2e`) | Halaman publik lewat build production: status HTTP, judul, 404, SSR sertifikat, robots/sitemap                                      | Belum (butuh browser + DB)                                             |
-| Database (pgTAP)   | `pnpm db:test`               | Konvensi skema, isolasi tenant, akses publik, trigger akun, policy storage. Berjalan di Supabase lokal (Docker), selalu di-rollback | Belum (runner butuh Docker)                                            |
+| Database (pgTAP)   | `pnpm db:test`               | 9 file test (`00_conventions`–`08_audit_scaling_rpcs`): konvensi, isolasi tenant, akses publik, trigger, storage, RBAC M2, RPC scaling | Belum (runner butuh Docker)                                            |
 | Keamanan lewat API | `pnpm test:rls`              | RLS, eskalasi role, dan storage lewat REST dengan token sungguhan, terhadap stack lokal atau project uji                            | Tidak (manual, lihat [DATABASE.md §7](DATABASE.md#7-menguji-keamanan)) |
 
 Ditambah pemeriksaan statis: `pnpm typecheck` dan `pnpm lint`. Gabungan cepat: `pnpm check`.
@@ -62,24 +62,25 @@ E2E_BASE_URL=http://localhost:3123 E2E_CERT_NO="NOMOR/SERTIFIKAT/YANG/ADA" pnpm 
 Yang sudah dicakup:
 
 - `/` (`e2e/landing.spec.ts`):
-  - teks dirender di server dalam bahasa Indonesia, plus JSON-LD;
-  - cookie `ecert-language=en` → bahasa Inggris, dan tombol ganti bahasa menyimpan cookie;
+  - teks dirender di server (default bahasa Inggris, cookie `ecert-language=id` → Indonesia), plus JSON-LD;
+  - tombol ganti bahasa menyimpan cookie `ecert-language`;
   - form cek sertifikat → `/search?q=…`;
-  - "Coba gratis" membuka halaman `/daftar` (juga dari menu ponsel);
+  - "Try free" / "Coba gratis" membuka halaman `/register` (juga dari menu ponsel);
   - tidak ada scroll horizontal di 375 px, menu ponsel berfungsi dan tidak menggeser posisi scroll;
   - **axe** (`@axe-core/playwright`, WCAG 2 A/AA): tidak ada pelanggaran `serious`/`critical`, di mode terang dan gelap.
 - Halaman tamu (`e2e/guest-pages.spec.ts`):
   - `/faq`, `/about`, `/search`: status 200, `<title>` dan `h1` benar, axe di dua tema;
   - header menandai halaman aktif (`aria-current`), footer ponsel tetap berdampingan;
-  - `/categories` → `/search` dan `/certificate/x` → `/cek/x` (308);
+  - `/categories` → `/search` dan `/certificate/x` / `/cek/x` → `/verify/x` (308);
   - `/search`: kata kunci terlalu pendek, nomor tidak ditemukan (+ `noindex`), tautan tidak dikenal, nama tanpa hasil (kata kunci ditampilkan ulang + panduan letak nomor), form jalan tanpa JavaScript. Pembersihan kata kunci dan filter `or` diuji di `features/search/service.test.ts`;
   - URL tak dikenal → 404 dari `global-not-found.tsx`; `robots.txt`, `sitemap.xml`.
-- Auth (`e2e/auth.spec.ts`): `/masuk`, `/daftar`, `/lupa-sandi` render; validasi form sebelum mengirim; `?next=` hanya menerima path di situs ini; axe di dua tema.
-- `/cek/<tidak-ada>` → 404 + `noindex`. `/c/redirect/<tidak-ada>` → 404.
-- Dashboard (`e2e/app.spec.ts`):
-  - tanpa login, `/dashboard` dan `/org/…` → 307 ke `/masuk?next=…`, juga tanpa JavaScript;
+- Auth (`e2e/auth.spec.ts`): `/login`, `/register`, `/forgot-password`, `/reset-password` render; validasi form sebelum mengirim; `?next=` hanya menerima path di situs ini; axe di dua tema.
+- Verifikasi (`e2e/verification.spec.ts`):
+  - `/verify/<tidak-ada>` → 404 + `noindex`; `/c/redirect/<tidak-ada>` → 404;
+  - `/verify/<ada>` → 200, nomor sertifikat ada di HTML sebelum JavaScript jalan (bukti SSR), `noindex`; `/search?q=<nomor persis>` langsung membuka `/verify/<nomor>` (butuh `E2E_CERT_NO`).
+- Dashboard (`e2e/app.spec.ts`, login helper di `e2e/support/session.ts`):
+  - tanpa login, `/dashboard`, `/account`, `/my-certificates`, dan `/org/…` → 307 ke `/login?next=…`, juga tanpa JavaScript;
   - dengan akun uji: login membuka organisasi, menu menandai halaman aktif, organisasi orang lain → 404, daftar organisasi lewat pemilih, axe di dua tema.
-- `/cek/<ada>` → 200, nomor sertifikat ada di HTML sebelum JavaScript jalan (bukti SSR), `noindex`; `/search?q=<nomor persis>` langsung membuka `/cek/<nomor>` (butuh `E2E_CERT_NO`).
 
 Halaman yang pindah ke `(site)` (redesign) wajib punya spec sendiri dengan pola yang sama, termasuk axe di dua tema. Helper axe dan tema ada di `e2e/support/a11y.ts`. Teks diambil dari kamus (`import { id } from "../src/contexts/language/translations/id"`), bukan ditulis ulang di test.
 

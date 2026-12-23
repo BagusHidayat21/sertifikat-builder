@@ -94,7 +94,7 @@ export function applyMask(
 ): void {
   if (!mask || mask.type === "none") return;
 
-  ctx.save();
+  // Caller (renderPhotoLayer) owns ctx.save() / ctx.restore() so the clip is released after draw.
   ctx.beginPath();
 
   switch (mask.type) {

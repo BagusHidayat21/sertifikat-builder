@@ -4,10 +4,9 @@ import { Eye, EyeOff } from "lucide-react";
 import { type InputHTMLAttributes, type ReactNode, useId, useState } from "react";
 import { useLanguage } from "@/contexts/language";
 import { cn } from "@/lib/utils";
+import { inputStyles } from "./input-styles";
 
-/** Input look of the redesigned site. Exported for inputs that do not need a label row. */
-export const inputStyles =
-  "h-11 w-full rounded-[10px] border border-line bg-paper px-3.5 text-[0.9375rem] text-ink transition-colors placeholder:text-ink-soft/80 hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-60 aria-[invalid=true]:border-destructive";
+export { inputStyles };
 
 interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
   label: string;

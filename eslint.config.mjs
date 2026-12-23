@@ -71,7 +71,12 @@ const archRules = defineConfig([
   },
   {
     files: ["src/features/**", "src/components/layout/**", "src/contexts/**", "src/hooks/**"],
-    ignores: ["src/features/*/server.ts", "src/features/*/actions.ts"],
+    ignores: [
+      "src/features/*/server.ts",
+      "src/features/*/server-queries.ts",
+      "src/features/*/actions.ts",
+      "src/features/*/actions/*.ts",
+    ],
     rules: { "no-restricted-imports": ["error", { patterns: [serverOnly, serverDataOnly] }] },
   },
   {
@@ -88,7 +93,12 @@ const archRules = defineConfig([
   {
     // Feature DAL files and Server Actions may use the server Supabase client, but never the
     // service role key.
-    files: ["src/features/*/server.ts", "src/features/*/actions.ts"],
+    files: [
+      "src/features/*/server.ts",
+      "src/features/*/server-queries.ts",
+      "src/features/*/actions.ts",
+      "src/features/*/actions/*.ts",
+    ],
     rules: { "no-restricted-imports": ["error", { patterns: [serverOnly] }] },
   },
 ]);
@@ -98,16 +108,15 @@ const eslintConfig = defineConfig([
   ...nextTs,
   ...archRules,
   {
-    // Existing code predates the React Compiler rules / strict typing. They are reported as warnings
-    // so `pnpm lint` passes today; fix them gradually and then promote them back to "error".
+    // Enforce React Compiler rules and strict typing with zero warnings backlog.
     rules: {
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/refs": "warn",
-      "react-hooks/preserve-manual-memoization": "warn",
-      "react-hooks/static-components": "warn",
-      "react-hooks/immutability": "warn",
-      "@typescript-eslint/no-explicit-any": "warn",
-      "@typescript-eslint/no-empty-object-type": "warn",
+      "react-hooks/set-state-in-effect": "error",
+      "react-hooks/refs": "error",
+      "react-hooks/preserve-manual-memoization": "error",
+      "react-hooks/static-components": "error",
+      "react-hooks/immutability": "error",
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-empty-object-type": "error",
     },
   },
   globalIgnores([

@@ -2,15 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { DASHBOARD_ROLES } from "@/features/auth/roles";
 import { checkPath } from "@/features/verification/service";
-import { requireRole } from "@/lib/auth/server-auth";
+import { checkTenantAccess, getSupabaseAdmin, requireRole } from "@/lib/auth/server-auth";
 import { renderCertificateEmail } from "@/lib/email/templates";
 import { formatDate } from "@/lib/i18n/format";
 import { stripCrlf } from "@/lib/security/html";
-import { createSessionServerClient } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/utils/site-url";
-
-// Force Node.js runtime (nodemailer isn't supported on Edge runtime)
-export const runtime = "nodejs";
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 
@@ -128,6 +124,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid recipient email" }, { status: 400 });
     }
 
+    // Authorize against the certificate's owning organization when certificateId is provided.
+    let verifiedTenantId: string | null = null;
+    if (body.certificateId) {
+      const admin = getSupabaseAdmin();
+      const { data: certRow, error: certErr } = await admin
+        .from("certificates")
+        .select("tenant_id")
+        .eq("id", body.certificateId)
+        .maybeSingle();
+      if (certErr) {
+        console.error("/api/send-certificate cert lookup failed", certErr.message);
+        return NextResponse.json({ error: "Failed to verify certificate" }, { status: 500 });
+      }
+      if (!certRow) {
+        return NextResponse.json({ error: "Certificate not found" }, { status: 404 });
+      }
+      const access = await checkTenantAccess(auth.ctx, certRow.tenant_id);
+      if (!access.ok) return access.response;
+      verifiedTenantId = certRow.tenant_id;
+    }
+
     let mainFile: ImageFile;
     let scoreFile: ImageFile | null = null;
     try {
@@ -181,9 +198,7 @@ export async function POST(req: NextRequest) {
           );
 
     const siteUrl = getSiteUrl();
-    const verifyUrl = body.certificateNo
-      ? `${siteUrl}${checkPath(body.certificateNo)}`
-      : undefined;
+    const verifyUrl = body.certificateNo ? `${siteUrl}${checkPath(body.certificateNo)}` : undefined;
 
     const info = await transporter.sendMail({
       from,
@@ -222,13 +237,13 @@ export async function POST(req: NextRequest) {
     // If using Ethereal, provide preview URL for dev
     const previewUrl = nodemailer.getTestMessageUrl?.(info) || undefined;
 
-    if (body.certificateId) {
+    if (body.certificateId && verifiedTenantId) {
       try {
-        const sb = await createSessionServerClient();
-        await sb
+        await getSupabaseAdmin()
           .from("certificates")
           .update({ email_sent_at: new Date().toISOString() })
-          .eq("id", body.certificateId);
+          .eq("id", body.certificateId)
+          .eq("tenant_id", verifiedTenantId);
       } catch (trackErr) {
         console.error("/api/send-certificate email_sent_at update failed", trackErr);
       }

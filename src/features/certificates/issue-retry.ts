@@ -1,4 +1,4 @@
-import type { QuickGenerateParams } from "./components/generate/QuickGenerateModal";
+import type { IssueGenerateParams } from "./types";
 
 const MAX_BATCH_NAME_LENGTH = 120;
 
@@ -17,13 +17,13 @@ export function suggestBatchNameFromFilename(fileName: string): string {
 }
 
 /**
- * Builds a narrower `QuickGenerateParams` containing only the failed row/member indices from a
+ * Builds a narrower `IssueGenerateParams` containing only the failed row/member indices from a
  * previous run so the operator can retry failures without duplicating already-issued certificates.
  */
 export function buildRetryGenerateParams(
-  previous: QuickGenerateParams,
+  previous: IssueGenerateParams,
   failedIndices: readonly (number | undefined)[],
-): { params: QuickGenerateParams; total: number } | null {
+): { params: IssueGenerateParams; total: number } | null {
   const uniqueIndices = [
     ...new Set(
       failedIndices.filter(
@@ -48,7 +48,7 @@ export function buildRetryGenerateParams(
   if (previous.members && previous.members.length > 0) {
     const failedMembers = uniqueIndices
       .map((i) => previous.members?.[i])
-      .filter((member): member is NonNullable<QuickGenerateParams["members"]>[number] =>
+      .filter((member): member is NonNullable<IssueGenerateParams["members"]>[number] =>
         Boolean(member),
       );
     if (failedMembers.length === 0) return null;

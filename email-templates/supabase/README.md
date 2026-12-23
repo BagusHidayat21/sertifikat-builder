@@ -1,17 +1,19 @@
 # Template Email Supabase Auth (Certify)
 
-Semua template mengikuti palet & gaya [Design System Certify](../../docs/DESIGN_SYSTEM.md) (`#0F6FD1`, `#0E2A47`, `#4A6580`, `#F4F7FB`, `#D9E2EC`, `#FFFFFF`, `#925900` / `#FDF3E3`, radius `10px` / `16px`).
+Semua template mengikuti palet & gaya [Design System Certify](../../docs/DESIGN_SYSTEM.md) (`#0F6FD1`, `#0E2A47`, `#4A6580`, `#F4F7FB`, `#D9E2EC`, `#FFFFFF`, `#925900` / `#FDF3E3`, radius kartu `12px` / tombol `10px`).
 
 ## Daftar File & Subjek yang Disarankan
 
 | File | Jenis Email | Subjek yang Disarankan | Variabel GoTrue |
 | --- | --- | --- | --- |
-| `confirm-signup.html` | Konfirmasi pendaftaran | `Konfirmasi email akun Certify Anda` | `{{ .Email }}`, `{{ .ConfirmationURL }}` |
-| `reset-password.html` | Atur ulang kata sandi | `Atur ulang kata sandi Certify Anda` | `{{ .Email }}`, `{{ .ConfirmationURL }}` |
-| `magic-link.html` | Tautan masuk sekali pakai | `Tautan masuk ke akun Certify Anda` | `{{ .Email }}`, `{{ .ConfirmationURL }}` |
-| `change-email.html` | Ganti alamat email | `Konfirmasi perubahan email akun Certify` | `{{ .Email }}`, `{{ .NewEmail }}`, `{{ .ConfirmationURL }}` |
-| `invite-user.html` | Undangan akun baru | `Anda diundang bergabung ke Certify` | `{{ .Email }}`, `{{ .ConfirmationURL }}` |
-| `reauthentication.html` | Kode verifikasi ulang (OTP) | `Kode verifikasi keamanan Certify Anda` | `{{ .Email }}`, `{{ .Token }}` |
+| `confirm-signup.html` | Konfirmasi pendaftaran | `Konfirmasi email akun Certify Anda` | `{{ .SiteURL }}`, `{{ .Email }}`, `{{ .ConfirmationURL }}` |
+| `reset-password.html` | Atur ulang kata sandi | `Atur ulang kata sandi Certify Anda` | `{{ .SiteURL }}`, `{{ .Email }}`, `{{ .ConfirmationURL }}` |
+| `magic-link.html` | Tautan masuk sekali pakai | `Tautan masuk ke akun Certify Anda` | `{{ .SiteURL }}`, `{{ .Email }}`, `{{ .ConfirmationURL }}` |
+| `change-email.html` | Ganti alamat email | `Konfirmasi perubahan email akun Certify` | `{{ .SiteURL }}`, `{{ .Email }}`, `{{ .NewEmail }}`, `{{ .ConfirmationURL }}` |
+| `invite-user.html` | Undangan akun baru | `Anda diundang bergabung ke Certify` | `{{ .SiteURL }}`, `{{ .Email }}`, `{{ .ConfirmationURL }}` |
+| `reauthentication.html` | Kode verifikasi ulang (OTP) | `Kode verifikasi keamanan Certify Anda` | `{{ .SiteURL }}`, `{{ .Email }}`, `{{ .Token }}` |
+
+> `{{ .SiteURL }}` dipakai di seluruh template untuk logo (`{{ .SiteURL }}/headerdark.png`) dan tautan beranda/footer, serta di `change-email.html` untuk tautan `{{ .SiteURL }}/forgot-password`. Pastikan `SITE_URL` di Supabase Auth mengarah ke URL publik aplikasi.
 
 ## Cara Pasang di Supabase Self-Hosted (GoTrue)
 

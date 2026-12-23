@@ -6,7 +6,7 @@ import {
   uploadTemplatePhoto,
   deleteTemplatePhoto,
   validateImageFile,
-} from "@/features/templates/photo-storage";
+} from "@/features/templates/storage";
 
 export function usePhotoLayers(
   configMode: "certificate" | "score",

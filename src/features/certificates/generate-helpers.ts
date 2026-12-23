@@ -52,6 +52,8 @@ export interface GenerateRunOptions {
 export interface BatchGenerateContext {
   skipRoleCheck?: boolean;
   skipCacheInvalidation?: boolean;
+  /** Tenant's unique uppercase prefix code (e.g. `UBIG`) for default `{CODE}-{YYMMDD}-{SEQ:03}` numbering. */
+  tenantCode?: string | null;
   /** Pre-fetched taken numbers for manual Excel/member inputs; updated as certificates are created. */
   existingNumbers?: Set<string>;
   /** Buffers render-data rows to be upserted in batches instead of 1 query per certificate. */

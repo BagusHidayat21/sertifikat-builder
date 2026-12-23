@@ -9,9 +9,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlignCenterHorizontal, AlignCenterVertical, Trash2, QrCode } from "lucide-react";
+import { Trash2, QrCode } from "lucide-react";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import type { QRCodeLayerConfig } from "@/types/template-layout";
+import { PositionControls } from "./shared/PositionControls";
 
 interface QRLayerSectionProps {
   qrLayers: QRCodeLayerConfig[];
@@ -43,34 +44,36 @@ export function QRLayerSection({
   const selectedQR = qrLayers.find((l) => l.id === selectedQRLayerId);
 
   return (
-    <div className="border-t border-gray-200 dark:border-gray-800 pt-4">
+    <div className={selectedQRLayerId ? "shrink-0" : "flex min-h-0 flex-1 flex-col"}>
       {/* Section Header */}
-      <div className="flex items-center justify-between mb-3 sm:mb-4 gap-2">
-        <h2 className="text-sm sm:text-base md:text-lg font-semibold text-gray-900 dark:text-gray-100">
-          QR Code Layers ({qrLayers.length})
-        </h2>
+      <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-ink">QR Code Layers ({qrLayers.length})</h2>
         <Button
           variant="outline"
           size="sm"
           onClick={addQRCodeLayer}
-          className="h-7 sm:h-8 px-2 sm:px-3 text-xs sm:text-sm"
+          className="h-8 rounded-lg px-2.5 text-xs font-semibold"
         >
-          <QrCode className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-2" />
-          <span className="hidden sm:inline">Add QR Code</span>
+          <QrCode className="mr-1 size-3.5" aria-hidden="true" />
+          <span>Add QR Code</span>
         </Button>
       </div>
 
       {/* QR Layers List */}
-      <div className="space-y-2 max-h-48 sm:max-h-64 overflow-y-auto">
+      <div
+        className={`space-y-1.5 overflow-y-auto pr-1 ${
+          selectedQRLayerId ? "max-h-48 sm:max-h-56" : "min-h-0 flex-1"
+        }`}
+      >
         {qrLayers.map((layer) => {
           const isSelected = selectedQRLayerId === layer.id;
           return (
             <div
               key={layer.id}
-              className={`flex items-center justify-between p-2 sm:p-3 rounded-lg border-2 cursor-pointer transition-all ${
+              className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 transition-colors ${
                 isSelected
-                  ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10"
-                  : "border-gray-200 hover:border-gray-300 dark:border-gray-700 dark:hover:border-gray-600"
+                  ? "border-brand bg-brand/5"
+                  : "border-line bg-paper hover:border-ink/25 hover:bg-surface/50"
               }`}
               onClick={() => {
                 setSelectedQRLayerId(layer.id);
@@ -78,14 +81,17 @@ export function QRLayerSection({
                 setSelectedPhotoLayerId(null);
               }}
             >
-              <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
-                <QrCode className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600 dark:text-gray-400 flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium text-xs sm:text-sm text-gray-900 dark:text-gray-100 truncate">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <QrCode
+                  className={`size-4 shrink-0 ${isSelected ? "text-brand-strong" : "text-ink-soft"}`}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs font-semibold text-ink sm:text-[0.8125rem]">
                     {layer.id}
                   </div>
-                  <div className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 truncate">
-                    {Math.round(layer.width)}x{Math.round(layer.height)}px
+                  <div className="truncate text-[0.6875rem] text-ink-soft">
+                    {Math.round(layer.width)}×{Math.round(layer.height)}px
                   </div>
                 </div>
               </div>
@@ -96,7 +102,7 @@ export function QRLayerSection({
                   e.stopPropagation();
                   deleteQRLayer(layer.id);
                 }}
-                className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/30 h-7 w-7 sm:h-8 sm:w-auto sm:px-2 p-0 flex-shrink-0"
+                className="size-7 shrink-0 p-0 text-danger hover:bg-danger/10 hover:text-danger"
               >
                 <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
               </Button>
@@ -115,77 +121,35 @@ export function QRLayerSection({
           </div>
           <div className="space-y-3">
             {/* Position */}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label className="text-xs">{t("configure.xPosition")} (px)</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  max={templateImageDimensions?.width || STANDARD_CANVAS_WIDTH}
-                  step="1"
-                  value={Math.round(
-                    (selectedQR.xPercent !== undefined && selectedQR.xPercent !== null
-                      ? selectedQR.xPercent
-                      : selectedQR.x / STANDARD_CANVAS_WIDTH) *
-                      (templateImageDimensions?.width || STANDARD_CANVAS_WIDTH),
-                  )}
-                  onChange={(e) => {
-                    const templateWidth = templateImageDimensions?.width || STANDARD_CANVAS_WIDTH;
-                    const xPx = Number(e.target.value);
-                    updateQRLayer(selectedQR.id, { x: xPx, xPercent: xPx / templateWidth });
-                  }}
-                  className="h-8 text-xs"
-                />
-              </div>
-              <div>
-                <Label className="text-xs">{t("configure.yPosition")} (px)</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  max={templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT}
-                  step="1"
-                  value={Math.round(
-                    (selectedQR.yPercent !== undefined && selectedQR.yPercent !== null
-                      ? selectedQR.yPercent
-                      : selectedQR.y / STANDARD_CANVAS_HEIGHT) *
-                      (templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT),
-                  )}
-                  onChange={(e) => {
-                    const templateHeight =
-                      templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT;
-                    const yPx = Number(e.target.value);
-                    updateQRLayer(selectedQR.id, { y: yPx, yPercent: yPx / templateHeight });
-                  }}
-                  className="h-8 text-xs"
-                />
-              </div>
-            </div>
-            {onCenter && (
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onCenter(selectedQR.id, "x")}
-                  className="h-7 text-[11px] gap-1"
-                  title={t("configure.centerHorizontal")}
-                >
-                  <AlignCenterHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="truncate">{t("configure.centerHorizontal")}</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onCenter(selectedQR.id, "y")}
-                  className="h-7 text-[11px] gap-1"
-                  title={t("configure.centerVertical")}
-                >
-                  <AlignCenterVertical className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="truncate">{t("configure.centerVertical")}</span>
-                </Button>
-              </div>
-            )}
+            <PositionControls
+              x={
+                (selectedQR.xPercent !== undefined && selectedQR.xPercent !== null
+                  ? selectedQR.xPercent
+                  : selectedQR.x / STANDARD_CANVAS_WIDTH) *
+                (templateImageDimensions?.width || STANDARD_CANVAS_WIDTH)
+              }
+              y={
+                (selectedQR.yPercent !== undefined && selectedQR.yPercent !== null
+                  ? selectedQR.yPercent
+                  : selectedQR.y / STANDARD_CANVAS_HEIGHT) *
+                (templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT)
+              }
+              maxX={templateImageDimensions?.width || STANDARD_CANVAS_WIDTH}
+              maxY={templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT}
+              onChangeX={(xPx) => {
+                const templateWidth = templateImageDimensions?.width || STANDARD_CANVAS_WIDTH;
+                updateQRLayer(selectedQR.id, { x: xPx, xPercent: xPx / templateWidth });
+              }}
+              onChangeY={(yPx) => {
+                const templateHeight = templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT;
+                updateQRLayer(selectedQR.id, { y: yPx, yPercent: yPx / templateHeight });
+              }}
+              onCenter={onCenter ? (axis) => onCenter(selectedQR.id, axis) : undefined}
+              xLabel={`${t("configure.xPosition")} (px)`}
+              yLabel={`${t("configure.yPosition")} (px)`}
+              centerXLabel={t("configure.centerHorizontal")}
+              centerYLabel={t("configure.centerVertical")}
+            />
 
             {/* Size */}
             <div>

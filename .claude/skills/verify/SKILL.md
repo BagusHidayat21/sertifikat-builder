@@ -7,9 +7,7 @@ description: Verify a change in Certify before committing or asking for review â
 
 Jalankan berurutan. Berhenti dan perbaiki di langkah pertama yang gagal; jangan melaporkan "selesai" bila ada langkah yang dilewati. Kalau ada yang dilewati, sebutkan langkahnya dan alasannya.
 
-```bash
-export PATH=$HOME/.nvm/versions/node/v24.22.3/bin:$PATH
-```
+Pastikan Node.js >=24 tersedia di `PATH` sebelum menjalankan perintah di bawah.
 
 ## 1. Statis + unit (wajib, Â±1 menit)
 
@@ -18,7 +16,7 @@ pnpm check        # next typegen + tsc, eslint, vitest
 ```
 
 - `typecheck`: 0 error. Error `RouteImpl<string>` berarti `href` bukan rute yang ada (typedRoutes).
-- `lint`: **0 error**. Jumlah warning tidak boleh naik dari baseline (lihat ROADMAP 5.2; per Des 2026: 80). Bandingkan dengan `git stash` bila ragu.
+- `lint`: **0 error, 0 warning** (semua 7 aturan ketat di `eslint.config.mjs` diset `"error"`).
 - `test`: semua lolos. Fungsi murni baru tanpa test = belum selesai.
 
 ## 2. Build production (wajib bila menyentuh `src/`, config, atau dependency)
@@ -65,7 +63,7 @@ Semua pgTAP harus `ok`. Bila menyentuh akses lewat API, jalankan juga `pnpm test
 
 ## 6. Uji manual singkat (UI)
 
-Light/dark, mobile, ganti bahasa id/en, dan aksi utama halaman (contoh `/cek`: unduh PDF/PNG, bagikan, salin tautan).
+Light/dark, mobile, ganti bahasa id/en, dan aksi utama halaman (contoh `/verify`: unduh PDF/PNG, bagikan, salin tautan).
 
 Untuk halaman `(site)` (desain baru): ambil screenshot Playwright di 1440, 820, dan 375 px, terang dan gelap, lalu **lihat gambarnya**. Cek: tidak ada scroll horizontal, tidak ada elemen yang saling menutupi, teks tidak terpotong, dan semua warna dari token ([docs/DESIGN_SYSTEM.md](../../../docs/DESIGN_SYSTEM.md)). Simpan screenshot di folder scratchpad, jangan di repo. Spec E2E halaman itu wajib lolos axe.
 

@@ -7,10 +7,15 @@ import {
   getTemplateImageUrl,
   getTemplateScoreImageUrl,
   saveTemplateLayout,
-  getTemplateLayout,
 } from "@/features/templates";
+import { migrateLayoutToV11 } from "./configure/migrate-layout";
 import { toast } from "sonner";
-import type { TemplateLayoutConfig, TextLayerConfig, PrintSettings } from "@/types/template-layout";
+import type {
+  NumberingConfig,
+  TemplateLayoutConfig,
+  TextLayerConfig,
+  PrintSettings,
+} from "@/types/template-layout";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { useLanguage } from "@/contexts/language";
 
@@ -45,9 +50,9 @@ import {
 } from "./configure/history";
 
 interface ConfigurePageOptions {
-  /** The template to edit; by default read from ?template= (legacy /templates/configure). */
+  /** The template to edit; by default read from ?template=. */
   templateId?: string;
-  /** Where to go after saving or when the template is missing. Default: the legacy list. */
+  /** Where to go after saving or when the template is missing. */
   exitHref?: Route;
 }
 
@@ -57,8 +62,6 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
   const searchParams = useSearchParams();
   const templateId = options.templateId ?? searchParams?.get("template");
   const exitHref: Route = options.exitHref ?? "/dashboard";
-  // The new dashboard sets the title through metadata; only the legacy page sets it here.
-  const managesTitle = options.templateId === undefined;
 
   const baseState = useConfigureState();
   const {
@@ -139,9 +142,11 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
   };
   const dragState = useConfigureDrag(dragCtx);
 
-  const existingLayoutRef = useRef<Awaited<ReturnType<typeof getTemplateLayout>> | null>(null);
+  const existingLayoutRef = useRef<TemplateLayoutConfig | null>(null);
   // Printing on pre-printed paper: edited in the sidebar, saved with the layout.
   const [printSettings, setPrintSettings] = useState<PrintSettings>({});
+  // Certificate numbering pattern: null = use organization default ({CODE}-{YYMMDD}-{SEQ:03}).
+  const [numberingConfig, setNumberingConfig] = useState<NumberingConfig | null>(null);
   const lastCertDimensionsRef = useRef<{ width: number; height: number } | null>(null);
   const lastScoreDimensionsRef = useRef<{ width: number; height: number } | null>(null);
 
@@ -161,6 +166,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     certificateQRLayers: qrState.certificateQRLayers,
     scoreQRLayers: qrState.scoreQRLayers,
     printSettings,
+    numberingConfig,
   };
   const currentSerialized = serializeEditorSnapshot(currentSnapshot);
   const isDirty = savedSerialized !== null && currentSerialized !== savedSerialized;
@@ -217,6 +223,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
       setCertificateQRLayers(snapshot.certificateQRLayers);
       setScoreQRLayers(snapshot.scoreQRLayers);
       setPrintSettings(snapshot.printSettings);
+      setNumberingConfig(snapshot.numberingConfig ?? null);
       setJustSaved(false);
     },
     [
@@ -259,9 +266,12 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
   }, [isDirty]);
 
   useEffect(() => {
+    let cancelled = false;
     let timeoutId: NodeJS.Timeout;
     async function loadTemplate() {
-      timeoutId = setTimeout(() => setLoading(false), 10000);
+      timeoutId = setTimeout(() => {
+        if (!cancelled) setLoading(false);
+      }, 10000);
       if (!templateId) {
         toast.error(t("configure.noTemplateId"));
         router.push(exitHref);
@@ -269,100 +279,22 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
       }
       try {
         const tpl = await getTemplate(templateId);
+        if (cancelled) return;
         if (!tpl) {
           toast.error(t("configure.templateNotFound"));
           router.push(exitHref);
           return;
         }
         setTemplate(tpl);
-        const titleToSet = `Configure ${tpl.name} | Certify - Certificate Platform`;
-        const setTitle = (title: string) => {
-          if (typeof document !== "undefined") document.title = title;
-        };
-        if (managesTitle) {
-          setTitle(titleToSet);
-          [50, 200, 500].forEach((d) => setTimeout(() => setTitle(titleToSet), d));
-        }
 
-        const imgUrl = await getTemplateImageUrl(tpl);
+        const imgUrl = getTemplateImageUrl(tpl);
         setTemplateImageUrl(imgUrl);
 
-        const existingLayout = await getTemplateLayout(templateId);
-        const isV11Layout = existingLayout?.version === "1.1";
-        if (!isV11Layout && existingLayout?.certificate?.textLayers) {
-          const hasDesc = existingLayout.certificate.textLayers.some(
-            (l: TextLayerConfig) => l.id === "description",
-          );
-          existingLayout.certificate.textLayers = existingLayout.certificate.textLayers.map(
-            (l: TextLayerConfig) =>
-              l.id === "description"
-                ? {
-                    ...l,
-                    defaultText:
-                      l.defaultText ||
-                      "Penghargaan diberikan kepada yang bersangkutan atas dedikasi dan kontribusinya",
-                    useDefaultText: true,
-                  }
-                : l,
-          );
-          if (!hasDesc)
-            existingLayout.certificate.textLayers.push({
-              id: "description",
-              x: 400,
-              y: 390,
-              xPercent: 400 / STANDARD_CANVAS_WIDTH,
-              yPercent: 390 / STANDARD_CANVAS_HEIGHT,
-              fontSize: 18,
-              color: "#000000",
-              fontWeight: "normal",
-              fontFamily: "Arial",
-              textAlign: "center",
-              maxWidth: 480,
-              lineHeight: 1.4,
-              visible: true,
-              defaultText:
-                "Penghargaan diberikan kepada yang bersangkutan atas dedikasi dan kontribusinya",
-              useDefaultText: true,
-            } as TextLayerConfig);
-        }
-        if (!isV11Layout && existingLayout?.score?.textLayers) {
-          const hasDesc = existingLayout.score.textLayers.some(
-            (l: TextLayerConfig) => l.id === "description",
-          );
-          existingLayout.score.textLayers = existingLayout.score.textLayers.map(
-            (l: TextLayerConfig) =>
-              l.id === "description"
-                ? {
-                    ...l,
-                    defaultText:
-                      l.defaultText ||
-                      "Penghargaan diberikan kepada yang bersangkutan atas dedikasi dan kontribusinya",
-                    useDefaultText: true,
-                  }
-                : l,
-          );
-          if (!hasDesc)
-            existingLayout.score.textLayers.push({
-              id: "description",
-              x: 400,
-              y: 390,
-              xPercent: 400 / STANDARD_CANVAS_WIDTH,
-              yPercent: 390 / STANDARD_CANVAS_HEIGHT,
-              fontSize: 18,
-              color: "#000000",
-              fontWeight: "normal",
-              fontFamily: "Arial",
-              textAlign: "center",
-              maxWidth: 480,
-              lineHeight: 1.4,
-              visible: true,
-              defaultText:
-                "Penghargaan diberikan kepada yang bersangkutan atas dedikasi dan kontribusinya",
-              useDefaultText: true,
-            } as TextLayerConfig);
-        }
+        // getTemplate() already loads layout_config; skip the redundant second round-trip.
+        const existingLayout = migrateLayoutToV11(tpl.layout_config ?? null);
         existingLayoutRef.current = existingLayout;
         setPrintSettings(existingLayout?.print ?? {});
+        setNumberingConfig(existingLayout?.numbering ?? null);
 
         const certImgUrl = (imgUrl || tpl.certificate_image_url || tpl.image_path) as string;
         if (certImgUrl) {
@@ -461,6 +393,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     }
     loadTemplate();
     return () => {
+      cancelled = true;
       if (timeoutId) clearTimeout(timeoutId);
     };
   }, [templateId, router]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -787,9 +720,15 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
       // would switch the renderer's built-in position adjustments on again.
       version: existingLayoutRef.current?.version ?? "1.0",
       lastSavedAt: new Date().toISOString(),
-      // The editor does not manage numbering or PDF backgrounds; keep what the template already has.
-      ...(existingLayoutRef.current?.numbering
-        ? { numbering: existingLayoutRef.current.numbering }
+      // Certificate numbering: null removes it so issuing falls back to the per-tenant default.
+      ...(numberingConfig?.certificateNo?.trim() && numberingConfig?.sequenceKey?.trim()
+        ? {
+            numbering: {
+              ...numberingConfig,
+              certificateNo: numberingConfig.certificateNo.trim(),
+              sequenceKey: numberingConfig.sequenceKey.trim(),
+            },
+          }
         : {}),
       ...(existingLayoutRef.current?.pdfBackground
         ? { pdfBackground: existingLayoutRef.current.pdfBackground }
@@ -829,6 +768,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     qrState.certificateQRLayers,
     qrState.scoreQRLayers,
     printSettings,
+    numberingConfig,
   ]);
 
   const handleSave = useCallback(async () => {
@@ -922,6 +862,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
       setCertificatePhotoLayers(merged.certificate?.photoLayers ?? []);
       setCertificateQRLayers(merged.certificate?.qrLayers ?? []);
       setPrintSettings(merged.print ?? {});
+      setNumberingConfig(merged.numbering ?? null);
 
       if (template?.is_dual_template && merged.score) {
         const backDims = scoreImageDimensions ?? frontDims;
@@ -1022,6 +963,8 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     justSaved,
     printSettings,
     setPrintSettings,
+    numberingConfig,
+    setNumberingConfig,
     t,
     router,
   };

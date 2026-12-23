@@ -16,15 +16,16 @@ Dokumen ini menerjemahkan best practice Next.js 16 ke kondisi nyata Certify. Ruj
 
 ## 1. Kondisi saat ini (Desember 2026)
 
-| Aspek                                                                                  | Status                                                                                                                                           |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Halaman tamu (`/`, `/about`, `/faq`, `/search`, `/cek`, `/c/redirect`)                 | **Server Component** di `(site)/(main)`, island client kecil (aksi unduh, menu)                                                                  |
-| Halaman auth (`/masuk`, `/daftar`, lupa/atur ulang sandi, `/auth/callback`, `/invite`) | `page.tsx` server (metadata, `searchParams`) + form client di `features/auth`                                                                    |
-| Dashboard                                                                              | Dibangun ulang di `(site)/(app)` (`/dashboard`, `/org/[org]/…`) sebagai Server Component; bagian yang belum pindah masih di `(legacy)` (fase R5) |
-| Auth                                                                                   | Session di cookie ([ADR 0007](adr/0007-session-in-cookies.md)). Halaman memakai `lib/auth/session.ts`; API tetap `Authorization: Bearer`         |
-| i18n                                                                                   | Bahasa dipilih di client (localStorage) → metadata belum dilokalkan                                                                              |
-| Caching                                                                                | Belum memakai Cache Components. Ada cache client lama di `lib/cache/`                                                                            |
-| Tipe                                                                                   | `strict`, `typedRoutes`, build gagal bila ada error tipe                                                                                         |
+| Aspek                                                                                    | Status                                                                                                                                      |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Halaman tamu (`/`, `/about`, `/faq`, `/search`, `/verify/[...certificate_no]`, `/c/redirect/[id]`) | **Server Component** di `(site)/(main)`, island client kecil (aksi unduh, menu). Rute lama `/cek/*` & `/certificate/*` 308-redirect ke `/verify/*` |
+| Halaman auth (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/auth/callback`, `/invite/[token]`) | `page.tsx` server (metadata, `searchParams`) + form client di `features/auth`                                                               |
+| Dashboard                                                                                | Seluruhnya di `(site)/(app)` (`/dashboard`, `/dashboard/new`, `/account`, `/my-certificates`, `/org/[org]/…`) sebagai Server Component       |
+| Auth                                                                                     | Session di cookie ([ADR 0007](adr/0007-session-in-cookies.md)). Halaman/Action memakai `lib/auth/session.ts`; API tetap `Authorization: Bearer` |
+| i18n                                                                                     | `DEFAULT_LANGUAGE = "en"`; `getLanguage()` memeriksa cookie `ecert-language` lalu `Accept-Language` (`getT()` di server, `LanguageProvider` di client) |
+| Caching                                                                                  | `React.cache()` di DAL server; cache client lama `lib/cache/` sudah dihapus                                                                 |
+| Env & observability                                                                      | `src/lib/env.ts` (zod) dipanggil dari `src/instrumentation.ts` saat startup Node.js                                                         |
+| Tipe & lint                                                                              | `strict`, `typedRoutes`, build gagal bila ada error tipe; semua 7 aturan React Compiler & strict TS `"error"` (0 error, 0 warning)          |
 
 Langkah berikutnya: [ROADMAP.md](ROADMAP.md).
 
@@ -37,22 +38,22 @@ Langkah berikutnya: [ROADMAP.md](ROADMAP.md).
 Pola standar halaman yang menampilkan data:
 
 ```tsx
-// src/app/(site)/(main)/cek/[...certificate_no]/page.tsx — Server Component (disederhanakan)
+// src/app/(site)/(main)/verify/[...certificate_no]/page.tsx — Server Component (disederhanakan)
 import { notFound } from "next/navigation";
 import { getPublicCertificate } from "@/features/verification/server";
-import { CekView } from "@/features/verification/components/CekView";
+import { VerifyView } from "@/features/verification/components/VerifyView";
 
-export default async function CekPage({ params }: PageProps<"/cek/[...certificate_no]">) {
+export default async function VerifyPage({ params }: PageProps<"/verify/[...certificate_no]">) {
   const { certificate_no } = await params;
   const certificate = await getPublicCertificate(certificate_no.join("/"));
   if (!certificate) notFound();
-  return <CekView certificate={certificate} />; // "use client" di dalam CekView
+  return <VerifyView certificate={certificate} />; // "use client" di dalam VerifyView
 }
 ```
 
 - Props dari server ke client harus **serializable** (objek biasa, string, angka, array; bukan fungsi, `Date` dikirim sebagai string).
 - Kirim hanya field yang dibutuhkan view. Untuk data publik, kolomnya dibatasi di query (`CERT_SELECT_PUBLIC`).
-- Provider di root layout (`ThemeProvider`, `LanguageProvider`, `AuthProvider`, `ModalProvider`) adalah client component, tetapi **tidak** membuat anak-anaknya menjadi client. Server Component tetap bisa dirender di dalamnya sebagai `children`.
+- Provider di root layout (`LanguageProvider`, `AuthProvider`) adalah client component, tetapi **tidak** membuat anak-anaknya menjadi client. Server Component tetap bisa dirender di dalamnya sebagai `children`. Tema diinisialisasi oleh `ThemeInitScript` / `ThemeRestore` (tanpa `ThemeContext` / `ModalContext`).
 
 Resep konversi langkah demi langkah: skill `/server-page` ([.claude/skills/server-page/SKILL.md](../.claude/skills/server-page/SKILL.md)).
 
@@ -93,7 +94,7 @@ export default async function Page({ params, searchParams }: PageProps<"/tenants
 
 - Judul halaman: `export const metadata` (statis) atau `generateMetadata` (dinamis). Template judul dan `metadataBase` ada di root layout masing-masing (`src/app/(site)/layout.tsx`: `%s | Certify`, teks lewat `getT()`). `metadataBase` berasal dari `NEXT_PUBLIC_APP_URL` lewat `getSiteUrl()`.
 - **Dilarang** mengatur `document.title` (apalagi berulang dengan `setTimeout`). Sisa kode lama di halaman dashboard dibersihkan bertahap.
-- Halaman yang menampilkan data orang (`/cek`, `/certificate`): `robots: { index: false, follow: false }`. Jangan masukkan ke `robots.txt` Disallow, karena URL yang di-_disallow_ masih bisa terindeks dari tautan luar dan crawler tidak pernah melihat `noindex`.
+- Halaman yang menampilkan data orang (`/verify`, `/cek` & `/certificate` yang di-redirect 308): `robots: { index: false, follow: false }`. Jangan masukkan ke `robots.txt` Disallow, karena URL yang di-_disallow_ masih bisa terindeks dari tautan luar dan crawler tidak pernah melihat `noindex`.
 - `src/app/robots.ts` dan `src/app/sitemap.ts` hanya memuat halaman publik statis.
 - `viewport` / `themeColor` lewat `export const viewport`, bukan di `metadata`.
 
@@ -101,10 +102,10 @@ export default async function Page({ params, searchParams }: PageProps<"/tenants
 
 | File                                                        | Kapan dipakai                                                                | Catatan                                                                                                      |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `app/global-not-found.tsx`                                  | URL yang tidak cocok dengan rute mana pun (wajib karena ada dua root layout) | Membawa `<html>`, font, dan `site.css` sendiri                                                               |
-| `(site)/(main)/not-found.tsx`, `(legacy)/not-found.tsx`     | `notFound()` di dalam grup itu                                               | `StatusMessage` (baru) / `StatusScreen` (lama)                                                               |
-| `app/<segmen>/not-found.tsx`                                | 404 khusus segmen                                                            | Contoh: `cek/[...certificate_no]/not-found.tsx`                                                              |
-| `(site)/(main)/error.tsx`, `(legacy)/(dashboard)/error.tsx` | Error runtime di segmen                                                      | Wajib `"use client"`; props `{ error, retry }`. Gunakan `retry()` (bukan `reset()`)                          |
+| `app/global-not-found.tsx`                                  | URL yang tidak cocok dengan rute mana pun                                    | Membawa `<html>`, font, dan `site.css` sendiri                                                               |
+| `(site)/(main)/not-found.tsx`, `(site)/(app)/not-found.tsx` | `notFound()` di dalam grup itu                                                                                                 | `StatusMessage`                                                                                              |
+| `app/<segmen>/not-found.tsx`                                | 404 khusus segmen                                                                                                              | Contoh: `verify/[...certificate_no]/not-found.tsx`                                                           |
+| `(site)/(main)/error.tsx`, `(site)/(app)/error.tsx`         | Error runtime di segmen (keduanya memakai `SegmentErrorView`)                                                                  | Wajib `"use client"`; props `{ error, retry }`. Menampilkan `error.digest` dan memakai `retry()`             |
 | `app/global-error.tsx`                                      | Root layout gagal                                                            | Merender `<html>`/`<body>` sendiri, tanpa provider/CSS global                                                |
 | `loading.tsx`                                               | Rute lambat yang **tidak** perlu status 404 asli                             | Membuat Suspense boundary, sehingga respons langsung 200 dan `notFound()` setelahnya tetap 200 (+ `noindex`) |
 
@@ -131,15 +132,15 @@ Di Server Action, langkah 1 adalah `getViewer()`/`requireOrganization()` dari `s
 ## 9. Caching
 
 - Belum memakai Cache Components (`cacheComponents: true`). Rute dengan data dinamis dirender per request (ƒ), sedangkan halaman tanpa data diprerender statis (○). Lihat output `pnpm build`.
-- Jangan menambah layer cache client baru (lihat CODING_STANDARDS §4). `lib/cache/*` adalah warisan dan akan dibuang di fase 4.
-- Saat mengadopsi Cache Components: `"use cache"` + `cacheLife` eksplisit + `cacheTag`. Invalidasi dengan `revalidateTag(tag, "max")` (dua argumen, wajib di 16) atau `updateTag()` di Server Action. Segment config `dynamic` / `revalidate` / `fetchCache` / `runtime` harus dihapus dulu (contoh: `api/send-certificate`, `api/generate-single-thumbnail`). Detail: ROADMAP fase 4.
+- Jangan menambah layer cache client baru (lihat CODING_STANDARDS §4). `lib/cache/*` lama sudah dihapus.
+- Saat mengadopsi Cache Components: `"use cache"` + `cacheLife` eksplisit + `cacheTag`. Invalidasi dengan `revalidateTag(tag, "max")` (dua argumen, wajib di 16) atau `updateTag()` di Server Action. Hapus segment config `dynamic` / `revalidate` / `fetchCache` / `runtime` yang tidak kompatibel (contoh: `api/send-certificate`) sebelum mengaktifkannya. Detail: [ROADMAP.md](ROADMAP.md) fase 4.
 
 ## 10. Gambar & font
 
 - `next/image` untuk gambar UI, dengan `width`/`height` atau `fill` + `sizes`. Host remote harus ada di `images.remotePatterns` (`next.config.js`).
 - Default Next 16: gambar dari IP lokal/privat diblokir optimizer. **Jangan** mengaktifkan `dangerouslyAllowLocalIP` (lihat SECURITY.md).
 - Canvas renderer (`lib/render/`) boleh memakai `Image`/`<img>` mentah karena butuh piksel.
-- Font lewat `next/font/google` di root layout (sudah: Inter, Poppins).
+- Font UI lewat `next/font/google` di [src/components/site/fonts.ts](../src/components/site/fonts.ts) (Plus Jakarta Sans & Domine). Font sertifikat (Open Sans, Poppins) didaftarkan dinamis via `registerCertificateFonts()` di [src/lib/render/certificate-fonts.ts](../src/lib/render/certificate-fonts.ts).
 
 ## 11. Hal yang deprecated / dihapus di 16
 

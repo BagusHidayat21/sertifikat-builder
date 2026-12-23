@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { ChevronsUpDown, LayoutGrid, LogOut, ScanSearch, UserRound } from "lucide-react";
+import { Award, ChevronsUpDown, LayoutGrid, LogOut, ScanSearch, UserRound } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/language";
 import { cn } from "@/lib/utils";
@@ -73,6 +73,12 @@ export function UserMenu({
           <Link href={accountHref}>
             <UserRound className="text-ink-soft" aria-hidden="true" />
             {t("app.user.account")}
+          </Link>
+        </MenuItem>
+        <MenuItem asChild>
+          <Link href="/my-certificates">
+            <Award className="text-ink-soft" aria-hidden="true" />
+            {t("app.user.myCerts")}
           </Link>
         </MenuItem>
         <MenuItem asChild>

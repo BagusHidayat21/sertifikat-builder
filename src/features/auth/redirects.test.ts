@@ -39,11 +39,11 @@ describe("destinationAfterSignIn", () => {
 
 describe("authHref", () => {
   it("adds an encoded next parameter", () => {
-    expect(authHref("/masuk", "/invite/a b")).toBe("/masuk?next=%2Finvite%2Fa%20b");
+    expect(authHref("/login", "/invite/a b")).toBe("/login?next=%2Finvite%2Fa%20b");
   });
 
   it("leaves it out when next is missing or unsafe", () => {
-    expect(authHref("/daftar")).toBe("/daftar");
-    expect(authHref("/daftar", "//evil.example")).toBe("/daftar");
+    expect(authHref("/register")).toBe("/register");
+    expect(authHref("/register", "//evil.example")).toBe("/register");
   });
 });

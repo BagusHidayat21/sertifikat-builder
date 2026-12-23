@@ -4,13 +4,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/language";
-import { prepareSheetIssuance } from "../actions";
-import type { QuickGenerateParams } from "../components/generate/QuickGenerateModal";
+import { prepareSheetIssuance } from "../actions/issuance";
+import type { IssueGenerateParams } from "../types";
 import type { ExcelTarget } from "../issue-plan";
 import { buildIssueParams, type IssueAnswers } from "../issue-params";
 import { buildRetryGenerateParams } from "../issue-retry";
 import type { RowRange } from "../row-range";
-import { type GenerateSummary, useCertificateGenerate } from "./useCertificateGenerate";
+import type { GenerateSummary } from "../generate-helpers";
+import { runGenerationBatch } from "../generation/run-generation-batch";
 
 export type IssueRunState =
   | { phase: "idle" }
@@ -36,15 +37,15 @@ export function useIssueRun(tenantId: string, slug: string) {
   const { t } = useLanguage();
   const router = useRouter();
   const [state, setState] = useState<IssueRunState>({ phase: "idle" });
-  const [retryPlan, setRetryPlan] = useState<{ params: QuickGenerateParams; total: number } | null>(
+  const [retryPlan, setRetryPlan] = useState<{ params: IssueGenerateParams; total: number } | null>(
     null,
   );
-  const lastParamsRef = useRef<QuickGenerateParams | null>(null);
-  const generate = useCertificateGenerate({
-    selectedTenantId: tenantId,
+  const lastParamsRef = useRef<IssueGenerateParams | null>(null);
+  const runDeps = {
+    tenantId,
     refresh: async () => router.refresh(),
     t: (key: string) => t(key),
-  });
+  };
 
   const running = state.phase === "running";
   useEffect(() => {
@@ -57,9 +58,9 @@ export function useIssueRun(tenantId: string, slug: string) {
   }, [running]);
 
   async function resolveParams(
-    issue: QuickGenerateParams,
+    issue: IssueGenerateParams,
     sheetContext?: SheetIssueContext,
-  ): Promise<{ params: QuickGenerateParams; total: number } | null> {
+  ): Promise<{ params: IssueGenerateParams; total: number } | null> {
     if (!sheetContext) return { params: issue, total: issue.members?.length ?? 0 };
 
     const prepared = await prepareSheetIssuance(slug, {
@@ -91,7 +92,7 @@ export function useIssueRun(tenantId: string, slug: string) {
       sheetRows: prepared.rows,
     });
 
-    const enriched: QuickGenerateParams = {
+    const enriched: IssueGenerateParams = {
       ...rebuilt,
       excelData: (rebuilt.excelData ?? []).map((row, index) => ({
         ...row,
@@ -103,7 +104,7 @@ export function useIssueRun(tenantId: string, slug: string) {
   }
 
   async function start(
-    issue: QuickGenerateParams,
+    issue: IssueGenerateParams,
     total: number,
     sheetContext?: SheetIssueContext,
   ) {
@@ -116,7 +117,7 @@ export function useIssueRun(tenantId: string, slug: string) {
     setState({ phase: "running", done: 0, total: resolved.total });
     setRetryPlan(null);
     lastParamsRef.current = resolved.params;
-    const summary = await generate.handleQuickGenerate(resolved.params, {
+    const summary = await runGenerationBatch(runDeps, resolved.params, {
       silent: true,
       onProgress: (done, all) => setState({ phase: "running", done, total: all }),
     });
@@ -134,7 +135,7 @@ export function useIssueRun(tenantId: string, slug: string) {
     setRetryPlan(null);
     lastParamsRef.current = params;
     setState({ phase: "running", done: 0, total });
-    const summary = await generate.handleQuickGenerate(params, {
+    const summary = await runGenerationBatch(runDeps, params, {
       silent: true,
       onProgress: (done, all) => setState({ phase: "running", done, total: all }),
     });

@@ -7,7 +7,11 @@ import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { SelectionBar } from "@/components/app/SelectionBar";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
-import { deleteRecipientsBulk, exportRecipients, listMatchingRecipientIds } from "../../actions";
+import {
+  deleteRecipientsBulk,
+  exportRecipients,
+  listMatchingRecipientIds,
+} from "../../actions/bulk";
 import { downloadRecipientsWorkbook, useRecipientExportLabels } from "./ExportRecipientsButton";
 
 interface RecipientSelectionValue {

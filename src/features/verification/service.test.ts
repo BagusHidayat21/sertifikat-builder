@@ -48,8 +48,8 @@ describe("formatCertificateDate", () => {
 
 describe("checkPath", () => {
   it("keeps slashes in certificate numbers and encodes the rest", () => {
-    expect(checkPath("LPC/K3/2026/0141")).toBe("/cek/LPC/K3/2026/0141");
-    expect(checkPath("A B#1")).toBe("/cek/A%20B%231");
+    expect(checkPath("LPC/K3/2026/0141")).toBe("/verify/LPC/K3/2026/0141");
+    expect(checkPath("A B#1")).toBe("/verify/A%20B%231");
   });
 });
 
@@ -69,9 +69,7 @@ describe("imageSrc", () => {
       `https://cdn.example/a.png?foo=1&v=${ms}`,
     );
     expect(imageSrc("certificates/a.png", iso)).toBe(`/certificates/a.png?v=${ms}`);
-    expect(imageSrc("https://cdn.example/a.png", "invalid-date")).toBe(
-      "https://cdn.example/a.png",
-    );
+    expect(imageSrc("https://cdn.example/a.png", "invalid-date")).toBe("https://cdn.example/a.png");
     expect(imageSrc("https://cdn.example/a.png", null)).toBe("https://cdn.example/a.png");
   });
 });

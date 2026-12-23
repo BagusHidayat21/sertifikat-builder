@@ -5,7 +5,8 @@ import { TextareaField, SelectField } from "@/components/app/fields";
 import { Field } from "@/components/site/Field";
 import { useLanguage } from "@/contexts/language";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
-import { DATE_FORMATS, type DateFormat } from "../../generate/wizard/wizard-types";
+import { extractVariablesFromLayer } from "@/lib/utils/variable-parser";
+import { ISSUE_DATE_FORMATS, type IssueDateFormat } from "../../../types";
 import type { IssueWizardState } from "../../../hooks/useIssueWizard";
 import { fieldLabel, isRequired, numberingDate, type Validity } from "../../../issue-plan";
 import { sampleNumbers } from "../../../numbering";
@@ -38,9 +39,13 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
   const { t } = useLanguage();
   const { fields, layout } = wizard;
   const excel = wizard.fromSheet;
-  const usesDescription = JSON.stringify(layout?.certificate?.textLayers ?? []).includes(
-    "description",
-  );
+  const usesDescription = (layout?.certificate?.textLayers ?? []).some((layer) => {
+    if (layer.id === "description") return true;
+    if (extractVariablesFromLayer(layer).includes("description")) return true;
+    if (layer.showWhen?.filled?.includes("description")) return true;
+    if (layer.showWhen?.empty?.includes("description")) return true;
+    return false;
+  });
   const dateFields = excel ? [] : fields.custom.filter((field) => field.date);
   const otherFields = fields.custom.filter((field) => !dateFields.includes(field));
   const numbering = layout?.numbering?.certificateNo;
@@ -144,7 +149,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
           <SelectField
             label={t("app.issue.details.format")}
             value={wizard.dateFormat}
-            onChange={(e) => wizard.setDateFormat(e.target.value as DateFormat)}
+            onChange={(e) => wizard.setDateFormat(e.target.value as IssueDateFormat)}
             hint={
               wizard.expiredDate && !datesWrong
                 ? t("app.issue.details.validUntil", {
@@ -153,7 +158,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
                 : undefined
             }
           >
-            {DATE_FORMATS.map((format) => (
+            {ISSUE_DATE_FORMATS.map((format) => (
               <option key={format} value={format}>
                 {formatDateString(wizard.issueDate || "2026-08-17", format)}
               </option>

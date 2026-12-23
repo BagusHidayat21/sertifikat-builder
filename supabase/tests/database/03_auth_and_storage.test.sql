@@ -29,8 +29,8 @@ select throws_ok(
   $$insert into storage.objects (bucket_id, name) values ('templates', 'pgtap/a.png')$$,
   '42501', null, 'a plain user cannot upload to templates');
 select lives_ok(
-  $$insert into storage.objects (bucket_id, name) values ('profile', 'pgtap/a.png')$$,
-  'any logged-in user can upload an avatar');
+  $$insert into storage.objects (bucket_id, name) values ('profile', 'a0000000-0000-4000-8000-00000000000a/a.png')$$,
+  'any logged-in user can upload an avatar under their own user folder');
 select throws_ok(
   $$insert into storage.objects (bucket_id, name) values ('certificates', 'pgtap/a.png')$$,
   '42501', null, 'certificates are written by the server only');

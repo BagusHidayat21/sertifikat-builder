@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { auditRequestMeta, writeAuditLog } from "@/lib/audit/server";
 import { getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
 
 const bodySchema = z.object({ token: z.string().min(1).max(200) });
@@ -62,6 +63,19 @@ export async function POST(request: NextRequest) {
       console.error("Accept invite failed:", error);
       return NextResponse.json({ error: "Failed to join tenant" }, { status: 500 });
     }
+
+    const reqMeta = auditRequestMeta(request);
+    await writeAuditLog(supabase, {
+      tenantId: invite.tenant_id,
+      actorUserId: auth.ctx.user.id,
+      actorRole: role,
+      action: "tenant_invite.accepted",
+      resourceType: "tenant_member",
+      resourceId: auth.ctx.user.id,
+      ipAddress: reqMeta.ipAddress,
+      userAgent: reqMeta.userAgent,
+      metadata: { granted_role: role },
+    });
 
     return NextResponse.json(joined);
   } catch (err) {

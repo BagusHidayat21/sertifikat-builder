@@ -241,7 +241,14 @@ export async function renderCertificate(
 
   const mode = options.mode ?? "full";
   if (isDrawnIn(mode, options.backgroundLayer ?? "preprinted")) {
-    ctx.drawImage(img, 0, 0, finalWidth, finalHeight);
+    if (options.ink) {
+      ctx.save();
+      ctx.filter = "grayscale(1)";
+      ctx.drawImage(img, 0, 0, finalWidth, finalHeight);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, 0, 0, finalWidth, finalHeight);
+    }
   } else {
     ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(0, 0, finalWidth, finalHeight);
@@ -592,9 +599,4 @@ export async function drawCertificateLayers(
   }
 
   return boxes;
-}
-
-export function generatePNGFilename(prefix: string = "generated"): string {
-  const timestamp = Date.now();
-  return `${prefix}_${timestamp}.png`;
 }

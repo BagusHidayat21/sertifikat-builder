@@ -1,6 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { FileBadge, Folder, Layers, List, Mail, Stamp } from "lucide-react";
+import { FileBadge, Folder, Layers, List, Stamp } from "lucide-react";
 import { AppPageHeader } from "@/components/app/AppPageHeader";
 import { EmptyState } from "@/components/app/EmptyState";
 import { FilterCombobox, type FilterOption } from "@/components/app/FilterCombobox";
@@ -9,7 +9,6 @@ import { Pagination } from "@/components/app/Pagination";
 import { orgHref } from "@/components/app/nav";
 import { buttonStyles } from "@/components/site/button-styles";
 import { getLanguage, getT } from "@/contexts/language/server";
-import { imageSrc } from "@/features/verification";
 import { hasOrgRole, type Organization } from "@/lib/auth/session-types";
 import { localeForLanguage } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
@@ -19,30 +18,20 @@ import { groupCertificatesByBatch, UNGROUPED_BATCH } from "../../issue-batches";
 import {
   type CertificateFilters,
   type CertificateListView,
-  type CertificateRow,
   listBatchOptions,
   listCertificates,
   listTemplateOptions,
 } from "../../server";
-import {
-  CertificateActions,
-  CertificatePreviewTrigger,
-  QuickCopyLinkButton,
-} from "./CertificateActions";
+import { CertificateListRow } from "./CertificateListRow";
 import { CertificatePanelProvider } from "./CertificatePanelProvider";
-import {
-  CertificateCheckbox,
-  CertificateSelectionBar,
-  GroupSelectCheckbox,
-} from "./CertificateSelection";
-import { toCertificateView } from "./to-view";
+import { CertificateSelectionBar, GroupSelectCheckbox } from "./CertificateSelection";
 
 function buildCertificatesHref(slug: string, params: Record<string, string | undefined>): Route {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value) query.set(key, value);
   }
-  const base = orgHref(slug, "sertifikat");
+  const base = orgHref(slug, "certificates");
   const qs = query.toString();
   return (qs ? `${base}?${qs}` : base) as Route;
 }
@@ -71,7 +60,6 @@ export async function CertificatesContent({
     year: "numeric",
     timeZone: "UTC",
   });
-  const makeView = (row: CertificateRow) => toCertificateView(row, origin);
   const filtered = Boolean(filters.q || filters.template || filters.status || filters.batch);
   const pageSize = filters.perPage ?? PAGE_SIZE;
   const perPageParam = pageSize !== PAGE_SIZE ? String(pageSize) : undefined;
@@ -111,64 +99,18 @@ export async function CertificatesContent({
 
   const grouped = view === "grouped" ? groupCertificatesByBatch(rows) : null;
 
-  const renderRow = (row: CertificateRow, showBatchBadge: boolean) => {
-    const certificate = makeView(row);
-    const expired = certificate.expired;
-    const thumbnail = imageSrc(row.thumbnailUrl ?? row.imageUrl, row.updatedAt);
-    return (
-      <li
-        key={row.id}
-        className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-surface/50 sm:gap-3 sm:px-4"
-      >
-        <CertificateCheckbox id={row.id} number={row.certificateNo} />
-        <CertificatePreviewTrigger certificate={certificate} thumbnail={thumbnail}>
-          <span className="font-mono text-xs text-ink/80 sm:text-[0.8125rem]">
-            {row.certificateNo}
-          </span>
-          {row.templateName && <span className="truncate">· {row.templateName}</span>}
-          {showBatchBadge && row.batchName && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-brand/10 px-1.5 py-0.5 text-[0.7rem] font-medium text-brand-strong sm:text-xs">
-              <Folder className="size-3" aria-hidden="true" />
-              {row.batchName}
-            </span>
-          )}
-        </CertificatePreviewTrigger>
-        <div className="hidden shrink-0 text-right text-sm md:block">
-          <p className="text-ink">{date.format(new Date(row.issueDate))}</p>
-          <p className="text-ink-soft">
-            {row.expiredDate
-              ? t("app.certs.until", { date: date.format(new Date(row.expiredDate)) })
-              : t("app.certs.noExpiry")}
-          </p>
-        </div>
-        <span
-          className={cn(
-            "hidden shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold sm:inline",
-            expired ? "bg-danger/10 text-danger" : "bg-verified/10 text-verified",
-          )}
-        >
-          {t(expired ? "app.recent.expired" : "app.recent.valid")}
-        </span>
-        {row.emailSentAt && (
-          <span
-            title={t("app.certs.emailSentAt", { date: date.format(new Date(row.emailSentAt)) })}
-            className="hidden shrink-0 items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-xs font-medium text-brand-strong lg:inline-flex"
-          >
-            <Mail className="size-3" aria-hidden="true" />
-            {t("app.certs.emailSent")}
-          </span>
-        )}
-        <div className="flex shrink-0 items-center gap-1">
-          <QuickCopyLinkButton certificate={certificate} />
-          <CertificateActions certificate={certificate} />
-        </div>
-      </li>
-    );
+  const rowLabels = {
+    until: (formatted: string) => t("app.certs.until", { date: formatted }),
+    noExpiry: t("app.certs.noExpiry"),
+    valid: t("app.recent.valid"),
+    expired: t("app.recent.expired"),
+    emailSent: t("app.certs.emailSent"),
+    emailSentAt: (formatted: string) => t("app.certs.emailSentAt", { date: formatted }),
   };
 
   const issueButton = (
     <Link
-      href={orgHref(organization.slug, "penerbitan/baru")}
+      href={orgHref(organization.slug, "issuance/new")}
       className={buttonStyles({ size: "sm" })}
     >
       <Stamp aria-hidden="true" />
@@ -279,7 +221,7 @@ export async function CertificatesContent({
               body={t("app.list.noMatchBody")}
               action={
                 <Link
-                  href={orgHref(organization.slug, "sertifikat")}
+                  href={orgHref(organization.slug, "certificates")}
                   className={buttonStyles({ variant: "secondary", size: "sm" })}
                 >
                   {t("app.certs.clearFilters")}
@@ -339,20 +281,40 @@ export async function CertificatesContent({
                         )}
                       </div>
                       <ul className="divide-y divide-line">
-                        {group.items.map((row) => renderRow(row, false))}
+                        {group.items.map((row) => (
+                          <CertificateListRow
+                            key={row.id}
+                            row={row}
+                            origin={origin}
+                            showBatchBadge={false}
+                            date={date}
+                            labels={rowLabels}
+                          />
+                        ))}
                       </ul>
                     </div>
                   );
                 })}
               </div>
             ) : (
-              <ul className="divide-y divide-line">{rows.map((row) => renderRow(row, true))}</ul>
+              <ul className="divide-y divide-line">
+                {rows.map((row) => (
+                  <CertificateListRow
+                    key={row.id}
+                    row={row}
+                    origin={origin}
+                    showBatchBadge
+                    date={date}
+                    labels={rowLabels}
+                  />
+                ))}
+              </ul>
             )}
           </CertificatePanelProvider>
         )}
 
         <Pagination
-          path={orgHref(organization.slug, "sertifikat")}
+          path={orgHref(organization.slug, "certificates")}
           page={filters.page}
           total={total}
           params={keep}

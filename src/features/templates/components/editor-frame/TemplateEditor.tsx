@@ -17,6 +17,7 @@ import { TemplatePreviewDialog } from "./TemplatePreviewDialog";
 
 interface TemplateEditorProps {
   slug: string;
+  tenantCode?: string;
   templateId: string;
   /** The template list: back button and destination after saving. */
   exitHref: Route;
@@ -27,7 +28,13 @@ interface TemplateEditorProps {
  * The layout editor of one template (text, photo and QR layers on the design), full screen with
  * the app's own top bar. The canvas and layer panels are the existing editor parts; the preview uses the issuing renderer.
  */
-export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateEditorProps) {
+export function TemplateEditor({
+  slug,
+  tenantCode,
+  templateId,
+  exitHref,
+  labels,
+}: TemplateEditorProps) {
   const router = useRouter();
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   // The canvas shows layer text as HTML: give it the certificate fonts (this layout loads none).
@@ -104,6 +111,8 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
     certificateImageDimensions,
     printSettings,
     setPrintSettings,
+    numberingConfig,
+    setNumberingConfig,
     t,
   } = useConfigurePage({ templateId, exitHref });
   const calibration = usePrintCalibration({
@@ -185,9 +194,9 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
 
       <main id="konten" className="pt-14 sm:pt-16">
         <div className="mx-auto w-full max-w-[96rem] px-3 py-4 sm:px-4 md:px-6 md:py-6">
-          <div className="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-start">
+          <div className="flex flex-col gap-3 sm:gap-4 lg:h-[calc(100dvh-7rem)] lg:min-h-[460px] lg:flex-row lg:items-stretch">
             {/* Canvas Editor */}
-            <div className="lg:flex-1 lg:w-2/3 lg:self-start order-1 lg:order-1 fixed lg:static top-14 sm:top-16 left-0 right-0 lg:left-auto lg:right-auto z-20 lg:z-auto bg-surface lg:bg-transparent pb-3 lg:pb-0 shadow-md lg:shadow-none overflow-hidden lg:overflow-visible px-3 sm:px-4 md:px-6 lg:px-0 pt-2 lg:pt-0 rounded-b-2xl lg:rounded-none">
+            <div className="order-1 lg:order-1 lg:w-2/3 lg:min-w-0 lg:flex-1 lg:self-stretch fixed lg:static top-14 sm:top-16 left-0 right-0 lg:left-auto lg:right-auto z-20 lg:z-auto bg-surface lg:bg-transparent pb-3 lg:pb-0 shadow-md lg:shadow-none overflow-hidden lg:overflow-visible px-3 sm:px-4 md:px-6 lg:px-0 pt-2 lg:pt-0 rounded-b-2xl lg:rounded-none">
               <CanvasEditor
                 template={template}
                 templateImageUrl={templateImageUrl}
@@ -261,6 +270,11 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
                 onChange: setPrintSettings,
                 onCalibration: () => void calibration.download(),
                 calibrating: calibration.busy,
+              }}
+              numbering={{
+                value: numberingConfig,
+                tenantCode,
+                onChange: setNumberingConfig,
               }}
               t={t}
             />

@@ -5,15 +5,6 @@ import type { TemplateLayoutConfig } from "@/types/template-layout";
 
 // ─── Read queries ─────────────────────────────────────────────────────────────
 
-export async function getTemplates(): Promise<Template[]> {
-  const { data, error } = await supabaseClient
-    .from("templates")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) throw new Error(`Failed to fetch templates: ${error.message}`);
-  return (data as Template[]) || [];
-}
-
 export async function getTemplatesForTenant(tenantId: string): Promise<Template[]> {
   if (!tenantId) return [];
   const { data, error } = await supabaseClient
@@ -58,16 +49,4 @@ export async function getTemplateLayout(templateId: string): Promise<TemplateLay
     .single();
   if (error) throw new Error(`Failed to get layout: ${error.message}`);
   return data?.layout_config ?? null;
-}
-
-export async function isTemplateReadyForQuickGenerate(
-  templateId: string,
-): Promise<{ ready: boolean; message?: string }> {
-  const template = await getTemplate(templateId);
-  if (!template) return { ready: false, message: "Template not found" };
-  if (!template.layout_config)
-    return { ready: false, message: "Template has no layout configured" };
-  if (!template.is_layout_configured)
-    return { ready: false, message: "Layout is not fully configured" };
-  return { ready: true };
 }

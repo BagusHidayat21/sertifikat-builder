@@ -11,9 +11,7 @@ export {
   updatePassword,
   signInWithEmailPassword,
   signInWithGoogle,
-  signInWithGitHub,
   getUserAccess,
-  getUserRole,
 } from "./service";
 export { authHref, destinationAfterSignIn, isDashboardRole, safeNextPath } from "./redirects";
 export { AuthHeading } from "./components/AuthHeading";
@@ -23,6 +21,11 @@ export { ForgotPasswordForm } from "./components/ForgotPasswordForm";
 export { ResetPasswordForm } from "./components/ResetPasswordForm";
 export { AuthCallbackStatus } from "./components/AuthCallbackStatus";
 export { InviteAcceptance } from "./components/InviteAcceptance";
-export { PASSWORD_MIN_SIGN_UP } from "./errors";
+export {
+  PASSWORD_MIN_SIGN_UP,
+  isValidEmail,
+  emailChangeErrorKey,
+  passwordChangeErrorKey,
+} from "./errors";
 export { FormAlert } from "./components/FormAlert";
 export { useAvatarCrop } from "./hooks/useAvatarCrop";

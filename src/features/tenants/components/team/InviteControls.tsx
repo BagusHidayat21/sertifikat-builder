@@ -8,31 +8,21 @@ import { SelectField } from "@/components/app/fields";
 import { Field } from "@/components/site/Field";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
-import { isValidEmail } from "@/features/auth/errors";
+import { isValidEmail } from "@/features/auth";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { authFetch } from "@/lib/api/auth-fetch";
 import { createInvite, pruneInactiveInvites, revokeInvite } from "../../actions";
-
-async function copy(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /** Copy an invite link to the clipboard, with a short "copied" state. */
 export function CopyInviteButton({ url }: { url: string }) {
   const { t } = useLanguage();
-  const [copied, setCopied] = useState(false);
+  const { isCopied, copy } = useCopyToClipboard(2000);
+  const copied = isCopied();
   return (
     <button
       type="button"
       onClick={async () => {
-        if (await copy(url)) {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-        } else toast.error(t("app.team.copyFailed"));
+        if (!(await copy(url))) toast.error(t("app.team.copyFailed"));
       }}
       className={buttonStyles({ variant: "secondary", size: "sm" })}
     >

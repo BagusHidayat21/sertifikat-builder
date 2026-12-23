@@ -7,7 +7,7 @@ import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog"
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { saveBytes } from "@/lib/utils/download-file";
-import type { PdfExportMode, PrintFileSuffix, PrintSides } from "../../print-plan";
+import type { PdfExportMode, PrintColorMode, PrintFileSuffix, PrintSides } from "../../print-plan";
 import { printFileName } from "../../print-plan";
 
 export interface PrintRequest {
@@ -32,6 +32,7 @@ interface ReadyFile {
 
 const SIDES: PrintSides[] = ["front", "back", "separate", "both"];
 const MODES: PdfExportMode[] = ["full", "print"];
+const COLOR_MODES: PrintColorMode[] = ["template", "color", "monochrome"];
 
 /**
  * Downloads one certificate or a whole issue run as PDF: either full design (with template
@@ -40,6 +41,7 @@ const MODES: PdfExportMode[] = ["full", "print"];
 export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialogProps) {
   const { t } = useLanguage();
   const [mode, setMode] = useState<PdfExportMode>(request?.defaultMode ?? "print");
+  const [colorMode, setColorMode] = useState<PrintColorMode>("template");
   const [sides, setSides] = useState<PrintSides>("front");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,6 +53,7 @@ export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialog
     setPrevRequest(request);
     if (request) {
       setMode(request.defaultMode ?? "print");
+      setColorMode("template");
       setReadyFiles(null);
     }
   }
@@ -73,6 +76,7 @@ export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialog
         sides,
         (done, total) => setProgress({ done, total }),
         mode,
+        colorMode,
       );
       if (result.skipped.length > 0) {
         toast.warning(
@@ -150,6 +154,30 @@ export function PrintOverlayDialog({ request, onOpenChange }: PrintOverlayDialog
             ))}
           </div>
         </fieldset>
+        {mode === "print" && (
+          <fieldset className="mt-4">
+            <legend className="text-sm font-semibold text-ink">{t("app.print.color")}</legend>
+            <div className="mt-2 space-y-2">
+              {COLOR_MODES.map((value) => (
+                <label key={value} className="flex cursor-pointer items-center gap-2.5 text-sm">
+                  <input
+                    type="radio"
+                    name="print-color"
+                    value={value}
+                    checked={colorMode === value}
+                    onChange={() => {
+                      setColorMode(value);
+                      setReadyFiles(null);
+                    }}
+                    disabled={busy}
+                    className="size-4 accent-brand"
+                  />
+                  {t(`app.print.color.${value}`)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         <fieldset className="mt-4">
           <legend className="text-sm font-semibold text-ink">{t("app.print.sides")}</legend>
           <div className="mt-2 space-y-2">

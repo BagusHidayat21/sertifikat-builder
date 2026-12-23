@@ -1,11 +1,11 @@
 "use client";
 
 import { AlertTriangle, Info } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useLanguage } from "@/contexts/language";
 import type { RenderValues } from "@/lib/render/build-render-params";
 import { formatDateString } from "@/lib/utils/certificate-formatters";
-import { checkDuplicateCertificateNumbers } from "../../../actions";
+import { useDuplicateNumberCheck } from "../../../hooks/useDuplicateNumberCheck";
 import type { IssueWizardState } from "../../../hooks/useIssueWizard";
 import { type NameFitCandidate, useNameFitWarnings } from "../../../hooks/useNameFitWarnings";
 import type { IssueAnswers } from "../../../issue-params";
@@ -47,32 +47,12 @@ export function StepReview({
 }: StepReviewProps) {
   const { t } = useLanguage();
   const { problems, span, sheet, selectedIndices, selection, selectionKey } = wizard;
-  const [dupState, setDupState] = useState<{ key: string; items: string[] }>({
-    key: "",
-    items: [],
-  });
-
-  const sheetCertNumbers = useMemo(() => {
-    const col = wizard.mapping.certificate_no;
-    if (!wizard.fromSheet || !col) return [];
-    return [
-      ...new Set(wizard.sheetRows.map((row) => String(row[col] ?? "").trim()).filter(Boolean)),
-    ];
-  }, [wizard.fromSheet, wizard.mapping.certificate_no, wizard.sheetRows]);
-
-  const numbersKey = `${slug}:${sheetCertNumbers.join(",")}`;
-  useEffect(() => {
-    if (sheetCertNumbers.length === 0) return;
-    let cancelled = false;
-    void checkDuplicateCertificateNumbers(slug, sheetCertNumbers).then((res) => {
-      if (!cancelled && res.ok) setDupState({ key: numbersKey, items: res.duplicates });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [slug, numbersKey, sheetCertNumbers]);
-  const duplicateNumbers =
-    sheetCertNumbers.length > 0 && dupState.key === numbersKey ? dupState.items : [];
+  const duplicateNumbers = useDuplicateNumberCheck(
+    slug,
+    wizard.fromSheet,
+    wizard.mapping.certificate_no,
+    wizard.sheetRows,
+  );
   // Only a subset of the sheet's rows is issued: say which, so a wrong choice is caught here.
   const isRangeSubset = wizard.fromSheet && wizard.range.mode === "range" && span && sheet;
   const isPickSubset = wizard.fromSheet && wizard.range.mode === "pick" && selectedIndices && sheet;

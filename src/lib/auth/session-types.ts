@@ -11,6 +11,8 @@ export interface Viewer {
   email: string;
   name: string;
   avatarUrl: string | null;
+  /** True once `auth.users.email_confirmed_at` is set on the Auth server. */
+  emailConfirmed: boolean;
   /** Global role from `profiles`: decides who may create organizations. */
   role: AppRole;
 }

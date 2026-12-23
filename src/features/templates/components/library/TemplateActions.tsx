@@ -2,15 +2,14 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Copy, Loader2, MoreHorizontal, PenSquare, Settings2, Stamp, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/app/Menu";
-import { orgHref } from "@/components/app/nav";
 import { useLanguage } from "@/contexts/language";
-import { deleteTemplate, duplicateTemplate } from "../../actions";
+import { deleteTemplate } from "../../actions";
+import { useDuplicateTemplate } from "../../hooks/useDuplicateTemplate";
 import { type TemplateDetails, TemplateDetailsDialog } from "./TemplateDetailsDialog";
 
 interface TemplateActionsProps {
@@ -30,27 +29,12 @@ export function TemplateActions({
   canDelete,
 }: TemplateActionsProps) {
   const { t } = useLanguage();
-  const router = useRouter();
   const [dialog, setDialog] = useState<"details" | "delete" | null>(null);
-  const [duplicating, setDuplicating] = useState(false);
+  const { duplicating, duplicate } = useDuplicateTemplate(slug);
   const close = (open: boolean) => !open && setDialog(null);
 
   async function handleDuplicate() {
-    if (duplicating) return;
-    setDuplicating(true);
-    try {
-      const result = await duplicateTemplate(slug, template.id);
-      if (result.ok && result.id) {
-        toast.success(t("app.templates.duplicated"));
-        router.push(orgHref(slug, `template/${result.id}`));
-        return;
-      }
-      toast.error(t("app.templates.duplicateFailed"));
-    } catch {
-      toast.error(t("app.templates.duplicateFailed"));
-    } finally {
-      setDuplicating(false);
-    }
+    await duplicate(template.id);
   }
 
   return (

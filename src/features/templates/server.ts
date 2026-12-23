@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { z } from "zod";
 import { createSessionServerClient } from "@/lib/supabase/server";
 import { searchPattern } from "@/lib/utils/list-params";
 import type { Template } from "./types";
@@ -8,6 +9,7 @@ import type { Template } from "./types";
 /** A template as the dashboard's library shows it. */
 export interface TemplateCard {
   id: string;
+  slug: string;
   name: string;
   category: string;
   orientation: "landscape" | "portrait";
@@ -21,8 +23,14 @@ export interface TemplateCard {
   updatedAt: string;
 }
 
-const COLUMNS =
+const COLUMNS_WITH_SLUG =
+  "id, slug, name, category, orientation, is_dual_template, status, is_layout_configured, image_path, certificate_image_url, score_image_url, updated_at, certificates(count)";
+const COLUMNS_LEGACY =
   "id, name, category, orientation, is_dual_template, status, is_layout_configured, image_path, certificate_image_url, score_image_url, updated_at, certificates(count)";
+
+function isMissingColumn(error: { code?: string } | null): boolean {
+  return error?.code === "42703" || error?.code === "PGRST204";
+}
 
 function proxyTemplatePicture(raw: unknown): string | null {
   const path = typeof raw === "string" && raw.trim() ? raw.trim() : null;
@@ -34,8 +42,11 @@ function pictureOf(row: { image_path: unknown; certificate_image_url: unknown })
 }
 
 function toCard(row: Record<string, unknown>): TemplateCard {
+  const id = row.id as string;
+  const rawSlug = typeof row.slug === "string" && row.slug.trim() ? row.slug.trim() : id;
   return {
-    id: row.id as string,
+    id,
+    slug: rawSlug,
     name: row.name as string,
     category: row.category as string,
     orientation: row.orientation === "portrait" ? "portrait" : "landscape",
@@ -51,32 +62,63 @@ function toCard(row: Record<string, unknown>): TemplateCard {
 /** Every template of an organization, recently changed first, optionally filtered by name. */
 export const listTemplates = cache(async (tenantId: string, q: string): Promise<TemplateCard[]> => {
   const sb = await createSessionServerClient();
-  let query = sb
-    .from("templates")
-    .select(COLUMNS)
-    .eq("tenant_id", tenantId)
-    .order("updated_at", { ascending: false })
-    .limit(200);
-  const pattern = searchPattern(q);
-  if (pattern) query = query.or(`name.ilike.${pattern},category.ilike.${pattern}`);
-  const { data, error } = await query;
+  const buildQuery = (columns: string) => {
+    let query = sb
+      .from("templates")
+      .select(columns)
+      .eq("tenant_id", tenantId)
+      .order("updated_at", { ascending: false })
+      .limit(200);
+    const pattern = searchPattern(q);
+    if (pattern) query = query.or(`name.ilike.${pattern},category.ilike.${pattern}`);
+    return query;
+  };
+  let { data, error } = await buildQuery(COLUMNS_WITH_SLUG);
+  if (isMissingColumn(error)) {
+    ({ data, error } = await buildQuery(COLUMNS_LEGACY));
+  }
   if (error) throw new Error(`Loading templates failed: ${error.message}`);
-  return (data ?? []).map((row) => toCard(row as Record<string, unknown>));
+  return (data ?? []).map((row) => toCard(row as unknown as Record<string, unknown>));
 });
 
-/** One template of the organization (null when it belongs elsewhere or does not exist). */
+const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** One template of the organization resolved by either slug or UUID (null when missing). */
 export const getTemplateCard = cache(
-  async (tenantId: string, id: string): Promise<TemplateCard | null> => {
-    if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  async (tenantId: string, idOrSlug: string): Promise<TemplateCard | null> => {
+    const isUuid = z.uuid().safeParse(idOrSlug).success;
+    const isSlug = !isUuid && idOrSlug.length <= 64 && SLUG_RE.test(idOrSlug);
+    if (!isUuid && !isSlug) return null;
+
     const sb = await createSessionServerClient();
+    if (isUuid) {
+      let { data, error } = await sb
+        .from("templates")
+        .select(COLUMNS_WITH_SLUG)
+        .eq("tenant_id", tenantId)
+        .eq("id", idOrSlug)
+        .maybeSingle();
+      if (isMissingColumn(error)) {
+        ({ data, error } = await sb
+          .from("templates")
+          .select(COLUMNS_LEGACY)
+          .eq("tenant_id", tenantId)
+          .eq("id", idOrSlug)
+          .maybeSingle());
+      }
+      if (error) throw new Error(`Loading the template failed: ${error.message}`);
+      return data ? toCard(data as unknown as Record<string, unknown>) : null;
+    }
+
     const { data, error } = await sb
       .from("templates")
-      .select(COLUMNS)
+      .select(COLUMNS_WITH_SLUG)
       .eq("tenant_id", tenantId)
-      .eq("id", id)
+      .eq("slug", idOrSlug)
       .maybeSingle();
+    if (isMissingColumn(error)) return null;
     if (error) throw new Error(`Loading the template failed: ${error.message}`);
-    return data ? toCard(data as Record<string, unknown>) : null;
+    return data ? toCard(data as unknown as Record<string, unknown>) : null;
   },
 );
 
@@ -95,15 +137,14 @@ export const listIssueTemplates = cache(async (tenantId: string): Promise<IssueT
     .from("templates")
     .select("*")
     .eq("tenant_id", tenantId)
+    .not("layout_config", "is", null)
     .or("status.eq.ready,is_layout_configured.eq.true")
     .order("updated_at", { ascending: false })
     .limit(200);
   if (error) throw new Error(`Loading templates for issuing failed: ${error.message}`);
-  return (data ?? [])
-    .filter((row) => Boolean((row as { layout_config?: unknown }).layout_config))
-    .map((row) => ({
-      template: row as Template,
-      image: pictureOf(row as { image_path: unknown; certificate_image_url: unknown }),
-      updatedAt: (row as { updated_at: string }).updated_at,
-    }));
+  return (data ?? []).map((row) => ({
+    template: row as Template,
+    image: pictureOf(row as { image_path: unknown; certificate_image_url: unknown }),
+    updatedAt: (row as { updated_at: string }).updated_at,
+  }));
 });

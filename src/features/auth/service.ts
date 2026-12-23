@@ -6,9 +6,9 @@
  *
  * Exports:
  *  - signInWithEmailPassword
- *  - authCallbackUrl, signInWithGoogle, signInWithGitHub
+ *  - authCallbackUrl, signInWithGoogle
  *  - sendPasswordReset, updatePassword
- *  - getUserAccess, getUserRole (role + subscription from `profiles`)
+ *  - getUserAccess (role + subscription from `profiles`)
  */
 
 import { supabaseClient } from "@/lib/supabase/client";
@@ -86,10 +86,6 @@ export function signInWithGoogle() {
   return signInWithProvider("google");
 }
 
-export function signInWithGitHub() {
-  return signInWithProvider("github");
-}
-
 /**
  * Emails a password reset link. The link opens /auth/callback, which signs the person in and
  * continues to /atur-ulang-sandi. Supabase answers the same whether or not the address has an
@@ -97,7 +93,7 @@ export function signInWithGitHub() {
  */
 export async function sendPasswordReset(email: string) {
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-    redirectTo: authCallbackUrl("/atur-ulang-sandi"),
+    redirectTo: authCallbackUrl("/reset-password"),
   });
   if (error) throw new Error(error.message);
 }
@@ -124,7 +120,7 @@ export async function sendMagicLink(email: string, next?: string | null) {
 export async function requestEmailChange(newEmail: string) {
   const { error } = await supabaseClient.auth.updateUser(
     { email: newEmail.trim().toLowerCase() },
-    { emailRedirectTo: authCallbackUrl("/akun") },
+    { emailRedirectTo: authCallbackUrl("/account") },
   );
   if (error) throw new Error(error.message);
 }
@@ -167,8 +163,4 @@ export async function getUserAccess(userId: string): Promise<AccountAccess> {
   }
   if (!data || data.is_active === false) return { role: null, hasSubscription: false };
   return { role: normalizeRole(data.role), hasSubscription: data.subscription === true };
-}
-
-export async function getUserRole(userId: string): Promise<Role> {
-  return (await getUserAccess(userId)).role;
 }

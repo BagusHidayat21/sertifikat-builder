@@ -27,10 +27,10 @@ export async function TemplatesContent({
   const t = await getT();
   const templates = await listTemplates(organization.id, q);
   const canDelete = hasOrgRole(organization.role, ["owner", "manager"]);
-  const editorHref = (id: string) => orgHref(organization.slug, `template/${id}`);
+  const editorHref = (slugOrId: string) => orgHref(organization.slug, `templates/${slugOrId}`);
   const issueHref = (id: string) =>
     // The id comes from the database; penerbitan/baru is a real route.
-    `${orgHref(organization.slug, "penerbitan/baru")}?template=${id}` as Route;
+    `${orgHref(organization.slug, "issuance/new")}?template=${id}` as Route;
 
   return (
     <>
@@ -48,7 +48,7 @@ export async function TemplatesContent({
           q={q}
           placeholder={t("app.templates.search")}
           hasActiveFilters={Boolean(q)}
-          resetHref={orgHref(organization.slug, "template")}
+          resetHref={orgHref(organization.slug, "templates")}
         />
         {templates.length === 0 ? (
           q ? (
@@ -58,7 +58,7 @@ export async function TemplatesContent({
               body={t("app.list.noMatchBody")}
               action={
                 <Link
-                  href={orgHref(organization.slug, "template")}
+                  href={orgHref(organization.slug, "templates")}
                   className={buttonStyles({ variant: "secondary", size: "sm" })}
                 >
                   {t("app.list.resetFilters")}
@@ -81,7 +81,7 @@ export async function TemplatesContent({
                 className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-paper transition-colors hover:border-ink/25"
               >
                 <Link
-                  href={editorHref(template.id)}
+                  href={editorHref(template.slug)}
                   className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-surface"
                   aria-label={t("app.templates.openEditor", { name: template.name })}
                 >
@@ -141,14 +141,14 @@ export async function TemplatesContent({
                       image: template.image,
                       scoreImage: template.scoreImage,
                     }}
-                    editorHref={editorHref(template.id)}
+                    editorHref={editorHref(template.slug)}
                     issueHref={template.ready ? issueHref(template.id) : null}
                     canDelete={canDelete}
                   />
                 </div>
                 {!template.ready && (
                   <Link
-                    href={editorHref(template.id)}
+                    href={editorHref(template.slug)}
                     className="flex items-center gap-2 border-t border-line bg-brand/5 px-4 py-2 text-sm font-semibold text-brand-strong transition-colors hover:bg-brand/10"
                   >
                     <PenSquare className="size-4" aria-hidden="true" />

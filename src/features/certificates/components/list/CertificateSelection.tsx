@@ -19,7 +19,7 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/compo
 import { SelectionBar } from "@/components/app/SelectionBar";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
-import { listMatchingCertificateIds } from "../../actions";
+import { listMatchingCertificateIds } from "../../actions/bulk";
 import { exportCertificatesExcel, runCertificatesZipDownload } from "../../export-excel-client";
 import { BatchRenameDialog } from "./BatchRenameDialog";
 import { BulkDeleteCertificatesDialog } from "./BulkDeleteCertificatesDialog";

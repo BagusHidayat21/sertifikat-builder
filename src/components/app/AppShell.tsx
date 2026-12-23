@@ -75,7 +75,7 @@ export async function AppShell({ viewer, organization, organizations, children }
             name={viewer.name}
             email={viewer.email}
             avatarUrl={viewer.avatarUrl}
-            accountHref={orgHref(organization.slug, "akun")}
+            accountHref={orgHref(organization.slug, "account")}
           />
         </div>
       </aside>
@@ -101,7 +101,7 @@ export async function AppShell({ viewer, organization, organizations, children }
               name={viewer.name}
               email={viewer.email}
               avatarUrl={viewer.avatarUrl}
-              accountHref={orgHref(organization.slug, "akun")}
+              accountHref={orgHref(organization.slug, "account")}
               className="lg:hidden"
             />
           </div>

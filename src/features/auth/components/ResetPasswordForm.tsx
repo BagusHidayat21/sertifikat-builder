@@ -29,7 +29,7 @@ export function ResetPasswordForm() {
           <p className="font-semibold">{t("authPage.reset.expiredTitle")}</p>
           <p className="mt-1">{t("authPage.reset.expiredBody")}</p>
         </FormAlert>
-        <Link href="/lupa-sandi" className={buttonStyles({ className: "w-full" })}>
+        <Link href="/forgot-password" className={buttonStyles({ className: "w-full" })}>
           {t("authPage.reset.requestNew")}
         </Link>
       </div>

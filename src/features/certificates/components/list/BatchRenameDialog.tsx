@@ -8,7 +8,7 @@ import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog"
 import { Field } from "@/components/site/Field";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
-import { renameCertificateBatch } from "../../actions";
+import { renameCertificateBatch } from "../../actions/bulk";
 
 interface BatchRenameDialogProps {
   open: boolean;

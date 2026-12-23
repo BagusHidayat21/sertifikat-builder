@@ -9,7 +9,7 @@ Template yang punya **latar PDF** juga menghasilkan PDF vektor saat generate:
 - QR code digambar sebagai bentuk vektor.
 - Ukuran halaman mengikuti PDF latar (misalnya A4 penuh, tanpa margin).
 
-PDF disimpan di bucket `certificates` (`<xid>.pdf`), dan URL-nya di `certificates.pdf_url` ([migrasi certificates](../supabase/migrations/20261202102034_certificates.sql)). Tombol Download PDF di dashboard dan di `/cek` memakai file ini bila ada. Bila tidak ada, tombol itu memakai cara lama.
+PDF disimpan di bucket `certificates` (`<xid>.pdf`), dan URL-nya di `certificates.pdf_url` ([migrasi certificates](../supabase/migrations/20261202102034_certificates.sql)). Tombol Download PDF di dashboard dan di `/verify` memakai file ini bila ada. Bila tidak ada, tombol itu memakai cara lama.
 
 ## Cara kerja
 
@@ -19,7 +19,7 @@ PDF disimpan di bucket `certificates` (`<xid>.pdf`), dan URL-nya di `certificate
 | Penulisan PDF          | [certificate-pdf.ts](../src/lib/render/pdf/certificate-pdf.ts) dengan `pdf-lib` + `@pdf-lib/fontkit`                                                                                                                                                                             |
 | Font yang bisa ditanam | [pdf-fonts.ts](../src/lib/render/pdf/pdf-fonts.ts): Open Sans (400/600/700, tegak & miring), Poppins (400–700), dan Arial/Helvetica (dipetakan ke Liberation Sans yang lebar hurufnya identik). File TTF di `public/fonts/` (lisensi SIL OFL)                                    |
 | Susunan huruf          | Teks ditulis huruf demi huruf dengan kerning dan ligatur font (operator `TJ`), sama seperti browser, jadi posisi tiap huruf di PDF selisih ≤ 1 px dari PNG                                                                                                                       |
-| Dipanggil dari         | `generateSingleCertificate` (Phase 5) di [useCertificateGenerate.ts](../src/features/certificates/hooks/useCertificateGenerate.ts)                                                                                                                                               |
+| Dipanggil dari         | [generate-single.ts](../src/features/certificates/generation/generate-single.ts) lewat helper `renderCertificatePdfDataUrl` di [render-assets.ts](../src/features/certificates/render-assets.ts) |
 
 Teks dengan font lain (Calibri, Times New Roman, …) tidak bisa ditanam karena font sistem tidak boleh dan tidak bisa diambil browser. Teks itu digambar sebagai gambar beresolusi 4× (tetap jauh lebih tajam dari PNG, tapi tidak bisa diblok). Foto/logo tetap gambar. Open Sans bobot 500 memakai bobot terdekat karena file statisnya tidak ada.
 

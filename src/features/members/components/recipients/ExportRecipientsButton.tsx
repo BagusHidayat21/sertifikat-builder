@@ -7,7 +7,7 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
 import { getBrowserTimeZone } from "@/lib/i18n/timezone";
-import { exportRecipients } from "../../actions";
+import { exportRecipients } from "../../actions/bulk";
 import {
   buildRecipientExportRows,
   type ExportableRecipient,

@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
-import { createSessionServerClient } from "@/lib/supabase/server";
+import { auditRequestMeta, writeAuditLog } from "@/lib/audit/server";
+import { checkTenantAccess, getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
 import { getSiteUrl } from "@/lib/utils/site-url";
 
 const INVITE_DAYS = 7;
@@ -35,9 +35,9 @@ export async function POST(request: NextRequest) {
     }
 
     const email = parsed.data.email.trim().toLowerCase();
-    const sb = await createSessionServerClient();
+    const admin = getSupabaseAdmin();
 
-    const { data: tenant } = await sb
+    const { data: tenant } = await admin
       .from("tenants")
       .select("id, slug")
       .eq("slug", parsed.data.slug)
@@ -46,40 +46,50 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Organization not found" }, { status: 404 });
     }
 
-    const { data: membership } = await sb
-      .from("tenant_members")
-      .select("role, status")
-      .eq("tenant_id", tenant.id)
-      .eq("user_id", auth.ctx.user.id)
-      .maybeSingle();
-
-    const role = String(membership?.role ?? "").toLowerCase();
-    const status = String(membership?.status ?? "active").toLowerCase();
-    if (status !== "active" || (role !== "owner" && role !== "manager")) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    const access = await checkTenantAccess(auth.ctx, tenant.id, ["owner", "manager"]);
+    if (!access.ok) return access.response;
 
     const token = randomBytes(24).toString("base64url");
-    const { error: insertError } = await sb.from("tenant_invites").insert({
-      tenant_id: tenant.id,
-      token,
-      role: parsed.data.role,
-      status: "pending",
-      expires_at: new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString(),
-      invited_by_user_id: auth.ctx.user.id,
-      created_by_user_id: auth.ctx.user.id,
-    });
-    if (insertError) {
-      console.error("[invites/send-email] insert failed:", insertError.message);
+    const { data: insertedInvite, error: insertError } = await admin
+      .from("tenant_invites")
+      .insert({
+        tenant_id: tenant.id,
+        token,
+        role: parsed.data.role,
+        status: "pending",
+        expires_at: new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString(),
+        invited_by_user_id: auth.ctx.user.id,
+        created_by_user_id: auth.ctx.user.id,
+      })
+      .select("id")
+      .single();
+    if (insertError || !insertedInvite) {
+      console.error("[invites/send-email] insert failed:", insertError?.message);
       return NextResponse.json({ error: "Failed to create invite" }, { status: 500 });
     }
 
     const origin = getSiteUrl();
     const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(`/invite/${token}`)}`;
 
-    const admin = getSupabaseAdmin();
     const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo,
+    });
+
+    const reqMeta = auditRequestMeta(request);
+    await writeAuditLog(admin, {
+      tenantId: tenant.id,
+      actorUserId: auth.ctx.user.id,
+      actorRole: auth.ctx.role,
+      action: "tenant_invite.created",
+      resourceType: "tenant_invite",
+      // Store the row UUID, never the secret bearer invite token.
+      resourceId: insertedInvite.id,
+      ipAddress: reqMeta.ipAddress,
+      userAgent: reqMeta.userAgent,
+      metadata: {
+        target_role: parsed.data.role,
+        emailed: !inviteError,
+      },
     });
 
     if (inviteError) {
@@ -88,11 +98,12 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ ok: true, token, emailed: false, alreadyRegistered: true });
       }
       console.error("[invites/send-email] inviteUserByEmail failed:", inviteError.message);
+      // Do not leak raw upstream error messages to the client.
       return NextResponse.json({
         ok: true,
         token,
         emailed: false,
-        emailError: inviteError.message,
+        alreadyRegistered: false,
       });
     }
 

@@ -10,14 +10,13 @@ import { Field } from "@/components/site/Field";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { FormAlert } from "@/features/auth";
-import { supabaseClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { createTemplate, updateTemplateDetails } from "../../actions";
+import { removeTemplateFiles, uploadTemplatePicture } from "../../storage";
 import {
   TEMPLATE_IMAGE_MAX_BYTES,
   TEMPLATE_IMAGE_TYPES,
   TemplatePictureInput,
-  uploadTemplatePicture,
 } from "./TemplatePictureInput";
 
 export interface TemplateDetails {
@@ -110,12 +109,7 @@ function DetailsForm({
         toast.success(t("app.templates.saved"));
         return onDone();
       } catch {
-        if (uploadedNames.length > 0) {
-          supabaseClient.storage
-            .from("templates")
-            .remove(uploadedNames)
-            .catch((err) => console.error("[templates] failed update cleanup error:", err));
-        }
+        await removeTemplateFiles(uploadedNames);
         setProblem("failed");
       } finally {
         setBusy(false);
@@ -145,14 +139,9 @@ function DetailsForm({
       if (!result.ok || !result.id) throw new Error("create");
       toast.success(t("app.templates.created"));
       onDone();
-      if (editorHref) router.push(editorHref(result.id));
+      if (editorHref) router.push(editorHref(result.slug || result.id));
     } catch {
-      if (uploadedNames.length > 0) {
-        supabaseClient.storage
-          .from("templates")
-          .remove(uploadedNames)
-          .catch((err) => console.error("[templates] failed create cleanup error:", err));
-      }
+      await removeTemplateFiles(uploadedNames);
       setProblem("failed");
     } finally {
       setBusy(false);

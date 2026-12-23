@@ -1,7 +1,6 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
-import { useId } from "react";
 import type { PrintLayer } from "@/types/template-layout";
 import { cn } from "@/lib/utils";
 
@@ -17,31 +16,27 @@ const OPTIONS: PrintLayer[] = ["overlay", "preprinted"];
 
 /** Whether the selected layer is printed on pre-printed paper or is part of the paper already. */
 export function PrintLayerSelect({ value, onChange, dynamicVariables, t }: PrintLayerSelectProps) {
-  const name = useId();
   const hasDynamic = Boolean(dynamicVariables && dynamicVariables.length > 0);
 
   return (
-    <fieldset className="rounded-lg border border-line px-3 pb-3 pt-1">
+    <fieldset className="shrink-0 rounded-xl border border-line px-3 pb-3 pt-1">
       <legend className="px-1 text-xs font-semibold text-ink">{t("app.editor.layer.label")}</legend>
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface p-0.5">
+      <div role="radiogroup" className="grid grid-cols-2 gap-1 rounded-lg bg-surface p-0.5">
         {OPTIONS.map((option) => (
-          <label
+          <button
             key={option}
+            type="button"
+            role="radio"
+            aria-checked={value === option}
+            onClick={() => onChange(option)}
             className={cn(
               "cursor-pointer rounded-md px-2 py-1.5 text-center text-xs font-semibold transition-colors",
-              "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand",
+              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand",
               value === option ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink",
             )}
           >
-            <input
-              type="radio"
-              name={name}
-              className="sr-only"
-              checked={value === option}
-              onChange={() => onChange(option)}
-            />
             {t(`app.editor.layer.${option}`)}
-          </label>
+          </button>
         ))}
       </div>
       {value === "preprinted" && hasDynamic && (

@@ -40,7 +40,7 @@ export async function IssuanceChart({ slug, months }: IssuanceChartProps) {
             {t("app.chart.empty")}
           </p>
           <Link
-            href={orgHref(slug, "penerbitan/baru")}
+            href={orgHref(slug, "issuance/new")}
             className={buttonStyles({ variant: "secondary", size: "sm", className: "mt-5" })}
           >
             {t("app.action.issue")}

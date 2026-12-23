@@ -32,7 +32,7 @@ export async function AccountFrame({ viewer, wide = false, children }: AccountFr
             name={viewer.name}
             email={viewer.email}
             avatarUrl={viewer.avatarUrl}
-            accountHref="/akun"
+            accountHref="/account"
           />
         </div>
       </header>

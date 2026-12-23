@@ -2,7 +2,7 @@
 
 import { Loader2, RefreshCw, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog";
 import { buttonStyles } from "@/components/site/button-styles";
@@ -19,7 +19,7 @@ interface BulkRerenderDialogProps {
 
 /**
  * Re-renders selected certificates or a whole batch in place using the template's latest layout,
- * keeping existing certificate numbers, QR codes, and `/cek/...` URLs intact.
+ * keeping existing certificate numbers, QR codes, and `/verify/...` URLs intact.
  */
 export function BulkRerenderDialog({
   open,
@@ -39,6 +39,12 @@ export function BulkRerenderDialog({
     aborted: boolean;
   } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
 
   async function runRerender(ids: string[]) {
     if (running || ids.length === 0) return;

@@ -15,6 +15,51 @@ function blockLeft(anchorX: number, width: number, align: "left" | "center" | "r
   return anchorX;
 }
 
+function measureTextWidth(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  letterSpacing: number,
+): number {
+  const base = ctx.measureText(text).width;
+  return letterSpacing && text.length > 1 ? base + (text.length - 1) * letterSpacing : base;
+}
+
+/**
+ * Legacy vertical micro-adjustment shared by plain and rich text renderers.
+ * Always receives the already-scaled `scaledFontSize`, un-scales it for range checks, then
+ * re-applies `scaleFactor` once so rich text never double-scales by `scaleFactor^2`.
+ */
+export function computeLegacyMicroYAdjustment(
+  layerId: string | undefined,
+  scaledFontSize: number,
+  scaleFactor: number,
+  legacyAdjustments: boolean,
+  isUbigTemplate: boolean = false,
+): number {
+  if (!legacyAdjustments) return 0;
+  const isScoreLayer =
+    Boolean(layerId) &&
+    (layerId === "nilai" ||
+      layerId === "prestasi" ||
+      layerId === "Nilai / Prestasi" ||
+      layerId!.toLowerCase().includes("nilai") ||
+      layerId!.toLowerCase().includes("prestasi"));
+
+  const safeScale = scaleFactor || 1;
+  const unscaledFontSize = scaledFontSize / safeScale;
+  if (isScoreLayer) return unscaledFontSize * 0.087 * safeScale;
+  if (isUbigTemplate && unscaledFontSize >= 16 && unscaledFontSize <= 20) {
+    return unscaledFontSize * 0.1 * safeScale;
+  }
+  if (!isUbigTemplate && (layerId === "certificate_no" || layerId === "issue_date")) {
+    return unscaledFontSize * 0.1 * safeScale;
+  }
+  if (!isUbigTemplate && unscaledFontSize >= 16 && unscaledFontSize <= 20) {
+    return unscaledFontSize * 0.4 * safeScale;
+  }
+  return 0;
+}
+
 export function drawWrappedText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -47,208 +92,49 @@ export function drawWrappedText(
   if (singleLine) {
     if (text) lines.push(text);
   } else if (isNameLayer && maxWidth > 0) {
-    // Measure full text width
-    const fullTextMetrics = ctx.measureText(text);
-    const fullTextWidth = fullTextMetrics.width;
-
-    // If text is longer than maxWidth, keep as single line (no wrapping)
-    // The x position adjustment will be handled later
-    if (fullTextWidth > maxWidth) {
-      lines.push(text); // Single line with full text
+    // If text is longer than maxWidth, keep as single line (no wrapping).
+    if (measureTextWidth(ctx, text, letterSpacing) > maxWidth) {
+      lines.push(text);
     } else {
-      // Text fits, use normal wrapping logic
       for (const word of words) {
         const testLine = currentLine ? `${currentLine} ${word}` : word;
-        const metrics = ctx.measureText(testLine);
-
-        if (metrics.width > maxWidth && currentLine) {
+        if (measureTextWidth(ctx, testLine, letterSpacing) > maxWidth && currentLine) {
           lines.push(currentLine);
           currentLine = word;
         } else {
           currentLine = testLine;
         }
       }
-      if (currentLine) {
-        lines.push(currentLine);
-      }
+      if (currentLine) lines.push(currentLine);
     }
   } else {
-    // Normal wrapping behavior for other layers
     for (const word of words) {
       const testLine = currentLine ? `${currentLine} ${word}` : word;
-      const metrics = ctx.measureText(testLine);
-
-      if (metrics.width > maxWidth && currentLine) {
+      if (measureTextWidth(ctx, testLine, letterSpacing) > maxWidth && currentLine) {
         lines.push(currentLine);
         currentLine = word;
       } else {
         currentLine = testLine;
       }
     }
-    if (currentLine) {
-      lines.push(currentLine);
-    }
+    if (currentLine) lines.push(currentLine);
   }
 
   // Calculate total text block height matching CSS line-height behavior
   const lineHeightPx = fontSize * lineHeight;
   const totalTextHeight = lines.length * lineHeightPx;
 
-  // TextMetrics-based analysis (kept as-is)
-  const firstLine = lines[0] || "";
-  if (!ctx.font || ctx.font === "10px sans-serif" || !ctx.font.includes("px")) {
-    // Font should have been set earlier
-  }
-  const firstLineMetrics = ctx.measureText(firstLine);
-  const hasValidMetrics =
-    firstLineMetrics.actualBoundingBoxAscent > 0 &&
-    firstLineMetrics.actualBoundingBoxDescent > 0 &&
-    !isNaN(firstLineMetrics.actualBoundingBoxAscent) &&
-    !isNaN(firstLineMetrics.actualBoundingBoxDescent) &&
-    isFinite(firstLineMetrics.actualBoundingBoxAscent) &&
-    isFinite(firstLineMetrics.actualBoundingBoxDescent);
-
-  if (!hasValidMetrics && layerId) {
-    const debugInfo = {
-      actualBoundingBoxAscent: firstLineMetrics.actualBoundingBoxAscent,
-      actualBoundingBoxDescent: firstLineMetrics.actualBoundingBoxDescent,
-      width: firstLineMetrics.width,
-      fontSize,
-      fontFamily: ctx.font,
-      message: "Font not fully loaded, using reliable fallback (80/20 split)",
-    };
-    void debugInfo;
-  }
-
-  let actualAscent: number;
-  let actualDescent: number;
-  let actualTextHeight: number;
-
-  if (hasValidMetrics) {
-    actualAscent = firstLineMetrics.actualBoundingBoxAscent;
-    actualDescent = firstLineMetrics.actualBoundingBoxDescent;
-    actualTextHeight = actualAscent + actualDescent;
-  } else {
-    actualAscent = fontSize * 0.8;
-    actualDescent = fontSize * 0.2;
-    actualTextHeight = actualAscent + actualDescent;
-    const fallbackInfo = {
-      fontSize,
-      fallbackAscent: actualAscent,
-      fallbackDescent: actualDescent,
-      fontFamily: ctx.font,
-    };
-    void fallbackInfo;
-  }
-
-  if (
-    actualAscent <= 0 ||
-    actualDescent <= 0 ||
-    actualTextHeight <= 0 ||
-    !isFinite(actualAscent) ||
-    !isFinite(actualDescent)
-  ) {
-    const errorInfo = {
-      actualAscent,
-      actualDescent,
-      actualTextHeight,
-      fontSize,
-    };
-    void errorInfo;
-    actualAscent = fontSize * 0.8;
-    actualDescent = fontSize * 0.2;
-    actualTextHeight = fontSize;
-  }
-
-  if (layerId === "certificate_no" || layerId === "issue_date") {
-    const metricsInfo = {
-      fontSize,
-      lineHeight,
-      fontFamily: ctx.font,
-      fontWeight: ctx.font,
-      actualBoundingBoxAscent: firstLineMetrics.actualBoundingBoxAscent,
-      actualBoundingBoxDescent: firstLineMetrics.actualBoundingBoxDescent,
-      fontBoundingBoxAscent: firstLineMetrics.fontBoundingBoxAscent,
-      fontBoundingBoxDescent: firstLineMetrics.fontBoundingBoxDescent,
-      emHeightAscent: firstLineMetrics.emHeightAscent,
-      emHeightDescent: firstLineMetrics.emHeightDescent,
-      hasValidMetrics,
-      actualAscent,
-      actualDescent,
-      actualTextHeight,
-      ascentRatio: actualAscent / fontSize,
-      descentRatio: actualDescent / fontSize,
-      lineHeightPx,
-      totalTextHeight,
-      cssLineHeightBoxHeight: lineHeightPx,
-      canvasTotalHeight: totalTextHeight,
-      textVsLineHeightRatio: actualTextHeight / lineHeightPx,
-      heightDifference: lineHeightPx - actualTextHeight,
-    };
-    void metricsInfo;
-  }
-
   const startY = y - totalTextHeight / 2;
+  const microYAdjustment = computeLegacyMicroYAdjustment(
+    layerId,
+    fontSize,
+    scaleFactor,
+    legacyAdjustments,
+    isUbigTemplate,
+  );
 
-  const isScoreLayerForAdjustment =
-    layerId &&
-    (layerId === "nilai" ||
-      layerId === "prestasi" ||
-      layerId === "Nilai / Prestasi" ||
-      layerId.toLowerCase().includes("nilai") ||
-      layerId.toLowerCase().includes("prestasi"));
-
-  let microYAdjustment = 0;
-  // Use un-scaled baseFontSize for conditional checks, then apply scaleFactor to the shift
-  const baseFontSize = fontSize / scaleFactor;
-  if (!legacyAdjustments) {
-    microYAdjustment = 0;
-  } else if (isScoreLayerForAdjustment) {
-    microYAdjustment = baseFontSize * 0.087 * scaleFactor;
-  } else if (isUbigTemplate && baseFontSize >= 16 && baseFontSize <= 20) {
-    microYAdjustment = baseFontSize * 0.1 * scaleFactor;
-  } else if (!isUbigTemplate && (layerId === "certificate_no" || layerId === "issue_date")) {
-    microYAdjustment = baseFontSize * 0.1 * scaleFactor;
-  } else if (!isUbigTemplate && baseFontSize >= 16 && baseFontSize <= 20) {
-    microYAdjustment = baseFontSize * 0.4 * scaleFactor;
-  }
-
-  // X positioning, decorations, and drawing kept as in previous version
   ctx.textAlign = textAlign === "justify" ? "left" : textAlign;
-  let drawX = x;
-  drawX = x;
-
-  if (layerId === "name" || layerId === "certificate_no" || layerId === "issue_date") {
-    const calculatedCenter = startY + totalTextHeight / 2;
-    const centerDifference = calculatedCenter - y;
-    const debugInfo = {
-      layerId,
-      x,
-      y,
-      fontSize,
-      lineHeight,
-      textAlign,
-      text: text.substring(0, 20),
-      linesCount: lines.length,
-      lineHeightPx,
-      totalTextHeight,
-      startY,
-      calculatedCenter,
-      expectedCenter: y,
-      centerDifference,
-      isOffsetCorrect: Math.abs(centerDifference) < 0.5,
-      actualShift:
-        centerDifference > 0
-          ? `${centerDifference.toFixed(2)}px DOWN`
-          : `${Math.abs(centerDifference).toFixed(2)}px UP`,
-      method: "UNIFORM_GEOMETRIC_CENTER - same for all layers",
-      recommendation:
-        Math.abs(centerDifference) < 0.5
-          ? "Perfect center alignment "
-          : `Off by ${Math.abs(centerDifference).toFixed(1)}px - check coordinates or CSS`,
-    };
-    void debugInfo;
-  }
+  const drawX = x;
 
   let adjustedDrawX = drawX;
   if (isNameLayer && maxWidth > 0 && lines.length === 1) {
@@ -294,11 +180,7 @@ export function drawWrappedText(
     }
 
     if (textDecoration) {
-      let lineWidthLocal = ctx.measureText(line).width;
-      if (letterSpacing && line.length > 1) {
-        const gaps = line.length - 1;
-        lineWidthLocal += gaps * letterSpacing;
-      }
+      const lineWidthLocal = measureTextWidth(ctx, line, letterSpacing);
       const lineThickness = Math.max(1, fontSize / 16);
 
       let decorationX = adjustedDrawX;
@@ -308,7 +190,6 @@ export function drawWrappedText(
         decorationX = adjustedDrawX - lineWidthLocal;
       }
 
-      ctx.fillStyle = ctx.fillStyle;
       if (textDecoration === "underline") {
         const underlineY = lineY + fontSize;
         ctx.fillRect(decorationX, underlineY, lineWidthLocal, lineThickness);
@@ -319,24 +200,6 @@ export function drawWrappedText(
         const overlineY = lineY - lineThickness;
         ctx.fillRect(decorationX, overlineY, lineWidthLocal, lineThickness);
       }
-    }
-
-    if (
-      index === 0 &&
-      (layerId === "name" || layerId === "certificate_no" || layerId === "issue_date")
-    ) {
-      const fillTextInfo = {
-        layerId,
-        line: line.substring(0, 20),
-        drawX,
-        lineY,
-        textAlign: ctx.textAlign,
-        textBaseline: ctx.textBaseline,
-        fontSize,
-        font: ctx.font,
-        textDecoration: textDecoration || "none",
-      };
-      void fillTextInfo;
     }
   });
 
@@ -408,20 +271,6 @@ export function drawRichText(
   void _isUbigTemplate;
   const lineHeightPx = baseFontSize * lineHeight;
 
-  // Process rich text rendering with scale factor
-  const richTextInfo = {
-    baseFontSize,
-    scaleFactor,
-    spanCount: richText.length,
-    spans: richText.map((s) => ({
-      text: s.text.substring(0, 20),
-      fontSize: s.fontSize,
-      scaledFontSize: s.fontSize ? Math.round(s.fontSize * scaleFactor) : baseFontSize,
-      fontWeight: s.fontWeight,
-    })),
-  };
-  void richTextInfo;
-
   // Convert rich text to plain text for wrapping calculation
   const plainText = richText.map((span) => span.text).join("");
 
@@ -473,31 +322,13 @@ export function drawRichText(
   // Calculate vertical centering (same as drawWrappedText)
   const totalTextHeight = lines.length * lineHeightPx;
   const startY = y - totalTextHeight / 2;
-
-  // Y-ADJUSTMENT: Apply same adjustment as drawWrappedText
-  const isScoreLayerForAdjustment =
-    layerId &&
-    (layerId === "nilai" ||
-      layerId === "prestasi" ||
-      layerId === "Nilai / Prestasi" ||
-      layerId.toLowerCase().includes("nilai") ||
-      layerId.toLowerCase().includes("prestasi"));
-
-  let microYAdjustment = 0;
-  if (!legacyAdjustments) {
-    microYAdjustment = 0;
-  } else if (layerId === "certificate_no" || layerId === "issue_date") {
-    microYAdjustment = baseFontSize * 0.1 * scaleFactor;
-  } else if (isScoreLayerForAdjustment) {
-    microYAdjustment = baseFontSize * 0.087 * scaleFactor;
-  } else {
-    // Generic micro-adjustment for small fonts (e.g. 18px) to better match CSS preview
-    // EXPERIMENTAL: Strong offset so effect is clearly visible during testing
-    // For baseFontSize ~18px, this gives ~7.2px downward shift (40% of font size)
-    if (baseFontSize >= 16 && baseFontSize <= 20) {
-      microYAdjustment = baseFontSize * 0.4 * scaleFactor;
-    }
-  }
+  const microYAdjustment = computeLegacyMicroYAdjustment(
+    layerId,
+    baseFontSize,
+    scaleFactor,
+    legacyAdjustments,
+    false,
+  );
 
   // Widest line seen while drawing, for the returned box.
   let widestLine = 0;

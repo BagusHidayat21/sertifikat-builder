@@ -6,7 +6,7 @@ import type { Template } from "@/features/templates";
 import { hasSignatureLayers } from "@/lib/render/utils/template-asset-url";
 import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
 import { getBrowserTimeZone } from "@/lib/i18n/timezone";
-import type { DateFormat } from "../components/generate/wizard/wizard-types";
+import type { IssueDateFormat } from "../types";
 import {
   defaultValidity,
   excelTargets,
@@ -64,7 +64,7 @@ export function useIssueWizard({
     defaultValidity(templates.find((t) => t.id === initialTemplateId)?.layout_config),
   );
   const [customExpiry, setCustomExpiry] = useState("");
-  const [dateFormat, setDateFormat] = useState<DateFormat>("dd-indonesian-yyyy");
+  const [dateFormat, setDateFormat] = useState<IssueDateFormat>("dd-indonesian-yyyy");
   const [description, setDescription] = useState("");
   const [batchName, setBatchNameState] = useState("");
   const [batchNameManual, setBatchNameManual] = useState(false);

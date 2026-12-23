@@ -118,7 +118,7 @@ export function SignInForm({ next }: SignInFormProps) {
             error={form.errors.password && t(form.errors.password)}
             labelAside={
               <Link
-                href="/lupa-sandi"
+                href="/forgot-password"
                 className="text-sm font-medium text-brand-strong underline-offset-4 hover:underline"
               >
                 {t("authPage.signIn.forgot")}

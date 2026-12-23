@@ -20,8 +20,8 @@ export type SearchQuery =
   /** A pasted short link: /c/<id>. */
   | { kind: "shortLink"; id: string }
   /**
-   * Typed text. It is always tried as an exact certificate number; when it has enough letters it is
-   * also looked up in recipient names and certificate numbers ("contains").
+   * Typed text. Public verification checks exact certificate numbers/codes only; recipient name
+   * search is disabled for privacy.
    */
   | { kind: "text"; term: string; partialAllowed: boolean };
 
@@ -39,12 +39,12 @@ export function cleanSearchTerm(raw: string): string {
 }
 
 /**
- * PostgREST `or` filter: the certificate number or the recipient's name contains `term`, letter
- * case ignored. The value is double-quoted, so commas, dots and brackets in a name stay part of it.
+ * PostgREST `or` filter: the certificate number contains `term`, letter case ignored.
+ * Name search is intentionally disabled for recipient privacy.
  */
 export function containsFilter(term: string): string {
   const pattern = `"%${cleanSearchTerm(term)}%"`;
-  return `certificate_no.ilike.${pattern},name.ilike.${pattern}`;
+  return `certificate_no.ilike.${pattern}`;
 }
 
 /** Works out what the visitor typed or pasted into the search box. */

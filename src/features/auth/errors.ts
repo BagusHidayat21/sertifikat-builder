@@ -38,7 +38,10 @@ export function signUpErrorKey(status: number): TranslationKey {
 /** Safe, user-friendly message key for a failed email-change request. */
 export function emailChangeErrorKey(message: string): TranslationKey {
   const text = message.toLowerCase();
-  if (text.includes("already") && (text.includes("registered") || text.includes("exists") || text.includes("use"))) {
+  if (
+    text.includes("already") &&
+    (text.includes("registered") || text.includes("exists") || text.includes("use"))
+  ) {
     return "app.account.email.taken";
   }
   if (text.includes("too many") || text.includes("rate limit") || text.includes("after")) {

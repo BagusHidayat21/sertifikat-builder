@@ -31,11 +31,11 @@ export function MixedStyleSelect({
     <Select value={value === "mixed" ? undefined : value} onValueChange={onValueChange}>
       <SelectTrigger className={className}>
         <SelectValue placeholder={placeholder}>
-          {value === "mixed" ? <span className="text-gray-500 italic">Mixed</span> : displayLabel}
+          {value === "mixed" ? <span className="text-ink-soft italic">Mixed</span> : displayLabel}
         </SelectValue>
       </SelectTrigger>
       <SelectContent
-        className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 max-h-[300px] overflow-y-auto"
+        className="max-h-[300px] overflow-y-auto border border-line bg-paper text-ink"
         position="popper"
         align="start"
         sideOffset={4}
@@ -98,20 +98,20 @@ export function FontFamilySelect({
       <SelectTrigger className={className}>
         <SelectValue placeholder="Font">
           {value === "mixed" ? (
-            <span className="text-gray-500 italic">Mixed</span>
+            <span className="text-ink-soft italic">Mixed</span>
           ) : (
             <span style={{ fontFamily: value || "inherit" }}>{displayLabel}</span>
           )}
         </SelectValue>
       </SelectTrigger>
       <SelectContent
-        className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 max-h-[400px] overflow-y-auto w-[280px]"
+        className="max-h-[400px] w-[280px] overflow-y-auto border border-line bg-paper text-ink"
         position="popper"
         align="start"
         sideOffset={4}
       >
         {/* Sans-serif fonts */}
-        <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 sticky top-0 z-10">
+        <div className="sticky top-0 z-10 bg-surface px-2 py-1.5 text-xs font-semibold text-ink-soft">
           Sans-serif
         </div>
         <SelectItem value="Arial">
@@ -149,7 +149,7 @@ export function FontFamilySelect({
         </SelectItem>
 
         {/* Serif fonts */}
-        <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 sticky top-0 z-10 mt-1">
+        <div className="sticky top-0 z-10 mt-1 bg-surface px-2 py-1.5 text-xs font-semibold text-ink-soft">
           Serif
         </div>
         <SelectItem value="Times New Roman">
@@ -175,7 +175,7 @@ export function FontFamilySelect({
         </SelectItem>
 
         {/* Monospace fonts */}
-        <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 sticky top-0 z-10 mt-1">
+        <div className="sticky top-0 z-10 mt-1 bg-surface px-2 py-1.5 text-xs font-semibold text-ink-soft">
           Monospace
         </div>
         <SelectItem value="Courier New">
@@ -192,7 +192,7 @@ export function FontFamilySelect({
         </SelectItem>
 
         {/* Display/Decorative fonts */}
-        <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 sticky top-0 z-10 mt-1">
+        <div className="sticky top-0 z-10 mt-1 bg-surface px-2 py-1.5 text-xs font-semibold text-ink-soft">
           Display & Decorative
         </div>
         <SelectItem value="Impact">
@@ -270,66 +270,6 @@ export function TextTransformSelect({
       onValueChange={onValueChange}
       options={options}
       placeholder={placeholder}
-      className={className}
-    />
-  );
-}
-
-// Text Decoration Select (underline, line-through)
-export function TextDecorationSelect({
-  value,
-  onValueChange,
-  className,
-}: {
-  value: string | "mixed" | undefined;
-  onValueChange: (value: string) => void;
-  className?: string;
-}) {
-  const decorationOptions = [
-    { value: "none", label: "None" },
-    { value: "underline", label: "Underline" },
-    { value: "line-through", label: "Strike Through" },
-    { value: "overline", label: "Overline" },
-  ];
-
-  return (
-    <MixedStyleSelect
-      value={value}
-      onValueChange={onValueChange}
-      options={decorationOptions}
-      placeholder="Decoration"
-      className={className}
-    />
-  );
-}
-
-// Text Shadow Select
-export function TextShadowSelect({
-  value,
-  onValueChange,
-  className,
-}: {
-  value: string | "mixed" | undefined;
-  onValueChange: (value: string) => void;
-  className?: string;
-}) {
-  const shadowOptions = [
-    { value: "none", label: "None" },
-    { value: "1px 1px 2px rgba(0,0,0,0.3)", label: "Subtle" },
-    { value: "2px 2px 4px rgba(0,0,0,0.5)", label: "Soft" },
-    { value: "3px 3px 6px rgba(0,0,0,0.7)", label: "Medium" },
-    { value: "4px 4px 8px rgba(0,0,0,0.8)", label: "Strong" },
-    { value: "0px 0px 10px rgba(0,0,0,0.8)", label: "Glow" },
-    { value: "2px 2px 0px rgba(0,0,0,1)", label: "Hard" },
-    { value: "1px 1px 2px rgba(255,255,255,0.8)", label: "White Shadow" },
-  ];
-
-  return (
-    <MixedStyleSelect
-      value={value}
-      onValueChange={onValueChange}
-      options={shadowOptions}
-      placeholder="Shadow"
       className={className}
     />
   );

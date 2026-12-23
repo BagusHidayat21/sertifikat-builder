@@ -24,11 +24,11 @@ export function InviteAcceptance({ token }: InviteAcceptanceProps) {
       <div className="space-y-8">
         <AuthHeading title={t("authPage.invite.title")} lead={t("authPage.invite.signedOut")} />
         <div className="space-y-3">
-          <Link href={authHref("/masuk", here)} className={buttonStyles({ className: "w-full" })}>
+          <Link href={authHref("/login", here)} className={buttonStyles({ className: "w-full" })}>
             {t("site.account.signIn")}
           </Link>
           <Link
-            href={authHref("/daftar", here)}
+            href={authHref("/register", here)}
             className={buttonStyles({ variant: "secondary", className: "w-full" })}
           >
             {t("authPage.invite.createAccount")}

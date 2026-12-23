@@ -10,17 +10,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  AlignCenterHorizontal,
-  AlignCenterVertical,
-  Eye,
-  EyeOff,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { Eye, EyeOff, Trash2, Upload } from "lucide-react";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { proxiedTemplateAssetUrl } from "@/lib/render/utils/template-asset-url";
 import type { PhotoLayerConfig } from "@/types/template-layout";
+import { PositionControls } from "./shared/PositionControls";
 
 interface PhotoLayerSectionProps {
   photoLayers: PhotoLayerConfig[];
@@ -54,10 +48,10 @@ export function PhotoLayerSection({
   const selectedPhoto = photoLayers.find((l) => l.id === selectedPhotoLayerId);
 
   return (
-    <div className="border-t border-gray-200 dark:border-gray-800 pt-4">
+    <div className={selectedPhotoLayerId ? "shrink-0" : "flex min-h-0 flex-1 flex-col"}>
       {/* Section Header */}
-      <div className="flex items-center justify-between mb-3 sm:mb-4 gap-2">
-        <h2 className="text-sm sm:text-base md:text-lg font-semibold text-gray-900 dark:text-gray-100">
+      <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-ink">
           {t("configure.photoLayers")} ({photoLayers.length})
         </h2>
         <label htmlFor="photo-upload">
@@ -65,14 +59,12 @@ export function PhotoLayerSection({
             variant="outline"
             size="sm"
             disabled={uploadingPhoto}
-            className="h-7 sm:h-8 px-2 sm:px-3 text-xs sm:text-sm cursor-pointer"
+            className="h-8 cursor-pointer rounded-lg px-2.5 text-xs font-semibold"
             asChild
           >
             <span>
-              <Upload className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-2" />
-              <span className="hidden sm:inline">
-                {uploadingPhoto ? t("configure.uploadingPhoto") : t("configure.upload")}
-              </span>
+              <Upload className="mr-1 size-3.5" aria-hidden="true" />
+              <span>{uploadingPhoto ? t("configure.uploadingPhoto") : t("configure.upload")}</span>
             </span>
           </Button>
         </label>
@@ -86,16 +78,20 @@ export function PhotoLayerSection({
       </div>
 
       {/* Photo Layers List */}
-      <div className="space-y-2 max-h-48 sm:max-h-64 overflow-y-auto">
+      <div
+        className={`space-y-1.5 overflow-y-auto pr-1 ${
+          selectedPhotoLayerId ? "max-h-48 sm:max-h-56" : "min-h-0 flex-1"
+        }`}
+      >
         {photoLayers.map((layer) => {
           const isSelected = selectedPhotoLayerId === layer.id;
           return (
             <div
               key={layer.id}
-              className={`flex items-center justify-between p-2 sm:p-3 rounded-lg border-2 cursor-pointer transition-all ${
+              className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 transition-colors ${
                 isSelected
-                  ? "border-purple-500 bg-purple-50 dark:bg-purple-500/10"
-                  : "border-gray-200 hover:border-gray-300 dark:border-gray-700 dark:hover:border-gray-600"
+                  ? "border-brand bg-brand/5"
+                  : "border-line bg-paper hover:border-ink/25 hover:bg-surface/50"
               }`}
               onClick={() => {
                 setSelectedPhotoLayerId(layer.id);
@@ -103,7 +99,7 @@ export function PhotoLayerSection({
                 setSelectedQRLayerId(null);
               }}
             >
-              <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
                 <div className="w-8 h-8 rounded overflow-hidden flex-shrink-0 bg-gray-100 dark:bg-gray-800">
                   <Image
                     src={proxiedTemplateAssetUrl(layer.src)}
@@ -183,73 +179,27 @@ export function PhotoLayerSection({
             </div>
 
             {/* Position */}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label className="text-xs">{t("configure.xPosition")} (px)</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  max={templateImageDimensions?.width || STANDARD_CANVAS_WIDTH}
-                  step="1"
-                  value={Math.round(
-                    selectedPhoto.xPercent *
-                      (templateImageDimensions?.width || STANDARD_CANVAS_WIDTH),
-                  )}
-                  onChange={(e) => {
-                    const templateWidth = templateImageDimensions?.width || STANDARD_CANVAS_WIDTH;
-                    const xPx = Number(e.target.value);
-                    updatePhotoLayer(selectedPhoto.id, { x: xPx, xPercent: xPx / templateWidth });
-                  }}
-                  className="h-8 text-xs"
-                />
-              </div>
-              <div>
-                <Label className="text-xs">{t("configure.yPosition")} (px)</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  max={templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT}
-                  step="1"
-                  value={Math.round(
-                    selectedPhoto.yPercent *
-                      (templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT),
-                  )}
-                  onChange={(e) => {
-                    const templateHeight =
-                      templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT;
-                    const yPx = Number(e.target.value);
-                    updatePhotoLayer(selectedPhoto.id, { y: yPx, yPercent: yPx / templateHeight });
-                  }}
-                  className="h-8 text-xs"
-                />
-              </div>
-            </div>
-            {onCenter && (
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onCenter(selectedPhoto.id, "x")}
-                  className="h-7 text-[11px] gap-1"
-                  title={t("configure.centerHorizontal")}
-                >
-                  <AlignCenterHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="truncate">{t("configure.centerHorizontal")}</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onCenter(selectedPhoto.id, "y")}
-                  className="h-7 text-[11px] gap-1"
-                  title={t("configure.centerVertical")}
-                >
-                  <AlignCenterVertical className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="truncate">{t("configure.centerVertical")}</span>
-                </Button>
-              </div>
-            )}
+            <PositionControls
+              x={selectedPhoto.xPercent * (templateImageDimensions?.width || STANDARD_CANVAS_WIDTH)}
+              y={
+                selectedPhoto.yPercent * (templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT)
+              }
+              maxX={templateImageDimensions?.width || STANDARD_CANVAS_WIDTH}
+              maxY={templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT}
+              onChangeX={(xPx) => {
+                const templateWidth = templateImageDimensions?.width || STANDARD_CANVAS_WIDTH;
+                updatePhotoLayer(selectedPhoto.id, { x: xPx, xPercent: xPx / templateWidth });
+              }}
+              onChangeY={(yPx) => {
+                const templateHeight = templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT;
+                updatePhotoLayer(selectedPhoto.id, { y: yPx, yPercent: yPx / templateHeight });
+              }}
+              onCenter={onCenter ? (axis) => onCenter(selectedPhoto.id, axis) : undefined}
+              xLabel={`${t("configure.xPosition")} (px)`}
+              yLabel={`${t("configure.yPosition")} (px)`}
+              centerXLabel={t("configure.centerHorizontal")}
+              centerYLabel={t("configure.centerVertical")}
+            />
 
             {/* Size */}
             <div className="grid grid-cols-2 gap-2">

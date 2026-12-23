@@ -15,8 +15,9 @@ Wajib dibaca: `.claude/rules/supabase-and-database.md` dan `docs/DATABASE.md` §
 
 ## 0. Stack lokal hidup
 
+Pastikan Node.js >=24 tersedia di `PATH`, lalu cek stack lokal:
+
 ```bash
-export PATH=$HOME/.nvm/versions/node/v24.22.3/bin:$PATH
 pnpm db:status || pnpm db:start     # butuh Docker; jangan restart berulang kalau gagal, baca errornya
 ```
 
@@ -66,7 +67,7 @@ Checklist:
   - primary key, RLS, `GRANT` eksplisit (default privileges sudah dicabut, jadi tanpa grant hasilnya `42501`);
   - policy dengan `to <role>`, `comment on table`;
   - index untuk setiap foreign key dan kolom yang dipakai policy.
-- `auth.uid()` ditulis `(select auth.uid())`. Keanggotaan dicek lewat `private.is_tenant_member(...)`.
+- `auth.uid()` ditulis `(select auth.uid())`. Keanggotaan dicek lewat `private.is_tenant_member(...)`, atau `private.is_active_tenant_member(uuid, text[])` untuk policy tulis yang wajib menolak tenant non-aktif/suspended.
 - Fungsi baru:
   - helper/trigger di `private`, RPC client di `public`;
   - `set search_path = ''` dan nama lengkap;

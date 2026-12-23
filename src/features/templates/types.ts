@@ -6,11 +6,14 @@
  */
 import type { TemplateLayoutConfig } from "@/types/template-layout";
 
+export type TemplateOrientation = "landscape" | "portrait";
+export type TemplateStatus = "ready" | "draft";
+
 export interface Template {
   id: string;
   name: string;
   category: string;
-  orientation: string;
+  orientation: TemplateOrientation;
   created_at: string;
   tenant_id?: string | null;
   image_path?: string; // Legacy single-template image path
@@ -28,13 +31,13 @@ export interface Template {
   layout_config_updated_at?: string | null;
   layout_config_updated_by?: string | null;
   is_layout_configured?: boolean;
-  status?: string; // "ready" | "draft"
+  status?: TemplateStatus;
 }
 
 export interface CreateTemplateData {
   name: string;
   category: string;
-  orientation: string;
+  orientation: TemplateOrientation;
   tenant_id?: string;
   image_file?: File;
   preview_image_file?: File;
@@ -47,12 +50,12 @@ export interface CreateTemplateData {
 export interface UpdateTemplateData {
   name?: string;
   category?: string;
-  orientation?: string;
+  orientation?: TemplateOrientation;
   image_file?: File;
   preview_image_file?: File;
   // Dual template support
   certificate_image_file?: File;
   score_image_file?: File;
   is_dual_template?: boolean;
-  status?: string; // "ready" | "draft"
+  status?: TemplateStatus;
 }

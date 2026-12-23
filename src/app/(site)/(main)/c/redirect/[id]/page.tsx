@@ -9,5 +9,5 @@ export default async function ShortLinkRedirectPage({ params }: PageProps<"/c/re
   const { id } = await params;
   const certificate = await getPublicCertificateByShortId(id);
   if (!certificate?.certificate_no) notFound();
-  redirect(`/cek/${certificate.certificate_no}`);
+  redirect(`/verify/${certificate.certificate_no}`);
 }

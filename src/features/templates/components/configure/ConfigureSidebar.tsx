@@ -1,14 +1,26 @@
-import { Button } from "@/components/ui/button";
+"use client";
+
+import { ImageIcon, QrCode, SlidersHorizontal, Type } from "lucide-react";
+import { useState } from "react";
 import { TextLayerList } from "@/features/templates/components/configure/TextLayerList";
 import { PhotoLayerSection } from "@/features/templates/components/configure/PhotoLayerSection";
 import { QRLayerSection } from "@/features/templates/components/configure/QRLayerSection";
 import { TextLayerProperties } from "@/features/templates/components/configure/TextLayerProperties";
 import type { Template } from "@/features/templates";
 import type { TextLayer } from "@/features/templates/hooks/useConfigurePage";
-import type { PhotoLayerConfig, PrintSettings, QRCodeLayerConfig } from "@/types/template-layout";
+import type {
+  NumberingConfig,
+  PhotoLayerConfig,
+  PrintSettings,
+  QRCodeLayerConfig,
+} from "@/types/template-layout";
 import { extractDynamicPlaceholders, printLayerOf } from "@/lib/render/print-mode";
+import { cn } from "@/lib/utils";
+import { NumberingSettingsSection } from "./NumberingSettingsSection";
 import { PrintLayerSelect } from "./PrintLayerSelect";
 import { PrintSettingsSection } from "./PrintSettingsSection";
+
+type InspectorTab = "text" | "photo" | "qr" | "settings";
 
 interface ConfigureSidebarProps {
   template: Template;
@@ -59,6 +71,12 @@ interface ConfigureSidebarProps {
     onCalibration: () => void;
     calibrating: boolean;
   };
+  /** Certificate numbering mode (organization default vs custom pattern). */
+  numbering?: {
+    value: NumberingConfig | null;
+    tenantCode?: string;
+    onChange: (value: NumberingConfig | null) => void;
+  };
 
   t: (key: string) => string;
 }
@@ -105,14 +123,62 @@ export function ConfigureSidebar({
   deleteQRLayer,
   centerLayer,
   print,
+  numbering,
 
   t,
 }: ConfigureSidebarProps) {
+  const [tab, setTab] = useState<InspectorTab>("text");
+  const [prevSelection, setPrevSelection] = useState({
+    text: selectedLayerId,
+    photo: selectedPhotoLayerId,
+    qr: selectedQRLayerId,
+  });
+
+  // Switch inspector tab automatically when user selects a different layer type on the canvas.
+  let activeTab = tab;
+  if (
+    prevSelection.text !== selectedLayerId ||
+    prevSelection.photo !== selectedPhotoLayerId ||
+    prevSelection.qr !== selectedQRLayerId
+  ) {
+    setPrevSelection({
+      text: selectedLayerId,
+      photo: selectedPhotoLayerId,
+      qr: selectedQRLayerId,
+    });
+    if (selectedPhotoLayerId && selectedPhotoLayerId !== prevSelection.photo) {
+      activeTab = "photo";
+      setTab("photo");
+    } else if (selectedQRLayerId && selectedQRLayerId !== prevSelection.qr) {
+      activeTab = "qr";
+      setTab("qr");
+    } else if (selectedLayerId && selectedLayerId !== prevSelection.text) {
+      activeTab = "text";
+      setTab("text");
+    }
+  }
+
   const selectedPhoto = photoLayers.find((l) => l.id === selectedPhotoLayerId);
   const selectedQR = qrLayers.find((l) => l.id === selectedQRLayerId);
+  const hasSettingsTab = Boolean(numbering || print);
+
+  const tabs: Array<{
+    key: InspectorTab;
+    label: string;
+    icon: typeof Type;
+    count?: number;
+  }> = [
+    { key: "text", label: t("app.editor.tab.text"), icon: Type, count: textLayers.length },
+    { key: "photo", label: t("app.editor.tab.photo"), icon: ImageIcon, count: photoLayers.length },
+    { key: "qr", label: t("app.editor.tab.qr"), icon: QrCode, count: qrLayers.length },
+    ...(hasSettingsTab
+      ? [{ key: "settings" as const, label: t("app.editor.tab.settings"), icon: SlidersHorizontal }]
+      : []),
+  ];
+
   return (
     <div
-      className="lg:w-1/3 lg:flex-shrink-0 order-2 lg:order-2 fixed lg:static lg:top-auto left-0 right-0 lg:left-auto lg:right-auto bottom-0 lg:bottom-auto z-10 lg:z-auto px-3 sm:px-4 md:px-6 lg:px-0"
+      className="fixed bottom-0 left-0 right-0 z-10 order-2 px-3 sm:px-4 md:px-6 lg:relative lg:bottom-auto lg:left-auto lg:right-auto lg:top-auto lg:z-auto lg:order-2 lg:w-[23rem] lg:flex-shrink-0 lg:self-stretch lg:px-0 xl:w-[25rem]"
       style={{
         top: isDesktop
           ? "auto"
@@ -123,124 +189,199 @@ export function ConfigureSidebar({
       }}
     >
       <div
-        className="bg-white dark:bg-gray-900 rounded-lg shadow-lg border border-gray-200 dark:border-gray-800 pt-3 sm:pt-4 md:pt-6 px-3 sm:px-4 md:px-6 pb-3 space-y-4 sm:space-y-6 lg:sticky lg:top-24 lg:h-auto lg:p-6 lg:space-y-6 h-auto lg:max-h-[calc(100dvh-8rem)] overflow-y-auto"
+        className="flex h-auto flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-sm lg:absolute lg:inset-0 lg:h-full lg:max-h-none"
         style={{
-          maxHeight: isDesktop ? "calc(100dvh - 8rem)" : "100%",
+          maxHeight: isDesktop ? "none" : "100%",
         }}
       >
-        {/* Mode Switcher - Only for dual templates */}
-        {template.is_dual_template && (
-          <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1 mb-4">
-            <Button
-              variant={configMode === "certificate" ? "default" : "ghost"}
-              size="sm"
-              onClick={() => setConfigMode("certificate")}
-              className={`flex-1 h-8 px-3 text-sm ${configMode === "certificate" ? "bg-blue-600 text-white hover:bg-blue-700" : "hover:bg-gray-200 dark:hover:bg-gray-700"}`}
-            >
-              {t("configure.front")}
-            </Button>
-            <Button
-              variant={configMode === "score" ? "default" : "ghost"}
-              size="sm"
-              onClick={() => setConfigMode("score")}
-              className={`flex-1 h-8 px-3 text-sm ${configMode === "score" ? "bg-blue-600 text-white hover:bg-blue-700" : "hover:bg-gray-200 dark:hover:bg-gray-700"}`}
-            >
-              {t("configure.back")}
-            </Button>
+        {/* Sticky top controls: Front/Back switch + Inspector tabs */}
+        <div className="shrink-0 space-y-2.5 border-b border-line bg-paper px-3 py-3 sm:px-4">
+          {template.is_dual_template && (
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1">
+              <button
+                type="button"
+                aria-pressed={configMode === "certificate"}
+                onClick={() => setConfigMode("certificate")}
+                className={cn(
+                  "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
+                  configMode === "certificate"
+                    ? "bg-brand-strong text-on-brand shadow-sm"
+                    : "text-ink-soft hover:text-ink",
+                )}
+              >
+                {t("configure.front")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={configMode === "score"}
+                onClick={() => setConfigMode("score")}
+                className={cn(
+                  "h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
+                  configMode === "score"
+                    ? "bg-brand-strong text-on-brand shadow-sm"
+                    : "text-ink-soft hover:text-ink",
+                )}
+              >
+                {t("configure.back")}
+              </button>
+            </div>
+          )}
+
+          <div
+            role="tablist"
+            aria-label={t("app.editor.tab.label")}
+            className={cn(
+              "grid gap-1 rounded-xl bg-surface p-1",
+              tabs.length === 4 ? "grid-cols-4" : "grid-cols-3",
+            )}
+          >
+            {tabs.map(({ key, label, icon: Icon, count }) => {
+              const active = activeTab === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(key)}
+                  className={cn(
+                    "flex h-9 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[0.6875rem] font-semibold transition-colors",
+                    active
+                      ? "bg-paper text-ink shadow-sm"
+                      : "text-ink-soft hover:bg-paper/60 hover:text-ink",
+                  )}
+                >
+                  <span className="flex items-center gap-1">
+                    <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                    {typeof count === "number" && (
+                      <span className={cn("tabular-nums", active ? "text-brand-strong" : "")}>
+                        {count}
+                      </span>
+                    )}
+                  </span>
+                  <span className="max-w-full truncate leading-none">{label}</span>
+                </button>
+              );
+            })}
           </div>
-        )}
+        </div>
 
-        {/* Text Layers List */}
-        <TextLayerList
-          textLayers={textLayers}
-          configMode={configMode}
-          selectedLayerId={selectedLayerId}
-          renamingLayerId={renamingLayerId}
-          renameValue={renameValue}
-          setSelectedLayerId={setSelectedLayerId}
-          setSelectedPhotoLayerId={setSelectedPhotoLayerId}
-          setSelectedQRLayerId={setSelectedQRLayerId}
-          setRenamingLayerId={setRenamingLayerId}
-          setRenameValue={setRenameValue}
-          addTextLayer={addTextLayer}
-          duplicateLayer={duplicateLayer}
-          deleteLayer={deleteLayer}
-          toggleLayerVisibility={toggleLayerVisibility}
-          handleLayerDoubleClick={handleLayerDoubleClick}
-          handleRenameSubmit={handleRenameSubmit}
-          t={t}
-        />
+        {/* Scrollable inspector body */}
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-3 py-3.5 sm:px-4 sm:py-4">
+          {activeTab === "text" && (
+            <>
+              <TextLayerList
+                textLayers={textLayers}
+                configMode={configMode}
+                selectedLayerId={selectedLayerId}
+                renamingLayerId={renamingLayerId}
+                renameValue={renameValue}
+                setSelectedLayerId={setSelectedLayerId}
+                setSelectedPhotoLayerId={setSelectedPhotoLayerId}
+                setSelectedQRLayerId={setSelectedQRLayerId}
+                setRenamingLayerId={setRenamingLayerId}
+                setRenameValue={setRenameValue}
+                addTextLayer={addTextLayer}
+                duplicateLayer={duplicateLayer}
+                deleteLayer={deleteLayer}
+                toggleLayerVisibility={toggleLayerVisibility}
+                handleLayerDoubleClick={handleLayerDoubleClick}
+                handleRenameSubmit={handleRenameSubmit}
+                t={t}
+              />
 
-        {/* Text Layer Properties */}
-        {selectedLayer && (
-          <TextLayerProperties
-            selectedLayer={selectedLayer}
-            templateImageDimensions={templateImageDimensions}
-            richTextSelection={richTextSelection}
-            setRichTextSelection={setRichTextSelection}
-            updateLayer={updateLayer}
-            onCenter={
-              centerLayer ? (axis) => centerLayer("text", selectedLayer.id, axis) : undefined
-            }
-            setPreviewTexts={setPreviewTexts}
-            t={t}
-          />
-        )}
-        {selectedLayer && (
-          <PrintLayerSelect
-            value={printLayerOf(selectedLayer, "text")}
-            dynamicVariables={extractDynamicPlaceholders(selectedLayer)}
-            onChange={(layer) => updateLayer(selectedLayer.id, { layer })}
-            t={t}
-          />
-        )}
+              {selectedLayer && (
+                <TextLayerProperties
+                  selectedLayer={selectedLayer}
+                  templateImageDimensions={templateImageDimensions}
+                  richTextSelection={richTextSelection}
+                  setRichTextSelection={setRichTextSelection}
+                  updateLayer={updateLayer}
+                  onCenter={
+                    centerLayer ? (axis) => centerLayer("text", selectedLayer.id, axis) : undefined
+                  }
+                  setPreviewTexts={setPreviewTexts}
+                  t={t}
+                />
+              )}
+              {selectedLayer && (
+                <PrintLayerSelect
+                  value={printLayerOf(selectedLayer, "text")}
+                  dynamicVariables={extractDynamicPlaceholders(selectedLayer)}
+                  onChange={(layer) => updateLayer(selectedLayer.id, { layer })}
+                  t={t}
+                />
+              )}
+            </>
+          )}
 
-        {/* Photo Layers */}
-        <PhotoLayerSection
-          photoLayers={photoLayers}
-          selectedPhotoLayerId={selectedPhotoLayerId}
-          uploadingPhoto={uploadingPhoto}
-          templateImageDimensions={templateImageDimensions}
-          setSelectedPhotoLayerId={setSelectedPhotoLayerId}
-          setSelectedLayerId={setSelectedLayerId}
-          setSelectedQRLayerId={setSelectedQRLayerId}
-          handlePhotoUpload={handlePhotoUpload}
-          updatePhotoLayer={updatePhotoLayer}
-          onCenter={centerLayer ? (id, axis) => centerLayer("photo", id, axis) : undefined}
-          deletePhotoLayer={deletePhotoLayer}
-          t={t}
-        />
-        {selectedPhoto && (
-          <PrintLayerSelect
-            value={printLayerOf(selectedPhoto, "photo")}
-            onChange={(layer) => updatePhotoLayer(selectedPhoto.id, { layer })}
-            t={t}
-          />
-        )}
+          {activeTab === "photo" && (
+            <>
+              <PhotoLayerSection
+                photoLayers={photoLayers}
+                selectedPhotoLayerId={selectedPhotoLayerId}
+                uploadingPhoto={uploadingPhoto}
+                templateImageDimensions={templateImageDimensions}
+                setSelectedPhotoLayerId={setSelectedPhotoLayerId}
+                setSelectedLayerId={setSelectedLayerId}
+                setSelectedQRLayerId={setSelectedQRLayerId}
+                handlePhotoUpload={handlePhotoUpload}
+                updatePhotoLayer={updatePhotoLayer}
+                onCenter={centerLayer ? (id, axis) => centerLayer("photo", id, axis) : undefined}
+                deletePhotoLayer={deletePhotoLayer}
+                t={t}
+              />
+              {selectedPhoto && (
+                <PrintLayerSelect
+                  value={printLayerOf(selectedPhoto, "photo")}
+                  onChange={(layer) => updatePhotoLayer(selectedPhoto.id, { layer })}
+                  t={t}
+                />
+              )}
+            </>
+          )}
 
-        {/* QR Code Layers */}
-        <QRLayerSection
-          qrLayers={qrLayers}
-          selectedQRLayerId={selectedQRLayerId}
-          templateImageDimensions={templateImageDimensions}
-          setSelectedQRLayerId={setSelectedQRLayerId}
-          setSelectedLayerId={setSelectedLayerId}
-          setSelectedPhotoLayerId={setSelectedPhotoLayerId}
-          addQRCodeLayer={addQRCodeLayer}
-          updateQRLayer={updateQRLayer}
-          onCenter={centerLayer ? (id, axis) => centerLayer("qr", id, axis) : undefined}
-          deleteQRLayer={deleteQRLayer}
-          t={t}
-        />
-        {selectedQR && (
-          <PrintLayerSelect
-            value={printLayerOf(selectedQR, "qr")}
-            onChange={(layer) => updateQRLayer(selectedQR.id, { layer })}
-            t={t}
-          />
-        )}
+          {activeTab === "qr" && (
+            <>
+              <QRLayerSection
+                qrLayers={qrLayers}
+                selectedQRLayerId={selectedQRLayerId}
+                templateImageDimensions={templateImageDimensions}
+                setSelectedQRLayerId={setSelectedQRLayerId}
+                setSelectedLayerId={setSelectedLayerId}
+                setSelectedPhotoLayerId={setSelectedPhotoLayerId}
+                addQRCodeLayer={addQRCodeLayer}
+                updateQRLayer={updateQRLayer}
+                onCenter={centerLayer ? (id, axis) => centerLayer("qr", id, axis) : undefined}
+                deleteQRLayer={deleteQRLayer}
+                t={t}
+              />
+              {selectedQR && (
+                <PrintLayerSelect
+                  value={printLayerOf(selectedQR, "qr")}
+                  onChange={(layer) => updateQRLayer(selectedQR.id, { layer })}
+                  t={t}
+                />
+              )}
+            </>
+          )}
 
-        {print && <PrintSettingsSection {...print} t={t} />}
+          {activeTab === "settings" && (
+            <div className="space-y-5 [&>*:first-child]:border-t-0 [&>*:first-child]:pt-0">
+              {numbering && (
+                <NumberingSettingsSection
+                  value={numbering.value}
+                  templateId={template.id}
+                  tenantId={template.tenant_id}
+                  tenantCode={numbering.tenantCode}
+                  onChange={numbering.onChange}
+                  t={t}
+                />
+              )}
+              {print && <PrintSettingsSection {...print} t={t} />}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

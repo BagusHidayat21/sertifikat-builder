@@ -134,7 +134,9 @@ default:
       files:
         - pnpm-lock.yaml
         - next.config.js
-      prefix: "next-cache-$CI_COMMIT_REF_PROTECTED"
+      # Separate by branch so main & staging (both protected) never share .next/cache
+      # with different inlined NEXT_PUBLIC_* env values.
+      prefix: "next-cache-$CI_COMMIT_REF_SLUG"
     paths:
       - .next/cache/
     policy: pull-push
@@ -325,6 +327,14 @@ build:staging:
       fi
     - chmod 644 ~/.ssh/known_hosts
   script:
+    - |
+      if [ "${DEPLOY_TARGET:-production}" = "staging" ]; then
+        DEPLOY_HOST="${DEPLOY_HOST_SERTIFIKAT:-192.168.1.105}"
+        DEPLOY_PATH="${DEPLOY_PATH_SERTIFIKAT:-/www/wwwroot/Sertifikat}"
+        APP_NAME="${APP_NAME_SERTIFIKAT:-Sertifikat-Dev}"
+        APP_PORT="${APP_PORT_SERTIFIKAT:-3001}"
+      fi
+      echo "Deploy target: ${DEPLOY_TARGET:-production} -> $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH ($APP_NAME :$APP_PORT)"
     - echo "=== Checking deployment artifact ==="
     - test -d .next
     - test -f .next/BUILD_ID
@@ -541,11 +551,20 @@ build:staging:
           exit 1
         fi
 
-        # Keep ecosystem interpreter aligned with discovered Node on aaPanel
+        # Keep ecosystem.config.js aligned with target environment & discovered Node on aaPanel
+        LOG_NAME="Certify"
+        if [ "$APP_NAME" != "Sertifikat" ]; then
+          LOG_NAME="$APP_NAME"
+        fi
         if [ -f "$DEPLOY_PATH/ecosystem.config.js" ]; then
+          sed -i "s|^const DEPLOY_PATH = .*;|const DEPLOY_PATH = \"$DEPLOY_PATH\";|" "$DEPLOY_PATH/ecosystem.config.js"
+          sed -i "s|^const APP_NAME = .*;|const APP_NAME = \"$APP_NAME\";|" "$DEPLOY_PATH/ecosystem.config.js"
+          sed -i "s|^const APP_PORT = .*;|const APP_PORT = $APP_PORT;|" "$DEPLOY_PATH/ecosystem.config.js"
+          sed -i "s|^const LOG_NAME = .*;|const LOG_NAME = \"$LOG_NAME\";|" "$DEPLOY_PATH/ecosystem.config.js"
           sed -i "s|^const NODE_BIN = .*;|const NODE_BIN = \"$NODE_BIN\";|" "$DEPLOY_PATH/ecosystem.config.js"
           sed -i "s|interpreter: NODE_BIN,|interpreter: \"$NODE_BIN\",|" "$DEPLOY_PATH/ecosystem.config.js" || true
         fi
+        echo "Target: APP_NAME=$APP_NAME DEPLOY_PATH=$DEPLOY_PATH APP_PORT=$APP_PORT LOG_NAME=$LOG_NAME"
 
         # PM2 runtime state for www user (aaPanel: run as www from /home/www with HOME/PM2_HOME set)
         PM2_HOME_DIR="/home/www/.pm2"
@@ -563,12 +582,12 @@ build:staging:
           ' bash "$@"
         }
 
-        if run_pm2 list | grep -q "$APP_NAME"; then
-          echo "Application already exists."
+        if run_pm2 describe "$APP_NAME" >/dev/null 2>&1; then
+          echo "Application $APP_NAME already exists."
           echo "Reloading..."
           run_pm2 reload "$DEPLOY_PATH/ecosystem.config.js" --env production --update-env
         else
-          echo "Application not found."
+          echo "Application $APP_NAME not found."
           echo "Starting..."
           run_pm2 start "$DEPLOY_PATH/ecosystem.config.js" --env production
         fi
@@ -630,16 +649,12 @@ deploy:staging:
   extends: .deploy-base
   resource_group: staging-deploy
   variables:
-    DEPLOY_HOST: "${DEPLOY_HOST_SERTIFIKAT:-192.168.1.105}"
-    DEPLOY_PATH: "${DEPLOY_PATH_SERTIFIKAT:-/www/wwwroot/Sertifikat}"
-    APP_NAME: "${APP_NAME_SERTIFIKAT:-Sertifikat-Dev}"
-    APP_PORT: "${APP_PORT_SERTIFIKAT:-3001}"
+    DEPLOY_TARGET: "staging"
   needs:
     - job: build:staging
       artifacts: true
   rules:
     - if: '$CI_COMMIT_BRANCH == "staging"'
-      when: manual
   environment:
     name: staging
     url: https://sertifikat.ubig.co.id

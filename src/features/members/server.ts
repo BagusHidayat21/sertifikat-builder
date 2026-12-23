@@ -2,7 +2,8 @@ import "server-only";
 
 import { cache } from "react";
 import { createSessionServerClient } from "@/lib/supabase/server";
-import { pageRange, PAGE_SIZE, searchPattern } from "@/lib/utils/list-params";
+import { pageRange, PAGE_SIZE } from "@/lib/utils/list-params";
+import { mapRecipientRow, RECIPIENT_ROW_COLUMNS, recipientSearchOrFilter } from "./server-queries";
 import type { Member } from "./types";
 
 /** A recipient as the dashboard lists it. Personal data: tenant members only (RLS). */
@@ -22,9 +23,6 @@ export interface RecipientRow {
   certificates: number;
 }
 
-const COLUMNS =
-  "id, name, email, phone, organization, job, date_of_birth, address, city, notes, created_at, certificates(count)";
-
 /** One page of an organization's recipients, newest first, optionally filtered by `q`. */
 export const listRecipients = cache(
   async (
@@ -37,35 +35,18 @@ export const listRecipients = cache(
     const { from, to } = pageRange(page, perPage);
     let query = sb
       .from("members")
-      .select(COLUMNS, { count: "exact" })
+      .select(RECIPIENT_ROW_COLUMNS, { count: "exact" })
       .eq("tenant_id", tenantId)
       .order("created_at", { ascending: false })
       .range(from, to);
-    const pattern = searchPattern(q);
-    if (pattern) {
-      query = query.or(
-        `name.ilike.${pattern},email.ilike.${pattern},organization.ilike.${pattern},city.ilike.${pattern}`,
-      );
-    }
+    const orFilter = recipientSearchOrFilter(q);
+    if (orFilter) query = query.or(orFilter);
     const { data, error, count } = await query;
     if (error) throw new Error(`Loading recipients failed: ${error.message}`);
 
     return {
       total: count ?? 0,
-      rows: (data ?? []).map((row) => ({
-        id: row.id as string,
-        name: row.name as string,
-        email: (row.email as string | null) ?? null,
-        phone: (row.phone as string | null) ?? null,
-        organization: (row.organization as string | null) ?? null,
-        job: (row.job as string | null) ?? null,
-        dateOfBirth: (row.date_of_birth as string | null) ?? null,
-        address: (row.address as string | null) ?? null,
-        city: (row.city as string | null) ?? null,
-        notes: (row.notes as string | null) ?? null,
-        createdAt: row.created_at as string,
-        certificates: (row.certificates as unknown as { count: number }[] | null)?.[0]?.count ?? 0,
-      })),
+      rows: (data ?? []).map((row) => mapRecipientRow(row as unknown as Record<string, unknown>)),
     };
   },
 );

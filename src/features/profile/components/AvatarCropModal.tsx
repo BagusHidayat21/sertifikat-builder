@@ -53,7 +53,13 @@ export function AvatarCropModal({
   handleMouseUp,
 }: AvatarCropModalProps) {
   return (
-    <Dialog open={showAvatarModal} onOpenChange={setShowAvatarModal}>
+    <Dialog
+      open={showAvatarModal}
+      onOpenChange={(next) => {
+        if (!next) handleAvatarCancel();
+        else setShowAvatarModal(true);
+      }}
+    >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("profile.setupPhoto")}</DialogTitle>
@@ -61,7 +67,7 @@ export function AvatarCropModal({
         <div className="space-y-4">
           {/* Preview circle */}
           <div className="flex justify-center">
-            <div className="relative w-64 h-64 overflow-hidden bg-gray-100 dark:bg-gray-700 border-2 border-dashed border-gray-300 rounded-full">
+            <div className="relative w-64 h-64 overflow-hidden bg-surface border-2 border-dashed border-line rounded-full">
               {tempImageUrl && (
                 <div
                   className="absolute inset-0 cursor-move select-none flex items-center justify-center"
@@ -79,7 +85,7 @@ export function AvatarCropModal({
                   >
                     <Image
                       src={tempImageUrl}
-                      alt="Preview"
+                      alt={t("profile.setupPhoto")}
                       width={256}
                       height={256}
                       unoptimized
@@ -94,15 +100,16 @@ export function AvatarCropModal({
           {/* Controls */}
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Zoom</Label>
+              <Label className="text-sm font-medium">{t("profile.zoom")}</Label>
               <div className="flex items-center gap-3">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
+                  aria-label={t("app.lightbox.zoomOut")}
                   onClick={() => setImageScale((p) => Math.max(0.5, p - 0.1))}
                 >
-                  <ZoomOut className="h-4 w-4" />
+                  <ZoomOut className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <Slider
                   value={[imageScale]}
@@ -116,9 +123,10 @@ export function AvatarCropModal({
                   type="button"
                   variant="outline"
                   size="sm"
+                  aria-label={t("app.lightbox.zoomIn")}
                   onClick={() => setImageScale((p) => Math.min(3, p + 0.1))}
                 >
-                  <ZoomIn className="h-4 w-4" />
+                  <ZoomIn className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
             </div>
@@ -130,8 +138,8 @@ export function AvatarCropModal({
                 onClick={() => setImageRotation((p) => (p + 90) % 360)}
                 className="flex items-center gap-2"
               >
-                <RotateCw className="h-4 w-4" />
-                Putar 90°
+                <RotateCw className="h-4 w-4" aria-hidden="true" />
+                {t("profile.rotate90")}
               </Button>
               <Button
                 type="button"
@@ -143,7 +151,7 @@ export function AvatarCropModal({
                   setImagePosition({ x: 0, y: 0 });
                 }}
               >
-                Reset
+                {t("profile.reset")}
               </Button>
             </div>
           </div>
@@ -151,16 +159,16 @@ export function AvatarCropModal({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={handleAvatarCancel}>
-            Batal
+            {t("common.cancel")}
           </Button>
           <Button type="button" onClick={handleAvatarConfirm} disabled={uploadingAvatar}>
             {uploadingAvatar ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Mengunggah...
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+                {t("profile.uploading")}
               </>
             ) : (
-              "Terapkan"
+              t("profile.apply")
             )}
           </Button>
         </DialogFooter>

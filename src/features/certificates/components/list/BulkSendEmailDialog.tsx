@@ -2,7 +2,7 @@
 
 import { Loader2, Mail, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AppDialog, dialogBody, dialogFooter } from "@/components/app/AppDialog";
 import { buttonStyles } from "@/components/site/button-styles";
@@ -10,7 +10,7 @@ import { useLanguage } from "@/contexts/language";
 import { FormAlert } from "@/features/auth";
 import { authFetch } from "@/lib/api/auth-fetch";
 import { mapInChunks } from "@/lib/utils/chunk";
-import { fetchCertificatesForBulkAction } from "../../actions";
+import { fetchCertificatesForBulkAction } from "../../actions/bulk";
 import {
   certificateVerifyUrl,
   partitionBulkEmailTargets,
@@ -51,6 +51,14 @@ export function BulkSendEmailDialog({
   const [result, setResult] = useState<{ sent: number; failed: ExportableCertificate[] } | null>(
     null,
   );
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -107,10 +115,11 @@ export function BulkSendEmailDialog({
       } catch {
         failed.push(cert);
       } finally {
-        setDone((prev) => prev + 1);
+        if (mountedRef.current) setDone((prev) => prev + 1);
       }
     });
 
+    if (!mountedRef.current) return;
     setSending(false);
     if (sent > 0) router.refresh();
     if (failed.length === 0) {

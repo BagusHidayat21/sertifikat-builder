@@ -91,14 +91,33 @@ const nextConfig = {
       { source: "/members", destination: "/dashboard", permanent: true },
       // The categories page was a placeholder; certificates are found through search.
       { source: "/categories", destination: "/search", permanent: true },
-      // The old certificate detail page showed the same data as the check page.
+      // Old certificate detail & Indonesian verification paths -> English /verify.
       {
         source: "/certificate/:certificate_no",
-        destination: "/cek/:certificate_no",
+        destination: "/verify/:certificate_no",
         permanent: true,
       },
+      { source: "/cek/:path*", destination: "/verify/:path*", permanent: true },
+      // Indonesian auth & account routes -> English canonical routes.
+      { source: "/masuk", destination: "/login", permanent: true },
+      { source: "/daftar", destination: "/register", permanent: true },
+      { source: "/lupa-sandi", destination: "/forgot-password", permanent: true },
+      { source: "/atur-ulang-sandi", destination: "/reset-password", permanent: true },
+      { source: "/akun", destination: "/account", permanent: true },
+      { source: "/dashboard/baru", destination: "/dashboard/new", permanent: true },
+      // Indonesian org sub-routes -> English canonical routes.
+      { source: "/org/:org/akun", destination: "/org/:org/account", permanent: true },
+      { source: "/org/:org/penerbitan/baru", destination: "/org/:org/issuance/new", permanent: true },
+      { source: "/org/:org/penerbitan", destination: "/org/:org/issuance", permanent: true },
+      { source: "/org/:org/penerima", destination: "/org/:org/recipients", permanent: true },
+      { source: "/org/:org/pengaturan", destination: "/org/:org/settings", permanent: true },
+      { source: "/org/:org/sertifikat", destination: "/org/:org/certificates", permanent: true },
+      { source: "/org/:org/template/baru", destination: "/org/:org/templates/new", permanent: true },
+      { source: "/org/:org/template/:id", destination: "/org/:org/templates/:id", permanent: true },
+      { source: "/org/:org/template", destination: "/org/:org/templates", permanent: true },
+      { source: "/org/:org/tim", destination: "/org/:org/team", permanent: true },
       // Legacy dashboard addresses now redirect to the redesigned dashboard.
-      { source: "/profile", destination: "/akun", permanent: true },
+      { source: "/profile", destination: "/account", permanent: true },
       { source: "/certificates", destination: "/dashboard", permanent: true },
       { source: "/data", destination: "/dashboard", permanent: true },
       { source: "/templates", destination: "/dashboard", permanent: true },

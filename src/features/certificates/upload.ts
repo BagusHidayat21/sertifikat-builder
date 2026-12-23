@@ -22,6 +22,7 @@ export function bytesToDataUrl(bytes: Uint8Array, mime: string): Promise<string>
 export async function uploadWithRetry(
   imageData: string,
   fileName: string,
+  tenantId: string,
   maxAttempts = 3,
 ): Promise<string> {
   let lastError: unknown;
@@ -30,7 +31,7 @@ export async function uploadWithRetry(
       const resp = await authFetch("/api/upload-to-storage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageData, fileName }),
+        body: JSON.stringify({ imageData, fileName, tenantId }),
       });
       if ((resp.status >= 400 && resp.status < 500) || resp.status === 503) {
         throw new UploadRejectedError(resp.status);

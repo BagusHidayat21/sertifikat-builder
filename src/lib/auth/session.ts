@@ -45,6 +45,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     email,
     name: (profile?.full_name as string | undefined)?.trim() || email.split("@")[0],
     avatarUrl: (profile?.avatar_url as string | null | undefined) ?? null,
+    emailConfirmed: Boolean(user.email_confirmed_at),
     role: normalizeRole(profile?.role) ?? "user",
   };
 });
@@ -52,7 +53,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 /** The signed-in user, or a redirect to /masuk that comes back to `returnTo` afterwards. */
 export async function requireViewer(returnTo: string): Promise<Viewer> {
   const viewer = await getViewer();
-  if (!viewer) redirect(`/masuk?next=${encodeURIComponent(returnTo)}`);
+  if (!viewer) redirect(`/login?next=${encodeURIComponent(returnTo)}`);
   return viewer;
 }
 

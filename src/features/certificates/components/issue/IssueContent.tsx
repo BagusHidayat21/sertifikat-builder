@@ -39,7 +39,7 @@ export async function IssueContent({
         actions={
           anyReady && (
             <Link
-              href={orgHref(organization.slug, "penerbitan/baru")}
+              href={orgHref(organization.slug, "issuance/new")}
               className={buttonStyles({ size: "sm" })}
             >
               <Stamp aria-hidden="true" />

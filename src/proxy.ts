@@ -18,7 +18,7 @@ export function hasSupabaseSessionCookie(cookies: ReadonlyArray<{ name: string }
   return cookies.some(({ name }) => SESSION_COOKIE_PATTERN.test(name));
 }
 
-const PUBLIC_AUTH_PATHS = new Set(["/masuk", "/daftar", "/lupa-sandi"]);
+const PUBLIC_AUTH_PATHS = new Set(["/login", "/register", "/forgot-password"]);
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;

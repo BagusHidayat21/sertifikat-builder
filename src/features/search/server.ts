@@ -31,8 +31,8 @@ export interface SearchPage {
 }
 
 /**
- * Public certificates whose recipient name or number contains `term` (letter case ignored),
- * newest first, one page at a time.
+ * Public certificates whose certificate number contains `term` (letter case ignored),
+ * newest first, one page at a time. Name search is disabled for recipient privacy.
  */
 export const searchPublicCertificates = cache(
   async (term: string, page: number): Promise<SearchPage> => {

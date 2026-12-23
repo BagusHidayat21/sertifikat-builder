@@ -1337,6 +1337,8 @@ export const id = {
   "app.access.statCerts": "Sertifikat saya",
   "app.access.statOrgs": "Organisasi",
   "app.access.statOrgsHint": "Gabung lewat tautan undangan",
+  "app.access.statOrgsJoined": "{count} organisasi terhubung",
+  "app.access.orgsSectionLead": "Pilih organisasi untuk membuka ruang kerja penerbitan sertifikat.",
   "app.access.statEmail": "Status email",
   "app.access.statEmailVerified": "Terverifikasi",
   "app.access.statEmailPending": "Menunggu verifikasi",

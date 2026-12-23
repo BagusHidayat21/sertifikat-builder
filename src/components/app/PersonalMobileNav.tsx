@@ -5,16 +5,26 @@ import { type ReactNode, useState } from "react";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
+import { OrgSwitcher, type OrgSwitcherItem, type PersonalSwitcherInfo } from "./OrgSwitcher";
 import { PersonalNavLinks } from "./PersonalNavLinks";
 
 interface PersonalMobileNavProps {
+  organizations: OrgSwitcherItem[];
+  personal: PersonalSwitcherInfo;
+  canCreate: boolean;
   utilities: ReactNode;
 }
 
 /** Mobile drawer for personal dashboard pages below `lg`, matching AppMobileNav. */
-export function PersonalMobileNav({ utilities }: PersonalMobileNavProps) {
+export function PersonalMobileNav({
+  organizations,
+  personal,
+  canCreate,
+  utilities,
+}: PersonalMobileNavProps) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
+  const showSwitcher = organizations.length > 0 || canCreate;
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -38,6 +48,18 @@ export function PersonalMobileNav({ utilities }: PersonalMobileNavProps) {
             <X aria-hidden="true" />
           </SheetClose>
         </div>
+        {showSwitcher && (
+          <div className="shrink-0 px-3 pt-4">
+            <OrgSwitcher
+              organizations={organizations}
+              currentSlug={null}
+              personal={personal}
+              canCreate={canCreate}
+              portal={false}
+              onNavigate={() => setOpen(false)}
+            />
+          </div>
+        )}
         <nav aria-label={t("app.nav.label")} className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
           <PersonalNavLinks onNavigate={() => setOpen(false)} />
         </nav>

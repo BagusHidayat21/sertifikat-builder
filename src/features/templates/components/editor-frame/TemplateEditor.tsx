@@ -17,6 +17,7 @@ import { TemplatePreviewDialog } from "./TemplatePreviewDialog";
 
 interface TemplateEditorProps {
   slug: string;
+  tenantCode?: string;
   templateId: string;
   /** The template list: back button and destination after saving. */
   exitHref: Route;
@@ -27,7 +28,13 @@ interface TemplateEditorProps {
  * The layout editor of one template (text, photo and QR layers on the design), full screen with
  * the app's own top bar. The canvas and layer panels are the existing editor parts; the preview uses the issuing renderer.
  */
-export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateEditorProps) {
+export function TemplateEditor({
+  slug,
+  tenantCode,
+  templateId,
+  exitHref,
+  labels,
+}: TemplateEditorProps) {
   const router = useRouter();
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   // The canvas shows layer text as HTML: give it the certificate fonts (this layout loads none).
@@ -104,6 +111,8 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
     certificateImageDimensions,
     printSettings,
     setPrintSettings,
+    numberingConfig,
+    setNumberingConfig,
     t,
   } = useConfigurePage({ templateId, exitHref });
   const calibration = usePrintCalibration({
@@ -261,6 +270,11 @@ export function TemplateEditor({ slug, templateId, exitHref, labels }: TemplateE
                 onChange: setPrintSettings,
                 onCalibration: () => void calibration.download(),
                 calibrating: calibration.busy,
+              }}
+              numbering={{
+                value: numberingConfig,
+                tenantCode,
+                onChange: setNumberingConfig,
               }}
               t={t}
             />

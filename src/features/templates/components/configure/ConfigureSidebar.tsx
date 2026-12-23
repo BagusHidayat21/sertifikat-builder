@@ -5,8 +5,14 @@ import { QRLayerSection } from "@/features/templates/components/configure/QRLaye
 import { TextLayerProperties } from "@/features/templates/components/configure/TextLayerProperties";
 import type { Template } from "@/features/templates";
 import type { TextLayer } from "@/features/templates/hooks/useConfigurePage";
-import type { PhotoLayerConfig, PrintSettings, QRCodeLayerConfig } from "@/types/template-layout";
+import type {
+  NumberingConfig,
+  PhotoLayerConfig,
+  PrintSettings,
+  QRCodeLayerConfig,
+} from "@/types/template-layout";
 import { extractDynamicPlaceholders, printLayerOf } from "@/lib/render/print-mode";
+import { NumberingSettingsSection } from "./NumberingSettingsSection";
 import { PrintLayerSelect } from "./PrintLayerSelect";
 import { PrintSettingsSection } from "./PrintSettingsSection";
 
@@ -59,6 +65,12 @@ interface ConfigureSidebarProps {
     onCalibration: () => void;
     calibrating: boolean;
   };
+  /** Certificate numbering mode (organization default vs custom pattern). */
+  numbering?: {
+    value: NumberingConfig | null;
+    tenantCode?: string;
+    onChange: (value: NumberingConfig | null) => void;
+  };
 
   t: (key: string) => string;
 }
@@ -105,6 +117,7 @@ export function ConfigureSidebar({
   deleteQRLayer,
   centerLayer,
   print,
+  numbering,
 
   t,
 }: ConfigureSidebarProps) {
@@ -236,6 +249,17 @@ export function ConfigureSidebar({
           <PrintLayerSelect
             value={printLayerOf(selectedQR, "qr")}
             onChange={(layer) => updateQRLayer(selectedQR.id, { layer })}
+            t={t}
+          />
+        )}
+
+        {numbering && (
+          <NumberingSettingsSection
+            value={numbering.value}
+            templateId={template.id}
+            tenantId={template.tenant_id}
+            tenantCode={numbering.tenantCode}
+            onChange={numbering.onChange}
             t={t}
           />
         )}

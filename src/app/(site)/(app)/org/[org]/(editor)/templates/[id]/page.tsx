@@ -4,6 +4,7 @@ import { orgHref } from "@/components/app/nav";
 import { getT } from "@/contexts/language/server";
 import { TemplateEditor } from "@/features/templates/components/editor-frame/TemplateEditor";
 import { getTemplateCard } from "@/features/templates/server";
+import { getOrganizationSettings } from "@/features/tenants/server";
 import { requireOrganization, requireViewer } from "@/lib/auth/session";
 
 export async function generateMetadata({
@@ -27,13 +28,17 @@ export default async function TemplateEditorPage({
   const { org, id } = await params;
   await requireViewer(`${orgHref(org, "templates")}/${id}`);
   const organization = await requireOrganization(org);
-  const template = await getTemplateCard(organization.id, id);
+  const [template, orgSettings, t] = await Promise.all([
+    getTemplateCard(organization.id, id),
+    getOrganizationSettings(organization.id),
+    getT(),
+  ]);
   if (!template) notFound();
-  const t = await getT();
 
   return (
     <TemplateEditor
       slug={organization.slug}
+      tenantCode={orgSettings?.code}
       templateId={template.id}
       exitHref={orgHref(organization.slug, "templates")}
       labels={{

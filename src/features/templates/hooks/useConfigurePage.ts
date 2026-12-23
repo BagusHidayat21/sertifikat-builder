@@ -10,7 +10,12 @@ import {
 } from "@/features/templates";
 import { migrateLayoutToV11 } from "./configure/migrate-layout";
 import { toast } from "sonner";
-import type { TemplateLayoutConfig, TextLayerConfig, PrintSettings } from "@/types/template-layout";
+import type {
+  NumberingConfig,
+  TemplateLayoutConfig,
+  TextLayerConfig,
+  PrintSettings,
+} from "@/types/template-layout";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import { useLanguage } from "@/contexts/language";
 
@@ -140,6 +145,8 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
   const existingLayoutRef = useRef<TemplateLayoutConfig | null>(null);
   // Printing on pre-printed paper: edited in the sidebar, saved with the layout.
   const [printSettings, setPrintSettings] = useState<PrintSettings>({});
+  // Certificate numbering pattern: null = use organization default ({CODE}-{YYMMDD}-{SEQ:03}).
+  const [numberingConfig, setNumberingConfig] = useState<NumberingConfig | null>(null);
   const lastCertDimensionsRef = useRef<{ width: number; height: number } | null>(null);
   const lastScoreDimensionsRef = useRef<{ width: number; height: number } | null>(null);
 
@@ -159,6 +166,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     certificateQRLayers: qrState.certificateQRLayers,
     scoreQRLayers: qrState.scoreQRLayers,
     printSettings,
+    numberingConfig,
   };
   const currentSerialized = serializeEditorSnapshot(currentSnapshot);
   const isDirty = savedSerialized !== null && currentSerialized !== savedSerialized;
@@ -215,6 +223,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
       setCertificateQRLayers(snapshot.certificateQRLayers);
       setScoreQRLayers(snapshot.scoreQRLayers);
       setPrintSettings(snapshot.printSettings);
+      setNumberingConfig(snapshot.numberingConfig ?? null);
       setJustSaved(false);
     },
     [
@@ -285,6 +294,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
         const existingLayout = migrateLayoutToV11(tpl.layout_config ?? null);
         existingLayoutRef.current = existingLayout;
         setPrintSettings(existingLayout?.print ?? {});
+        setNumberingConfig(existingLayout?.numbering ?? null);
 
         const certImgUrl = (imgUrl || tpl.certificate_image_url || tpl.image_path) as string;
         if (certImgUrl) {
@@ -710,9 +720,15 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
       // would switch the renderer's built-in position adjustments on again.
       version: existingLayoutRef.current?.version ?? "1.0",
       lastSavedAt: new Date().toISOString(),
-      // The editor does not manage numbering or PDF backgrounds; keep what the template already has.
-      ...(existingLayoutRef.current?.numbering
-        ? { numbering: existingLayoutRef.current.numbering }
+      // Certificate numbering: null removes it so issuing falls back to the per-tenant default.
+      ...(numberingConfig?.certificateNo?.trim() && numberingConfig?.sequenceKey?.trim()
+        ? {
+            numbering: {
+              ...numberingConfig,
+              certificateNo: numberingConfig.certificateNo.trim(),
+              sequenceKey: numberingConfig.sequenceKey.trim(),
+            },
+          }
         : {}),
       ...(existingLayoutRef.current?.pdfBackground
         ? { pdfBackground: existingLayoutRef.current.pdfBackground }
@@ -752,6 +768,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     qrState.certificateQRLayers,
     qrState.scoreQRLayers,
     printSettings,
+    numberingConfig,
   ]);
 
   const handleSave = useCallback(async () => {
@@ -845,6 +862,7 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
       setCertificatePhotoLayers(merged.certificate?.photoLayers ?? []);
       setCertificateQRLayers(merged.certificate?.qrLayers ?? []);
       setPrintSettings(merged.print ?? {});
+      setNumberingConfig(merged.numbering ?? null);
 
       if (template?.is_dual_template && merged.score) {
         const backDims = scoreImageDimensions ?? frontDims;
@@ -945,6 +963,8 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     justSaved,
     printSettings,
     setPrintSettings,
+    numberingConfig,
+    setNumberingConfig,
     t,
     router,
   };

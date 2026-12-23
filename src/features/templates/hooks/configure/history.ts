@@ -1,4 +1,9 @@
-import type { PhotoLayerConfig, PrintSettings, QRCodeLayerConfig } from "@/types/template-layout";
+import type {
+  NumberingConfig,
+  PhotoLayerConfig,
+  PrintSettings,
+  QRCodeLayerConfig,
+} from "@/types/template-layout";
 import type { TextLayer } from "./types";
 
 export interface EditorSnapshot {
@@ -9,6 +14,7 @@ export interface EditorSnapshot {
   certificateQRLayers: QRCodeLayerConfig[];
   scoreQRLayers: QRCodeLayerConfig[];
   printSettings: PrintSettings;
+  numberingConfig?: NumberingConfig | null;
 }
 
 export interface HistoryState<T> {
@@ -40,6 +46,7 @@ export function serializeEditorSnapshot(snapshot: EditorSnapshot): string {
     certificateQRLayers: snapshot.certificateQRLayers,
     scoreQRLayers: snapshot.scoreQRLayers,
     printSettings: snapshot.printSettings,
+    numberingConfig: snapshot.numberingConfig ?? null,
   });
 }
 

@@ -1598,6 +1598,10 @@ export const en: Record<TranslationKey, string> = {
   "app.settings.logoInvalid": "Upload the logo with the button above.",
   "app.settings.name": "Organization name",
   "app.settings.nameError": "The name needs 2 to 100 characters.",
+  "app.settings.code": "Organization code",
+  "app.settings.codeHint": "2–10 uppercase letters/digits for auto numbering, e.g. {example}.",
+  "app.settings.codeError": "Code must be 2–10 uppercase letters or digits with no spaces.",
+  "app.settings.codeTaken": "This code is already used by another organization.",
   "app.settings.type": "Kind",
   "app.settings.description": "Short description",
   "app.settings.descriptionHint": "Optional, up to 500 characters.",
@@ -2048,7 +2052,7 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.details.validUntil": "Valid until {date}",
   "app.issue.details.numberTitle": "Certificate number",
   "app.issue.details.numberAuto":
-    "Made automatically and uniquely for each certificate when issued.",
+    "Generated automatically per organization using {CODE}-{YYMMDD}-{001} when issued.",
   "app.issue.details.numberPattern": "Made automatically with the template's format: {pattern}",
   "app.issue.details.numberExcel":
     'Taken from the "{column}" column. Empty rows get an automatic number.',

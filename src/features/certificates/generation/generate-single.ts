@@ -79,9 +79,12 @@ export async function generateSingleCertificate(input: GenerateSingleInput) {
     numbered = await allocateCertificateNumbers(layoutConfig.numbering, finalIssueDate);
     finalCertificateNo = numbered.certificateNo;
   }
-  if (!finalCertificateNo && certData.issue_date) {
+  if (!finalCertificateNo && finalIssueDate) {
     try {
-      finalCertificateNo = await generateCertificateNumber(new Date(certData.issue_date));
+      finalCertificateNo = await generateCertificateNumber(new Date(finalIssueDate), {
+        id: tenantId,
+        code: batchContext?.tenantCode,
+      });
     } catch {
       finalCertificateNo = `CERT-${Date.now()}-${randomCode(4)}`;
     }

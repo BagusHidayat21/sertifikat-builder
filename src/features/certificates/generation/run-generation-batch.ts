@@ -18,7 +18,7 @@ import {
 import { layoutToCertificateDefaults } from "../layout-defaults";
 import { getExistingCertificateNumbers } from "../queries";
 import { saveRenderDataMany, type RenderDataEntry } from "../render-data";
-import { getCurrentUserTenantRoleForCertificate } from "../service";
+import { getCurrentUserTenantRoleForCertificate, getTenantCertificateCode } from "../service";
 import type { IssueGenerateParams } from "../types";
 import { generateSingleCertificate } from "./generate-single";
 import { prepareExcelRows } from "./validate-excel-rows";
@@ -102,9 +102,10 @@ export async function runGenerationBatch(
 
   const loadingToast = notify.loading(t("quickGenerate.generatingCertificates"));
   try {
-    const [layoutConfig, tenantRole] = await Promise.all([
+    const [layoutConfig, tenantRole, tenantCode] = await Promise.all([
       getTemplateLayout(params.template.id),
       tenantId ? getCurrentUserTenantRoleForCertificate(tenantId) : Promise.resolve("verified"),
+      tenantId ? getTenantCertificateCode(tenantId) : Promise.resolve(null),
     ]);
     if (tenantId && !tenantRole) throw new Error("You are not a member of this tenant");
 
@@ -145,6 +146,7 @@ export async function runGenerationBatch(
         : new Set<string>();
       const batchContext: BatchGenerateContext = {
         skipRoleCheck: true,
+        tenantCode,
         existingNumbers,
         enqueueRenderData: (entry) => pendingRenderData.push(entry),
       };
@@ -219,6 +221,7 @@ export async function runGenerationBatch(
       const existingNumbers = await getExistingCertificateNumbers(manualNumbers);
       const batchContext: BatchGenerateContext = {
         skipRoleCheck: true,
+        tenantCode,
         existingNumbers,
         enqueueRenderData: (entry) => pendingRenderData.push(entry),
       };

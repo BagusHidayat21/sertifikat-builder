@@ -27,6 +27,7 @@ export interface TeamInvite {
 export interface OrganizationSettings {
   name: string;
   slug: string;
+  code: string;
   type: string | null;
   description: string | null;
   logoUrl: string | null;
@@ -124,7 +125,7 @@ export const getOrganizationSettings = cache(
     const sb = await createSessionServerClient();
     const { data, error } = await sb
       .from("tenants")
-      .select("name, slug, tenant_type, description, logo_url, created_at")
+      .select("name, slug, code, tenant_type, description, logo_url, created_at")
       .eq("id", tenantId)
       .maybeSingle();
     if (error) throw new Error(`Loading the organization failed: ${error.message}`);
@@ -132,6 +133,7 @@ export const getOrganizationSettings = cache(
     return {
       name: data.name as string,
       slug: data.slug as string,
+      code: (data.code as string | null) ?? "",
       type: (data.tenant_type as string | null) ?? null,
       description: (data.description as string | null) ?? null,
       logoUrl: (data.logo_url as string | null) ?? null,

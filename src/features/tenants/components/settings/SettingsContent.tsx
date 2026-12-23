@@ -41,6 +41,7 @@ export async function SettingsContent({ organization }: { organization: Organiza
           <OrganizationSettingsForm
             tenantId={organization.id}
             slug={organization.slug}
+            code={settings.code}
             name={settings.name}
             type={settings.type}
             description={settings.description}

@@ -3,27 +3,46 @@ import {
   allocateAtomicNumber,
   defaultCertificateScope,
   defaultCheckScope,
+  deriveTenantCodeFromName,
   formatDatePrefix,
   formatDefaultCertificateNo,
+  normalizeTenantCode,
   parseLegacySequence,
 } from "./default-numbering";
 
 describe("default-numbering helpers", () => {
+  it("normalizes and derives tenant codes consistently with SQL helper", () => {
+    expect(normalizeTenantCode(" ubig-01! ")).toBe("UBIG01");
+    expect(normalizeTenantCode("ABCDEFGHIJKLM")).toBe("ABCDEFGHIJ");
+    expect(deriveTenantCodeFromName("PT Universal Big Data")).toBe("UBD");
+    expect(deriveTenantCodeFromName("SMK Negeri 1 Malang")).toBe("SN1M");
+    expect(deriveTenantCodeFromName("Akademi Digital")).toBe("AKDI");
+    expect(deriveTenantCodeFromName("Dicoding")).toBe("DICO");
+    expect(deriveTenantCodeFromName("***")).toBe("ORG");
+  });
+
   it("formats YYMMDD date prefixes and scopes cleanly", () => {
     const prefix = formatDatePrefix(new Date(2026, 11, 4)); // Dec 4, 2026
     expect(prefix).toBe("261204");
     expect(defaultCertificateScope(prefix)).toBe("default:261204");
+    expect(defaultCertificateScope(prefix, "tenant-1")).toBe("default:tenant-1:261204");
     expect(defaultCheckScope()).toBe("check:global");
     expect(defaultCheckScope("tpl-1")).toBe("check:tpl-1");
   });
 
-  it("pads sequence to 3 digits and expands seamlessly past 999", () => {
+  it("formats per-tenant daily numbers and keeps legacy fallback without code", () => {
+    expect(formatDefaultCertificateNo("261223", 1, "UBIG")).toBe("UBIG-261223-001");
+    expect(formatDefaultCertificateNo("261223", 42, "ubig")).toBe("UBIG-261223-042");
+    expect(formatDefaultCertificateNo("261223", 1000, "UBIG")).toBe("UBIG-261223-1000");
     expect(formatDefaultCertificateNo("261204", 1)).toBe("261204001");
     expect(formatDefaultCertificateNo("261204", 42)).toBe("261204042");
     expect(formatDefaultCertificateNo("261204", 1000)).toBe("2612041000");
   });
 
-  it("parses legacy numeric suffixes safely without returning NaN", () => {
+  it("parses legacy and per-tenant numeric suffixes safely without returning NaN", () => {
+    expect(parseLegacySequence("UBIG-261223-015", "261223", "UBIG")).toBe(15);
+    expect(parseLegacySequence("UBIG-261223-ABC", "261223", "UBIG")).toBe(0);
+    expect(parseLegacySequence("OTHER-261223-001", "261223", "UBIG")).toBe(0);
     expect(parseLegacySequence("261204015", "261204")).toBe(15);
     expect(parseLegacySequence("261204ABC", "261204")).toBe(0);
     expect(parseLegacySequence("OTHER-001", "261204")).toBe(0);

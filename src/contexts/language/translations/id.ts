@@ -1601,6 +1601,10 @@ export const id = {
   "app.settings.logoInvalid": "Logo harus diunggah lewat tombol di atas.",
   "app.settings.name": "Nama organisasi",
   "app.settings.nameError": "Nama minimal 2 karakter dan maksimal 100.",
+  "app.settings.code": "Kode organisasi",
+  "app.settings.codeHint": "2–10 huruf/angka kapital untuk nomor otomatis, contoh: {example}.",
+  "app.settings.codeError": "Kode harus 2–10 huruf besar atau angka tanpa spasi.",
+  "app.settings.codeTaken": "Kode ini sudah dipakai organisasi lain.",
   "app.settings.type": "Jenis",
   "app.settings.description": "Deskripsi singkat",
   "app.settings.descriptionHint": "Opsional, maksimal 500 karakter.",
@@ -2055,7 +2059,8 @@ export const id = {
   "app.issue.details.format": "Format tanggal di sertifikat",
   "app.issue.details.validUntil": "Berlaku sampai {date}",
   "app.issue.details.numberTitle": "Nomor sertifikat",
-  "app.issue.details.numberAuto": "Dibuat otomatis dan unik untuk setiap sertifikat saat terbit.",
+  "app.issue.details.numberAuto":
+    "Dibuat otomatis per organisasi dengan format {KODE}-{YYMMDD}-{001} saat terbit.",
   "app.issue.details.numberPattern": "Dibuat otomatis mengikuti format template: {pattern}",
   "app.issue.details.numberExcel":
     'Diambil dari kolom "{column}". Baris yang kosong dibuatkan nomor otomatis.',

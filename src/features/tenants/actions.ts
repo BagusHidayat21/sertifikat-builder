@@ -154,47 +154,107 @@ async function memberRow(tenantId: string, memberId: string) {
   return data as { id: string; user_id: string; role: string } | null;
 }
 
-/** Makes a member manager or staff. The owner's own row cannot be changed here. */
+/**
+ * Makes a member manager or staff. The owner's own row cannot be changed here.
+ * A manager may promote staff or demote themself, but cannot demote another manager.
+ * Immutable audit logging is recorded atomically by the `tenant_members_audit_change` trigger.
+ */
 export async function changeMemberRole(
   slug: string,
   memberId: string,
   role: unknown,
 ): Promise<{ ok: boolean }> {
-  const organization = await organizationForAction(slug, ["owner", "manager"]);
+  const [organization, viewer] = await Promise.all([
+    organizationForAction(slug, ["owner", "manager"]),
+    getViewer(),
+  ]);
   const id = z.uuid().safeParse(memberId);
   const parsedRole = z.enum(["manager", "staff"]).safeParse(role);
-  if (!organization || !id.success || !parsedRole.success) return { ok: false };
+  if (!organization || !viewer || !id.success || !parsedRole.success) return { ok: false };
 
   const member = await memberRow(organization.id, id.data);
   if (!member || member.role === "owner") return { ok: false };
+  if (
+    organization.role === "manager" &&
+    member.role === "manager" &&
+    member.user_id !== viewer.id
+  ) {
+    return { ok: false };
+  }
+
   const sb = await createSessionServerClient();
   const { error } = await sb
     .from("tenant_members")
     .update({ role: parsedRole.data })
     .eq("id", id.data)
     .eq("tenant_id", organization.id);
-  if (error) console.error("[tenants] role change failed:", error.message);
-  else refresh();
-  return { ok: !error };
+  if (error) {
+    console.error("[tenants] role change failed:", error.message);
+    return { ok: false };
+  }
+
+  refresh();
+  return { ok: true };
 }
 
-/** Removes someone from the team. The owner stays; a manager may also leave by removing themself. */
-export async function removeMember(slug: string, memberId: string): Promise<{ ok: boolean }> {
-  const organization = await organizationForAction(slug, ["owner", "manager"]);
+/**
+ * Removes someone from the team, or lets a non-owner member (manager or staff) leave themself.
+ * - `owner` may remove any `manager` or `staff` (never `owner`).
+ * - `manager` may remove `staff` or leave themself (cannot remove another `manager` or `owner`).
+ * - `staff` may only leave themself.
+ * Optionally revokes all active invite links so a removed member cannot rejoin via an old link.
+ * Immutable audit logging is recorded atomically by the `tenant_members_audit_change` trigger.
+ */
+export async function removeMember(
+  slug: string,
+  memberId: string,
+  options?: { revokeInvites?: boolean },
+): Promise<{ ok: boolean; revokedInvites: number }> {
+  const [organization, viewer] = await Promise.all([
+    organizationForAction(slug, ["owner", "manager", "staff"]),
+    getViewer(),
+  ]);
   const id = z.uuid().safeParse(memberId);
-  if (!organization || !id.success) return { ok: false };
+  if (!organization || !viewer || !id.success) return { ok: false, revokedInvites: 0 };
 
   const member = await memberRow(organization.id, id.data);
-  if (!member || member.role === "owner") return { ok: false };
+  if (!member || member.role === "owner") return { ok: false, revokedInvites: 0 };
+
+  const isSelf = member.user_id === viewer.id;
+  if (!isSelf) {
+    const canKick =
+      organization.role === "owner" || (organization.role === "manager" && member.role === "staff");
+    if (!canKick) return { ok: false, revokedInvites: 0 };
+  }
+
   const sb = await createSessionServerClient();
   const { error } = await sb
     .from("tenant_members")
     .delete()
     .eq("id", id.data)
     .eq("tenant_id", organization.id);
-  if (error) console.error("[tenants] remove failed:", error.message);
-  else refresh();
-  return { ok: !error };
+  if (error) {
+    console.error("[tenants] remove failed:", error.message);
+    return { ok: false, revokedInvites: 0 };
+  }
+
+  let revokedInvites = 0;
+  if (!isSelf && options?.revokeInvites && ["owner", "manager"].includes(organization.role)) {
+    const { data: revoked, error: revokeError } = await sb
+      .from("tenant_invites")
+      .update({ status: "revoked" })
+      .eq("tenant_id", organization.id)
+      .in("status", ["pending", "active"])
+      .select("id");
+    if (revokeError) {
+      console.error("[tenants] revoke invites after removal failed:", revokeError.message);
+    } else {
+      revokedInvites = revoked?.length ?? 0;
+    }
+  }
+
+  refresh();
+  return { ok: true, revokedInvites };
 }
 
 // ─── Settings ────────────────────────────────────────────────────────────────

@@ -1684,9 +1684,15 @@ export const en: Record<TranslationKey, string> = {
   "app.team.removeBody":
     "{name} will no longer open this organization. Certificates they issued stay.",
   "app.team.leave": "Leave organization",
+  "app.team.leaveShort": "Leave",
   "app.team.leaveTitle": "Leave this organization?",
   "app.team.leaveBody": "You will need a new invitation to join again.",
+  "app.team.left": "You left the organization.",
   "app.team.removed": "{name} was removed from the team.",
+  "app.team.removedWithRevoke": "{name} was removed and {count} active invite links were revoked.",
+  "app.team.revokeInvitesOnRemove": "Also revoke {count} active invite links",
+  "app.team.revokeInvitesOnRemoveHint":
+    "Prevents this member from rejoining with an old invite link.",
   "app.team.invite": "Invite member",
   "app.team.inviteTitle": "Invite a member",
   "app.team.inviteLead":

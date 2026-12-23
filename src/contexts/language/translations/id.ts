@@ -1693,9 +1693,16 @@ export const id = {
   "app.team.removeBody":
     "{name} tidak bisa lagi membuka organisasi ini. Sertifikat yang sudah diterbitkannya tetap ada.",
   "app.team.leave": "Keluar dari organisasi",
+  "app.team.leaveShort": "Keluar",
   "app.team.leaveTitle": "Keluar dari organisasi ini?",
   "app.team.leaveBody": "Anda butuh undangan baru untuk bergabung lagi.",
+  "app.team.left": "Anda telah keluar dari organisasi.",
   "app.team.removed": "{name} dikeluarkan dari tim.",
+  "app.team.removedWithRevoke":
+    "{name} dikeluarkan dari tim dan {count} tautan undangan aktif dicabut.",
+  "app.team.revokeInvitesOnRemove": "Cabut juga {count} tautan undangan aktif",
+  "app.team.revokeInvitesOnRemoveHint":
+    "Mencegah anggota ini bergabung kembali memakai tautan undangan lama.",
   "app.team.invite": "Undang anggota",
   "app.team.inviteTitle": "Undang anggota",
   "app.team.inviteLead":

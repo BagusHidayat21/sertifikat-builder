@@ -61,7 +61,7 @@ export function PersonalMobileNav({
           </div>
         )}
         <nav aria-label={t("app.nav.label")} className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
-          <PersonalNavLinks onNavigate={() => setOpen(false)} />
+          <PersonalNavLinks canCreate={canCreate} onNavigate={() => setOpen(false)} />
         </nav>
         <div className="shrink-0 border-t border-line px-3 py-3">{utilities}</div>
       </SheetContent>

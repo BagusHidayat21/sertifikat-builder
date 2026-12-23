@@ -86,7 +86,7 @@ export async function PersonalShell({
           </div>
         )}
         <nav aria-label={t("app.nav.label")} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-          <PersonalNavLinks />
+          <PersonalNavLinks canCreate={canCreate} />
         </nav>
         <div className="shrink-0 space-y-2 border-t border-line px-3 py-3">
           {utilities}

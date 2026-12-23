@@ -67,7 +67,7 @@ export async function IssuerAccessCard({
       {/* Header */}
       <section
         aria-labelledby="access-title"
-        className="rounded-2xl border border-line bg-paper p-5 sm:p-6"
+        className="flex flex-col gap-4 rounded-2xl border border-line bg-paper p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
       >
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -97,6 +97,17 @@ export async function IssuerAccessCard({
             {t("app.access.lead")}
           </p>
         </div>
+        {canCreate && (
+          <div className="shrink-0">
+            <Link
+              href="/dashboard/new"
+              className={buttonStyles({ size: "sm", className: "w-full sm:w-auto" })}
+            >
+              <Plus aria-hidden="true" />
+              {t("app.org.create")}
+            </Link>
+          </div>
+        )}
       </section>
 
       {/* Summary metrics */}

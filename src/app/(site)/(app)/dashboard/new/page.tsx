@@ -19,11 +19,15 @@ export default async function NewOrganizationPage() {
   if (viewer.role !== "owner" && !viewer.emailConfirmed) redirect("/dashboard?semua=1");
 
   const [t, organizations] = await Promise.all([getT(), getMyOrganizations()]);
+  const ownedCount = organizations.filter((org) => org.role === "owner").length;
   return (
     <PersonalShell viewer={viewer} organizations={organizations} title={t("app.org.createTitle")}>
-      <div className="mx-auto max-w-2xl">
-        <CreateOrganizationPanel first={organizations.length === 0} />
-      </div>
+      <CreateOrganizationPanel
+        first={organizations.length === 0}
+        ownedCount={ownedCount}
+        unlimited={viewer.role === "owner"}
+        showBackLink
+      />
     </PersonalShell>
   );
 }

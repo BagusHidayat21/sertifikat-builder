@@ -354,12 +354,21 @@ export const en: Record<TranslationKey, string> = {
   "common.tryAgain": "Try Again",
 
   // Route status screens (not-found.tsx, error.tsx)
+  "status.notFound.badge": "Page unavailable",
   "status.notFound.title": "Page not found",
   "status.notFound.description":
     "The page you are looking for does not exist, has moved, or is no longer public.",
+  "status.error.badge": "System error",
   "status.error.title": "Something went wrong",
   "status.error.description": "We could not load this page. Please try again in a moment.",
+  "status.errorId": "Error ID",
   "status.goHome": "Go to Home",
+  "status.goDashboard": "Go to Dashboard",
+  "status.linkHome": "Home",
+  "status.linkVerify": "Verify certificate",
+  "status.linkDashboard": "Dashboard",
+  "status.linkAbout": "About",
+  "status.linkFaq": "FAQ",
   "common.saving": "Saving...",
 
   // Language

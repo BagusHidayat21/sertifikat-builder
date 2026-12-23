@@ -353,12 +353,21 @@ export const id = {
   "common.tryAgain": "Coba Lagi",
 
   // Route status screens (not-found.tsx, error.tsx)
+  "status.notFound.badge": "Halaman tidak tersedia",
   "status.notFound.title": "Halaman tidak ditemukan",
   "status.notFound.description":
     "Halaman yang Anda cari tidak ada, sudah dipindah, atau tidak lagi publik.",
+  "status.error.badge": "Gangguan sistem",
   "status.error.title": "Terjadi kesalahan",
   "status.error.description": "Halaman ini gagal dimuat. Silakan coba lagi sebentar lagi.",
+  "status.errorId": "ID Referensi",
   "status.goHome": "Ke Beranda",
+  "status.goDashboard": "Ke Dashboard",
+  "status.linkHome": "Beranda",
+  "status.linkVerify": "Cek sertifikat",
+  "status.linkDashboard": "Dashboard",
+  "status.linkAbout": "Tentang",
+  "status.linkFaq": "FAQ",
   "common.saving": "Menyimpan...",
 
   // Language

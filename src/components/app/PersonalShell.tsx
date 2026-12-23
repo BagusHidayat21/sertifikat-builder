@@ -5,13 +5,17 @@ import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { Logo } from "@/components/site/Logo";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { getT } from "@/contexts/language/server";
-import type { Viewer } from "@/lib/auth/session-types";
+import { getMyOrganizations } from "@/lib/auth/session";
+import type { Organization, Viewer } from "@/lib/auth/session-types";
+import { OrgSwitcher } from "./OrgSwitcher";
 import { PersonalMobileNav } from "./PersonalMobileNav";
 import { PersonalNavLinks } from "./PersonalNavLinks";
 import { UserMenu } from "./UserMenu";
 
 interface PersonalShellProps {
   viewer: Viewer;
+  /** Pre-fetched organizations (optional; fetched via cached `getMyOrganizations()` if omitted). */
+  organizations?: Organization[];
   /** Current page label shown in the top bar next to the personal workspace badge. */
   title?: string;
   children: ReactNode;
@@ -21,11 +25,33 @@ const utilityLink =
   "flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium text-ink-soft transition-colors hover:bg-surface hover:text-ink";
 
 /**
- * Sidebar shell for personal pages (/dashboard, /my-certificates, /account) outside an
- * organization. Mirrors AppShell (17rem white sidebar, h-14 sticky header, surface work area).
+ * Sidebar shell for personal pages (/dashboard?semua=1, /my-certificates, /account).
+ * Mirrors AppShell and shows the unified Personal <-> Organization switcher whenever the user
+ * belongs to at least one organization or may create one.
  */
-export async function PersonalShell({ viewer, title, children }: PersonalShellProps) {
-  const t = await getT();
+export async function PersonalShell({
+  viewer,
+  organizations: givenOrganizations,
+  title,
+  children,
+}: PersonalShellProps) {
+  const [t, organizations] = await Promise.all([
+    getT(),
+    givenOrganizations ? Promise.resolve(givenOrganizations) : getMyOrganizations(),
+  ]);
+  const orgItems = organizations.map(({ slug, name, role, logoUrl }) => ({
+    slug,
+    name,
+    role,
+    logoUrl,
+  }));
+  const canCreate = viewer.role === "owner";
+  const showSwitcher = orgItems.length > 0 || canCreate;
+  const personal = {
+    name: viewer.name,
+    email: viewer.email,
+    avatarUrl: viewer.avatarUrl,
+  };
   const utilities = (
     <ul className="space-y-0.5">
       <li>
@@ -49,6 +75,16 @@ export async function PersonalShell({ viewer, title, children }: PersonalShellPr
         <div className="flex h-14 shrink-0 items-center justify-center border-b border-line px-4">
           <Logo label={t("app.logoLabel")} href="/dashboard?semua=1" />
         </div>
+        {showSwitcher && (
+          <div className="shrink-0 px-3 pt-3">
+            <OrgSwitcher
+              organizations={orgItems}
+              currentSlug={null}
+              personal={personal}
+              canCreate={canCreate}
+            />
+          </div>
+        )}
         <nav aria-label={t("app.nav.label")} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
           <PersonalNavLinks />
         </nav>
@@ -66,7 +102,12 @@ export async function PersonalShell({ viewer, title, children }: PersonalShellPr
 
       <div className="flex min-h-dvh min-w-0 flex-col">
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-paper/85 px-3 backdrop-blur-md sm:gap-3 sm:px-4 lg:px-5">
-          <PersonalMobileNav utilities={utilities} />
+          <PersonalMobileNav
+            organizations={orgItems}
+            personal={personal}
+            canCreate={canCreate}
+            utilities={utilities}
+          />
           <div className="lg:hidden">
             <Logo label={t("app.logoLabel")} href="/dashboard?semua=1" />
           </div>

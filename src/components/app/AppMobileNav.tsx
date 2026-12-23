@@ -7,12 +7,13 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import type { OrgRole } from "@/lib/auth/session-types";
 import { AppNavLinks } from "./AppNavLinks";
-import { OrgSwitcher, type OrgSwitcherItem } from "./OrgSwitcher";
+import { OrgSwitcher, type OrgSwitcherItem, type PersonalSwitcherInfo } from "./OrgSwitcher";
 
 interface AppMobileNavProps {
   slug: string;
   role: OrgRole;
   organizations: OrgSwitcherItem[];
+  personal: PersonalSwitcherInfo;
   canCreate: boolean;
   /** Check certificate and help links, placed at the foot of the panel. */
   utilities: ReactNode;
@@ -23,6 +24,7 @@ export function AppMobileNav({
   slug,
   role,
   organizations,
+  personal,
   canCreate,
   utilities,
 }: AppMobileNavProps) {
@@ -55,6 +57,7 @@ export function AppMobileNav({
           <OrgSwitcher
             organizations={organizations}
             currentSlug={slug}
+            personal={personal}
             canCreate={canCreate}
             portal={false}
             onNavigate={() => setOpen(false)}

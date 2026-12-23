@@ -7,9 +7,12 @@ import {
   ChevronRight,
   MailOpen,
   MailWarning,
+  Plus,
   Search,
   ShieldCheck,
 } from "lucide-react";
+import { OrgMark } from "@/components/app/OrgMark";
+import { orgHref } from "@/components/app/nav";
 import { buttonStyles } from "@/components/site/button-styles";
 import { getLanguage, getT } from "@/contexts/language/server";
 import {
@@ -17,6 +20,7 @@ import {
   checkPath,
   formatCertificateDate,
 } from "@/features/verification/service";
+import type { Organization } from "@/lib/auth/session-types";
 import { cn } from "@/lib/utils";
 import { JoinByInviteForm } from "./JoinByInviteForm";
 
@@ -33,20 +37,23 @@ interface IssuerAccessCardProps {
   name?: string;
   email?: string;
   emailConfirmed?: boolean;
+  organizations?: Organization[];
+  canCreate?: boolean;
   certificateCount?: number;
   recentCertificates?: RecentCertificateSummary[];
 }
 
 /**
- * Personal dashboard hub for an account without organizations:
- * combines recipient certificates (with live preview/count), certificate verification search,
- * join-by-invitation form, and quick links to account settings & help.
- * Free self-promotion to `owner` (/api/subscription/demo) remains removed per M2 security rules.
+ * Personal dashboard hub (`/dashboard?semua=1` or `/dashboard` when the user has 0 organizations):
+ * shows summary KPIs, connected organizations (if any), recipient certificates preview,
+ * join-by-invitation form, and quick certificate number verification.
  */
 export async function IssuerAccessCard({
   name,
   email,
   emailConfirmed = true,
+  organizations = [],
+  canCreate = false,
   certificateCount = 0,
   recentCertificates = [],
 }: IssuerAccessCardProps) {
@@ -117,8 +124,12 @@ export async function IssuerAccessCard({
             <span className="text-sm font-medium text-ink-soft">{t("app.access.statOrgs")}</span>
             <Building2 className="size-5 text-ink-soft" aria-hidden="true" />
           </div>
-          <p className="mt-3 text-2xl font-bold tabular-nums text-ink">0</p>
-          <p className="mt-1 text-xs text-ink-soft">{t("app.access.statOrgsHint")}</p>
+          <p className="mt-3 text-2xl font-bold tabular-nums text-ink">{organizations.length}</p>
+          <p className="mt-1 text-xs text-ink-soft">
+            {organizations.length > 0
+              ? t("app.access.statOrgsJoined", { count: organizations.length })
+              : t("app.access.statOrgsHint")}
+          </p>
         </div>
 
         <div className="min-w-0 rounded-2xl border border-line bg-paper p-5">
@@ -145,6 +156,54 @@ export async function IssuerAccessCard({
           )}
         </div>
       </section>
+
+      {/* Connected organizations (when user has >= 1 org) */}
+      {organizations.length > 0 && (
+        <section className="rounded-2xl border border-line bg-paper p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-ink">{t("app.org.yours")}</h2>
+              <p className="mt-0.5 text-sm text-ink-soft">{t("app.access.orgsSectionLead")}</p>
+            </div>
+            {canCreate && (
+              <Link
+                href="/dashboard/new"
+                className={buttonStyles({ variant: "secondary", size: "sm" })}
+              >
+                <Plus aria-hidden="true" />
+                {t("app.org.create")}
+              </Link>
+            )}
+          </div>
+          <ul className="mt-4 divide-y divide-line overflow-hidden rounded-xl border border-line">
+            {organizations.map((org) => (
+              <li key={org.slug}>
+                <Link
+                  href={orgHref(org.slug)}
+                  className="group flex items-center gap-3.5 px-4 py-3 transition-colors hover:bg-surface/70"
+                >
+                  <OrgMark name={org.name} logoUrl={org.logoUrl} size="sm" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-ink">
+                      {org.name}
+                    </span>
+                    <span className="block text-xs text-ink-soft sm:hidden">
+                      {t(`app.role.${org.role}`)}
+                    </span>
+                  </span>
+                  <span className="hidden shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs font-medium text-ink-soft sm:inline">
+                    {t(`app.role.${org.role}`)}
+                  </span>
+                  <ChevronRight
+                    className="size-4 shrink-0 text-ink-soft transition-transform motion-safe:group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Main balanced grid: My certificates + Join organization */}
       <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">

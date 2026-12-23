@@ -1336,6 +1336,8 @@ export const en: Record<TranslationKey, string> = {
   "app.access.statCerts": "My certificates",
   "app.access.statOrgs": "Organizations",
   "app.access.statOrgsHint": "Join via an invitation link",
+  "app.access.statOrgsJoined": "{count} connected",
+  "app.access.orgsSectionLead": "Pick an organization to open its certificate workspace.",
   "app.access.statEmail": "Email status",
   "app.access.statEmailVerified": "Verified",
   "app.access.statEmailPending": "Pending verification",

@@ -81,12 +81,14 @@ export function UserMenu({
             {t("app.user.myCerts")}
           </Link>
         </MenuItem>
-        <MenuItem asChild>
-          <Link href="/dashboard?semua=1">
-            <LayoutGrid className="text-ink-soft" aria-hidden="true" />
-            {t("app.org.all")}
-          </Link>
-        </MenuItem>
+        {accountHref !== "/account" && (
+          <MenuItem asChild>
+            <Link href="/dashboard?semua=1">
+              <LayoutGrid className="text-ink-soft" aria-hidden="true" />
+              {t("app.personal.badge")}
+            </Link>
+          </MenuItem>
+        )}
         <MenuItem asChild>
           <Link href="/search">
             <ScanSearch className="text-ink-soft" aria-hidden="true" />

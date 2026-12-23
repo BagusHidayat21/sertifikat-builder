@@ -32,6 +32,7 @@ export interface AppNavGroup {
 
 export const appNavGroups: readonly AppNavGroup[] = [
   {
+    label: "app.nav.group.main",
     items: [
       { segment: "", label: "app.nav.overview", icon: Home },
       { segment: "issuance", label: "app.nav.batches", icon: Stamp },

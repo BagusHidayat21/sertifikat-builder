@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, Award, MailWarning, RotateCw, Search } from "lucide-react";
-import { AccountFrame } from "@/components/app/AccountFrame";
+import { PersonalShell } from "@/components/app/PersonalShell";
 import { AppPageHeader } from "@/components/app/AppPageHeader";
 import { buttonStyles } from "@/components/site/button-styles";
 import { getLanguage, getT } from "@/contexts/language/server";
@@ -67,7 +67,7 @@ export default async function MyCertificatesPage() {
   });
 
   return (
-    <AccountFrame viewer={viewer} wide>
+    <PersonalShell viewer={viewer} title={t("app.myCerts.title")}>
       <AppPageHeader
         title={t("app.myCerts.title")}
         description={t("app.myCerts.lead", { email: viewer.email })}
@@ -148,6 +148,6 @@ export default async function MyCertificatesPage() {
       ) : (
         <MyCertificatesList items={viewItems} />
       )}
-    </AccountFrame>
+    </PersonalShell>
   );
 }

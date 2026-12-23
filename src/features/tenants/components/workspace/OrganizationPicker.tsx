@@ -6,22 +6,24 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { getT } from "@/contexts/language/server";
 import type { Organization, Viewer } from "@/lib/auth/session-types";
 import { CreateOrganizationPanel } from "./CreateOrganizationPanel";
-import { IssuerAccessCard } from "./IssuerAccessCard";
+import { IssuerAccessCard, type RecentCertificateSummary } from "./IssuerAccessCard";
 
 interface OrganizationPickerProps {
   viewer: Viewer;
   organizations: Organization[];
   certificateCount?: number;
+  recentCertificates?: RecentCertificateSummary[];
 }
 
 /**
  * /dashboard. With organizations: pick one. Without: an owner creates the first one; anyone else
- * learns that they need an invitation or opens their recipient portal (/my-certificates).
+ * gets the personal dashboard hub (certificates, quick verify, join by invite, account links).
  */
 export async function OrganizationPicker({
   viewer,
   organizations,
   certificateCount,
+  recentCertificates,
 }: OrganizationPickerProps) {
   const t = await getT();
 
@@ -30,8 +32,11 @@ export async function OrganizationPicker({
       <CreateOrganizationPanel first />
     ) : (
       <IssuerAccessCard
+        name={viewer.name}
+        email={viewer.email}
         emailConfirmed={viewer.emailConfirmed}
         certificateCount={certificateCount}
+        recentCertificates={recentCertificates}
       />
     );
   }

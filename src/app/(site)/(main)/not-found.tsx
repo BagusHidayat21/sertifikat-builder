@@ -9,9 +9,18 @@ export default async function NotFound() {
   return (
     <StatusMessage
       code="404"
+      variant="not-found"
+      badge={t("status.notFound.badge")}
       title={t("status.notFound.title")}
       description={t("status.notFound.description")}
       homeLabel={t("status.goHome")}
+      links={[
+        { href: "/", label: t("status.linkHome") },
+        { href: "/search", label: t("status.linkVerify") },
+        { href: "/dashboard", label: t("status.linkDashboard") },
+        { href: "/about", label: t("status.linkAbout") },
+        { href: "/faq", label: t("status.linkFaq") },
+      ]}
     />
   );
 }

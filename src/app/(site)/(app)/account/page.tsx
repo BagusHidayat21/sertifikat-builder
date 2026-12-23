@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AccountFrame } from "@/components/app/AccountFrame";
+import { PersonalShell } from "@/components/app/PersonalShell";
 import { orgHref } from "@/components/app/nav";
 import { getT } from "@/contexts/language/server";
 import { AccountContent } from "@/features/profile/components/account/AccountContent";
@@ -24,9 +24,10 @@ export default async function AccountPage() {
 
   const profile = await getMyProfile();
   if (!profile) return null;
+  const t = await getT();
   return (
-    <AccountFrame viewer={viewer} wide>
+    <PersonalShell viewer={viewer} title={t("app.account.title")}>
       <AccountContent profile={profile} organizations={organizations} />
-    </AccountFrame>
+    </PersonalShell>
   );
 }

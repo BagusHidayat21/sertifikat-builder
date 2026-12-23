@@ -186,12 +186,17 @@ export async function removeMember(slug: string, memberId: string): Promise<{ ok
 
 export type SaveOrganizationState = {
   ok?: boolean;
-  error?: "forbidden" | "failed";
-  invalid?: ("name" | "description" | "logo")[];
+  error?: "forbidden" | "codeTaken" | "failed";
+  invalid?: ("name" | "code" | "description" | "logo")[];
 };
 
 const settingsSchema = z.object({
   name: z.string().trim().min(2).max(100),
+  code: z
+    .string()
+    .trim()
+    .transform((value) => value.toUpperCase())
+    .pipe(z.string().regex(/^[A-Z0-9]{2,10}$/)),
   type: z.enum(organizationTypes.map((type) => type.value) as [string, ...string[]]),
   description: z
     .string()
@@ -228,6 +233,7 @@ export async function saveOrganization(
 
   const parsed = settingsSchema.safeParse({
     name: formData.get("name") ?? "",
+    code: formData.get("code") ?? "",
     type: formData.get("type") ?? "",
     description: formData.get("description") ?? "",
     logo: formData.get("logo") ?? "",
@@ -237,6 +243,7 @@ export async function saveOrganization(
     return {
       invalid: [
         ...(fields.includes("name") || fields.includes("type") ? (["name"] as const) : []),
+        ...(fields.includes("code") ? (["code"] as const) : []),
         ...(fields.includes("description") ? (["description"] as const) : []),
       ],
     };
@@ -252,16 +259,22 @@ export async function saveOrganization(
     .maybeSingle();
 
   const nextLogo = logo || null;
-  const { error } = await sb
+  const payload = {
+    name: parsed.data.name,
+    tenant_type: parsed.data.type,
+    description: parsed.data.description,
+    logo_url: nextLogo,
+  };
+  let { error } = await sb
     .from("tenants")
-    .update({
-      name: parsed.data.name,
-      tenant_type: parsed.data.type,
-      description: parsed.data.description,
-      logo_url: nextLogo,
-    })
+    .update({ ...payload, code: parsed.data.code })
     .eq("id", organization.id);
+  // 42703 / PGRST204 = `tenants.code` migration has not been applied on this database yet.
+  if (error?.code === "42703" || error?.code === "PGRST204") {
+    ({ error } = await sb.from("tenants").update(payload).eq("id", organization.id));
+  }
   if (error) {
+    if (error.code === "23505") return { error: "codeTaken", invalid: ["code"] };
     console.error("[tenants] settings failed:", error.message);
     return { error: "failed" };
   }

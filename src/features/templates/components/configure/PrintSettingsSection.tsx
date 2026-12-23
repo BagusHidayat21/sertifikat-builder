@@ -41,15 +41,34 @@ export function PrintSettingsSection({
         <h3 className="text-sm font-semibold text-ink">{t("app.editor.print.title")}</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">{t("app.editor.print.lead")}</p>
       </div>
-      <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
-        <input
-          type="checkbox"
-          checked={resolved.forceMonochrome}
-          onChange={(event) => onChange({ ...settings, forceMonochrome: event.target.checked })}
-          className="size-4 accent-brand"
-        />
-        {t("app.editor.print.monochrome")}
-      </label>
+      <div className="space-y-1.5">
+        <p className="text-xs font-semibold text-ink">{t("app.editor.print.colorLabel")}</p>
+        <div role="radiogroup" className="grid grid-cols-2 gap-1 rounded-lg bg-surface p-0.5">
+          {[
+            { value: false, labelKey: "app.editor.print.color" },
+            { value: true, labelKey: "app.editor.print.monochromeOption" },
+          ].map((option) => {
+            const active = resolved.forceMonochrome === option.value;
+            return (
+              <button
+                key={String(option.value)}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => onChange({ ...settings, forceMonochrome: option.value })}
+                className={cn(
+                  "cursor-pointer rounded-md px-2 py-1.5 text-center text-xs font-semibold transition-colors",
+                  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand",
+                  active ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink",
+                )}
+              >
+                {t(option.labelKey)}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-ink-soft">{t("app.editor.print.colorHint")}</p>
+      </div>
       <div className="grid grid-cols-2 gap-2">
         {(["offsetXMm", "offsetYMm"] as const).map((key) => (
           <div key={key}>

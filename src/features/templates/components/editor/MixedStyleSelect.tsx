@@ -31,11 +31,11 @@ export function MixedStyleSelect({
     <Select value={value === "mixed" ? undefined : value} onValueChange={onValueChange}>
       <SelectTrigger className={className}>
         <SelectValue placeholder={placeholder}>
-          {value === "mixed" ? <span className="text-gray-500 italic">Mixed</span> : displayLabel}
+          {value === "mixed" ? <span className="text-ink-soft italic">Mixed</span> : displayLabel}
         </SelectValue>
       </SelectTrigger>
       <SelectContent
-        className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 max-h-[300px] overflow-y-auto"
+        className="max-h-[300px] overflow-y-auto border border-line bg-paper text-ink"
         position="popper"
         align="start"
         sideOffset={4}
@@ -98,20 +98,20 @@ export function FontFamilySelect({
       <SelectTrigger className={className}>
         <SelectValue placeholder="Font">
           {value === "mixed" ? (
-            <span className="text-gray-500 italic">Mixed</span>
+            <span className="text-ink-soft italic">Mixed</span>
           ) : (
             <span style={{ fontFamily: value || "inherit" }}>{displayLabel}</span>
           )}
         </SelectValue>
       </SelectTrigger>
       <SelectContent
-        className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 max-h-[400px] overflow-y-auto w-[280px]"
+        className="max-h-[400px] w-[280px] overflow-y-auto border border-line bg-paper text-ink"
         position="popper"
         align="start"
         sideOffset={4}
       >
         {/* Sans-serif fonts */}
-        <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 sticky top-0 z-10">
+        <div className="sticky top-0 z-10 bg-surface px-2 py-1.5 text-xs font-semibold text-ink-soft">
           Sans-serif
         </div>
         <SelectItem value="Arial">
@@ -149,7 +149,7 @@ export function FontFamilySelect({
         </SelectItem>
 
         {/* Serif fonts */}
-        <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 sticky top-0 z-10 mt-1">
+        <div className="sticky top-0 z-10 mt-1 bg-surface px-2 py-1.5 text-xs font-semibold text-ink-soft">
           Serif
         </div>
         <SelectItem value="Times New Roman">
@@ -175,7 +175,7 @@ export function FontFamilySelect({
         </SelectItem>
 
         {/* Monospace fonts */}
-        <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 sticky top-0 z-10 mt-1">
+        <div className="sticky top-0 z-10 mt-1 bg-surface px-2 py-1.5 text-xs font-semibold text-ink-soft">
           Monospace
         </div>
         <SelectItem value="Courier New">
@@ -192,7 +192,7 @@ export function FontFamilySelect({
         </SelectItem>
 
         {/* Display/Decorative fonts */}
-        <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 sticky top-0 z-10 mt-1">
+        <div className="sticky top-0 z-10 mt-1 bg-surface px-2 py-1.5 text-xs font-semibold text-ink-soft">
           Display & Decorative
         </div>
         <SelectItem value="Impact">

@@ -14,6 +14,7 @@ import {
   inNumberOrder,
   printDocuments,
   type PdfExportMode,
+  type PrintColorMode,
   type PrintFileSuffix,
   type PrintSides,
   type PrintSource,
@@ -78,6 +79,7 @@ export async function renderPrintJob(
   sides: PrintSides,
   onProgress?: (done: number, total: number) => void,
   mode: PdfExportMode = "print",
+  colorMode: PrintColorMode = "template",
 ): Promise<PrintJobResult> {
   const certificates = inNumberOrder(await getCertificatesByIds(certificateIds));
   const [renderData, templates] = await Promise.all([
@@ -100,7 +102,11 @@ export async function renderPrintJob(
       continue;
     }
     const plan = await planFor(certificate, template, layout, data, mode);
-    const settings = resolvePrintSettings(layout.print);
+    const baseSettings = resolvePrintSettings(layout.print);
+    const settings =
+      mode === "print" && colorMode !== "template"
+        ? { ...baseSettings, forceMonochrome: colorMode === "monochrome" }
+        : baseSettings;
     const page = (side: "certificate" | "score", params: RerenderPlan["front"]) => ({
       ...params,
       background: layout.pdfBackground?.[side] ?? null,

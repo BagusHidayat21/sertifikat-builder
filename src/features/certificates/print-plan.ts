@@ -7,6 +7,7 @@
 export type PrintSides = "front" | "back" | "separate" | "both";
 export type PrintFileSuffix = "depan" | "belakang";
 export type PdfExportMode = "full" | "print";
+export type PrintColorMode = "template" | "color" | "monochrome";
 
 export interface PrintSource {
   certificateId: string;

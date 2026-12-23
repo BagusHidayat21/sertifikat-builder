@@ -56,37 +56,47 @@ function publicUrl(name: string): string {
 export async function createTemplate(
   slug: string,
   input: unknown,
-): Promise<{ ok: boolean; id?: string }> {
+): Promise<{ ok: boolean; id?: string; slug?: string }> {
   const organization = await organizationForAction(slug);
   const parsed = createSchema.safeParse(input);
   if (!organization || !parsed.success || !parsed.data.front) return { ok: false };
   const { name, category, orientation, front, back } = parsed.data;
 
   const sb = await createSessionServerClient();
-  const { data, error } = await sb
-    .from("templates")
-    .insert({
-      tenant_id: organization.id,
-      name,
-      category,
-      orientation,
-      status: "draft",
-      ...(back
-        ? {
-            is_dual_template: true,
-            certificate_image_url: publicUrl(front),
-            score_image_url: publicUrl(back),
-          }
-        : { image_path: front }),
-    })
-    .select("id")
-    .single();
-  if (error || !data) {
+  const payload: Record<string, unknown> = {
+    tenant_id: organization.id,
+    name,
+    category,
+    orientation,
+    status: "draft",
+    ...(back
+      ? {
+          is_dual_template: true,
+          certificate_image_url: publicUrl(front),
+          score_image_url: publicUrl(back),
+        }
+      : { image_path: front }),
+  };
+  let createdRow: { id: string; slug?: string } | null = null;
+  const firstInsert = await sb.from("templates").insert(payload).select("id, slug").single();
+  let error = firstInsert.error;
+  if (error?.code === "42703" || error?.code === "PGRST204") {
+    const legacy = await sb.from("templates").insert(payload).select("id").single();
+    createdRow = legacy.data as { id: string } | null;
+    error = legacy.error;
+  } else {
+    createdRow = firstInsert.data as { id: string; slug?: string } | null;
+  }
+  if (error || !createdRow) {
     console.error("[templates] create failed:", error?.message);
     return { ok: false };
   }
   refresh();
-  return { ok: true, id: data.id as string };
+  return {
+    ok: true,
+    id: createdRow.id,
+    slug: typeof createdRow.slug === "string" ? createdRow.slug : createdRow.id,
+  };
 }
 
 /** Renames a template, changes its category/orientation, or replaces its front/back pictures. */
@@ -179,7 +189,7 @@ export async function updateTemplateDetails(
 export async function duplicateTemplate(
   slug: string,
   id: string,
-): Promise<{ ok: boolean; id?: string }> {
+): Promise<{ ok: boolean; id?: string; slug?: string }> {
   const organization = await organizationForAction(slug);
   const parsedId = z.uuid().safeParse(id);
   if (!organization || !parsedId.success) return { ok: false };
@@ -297,28 +307,34 @@ export async function duplicateTemplate(
   const now = new Date().toISOString();
   const clonedLayout = cloneLayoutConfig(rawLayout, (url) => remappedUrls.get(url) ?? url, now);
 
-  const { data: created, error: insertError } = await sb
+  const duplicatePayload = {
+    tenant_id: organization.id,
+    name: buildDuplicateName(String(source.name ?? "")),
+    category: source.category,
+    orientation: source.orientation,
+    image_path: imagePath.value,
+    preview_image_path: previewImagePath.value,
+    thumbnail_path: thumbPath.value,
+    preview_thumbnail_path: previewThumbPath.value,
+    certificate_thumbnail_path: certThumbPath.value,
+    certificate_image_url: certImageUrl.value,
+    score_image_url: scoreImageUrl.value,
+    is_dual_template: Boolean(source.is_dual_template),
+    layout_config: clonedLayout,
+    layout_config_updated_at: clonedLayout ? now : null,
+    is_layout_configured: Boolean(source.is_layout_configured),
+    status: source.status === "ready" ? "ready" : "draft",
+  };
+  let { data: created, error: insertError } = await sb
     .from("templates")
-    .insert({
-      tenant_id: organization.id,
-      name: buildDuplicateName(String(source.name ?? "")),
-      category: source.category,
-      orientation: source.orientation,
-      image_path: imagePath.value,
-      preview_image_path: previewImagePath.value,
-      thumbnail_path: thumbPath.value,
-      preview_thumbnail_path: previewThumbPath.value,
-      certificate_thumbnail_path: certThumbPath.value,
-      certificate_image_url: certImageUrl.value,
-      score_image_url: scoreImageUrl.value,
-      is_dual_template: Boolean(source.is_dual_template),
-      layout_config: clonedLayout,
-      layout_config_updated_at: clonedLayout ? now : null,
-      is_layout_configured: Boolean(source.is_layout_configured),
-      status: source.status === "ready" ? "ready" : "draft",
-    })
-    .select("id")
+    .insert(duplicatePayload)
+    .select("id, slug")
     .single();
+  if (insertError?.code === "42703" || insertError?.code === "PGRST204") {
+    const legacy = await sb.from("templates").insert(duplicatePayload).select("id").single();
+    created = legacy.data as typeof created;
+    insertError = legacy.error;
+  }
 
   if (insertError || !created) {
     console.error("[templates] duplicate insert failed:", insertError?.message);
@@ -327,7 +343,11 @@ export async function duplicateTemplate(
   }
 
   refresh();
-  return { ok: true, id: created.id as string };
+  return {
+    ok: true,
+    id: created.id as string,
+    slug: typeof created.slug === "string" ? created.slug : (created.id as string),
+  };
 }
 
 /**

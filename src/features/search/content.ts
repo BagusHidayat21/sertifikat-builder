@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Link2, UserRound } from "lucide-react";
+import { Link2 } from "lucide-react";
 import type { TranslationKey } from "@/contexts/language/config";
 
 interface GuideItem {
@@ -13,8 +13,7 @@ export const pinnedParts: GuideItem[] = [
   { title: "searchPage.guide.qr.title", text: "searchPage.guide.qr.text" },
 ];
 
-/** Other ways in, shown under the legend. */
+/** Other ways in, shown under the legend (name search is disabled for recipient privacy). */
 export const otherWays: (GuideItem & { icon: LucideIcon })[] = [
   { icon: Link2, title: "searchPage.guide.link.title", text: "searchPage.guide.link.text" },
-  { icon: UserRound, title: "searchPage.guide.name.title", text: "searchPage.guide.name.text" },
 ];

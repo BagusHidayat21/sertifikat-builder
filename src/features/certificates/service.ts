@@ -4,8 +4,10 @@ import type { TenantRole } from "@/features/tenants";
 import {
   allocateAtomicNumber,
   defaultCertificateScope,
+  deriveTenantCodeFromName,
   formatDatePrefix,
   formatDefaultCertificateNo,
+  normalizeTenantCode,
   parseLegacySequence,
 } from "./default-numbering";
 
@@ -56,10 +58,36 @@ export async function allocateSequenceBatch(
   return null;
 }
 
-export async function generateCertificateNumber(date?: Date): Promise<string> {
+/** Reads a tenant's unique certificate prefix code (`tenants.code`), falling back cleanly if missing. */
+export async function getTenantCertificateCode(
+  tenantId: string | null | undefined,
+): Promise<string | null> {
+  if (!tenantId) return null;
+  const { data, error } = await supabaseClient
+    .from("tenants")
+    .select("code, name")
+    .eq("id", tenantId)
+    .maybeSingle();
+  if (error || !data) return null;
+  const rawCode = typeof data.code === "string" ? normalizeTenantCode(data.code) : "";
+  if (rawCode.length >= 2) return rawCode;
+  const name = typeof data.name === "string" ? data.name : "";
+  return name ? deriveTenantCodeFromName(name) : null;
+}
+
+export async function generateCertificateNumber(
+  date?: Date,
+  tenant?: { id?: string | null; code?: string | null },
+): Promise<string> {
   const targetDate = date || new Date();
   const prefix = formatDatePrefix(targetDate);
-  const scope = defaultCertificateScope(prefix);
+  const tenantId = tenant?.id ?? null;
+  let tenantCode = tenant?.code ? normalizeTenantCode(tenant.code) : null;
+  if (!tenantCode && tenantId) {
+    tenantCode = await getTenantCertificateCode(tenantId);
+  }
+  const scope = defaultCertificateScope(prefix, tenantId);
+  const likePrefix = tenantCode ? `${tenantCode}-${prefix}-` : prefix;
 
   return allocateAtomicNumber(scope, {
     nextSeq: rpcNextSeq,
@@ -75,13 +103,13 @@ export async function generateCertificateNumber(date?: Date): Promise<string> {
       const { data, error } = await supabaseClient
         .from("certificates")
         .select("certificate_no")
-        .like("certificate_no", `${prefix}%`)
+        .like("certificate_no", `${likePrefix}%`)
         .order("certificate_no", { ascending: false })
         .limit(1);
       if (error || !data || data.length === 0) return 0;
-      return parseLegacySequence(data[0].certificate_no, prefix);
+      return parseLegacySequence(data[0].certificate_no, prefix, tenantCode);
     },
-    format: (seq) => formatDefaultCertificateNo(prefix, seq),
+    format: (seq) => formatDefaultCertificateNo(prefix, seq, tenantCode),
   });
 }
 

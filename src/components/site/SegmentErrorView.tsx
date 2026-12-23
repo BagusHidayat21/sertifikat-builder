@@ -1,5 +1,6 @@
 "use client";
 
+import { RotateCw } from "lucide-react";
 import { useEffect } from "react";
 import { StatusMessage } from "@/components/site/StatusMessage";
 import { buttonStyles } from "@/components/site/button-styles";
@@ -20,16 +21,28 @@ export function SegmentErrorView({ error, retry }: { error: unknown; retry: () =
   return (
     <StatusMessage
       code="500"
+      variant="error"
+      badge={t("status.error.badge")}
       title={t("status.error.title")}
       description={t("status.error.description")}
       homeLabel={t("status.goHome")}
+      digest={digest}
+      digestLabel={t("status.errorId")}
+      links={[
+        { href: "/", label: t("status.linkHome") },
+        { href: "/search", label: t("status.linkVerify") },
+        { href: "/dashboard", label: t("status.linkDashboard") },
+        { href: "/faq", label: t("status.linkFaq") },
+      ]}
     >
-      <div className="flex flex-col items-center gap-3">
-        <button type="button" onClick={retry} className={buttonStyles({ variant: "secondary" })}>
-          {t("common.tryAgain")}
-        </button>
-        {digest && <p className="font-mono text-xs text-ink-soft">{digest}</p>}
-      </div>
+      <button
+        type="button"
+        onClick={retry}
+        className={buttonStyles({ variant: "secondary", size: "sm" })}
+      >
+        <RotateCw aria-hidden="true" />
+        {t("common.tryAgain")}
+      </button>
     </StatusMessage>
   );
 }

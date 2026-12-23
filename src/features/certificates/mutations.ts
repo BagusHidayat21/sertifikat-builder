@@ -33,7 +33,9 @@ export async function createCertificate(
 
   let certificateNo = certificateData.certificate_no?.trim();
   if (!certificateNo) {
-    certificateNo = await generateCertificateNumber(new Date(certificateData.issue_date));
+    certificateNo = await generateCertificateNumber(new Date(certificateData.issue_date), {
+      id: certificateData.tenant_id,
+    });
   } else if (!options.skipDuplicateCheck) {
     const existing = await getCertificateByNumber(certificateNo);
     if (existing) throw new Error(`Certificate with number ${certificateNo} already exists`);

@@ -71,14 +71,13 @@ describe("cleanSearchTerm", () => {
 });
 
 describe("containsFilter", () => {
-  it("matches a part of the name or the number", () => {
-    expect(containsFilter("andika")).toBe('certificate_no.ilike."%andika%",name.ilike."%andika%"');
+  it("matches certificate numbers only (never recipient names)", () => {
+    expect(containsFilter("andika")).toBe('certificate_no.ilike."%andika%"');
+    expect(containsFilter("andika")).not.toContain("name.ilike");
   });
 
   it("keeps commas and brackets inside the quoted value", () => {
-    expect(containsFilter("Putri, S.Kom (2)")).toBe(
-      'certificate_no.ilike."%Putri, S.Kom (2)%",name.ilike."%Putri, S.Kom (2)%"',
-    );
+    expect(containsFilter("Putri, S.Kom (2)")).toBe('certificate_no.ilike."%Putri, S.Kom (2)%"');
   });
 });
 

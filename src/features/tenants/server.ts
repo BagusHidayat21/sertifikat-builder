@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { deriveTenantCodeFromName } from "@/features/certificates/default-numbering";
 import { createSessionServerClient } from "@/lib/supabase/server";
 import { ORG_ROLES, type OrgRole } from "@/lib/auth/session-types";
 
@@ -128,16 +129,42 @@ export const getOrganizationSettings = cache(
       .select("name, slug, code, tenant_type, description, logo_url, created_at")
       .eq("id", tenantId)
       .maybeSingle();
-    if (error) throw new Error(`Loading the organization failed: ${error.message}`);
-    if (!data) return null;
+
+    if (!error) {
+      if (!data) return null;
+      const name = data.name as string;
+      return {
+        name,
+        slug: data.slug as string,
+        code: (data.code as string | null) || deriveTenantCodeFromName(name),
+        type: (data.tenant_type as string | null) ?? null,
+        description: (data.description as string | null) ?? null,
+        logoUrl: (data.logo_url as string | null) ?? null,
+        createdAt: data.created_at as string,
+      };
+    }
+
+    // 42703 / PGRST204 = `tenants.code` migration has not been applied on this database yet.
+    if (error.code !== "42703" && error.code !== "PGRST204") {
+      throw new Error(`Loading the organization failed: ${error.message}`);
+    }
+
+    const fallback = await sb
+      .from("tenants")
+      .select("name, slug, tenant_type, description, logo_url, created_at")
+      .eq("id", tenantId)
+      .maybeSingle();
+    if (fallback.error) throw new Error(`Loading the organization failed: ${fallback.error.message}`);
+    if (!fallback.data) return null;
+    const name = fallback.data.name as string;
     return {
-      name: data.name as string,
-      slug: data.slug as string,
-      code: (data.code as string | null) ?? "",
-      type: (data.tenant_type as string | null) ?? null,
-      description: (data.description as string | null) ?? null,
-      logoUrl: (data.logo_url as string | null) ?? null,
-      createdAt: data.created_at as string,
+      name,
+      slug: fallback.data.slug as string,
+      code: deriveTenantCodeFromName(name),
+      type: (fallback.data.tenant_type as string | null) ?? null,
+      description: (fallback.data.description as string | null) ?? null,
+      logoUrl: (fallback.data.logo_url as string | null) ?? null,
+      createdAt: fallback.data.created_at as string,
     };
   },
 );

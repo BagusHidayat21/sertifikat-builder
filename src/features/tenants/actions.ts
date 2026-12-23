@@ -259,16 +259,20 @@ export async function saveOrganization(
     .maybeSingle();
 
   const nextLogo = logo || null;
-  const { error } = await sb
+  const payload = {
+    name: parsed.data.name,
+    tenant_type: parsed.data.type,
+    description: parsed.data.description,
+    logo_url: nextLogo,
+  };
+  let { error } = await sb
     .from("tenants")
-    .update({
-      name: parsed.data.name,
-      code: parsed.data.code,
-      tenant_type: parsed.data.type,
-      description: parsed.data.description,
-      logo_url: nextLogo,
-    })
+    .update({ ...payload, code: parsed.data.code })
     .eq("id", organization.id);
+  // 42703 / PGRST204 = `tenants.code` migration has not been applied on this database yet.
+  if (error?.code === "42703" || error?.code === "PGRST204") {
+    ({ error } = await sb.from("tenants").update(payload).eq("id", organization.id));
+  }
   if (error) {
     if (error.code === "23505") return { error: "codeTaken", invalid: ["code"] };
     console.error("[tenants] settings failed:", error.message);

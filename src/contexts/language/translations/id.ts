@@ -1591,6 +1591,7 @@ export const id = {
     "Identitas organisasi yang tampil di dashboard dan di halaman cek sertifikat.",
   "app.settings.profileTitle": "Profil organisasi",
   "app.settings.profileLead": "Nama dan logo ini dilihat tim Anda dan penerima sertifikat.",
+  "app.settings.logoTitle": "Logo",
   "app.settings.logoUpload": "Unggah logo",
   "app.settings.logoChange": "Ganti logo",
   "app.settings.logoRemove": "Hapus logo",

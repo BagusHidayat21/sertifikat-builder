@@ -1588,6 +1588,7 @@ export const en: Record<TranslationKey, string> = {
     "The organization's identity, shown in the dashboard and on certificate check pages.",
   "app.settings.profileTitle": "Organization profile",
   "app.settings.profileLead": "Your team and certificate recipients see this name and logo.",
+  "app.settings.logoTitle": "Logo",
   "app.settings.logoUpload": "Upload logo",
   "app.settings.logoChange": "Change logo",
   "app.settings.logoRemove": "Remove logo",

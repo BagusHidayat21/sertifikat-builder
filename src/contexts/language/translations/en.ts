@@ -1842,6 +1842,11 @@ export const en: Record<TranslationKey, string> = {
   "app.templates.deleted": "Template deleted.",
   "app.editor.metaTitle": "Layout: {name}",
   "app.editor.back": "Back to templates",
+  "app.editor.tab.label": "Template settings panel",
+  "app.editor.tab.text": "Text",
+  "app.editor.tab.photo": "Photo",
+  "app.editor.tab.qr": "QR",
+  "app.editor.tab.settings": "Settings",
   "app.editor.print.title": "Printing on pre-printed paper",
   "app.editor.print.lead":
     "For paper whose design is printed already: the printer adds only the certificate's content.",

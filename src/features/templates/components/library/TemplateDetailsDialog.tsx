@@ -139,7 +139,7 @@ function DetailsForm({
       if (!result.ok || !result.id) throw new Error("create");
       toast.success(t("app.templates.created"));
       onDone();
-      if (editorHref) router.push(editorHref(result.id));
+      if (editorHref) router.push(editorHref(result.slug || result.id));
     } catch {
       await removeTemplateFiles(uploadedNames);
       setProblem("failed");

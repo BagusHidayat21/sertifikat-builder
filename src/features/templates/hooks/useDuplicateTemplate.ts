@@ -24,7 +24,7 @@ export function useDuplicateTemplate(slug: string) {
       }
       toast.success(t("app.templates.duplicated"));
       onDone?.();
-      router.push(`/org/${slug}/templates/${result.id}` as Route);
+      router.push(`/org/${slug}/templates/${result.slug || result.id}` as Route);
     } finally {
       setDuplicating(false);
     }

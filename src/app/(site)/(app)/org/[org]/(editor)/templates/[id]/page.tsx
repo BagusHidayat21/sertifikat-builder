@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import type { Metadata, Route } from "next";
+import { notFound, redirect } from "next/navigation";
+import { z } from "zod";
 import { orgHref } from "@/components/app/nav";
 import { getT } from "@/contexts/language/server";
 import { TemplateEditor } from "@/features/templates/components/editor-frame/TemplateEditor";
@@ -34,6 +35,10 @@ export default async function TemplateEditorPage({
     getT(),
   ]);
   if (!template) notFound();
+  // Canonicalize legacy UUID URLs to the human-readable template slug.
+  if (z.uuid().safeParse(id).success && template.slug && template.slug !== id) {
+    redirect(`${orgHref(organization.slug, "templates")}/${template.slug}` as Route);
+  }
 
   return (
     <TemplateEditor

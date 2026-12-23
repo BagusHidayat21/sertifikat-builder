@@ -154,7 +154,8 @@ export const getOrganizationSettings = cache(
       .select("name, slug, tenant_type, description, logo_url, created_at")
       .eq("id", tenantId)
       .maybeSingle();
-    if (fallback.error) throw new Error(`Loading the organization failed: ${fallback.error.message}`);
+    if (fallback.error)
+      throw new Error(`Loading the organization failed: ${fallback.error.message}`);
     if (!fallback.data) return null;
     const name = fallback.data.name as string;
     return {

@@ -78,10 +78,7 @@ export function CanvasEditor({
       className="lg:flex-1 order-1 lg:order-1 relative"
       style={{
         maxHeight: isDesktop
-          ? templateImageDimensions &&
-            templateImageDimensions.height > templateImageDimensions.width
-            ? "900px"
-            : "600px"
+          ? "none"
           : templateImageDimensions &&
               templateImageDimensions.height > templateImageDimensions.width
             ? "55dvh"
@@ -91,7 +88,7 @@ export function CanvasEditor({
       }}
     >
       <div
-        className={`bg-white dark:bg-gray-900 rounded-lg shadow-lg border border-gray-200 dark:border-gray-800 p-2 sm:p-3 md:p-4 lg:p-6 overflow-visible ${
+        className={`bg-paper rounded-2xl shadow-sm border border-line p-2 sm:p-3 md:p-4 lg:p-6 overflow-visible ${
           !templateImageDimensions ||
           (templateImageDimensions &&
             templateImageDimensions.height > templateImageDimensions.width)

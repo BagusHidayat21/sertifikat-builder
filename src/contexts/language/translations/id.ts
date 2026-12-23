@@ -1847,6 +1847,11 @@ export const id = {
   "app.templates.deleted": "Template dihapus.",
   "app.editor.metaTitle": "Atur letak: {name}",
   "app.editor.back": "Kembali ke daftar template",
+  "app.editor.tab.label": "Panel pengaturan template",
+  "app.editor.tab.text": "Teks",
+  "app.editor.tab.photo": "Foto",
+  "app.editor.tab.qr": "QR",
+  "app.editor.tab.settings": "Atur",
   "app.editor.print.title": "Cetak di kertas blanko",
   "app.editor.print.lead":
     "Untuk kertas yang desainnya sudah tercetak: printer hanya mencetak isi sertifikat.",

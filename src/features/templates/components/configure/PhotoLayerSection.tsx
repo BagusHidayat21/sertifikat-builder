@@ -48,10 +48,10 @@ export function PhotoLayerSection({
   const selectedPhoto = photoLayers.find((l) => l.id === selectedPhotoLayerId);
 
   return (
-    <div className="border-t border-gray-200 dark:border-gray-800 pt-4">
+    <div className={selectedPhotoLayerId ? "shrink-0" : "flex min-h-0 flex-1 flex-col"}>
       {/* Section Header */}
-      <div className="flex items-center justify-between mb-3 sm:mb-4 gap-2">
-        <h2 className="text-sm sm:text-base md:text-lg font-semibold text-gray-900 dark:text-gray-100">
+      <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-ink">
           {t("configure.photoLayers")} ({photoLayers.length})
         </h2>
         <label htmlFor="photo-upload">
@@ -59,14 +59,12 @@ export function PhotoLayerSection({
             variant="outline"
             size="sm"
             disabled={uploadingPhoto}
-            className="h-7 sm:h-8 px-2 sm:px-3 text-xs sm:text-sm cursor-pointer"
+            className="h-8 cursor-pointer rounded-lg px-2.5 text-xs font-semibold"
             asChild
           >
             <span>
-              <Upload className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-2" />
-              <span className="hidden sm:inline">
-                {uploadingPhoto ? t("configure.uploadingPhoto") : t("configure.upload")}
-              </span>
+              <Upload className="mr-1 size-3.5" aria-hidden="true" />
+              <span>{uploadingPhoto ? t("configure.uploadingPhoto") : t("configure.upload")}</span>
             </span>
           </Button>
         </label>
@@ -80,16 +78,20 @@ export function PhotoLayerSection({
       </div>
 
       {/* Photo Layers List */}
-      <div className="space-y-2 max-h-48 sm:max-h-64 overflow-y-auto">
+      <div
+        className={`space-y-1.5 overflow-y-auto pr-1 ${
+          selectedPhotoLayerId ? "max-h-48 sm:max-h-56" : "min-h-0 flex-1"
+        }`}
+      >
         {photoLayers.map((layer) => {
           const isSelected = selectedPhotoLayerId === layer.id;
           return (
             <div
               key={layer.id}
-              className={`flex items-center justify-between p-2 sm:p-3 rounded-lg border-2 cursor-pointer transition-all ${
+              className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 transition-colors ${
                 isSelected
-                  ? "border-purple-500 bg-purple-50 dark:bg-purple-500/10"
-                  : "border-gray-200 hover:border-gray-300 dark:border-gray-700 dark:hover:border-gray-600"
+                  ? "border-brand bg-brand/5"
+                  : "border-line bg-paper hover:border-ink/25 hover:bg-surface/50"
               }`}
               onClick={() => {
                 setSelectedPhotoLayerId(layer.id);
@@ -97,7 +99,7 @@ export function PhotoLayerSection({
                 setSelectedQRLayerId(null);
               }}
             >
-              <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
                 <div className="w-8 h-8 rounded overflow-hidden flex-shrink-0 bg-gray-100 dark:bg-gray-800">
                   <Image
                     src={proxiedTemplateAssetUrl(layer.src)}

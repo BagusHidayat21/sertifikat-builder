@@ -38,8 +38,18 @@ export async function AppShell({ viewer, organization, organizations, children }
     logoUrl,
   }));
   const canCreate = viewer.role === "owner";
+  const personal = {
+    name: viewer.name,
+    email: viewer.email,
+    avatarUrl: viewer.avatarUrl,
+  };
   const switcher = (
-    <OrgSwitcher organizations={orgItems} currentSlug={organization.slug} canCreate={canCreate} />
+    <OrgSwitcher
+      organizations={orgItems}
+      currentSlug={organization.slug}
+      personal={personal}
+      canCreate={canCreate}
+    />
   );
   const utilities = (
     <ul className="space-y-0.5">
@@ -86,6 +96,7 @@ export async function AppShell({ viewer, organization, organizations, children }
             slug={organization.slug}
             role={organization.role}
             organizations={orgItems}
+            personal={personal}
             canCreate={canCreate}
             utilities={utilities}
           />

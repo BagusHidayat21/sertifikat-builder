@@ -60,6 +60,8 @@ export async function POST(request: NextRequest) {
       status: "active",
     });
     if (error) {
+      // Concurrent accept (e.g. React StrictMode double-mount or double-click) won the race.
+      if (error.code === "23505") return NextResponse.json(joined);
       console.error("Accept invite failed:", error);
       return NextResponse.json({ error: "Failed to join tenant" }, { status: 500 });
     }

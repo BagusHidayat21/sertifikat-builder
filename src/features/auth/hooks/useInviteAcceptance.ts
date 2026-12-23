@@ -8,6 +8,31 @@ import { authFetch } from "@/lib/api/auth-fetch";
 
 type InviteState = "checking" | "signedOut" | "joining" | "invalid" | "failed";
 type JoinResult = "joining" | "invalid" | "failed";
+type AcceptOutcome = { kind: "ok"; slug: string | null } | { kind: "invalid" };
+
+const inFlightAccepts = new Map<string, Promise<AcceptOutcome>>();
+
+function acceptInviteOnce(token: string): Promise<AcceptOutcome> {
+  const existing = inFlightAccepts.get(token);
+  if (existing) return existing;
+
+  const promise = (async (): Promise<AcceptOutcome> => {
+    const response = await authFetch("/api/tenants/invites/accept", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    if (response.status === 404 || response.status === 410) return { kind: "invalid" };
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const { slug } = (await response.json()) as { slug: string | null };
+    return { kind: "ok", slug };
+  })().finally(() => {
+    inFlightAccepts.delete(token);
+  });
+
+  inFlightAccepts.set(token, promise);
+  return promise;
+}
 
 /**
  * /invite/[token]: a signed-in person joins the inviting organization (the server checks the token,
@@ -23,24 +48,19 @@ export function useInviteAcceptance(token: string) {
     if (!initialized || !isAuthenticated) return;
     let cancelled = false;
 
-    (async () => {
-      const response = await authFetch("/api/tenants/invites/accept", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
+    acceptInviteOnce(token)
+      .then((outcome) => {
+        if (cancelled) return;
+        if (outcome.kind === "invalid") {
+          setResult("invalid");
+          return;
+        }
+        router.replace(outcome.slug ? (`/org/${outcome.slug}` as Route) : "/dashboard?semua=1");
+      })
+      .catch((error: unknown) => {
+        console.error("Accepting the invite failed:", error);
+        if (!cancelled) setResult("failed");
       });
-      if (cancelled) return;
-      if (response.status === 404 || response.status === 410) {
-        setResult("invalid");
-        return;
-      }
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const { slug } = (await response.json()) as { slug: string | null };
-      if (!cancelled) router.replace(slug ? (`/org/${slug}` as Route) : "/dashboard?semua=1");
-    })().catch((error: unknown) => {
-      console.error("Accepting the invite failed:", error);
-      if (!cancelled) setResult("failed");
-    });
 
     return () => {
       cancelled = true;

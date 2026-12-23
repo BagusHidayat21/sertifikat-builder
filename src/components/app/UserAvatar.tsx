@@ -5,19 +5,25 @@ import { orgInitials } from "./OrgMark";
 interface UserAvatarProps {
   name: string;
   avatarUrl: string | null;
-  size?: "md" | "lg";
+  size?: "sm" | "md" | "lg";
 }
 
 /** The account's photo, or its initials on an ink circle. Decorative: the name is next to it. */
 export function UserAvatar({ name, avatarUrl, size = "md" }: UserAvatarProps) {
-  const box = size === "lg" ? "size-14 text-base" : "size-9 text-xs";
+  const box =
+    size === "lg"
+      ? "size-14 text-base"
+      : size === "sm"
+        ? "size-7 text-[0.6875rem]"
+        : "size-9 text-xs";
+  const px = size === "lg" ? 56 : size === "sm" ? 28 : 36;
   if (avatarUrl) {
     return (
       <Image
         src={avatarUrl}
         alt=""
-        width={size === "lg" ? 56 : 36}
-        height={size === "lg" ? 56 : 36}
+        width={px}
+        height={px}
         unoptimized
         className={cn(box, "shrink-0 rounded-full border border-line object-cover")}
       />

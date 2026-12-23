@@ -4,15 +4,11 @@ import { Container } from "@/components/site/Container";
 import { getT } from "@/contexts/language/server";
 import {
   FindNumberGuide,
-  parsePage,
   parseSearchQuery,
-  SEARCH_PAGE_SIZE,
   SearchAnswer,
   SearchHero,
   type SearchQuery,
-  SearchResults,
 } from "@/features/search";
-import { searchPublicCertificates } from "@/features/search/server";
 import { checkPath } from "@/features/verification";
 import {
   getPublicCertificate,
@@ -55,14 +51,14 @@ export default async function SearchPage({ searchParams }: Props) {
     <>
       <SearchHero defaultValue={raw.trim()} />
       <Container className="py-10 lg:py-14">
-        <SearchBody query={query} page={parsePage(params.page)} />
+        <SearchBody query={query} />
       </Container>
     </>
   );
 }
 
-/** Below the search field: the guide, an answer for a miss, or the results. */
-async function SearchBody({ query, page }: { query: SearchQuery; page: number }) {
+/** Below the search field: the guide or an answer for a miss (number/link only; no name search). */
+async function SearchBody({ query }: { query: SearchQuery }) {
   const t = await getT();
   const miss = (title: string, text: string, term: string) => (
     <>
@@ -87,29 +83,17 @@ async function SearchBody({ query, page }: { query: SearchQuery; page: number })
     case "shortLink":
       return miss(t("searchPage.linkNotFound.title"), t("searchPage.linkNotFound.text"), query.id);
     case "text": {
-      if (!query.partialAllowed) {
+      if (!/\d/.test(query.term)) {
         return miss(
-          t("searchPage.noExact.title", { term: query.term }),
-          t("searchPage.noExact.text"),
+          t("searchPage.nameDisabled.title"),
+          t("searchPage.nameDisabled.text"),
           query.term,
         );
       }
-      const { results, total } = await searchPublicCertificates(query.term, page);
-      if (results.length === 0) {
-        return miss(
-          t("searchPage.noResults.title", { term: query.term }),
-          t("searchPage.noResults.text"),
-          query.term,
-        );
-      }
-      return (
-        <SearchResults
-          term={query.term}
-          results={results}
-          total={total}
-          page={page}
-          pageCount={Math.ceil(total / SEARCH_PAGE_SIZE)}
-        />
+      return miss(
+        t("searchPage.noExact.title", { term: query.term }),
+        t("searchPage.noExact.text"),
+        query.term,
       );
     }
   }

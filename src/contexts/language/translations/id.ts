@@ -768,7 +768,7 @@ export const id = {
     "Unggah desain Anda, impor peserta dari Excel, lalu kirim. Setiap sertifikat mendapat nomor, QR, dan halaman cek yang bisa dibuka siapa saja.",
   "landing.hero.secondary": "Lihat cara kerjanya",
   "landing.verify.label": "Sudah menerima sertifikat? Cek keasliannya.",
-  "landing.verify.placeholder": "Nomor sertifikat atau nama",
+  "landing.verify.placeholder": "Nomor sertifikat atau tautan",
   "landing.verify.submit": "Cek",
   "landing.specimen.caption":
     "Contoh: satu desain sertifikat, dan nama penerimanya berganti mengikuti setiap baris file peserta.",
@@ -980,8 +980,8 @@ export const id = {
     "Nomor ini tidak ditemukan di Certify. Paling sering karena salah ketik, jadi periksa lagi sebelum menyimpulkan apa pun.",
   "checkPage.notFound.help": "Kenapa sertifikat tidak ditemukan?",
   "searchPage.metaDescription":
-    "Cari sertifikat berdasarkan nomor atau nama penerima, lalu lihat apakah sertifikat itu sah.",
-  "searchPage.formLabel": "Nomor, nama, atau tautan sertifikat",
+    "Cek keaslian sertifikat berdasarkan nomor sertifikat lengkap, kode QR, atau tautan verifikasi.",
+  "searchPage.formLabel": "Nomor atau tautan sertifikat",
   "searchPage.placeholder": "Contoh: LPC/K3/2026/0141",
   "searchPage.tooShort.title": "Kata kunci terlalu pendek",
   "searchPage.linkNotFound.title": "Sertifikat dari tautan ini tidak ditemukan",
@@ -1039,9 +1039,9 @@ export const id = {
   "searchPage.metaTitle": "Cek keaslian sertifikat",
   "searchPage.title": "Cek keaslian sertifikat",
   "searchPage.lead":
-    "Ketik nomor sertifikat atau nama penerima. Tautan dari email atau QR juga bisa ditempel.",
+    "Masukkan nomor sertifikat lengkap atau tempel tautan dari email/QR. Demi privasi, pencarian dengan nama tidak tersedia.",
   "searchPage.hint":
-    "Huruf besar dan kecil tidak berpengaruh. Sebagian nama juga bisa, misalnya nama depan atau nama belakang.",
+    "Hanya mendukung nomor sertifikat lengkap, kode QR, atau tautan verifikasi — tidak bisa mencari dengan nama.",
   "searchPage.trust":
     "Hasil yang ditampilkan dalam halaman ini adalah data resmi yang tercatat pada sistem Certify dan sah digunakan sebagai bukti keaslian sertifikat.",
   "searchPage.guide.title": "Di mana nomornya?",
@@ -1061,9 +1061,12 @@ export const id = {
     "Ketik nama penerima, lengkap atau sebagian (paling sedikit 3 huruf). Semua sertifikat yang namanya cocok akan ditampilkan.",
   "searchPage.answer.searched": "Yang Anda cari:",
   "searchPage.tooShort.text":
-    "Ketik nomor sertifikat lengkap, atau nama penerima (paling sedikit 3 huruf).",
+    "Masukkan nomor sertifikat lengkap atau tempel tautan verifikasi (pencarian dengan nama tidak tersedia).",
+  "searchPage.nameDisabled.title": "Pencarian dengan nama tidak tersedia",
+  "searchPage.nameDisabled.text":
+    "Demi privasi penerima, silakan masukkan nomor sertifikat lengkap, pindai kode QR, atau tempel tautan verifikasi dari email.",
   "searchPage.noExact.text":
-    "Periksa lagi penulisannya, termasuk garis miring dan tanda hubung. Contoh letak nomor ada di bawah.",
+    "Periksa lagi penulisan nomor sertifikat lengkap, termasuk garis miring dan tanda hubung. Pencarian dengan nama tidak tersedia demi privasi.",
   "searchPage.noResults.title": "Tidak ada sertifikat untuk “{term}”",
   "searchPage.noResults.text":
     "Periksa lagi ejaannya, coba sebagian nama saja, atau cari dengan nomor sertifikat.",

@@ -769,7 +769,7 @@ export const en: Record<TranslationKey, string> = {
     "Upload your design, import participants from Excel, then send. Every certificate gets a number, a QR and a check page anyone can open.",
   "landing.hero.secondary": "See how it works",
   "landing.verify.label": "Received a certificate? Check that it is genuine.",
-  "landing.verify.placeholder": "Certificate number or name",
+  "landing.verify.placeholder": "Certificate number or link",
   "landing.verify.submit": "Check",
   "landing.specimen.caption":
     "Example: one certificate design, with the recipient's name taken from each row of the participant file.",
@@ -979,8 +979,8 @@ export const en: Record<TranslationKey, string> = {
     "This number was not found in Certify. Most often it is a typo, so check it again before drawing any conclusion.",
   "checkPage.notFound.help": "Why can't a certificate be found?",
   "searchPage.metaDescription":
-    "Find a certificate by its number or the recipient's name, then see whether it is valid.",
-  "searchPage.formLabel": "Number, name or certificate link",
+    "Verify a certificate using its full certificate number, QR code, or verification link.",
+  "searchPage.formLabel": "Certificate number or link",
   "searchPage.placeholder": "For example: LPC/K3/2026/0141",
   "searchPage.tooShort.title": "Search is too short",
   "searchPage.linkNotFound.title": "No certificate found for this link",
@@ -1038,9 +1038,9 @@ export const en: Record<TranslationKey, string> = {
   "searchPage.metaTitle": "Check a certificate",
   "searchPage.title": "Check if a certificate is genuine",
   "searchPage.lead":
-    "Type the certificate number or the recipient's name. You can also paste a link from an email or QR code.",
+    "Enter the full certificate number or paste a link from an email or QR code. For privacy, searching by name is not available.",
   "searchPage.hint":
-    "Letter case does not matter. Part of a name works too, such as a first or last name.",
+    "Only full certificate numbers, QR codes, or verification links are supported — searching by name is disabled.",
   "searchPage.trust":
     "The results on this page are official records held in the Certify system and can be used as proof that a certificate is genuine.",
   "searchPage.guide.title": "Where is the number?",
@@ -1060,9 +1060,12 @@ export const en: Record<TranslationKey, string> = {
     "Type the recipient's name, in full or in part (at least 3 letters). Every certificate with a matching name is listed.",
   "searchPage.answer.searched": "You searched for:",
   "searchPage.tooShort.text":
-    "Type the full certificate number, or the recipient's name (at least 3 letters).",
+    "Enter the full certificate number or paste a verification link (searching by name is disabled).",
+  "searchPage.nameDisabled.title": "Searching by name is disabled",
+  "searchPage.nameDisabled.text":
+    "For recipient privacy, please enter the full certificate number, scan the QR code, or paste the verification link from the email.",
   "searchPage.noExact.text":
-    "Check how it is written, including slashes and hyphens. An example of where the number sits is below.",
+    "Check the full certificate number, including slashes and hyphens. Searching by name is disabled for privacy.",
   "searchPage.noResults.title": "No certificate for “{term}”",
   "searchPage.noResults.text":
     "Check the spelling, try part of the name, or search by certificate number.",

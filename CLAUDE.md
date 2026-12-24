@@ -111,7 +111,7 @@ Aturan lengkap: [docs/SECURITY.md](docs/SECURITY.md).
 ## Git & deploy
 
 - **Push ke `main` = deploy production otomatis** (`.gitlab-ci.yml`: `build:production` → `deploy:production` → rsync → PM2 reload, `https://certify.web.id`).
-- **Push ke `staging`** menjalankan `build:staging` dan menyediakan job **`deploy:staging` manual** (`Sertifikat-Dev`, port `3001`, `https://sertifikat.ubig.co.id`).
+- **Push ke `main`** = deploy production otomatis. **Push ke `sertifikat`** = deploy aplikasi sertifikat otomatis (port `3001`, server terpisah).
 - `notify-success` / `notify-failure` mengirim notifikasi Telegram bila variabel CI tersedia. `ecosystem.config.js` memakai `--keepAliveTimeout 65000`.
 - Selalu kerja di branch (`feat/…`, `fix/…`, `security/…`, `refactor/…`, `chore/…`). CI menjalankan `lint`, `typecheck`, dan `test` di branch/MR saat file kode/config berubah.
 - Commit kecil, Conventional Commits. Detail: [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).

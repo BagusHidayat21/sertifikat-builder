@@ -353,7 +353,7 @@ build:sertifikat:
   script:
     - echo "=== Checking deployment artifact ==="
     - ENV_SHA_LOCAL="$(sha256sum .env.production.local | awk '{print $1}')"
-    - echo "Env checksum: $ENV_SHA_LOCAL"
+    - 'echo "Env checksum: $ENV_SHA_LOCAL"'
     - test -d .next
     - test -f .next/BUILD_ID
     - test -d node_modules

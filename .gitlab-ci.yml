@@ -9,7 +9,7 @@ variables:
   DEPLOY_PATH: "/www/wwwroot/Certify"
   DEPLOY_HOST: "192.168.1.105"
   DEPLOY_USER: "root"
-  APP_NAME: "Sertifikat"
+  APP_NAME: "Certify"
   APP_PORT: "3000"
   # Keep the pnpm store inside the project so the runner cache can reuse it.
   PNPM_STORE_DIR: "$CI_PROJECT_DIR/.pnpm-store"
@@ -27,7 +27,7 @@ default:
 .check_rules:
   rules: &check_rules
     - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "sertifikat"'
     - if: '$CI_COMMIT_BRANCH == "dev"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       changes: &code_changes
@@ -134,7 +134,7 @@ default:
       files:
         - pnpm-lock.yaml
         - next.config.js
-      # Separate by branch so main & staging (both protected) never share .next/cache
+      # Separate by branch so main & sertifikat (both protected) never share .next/cache
       # with different inlined NEXT_PUBLIC_* env values.
       prefix: "next-cache-$CI_COMMIT_REF_SLUG"
     paths:
@@ -277,19 +277,64 @@ build:production:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
-build:staging:
+build:sertifikat:
   extends: .build-base
   variables:
     ENV_FILE_VAR: "ENV_SERTIFIKAT"
   rules:
-    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "sertifikat"'
 
 # ─────────────────────────────────────────────
 # DEPLOY
 # ─────────────────────────────────────────────
 
+# Resolve deploy settings from the target's variable suffix ("" for production,
+# "_SERTIFIKAT" for the certificate app) so both apps keep separate servers, users,
+# ports and SSH credentials. No fallback: a missing suffixed variable fails fast
+# instead of deploying to the wrong server.
+.deploy-env:
+  before_script:
+    - |
+      SFX="${DEPLOY_SUFFIX:-}"
+      get() { local n="$1$SFX"; printf '%s' "${!n:-}"; }
+      DEPLOY_HOST="$(get DEPLOY_HOST)"
+      DEPLOY_USER="$(get DEPLOY_USER)"
+      DEPLOY_PATH="$(get DEPLOY_PATH)"
+      APP_NAME="$(get APP_NAME)"
+      APP_PORT="$(get APP_PORT)"
+      SSH_KEY_FILE="$(get DEPLOY_SSH_KEY)"
+      KNOWN_HOSTS_FILE="$(get DEPLOY_KNOWN_HOSTS)"
+    - for v in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH APP_NAME APP_PORT; do test -n "${!v}" || { echo "$v${SFX} is required"; exit 1; }; done
+    - for cmd in rsync ssh; do command -v "$cmd" >/dev/null || { echo "$cmd is required on the shell runner"; exit 1; }; done
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+
+    - test -n "${SSH_KEY_FILE:-}" || { echo "DEPLOY_SSH_KEY${SFX} is required"; exit 1; }
+    - |
+      if [ -f "$SSH_KEY_FILE" ]; then
+        cp "$SSH_KEY_FILE" ~/.ssh/deploy_key
+      else
+        echo "ERROR: DEPLOY_SSH_KEY${SFX} must be a GitLab File variable (path to file)"
+        exit 1
+      fi
+    - chmod 600 ~/.ssh/deploy_key
+
+    - test -n "${KNOWN_HOSTS_FILE:-}" || { echo "DEPLOY_KNOWN_HOSTS${SFX} is required"; exit 1; }
+    - |
+      if [ -f "$KNOWN_HOSTS_FILE" ]; then
+        cp "$KNOWN_HOSTS_FILE" ~/.ssh/known_hosts
+      else
+        echo "ERROR: DEPLOY_KNOWN_HOSTS${SFX} must be a GitLab File variable (path to file)"
+        exit 1
+      fi
+    - chmod 644 ~/.ssh/known_hosts
+    - echo "Deploy: $APP_NAME -> $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH :$APP_PORT"
+
 .deploy-base:
   stage: deploy
+  # Pin to the runner that can reach both app servers over LAN.
+  tags:
+    - nodejs
   cache:
     - *cache_node_modules_ro
   interruptible: false
@@ -303,38 +348,8 @@ build:staging:
   before_script:
     - !reference [.pnpm_setup, before_script]
     - !reference [.ensure_deps, before_script]
-    - for cmd in rsync ssh; do command -v "$cmd" >/dev/null || { echo "$cmd is required on the shell runner"; exit 1; }; done
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-
-    - test -n "${DEPLOY_SSH_KEY:-}" || { echo "DEPLOY_SSH_KEY is required"; exit 1; }
-    - |
-      if [ -f "$DEPLOY_SSH_KEY" ]; then
-        cp "$DEPLOY_SSH_KEY" ~/.ssh/deploy_key
-      else
-        echo "ERROR: DEPLOY_SSH_KEY must be a GitLab File variable (path to file)"
-        exit 1
-      fi
-    - chmod 600 ~/.ssh/deploy_key
-
-    - test -n "${DEPLOY_KNOWN_HOSTS:-}" || { echo "DEPLOY_KNOWN_HOSTS is required"; exit 1; }
-    - |
-      if [ -f "$DEPLOY_KNOWN_HOSTS" ]; then
-        cp "$DEPLOY_KNOWN_HOSTS" ~/.ssh/known_hosts
-      else
-        echo "ERROR: DEPLOY_KNOWN_HOSTS must be a GitLab File variable (path to file)"
-        exit 1
-      fi
-    - chmod 644 ~/.ssh/known_hosts
+    - !reference [.deploy-env, before_script]
   script:
-    - |
-      if [ "${DEPLOY_TARGET:-production}" = "staging" ]; then
-        DEPLOY_HOST="${DEPLOY_HOST_SERTIFIKAT:-192.168.1.105}"
-        DEPLOY_PATH="${DEPLOY_PATH_SERTIFIKAT:-/www/wwwroot/Sertifikat}"
-        APP_NAME="${APP_NAME_SERTIFIKAT:-Sertifikat-Dev}"
-        APP_PORT="${APP_PORT_SERTIFIKAT:-3001}"
-      fi
-      echo "Deploy target: ${DEPLOY_TARGET:-production} -> $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH ($APP_NAME :$APP_PORT)"
     - echo "=== Checking deployment artifact ==="
     - test -d .next
     - test -f .next/BUILD_ID
@@ -636,6 +651,8 @@ build:staging:
 deploy:production:
   extends: .deploy-base
   resource_group: production-deploy
+  variables:
+    DEPLOY_SUFFIX: ""
   needs:
     - job: build:production
       artifacts: true
@@ -645,18 +662,18 @@ deploy:production:
     name: production
     url: https://certify.web.id
 
-deploy:staging:
+deploy:sertifikat:
   extends: .deploy-base
-  resource_group: staging-deploy
+  resource_group: sertifikat-deploy
   variables:
-    DEPLOY_TARGET: "staging"
+    DEPLOY_SUFFIX: "_SERTIFIKAT"
   needs:
-    - job: build:staging
+    - job: build:sertifikat
       artifacts: true
   rules:
-    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "sertifikat"'
   environment:
-    name: staging
+    name: sertifikat
     url: https://sertifikat.ubig.co.id
 
 # ─────────────────────────────────────────────
@@ -680,23 +697,24 @@ deploy:staging:
     - command -v curl >/dev/null || { echo "curl is required on the shell runner"; exit 1; }
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "sertifikat"'
 
 notify-failure:
   extends: .notify-base
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: on_failure
-    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "sertifikat"'
       when: on_failure
   script:
     - |
-      if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+      CHAT_ID="${TELEGRAM_CHAT_ID_SERTIFIKAT:-${TELEGRAM_CHAT_ID:-}}"
+      if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "$CHAT_ID" ]; then
         echo "Telegram vars unset, skipping notification"
         exit 0
       fi
       curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-        --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+        --data-urlencode "chat_id=${CHAT_ID}" \
         --data-urlencode "text=DEPLOY FAILED: ${CI_PROJECT_NAME} [${CI_COMMIT_BRANCH}] ${CI_COMMIT_SHORT_SHA} - ${CI_COMMIT_TITLE} | ${CI_PIPELINE_URL}" > /dev/null
 
 notify-success:
@@ -704,14 +722,15 @@ notify-success:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: on_success
-    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "sertifikat"'
       when: on_success
   script:
     - |
-      if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+      CHAT_ID="${TELEGRAM_CHAT_ID_SERTIFIKAT:-${TELEGRAM_CHAT_ID:-}}"
+      if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "$CHAT_ID" ]; then
         echo "Telegram vars unset, skipping notification"
         exit 0
       fi
       curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-        --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+        --data-urlencode "chat_id=${CHAT_ID}" \
         --data-urlencode "text=DEPLOY OK: ${CI_PROJECT_NAME} [${CI_COMMIT_BRANCH}] ${CI_COMMIT_SHORT_SHA} - ${CI_COMMIT_TITLE} | ${CI_PIPELINE_URL}" > /dev/null

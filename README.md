@@ -225,8 +225,8 @@ Detail folder `scripts/`: [scripts/README.md](scripts/README.md).
 Pipeline [.gitlab-ci.yml](.gitlab-ci.yml) berjalan di shell runner (tag `nodejs`, Node `>=24`, pnpm otomatis via `corepack` bila belum ada):
 
 - **Branch & MR (dengan perubahan kode/config):** `install` → `lint`, `typecheck`, `test`.
-- **Branch `staging`:** check + `build:staging` → `deploy:staging` (**manual**, `Sertifikat-Dev`, port `3001`) + notifikasi Telegram (`notify-success` / `notify-failure`).
-- **Branch `main`:** check + `build:production` → `deploy:production` (**otomatis**, `Sertifikat`, port `3000`, `https://certify.web.id`) + notifikasi Telegram.
+- **Branch `sertifikat`:** check + `build:sertifikat` → `deploy:sertifikat` (**otomatis**, `Sertifikat`, port `3001`) + notifikasi Telegram (`notify-success` / `notify-failure`).
+- **Branch `main`:** check + `build:production` → `deploy:production` (**otomatis**, `Certify`, port `3000`, `https://certify.web.id`) + notifikasi Telegram.
 
 Server tidak menjalankan `install` atau `build`; runner mengirim hasil build via `rsync` lalu menjalankan `pm2 reload` memakai [ecosystem.config.js](ecosystem.config.js) (2 instance cluster mode, `--keepAliveTimeout 65000`, batas memori `1G`). Detail: [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
 

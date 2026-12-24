@@ -2,7 +2,7 @@
 
 ## ⚠️ Fakta paling penting
 
-**Setiap push ke `main` langsung deploy ke production.** Pipeline [`.gitlab-ci.yml`](../.gitlab-ci.yml) di `main` menjalankan install → lint → typecheck → test → build → deploy (rsync ke server, lalu `pm2 reload`, atau `start` bila belum jalan) → notifikasi Telegram. Tidak ada staging dan tidak ada tombol approve.
+**Setiap push ke `main` langsung deploy ke production.** Pipeline [`.gitlab-ci.yml`](../.gitlab-ci.yml) di `main` menjalankan install → lint → typecheck → test → build → deploy (rsync ke server, lalu `pm2 reload`, atau `start` bila belum jalan) → notifikasi Telegram. Push ke `sertifikat` menjalankan alur yang sama untuk aplikasi sertifikat (port `3001`) di server terpisah. Tidak ada tombol approve.
 
 Di **branch lain dan Merge Request**, pipeline hanya menjalankan install, lint, typecheck, dan test (tanpa build dan deploy). Pipeline merah di MR berarti jangan di-merge.
 

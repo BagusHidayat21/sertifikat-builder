@@ -220,9 +220,10 @@ test:
 
 .build-base:
   stage: build
+  # No `.next/cache` here: it can replay output built with an older NEXT_PUBLIC_* value,
+  # so a changed ENV_* file would not reach the browser bundle.
   cache:
     - *cache_node_modules_ro
-    - *cache_next
   needs:
     - job: install
       artifacts: false
@@ -351,6 +352,8 @@ build:sertifikat:
     - !reference [.deploy-env, before_script]
   script:
     - echo "=== Checking deployment artifact ==="
+    - ENV_SHA_LOCAL="$(sha256sum .env.production.local | awk '{print $1}')"
+    - echo "Env checksum: $ENV_SHA_LOCAL"
     - test -d .next
     - test -f .next/BUILD_ID
     - test -d node_modules
@@ -399,7 +402,7 @@ build:sertifikat:
 
     - |
       ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
-        "DEPLOY_PATH='$DEPLOY_PATH' APP_NAME='$APP_NAME' APP_PORT='$APP_PORT' bash -s" << 'ENDSSH'
+        "DEPLOY_PATH='$DEPLOY_PATH' APP_NAME='$APP_NAME' APP_PORT='$APP_PORT' ENV_SHA_LOCAL='$ENV_SHA_LOCAL' bash -s" << 'ENDSSH'
         set -e
 
         echo "========================================"
@@ -445,6 +448,13 @@ build:sertifikat:
           echo "ERROR: next.config.js or package.json NOT FOUND"
           exit 1
         fi
+
+        echo ""
+        echo "[8] Environment file"
+        ENV_SHA_REMOTE="$(sha256sum "$DEPLOY_PATH/.env.production.local" | awk '{print $1}')"
+        echo "Remote env checksum: $ENV_SHA_REMOTE"
+        test "$ENV_SHA_REMOTE" = "$ENV_SHA_LOCAL" || { echo "ERROR: deployed .env.production.local does not match the built artifact"; exit 1; }
+        echo "OK: environment file matches the build"
 
         echo ""
         echo "========================================"
@@ -597,13 +607,48 @@ build:sertifikat:
           ' bash "$@"
         }
 
-        if run_pm2 describe "$APP_NAME" >/dev/null 2>&1; then
-          echo "Application $APP_NAME already exists."
-          echo "Reloading..."
-          run_pm2 reload "$DEPLOY_PATH/ecosystem.config.js" --env production --update-env
+        # PM2 keeps cwd/script/args of an existing process on reload, even when the
+        # ecosystem file changed. Compare the running process with this target first so a
+        # stale app (for example an old Sertifikat process started from the Certify folder)
+        # is recreated instead of silently serving the wrong build.
+        EXPECTED_SCRIPT="$DEPLOY_PATH/node_modules/next/dist/bin/next"
+
+        pm2_mismatch() {
+          run_pm2 jlist | "$NODE_BIN" -e '
+            let raw = "";
+            process.stdin.on("data", (d) => (raw += d)).on("end", () => {
+              const [name, cwd, script, port] = process.argv.slice(1);
+              const list = JSON.parse(raw);
+              const app = list.find((p) => p.name === name);
+              if (!app) return;
+              const env = app.pm2_env || {};
+              const problems = [];
+              if (env.pm_cwd !== cwd) problems.push(`cwd=${env.pm_cwd} expected ${cwd}`);
+              if (env.pm_exec_path !== script) problems.push(`script=${env.pm_exec_path} expected ${script}`);
+              if (!String(env.args || "").includes(`-p ${port}`)) problems.push(`args=${env.args} expected -p ${port}`);
+              if (String(env.PORT ?? "") !== port) problems.push(`PORT=${env.PORT} expected ${port}`);
+              console.log(problems.join("; "));
+            });
+          ' "$APP_NAME" "$DEPLOY_PATH" "$EXPECTED_SCRIPT" "$APP_PORT"
+        }
+
+        PM2_PROBLEMS="$(pm2_mismatch 2>/dev/null || true)"
+
+        if run_pm2 describe "$APP_NAME" >/dev/null 2>&1 && [ -z "$PM2_PROBLEMS" ]; then
+          echo "Application $APP_NAME matches this target. Reloading..."
+          if ! run_pm2 reload "$DEPLOY_PATH/ecosystem.config.js" --env production --update-env; then
+            echo "Reload failed. Recreating $APP_NAME..."
+            run_pm2 delete "$APP_NAME" >/dev/null 2>&1 || true
+            run_pm2 start "$DEPLOY_PATH/ecosystem.config.js" --env production
+          fi
         else
-          echo "Application $APP_NAME not found."
-          echo "Starting..."
+          if [ -n "$PM2_PROBLEMS" ]; then
+            echo "PM2 process mismatch for $APP_NAME: $PM2_PROBLEMS"
+          else
+            echo "Application $APP_NAME not found."
+          fi
+          echo "Recreating $APP_NAME from $DEPLOY_PATH..."
+          run_pm2 delete "$APP_NAME" >/dev/null 2>&1 || true
           run_pm2 start "$DEPLOY_PATH/ecosystem.config.js" --env production
         fi
 
@@ -613,24 +658,70 @@ build:sertifikat:
         echo "========================================"
         # The app must answer before the deploy is accepted.
         # Uses the server Node (global fetch) so no curl dependency.
-        HEALTH_OK=0
-        for i in $(seq 1 12); do
-          if sudo -u www "$NODE_BIN" -e "fetch('http://localhost:${APP_PORT}/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"; then
-            HEALTH_OK=1
-            break
-          fi
-          echo "Waiting for app... ($i/12)"
-          sleep 5
-        done
+        wait_healthy() {
+          local i
+          for i in $(seq 1 12); do
+            if sudo -u www "$NODE_BIN" -e "fetch('http://localhost:${APP_PORT}/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"; then
+              return 0
+            fi
+            echo "Waiting for app... ($i/12)"
+            sleep 5
+          done
+          return 1
+        }
 
-        if [ "$HEALTH_OK" != "1" ]; then
-          echo "ERROR: app did not become healthy on :${APP_PORT} after reload"
-          run_pm2 status || true
-          run_pm2 logs "$APP_NAME" --lines 40 --nostream || true
-          exit 1
+        if ! wait_healthy; then
+          echo "Health check failed. Recreating $APP_NAME once with the deployed config..."
+          run_pm2 delete "$APP_NAME" >/dev/null 2>&1 || true
+          run_pm2 start "$DEPLOY_PATH/ecosystem.config.js" --env production
+
+          if ! wait_healthy; then
+            echo "ERROR: app did not become healthy on :${APP_PORT} after recreate"
+            run_pm2 status || true
+            run_pm2 logs "$APP_NAME" --lines 40 --nostream || true
+            exit 1
+          fi
         fi
 
         echo "Health OK"
+
+        PM2_PROBLEMS="$(pm2_mismatch 2>/dev/null || true)"
+        if [ -n "$PM2_PROBLEMS" ]; then
+          echo "ERROR: $APP_NAME still does not match this deploy target: $PM2_PROBLEMS"
+          exit 1
+        fi
+        echo "PM2 process identity OK (cwd, script, args, PORT)"
+
+        echo ""
+        echo "========================================"
+        echo " ENV VERIFICATION"
+        echo "========================================"
+        EXPECTED_URL="$(sed -n 's/^NEXT_PUBLIC_APP_URL=//p' "$DEPLOY_PATH/.env.production.local" | tail -1 | tr -d '\r')"
+        EXPECTED_URL="${EXPECTED_URL%\"}"
+        EXPECTED_URL="${EXPECTED_URL#\"}"
+        EXPECTED_URL="${EXPECTED_URL%/}"
+        if [ -n "$EXPECTED_URL" ]; then
+          echo "Expecting served page to reference: $EXPECTED_URL"
+          if ! sudo -u www "$NODE_BIN" -e '
+            const [url, port] = process.argv.slice(1);
+            fetch(`http://localhost:${port}/`)
+              .then((r) => r.text())
+              .then((body) => {
+                if (!body.includes(url)) {
+                  console.error(`ERROR: served page does not reference ${url}`);
+                  process.exit(1);
+                }
+              })
+              .catch((err) => {
+                console.error(`ERROR: could not read localhost:${port}: ${err.message}`);
+                process.exit(1);
+              });
+          ' "$EXPECTED_URL" "$APP_PORT"; then
+            echo "ERROR: running app is not using NEXT_PUBLIC_APP_URL from .env.production.local"
+            exit 1
+          fi
+          echo "Env OK: served page references $EXPECTED_URL"
+        fi
 
         echo ""
         echo "Saving PM2 process list..."

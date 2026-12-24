@@ -623,9 +623,10 @@ build:sertifikat:
               if (!app) return;
               const env = app.pm2_env || {};
               const problems = [];
+              const argText = Array.isArray(env.args) ? env.args.join(" ") : String(env.args || "");
               if (env.pm_cwd !== cwd) problems.push(`cwd=${env.pm_cwd} expected ${cwd}`);
               if (env.pm_exec_path !== script) problems.push(`script=${env.pm_exec_path} expected ${script}`);
-              if (!String(env.args || "").includes(`-p ${port}`)) problems.push(`args=${env.args} expected -p ${port}`);
+              if (!argText.includes(`-p ${port}`)) problems.push(`args=${argText} expected -p ${port}`);
               if (String(env.PORT ?? "") !== port) problems.push(`PORT=${env.PORT} expected ${port}`);
               console.log(problems.join("; "));
             });

@@ -328,7 +328,7 @@ build:sertifikat:
         exit 1
       fi
     - chmod 644 ~/.ssh/known_hosts
-    - echo "Deploy: $APP_NAME -> $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH :$APP_PORT"
+    - 'echo "Deploy: $APP_NAME -> $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH :$APP_PORT"'
 
 .deploy-base:
   stage: deploy

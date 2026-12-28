@@ -91,3 +91,27 @@ export async function saveRenderDataMany(entries: readonly RenderDataEntry[]): P
     if (error) warnRenderDataOnce(error.message);
   });
 }
+
+export interface RenderDataBuffer {
+  push: (entry: RenderDataEntry) => void;
+  flushIfNeeded: () => Promise<void>;
+  flush: () => Promise<void>;
+}
+
+/** Buffers `certificate_render_data` writes during bulk jobs and flushes them in chunks. */
+export function createRenderDataBuffer(flushSize = RENDER_DATA_UPSERT_CHUNK): RenderDataBuffer {
+  const pending: RenderDataEntry[] = [];
+  const flush = async () => {
+    if (pending.length === 0) return;
+    await saveRenderDataMany(pending.splice(0, pending.length));
+  };
+  return {
+    push: (entry) => {
+      pending.push(entry);
+    },
+    flushIfNeeded: async () => {
+      if (pending.length >= flushSize) await flush();
+    },
+    flush,
+  };
+}

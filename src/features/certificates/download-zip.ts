@@ -3,6 +3,7 @@
  */
 
 import { mapInChunks } from "@/lib/utils/chunk";
+import { saveBytes } from "@/lib/utils/download-file";
 import { buildZip, safeZipEntryName, type ZipEntryInput } from "@/lib/utils/zip";
 import { certificateAssetSrc } from "./image-src";
 import { inNumberOrder } from "./print-plan";
@@ -93,17 +94,7 @@ export async function downloadCertificatesZip(
   const validEntries = entries.filter((entry): entry is ZipEntryInput => entry !== null);
   if (validEntries.length > 0) {
     const zipBytes = buildZip(validEntries);
-    const copy = new Uint8Array(zipBytes.length);
-    copy.set(zipBytes);
-    const blob = new Blob([copy], { type: "application/zip" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = zipArchiveFileName(label);
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    saveBytes(zipBytes, zipArchiveFileName(label), "application/zip");
   }
 
   return {

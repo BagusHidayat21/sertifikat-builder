@@ -99,9 +99,7 @@ export async function exportRecipients(
           .eq("tenant_id", organization.id)
           .in("id", chunk);
         if (error) throw new Error(error.message);
-        return (data ?? []).map((row) =>
-          mapRecipientRow(row as unknown as Record<string, unknown>),
-        );
+        return (data ?? []).map(mapRecipientRow);
       });
       return { ok: true, rows: batches.flat() };
     } catch (error) {
@@ -126,7 +124,7 @@ export async function exportRecipients(
       return { ok: false, rows: [] };
     }
     for (const row of data ?? []) {
-      rows.push(mapRecipientRow(row as unknown as Record<string, unknown>));
+      rows.push(mapRecipientRow(row));
     }
     if (!data || data.length < PAGE_CHUNK) break;
   }

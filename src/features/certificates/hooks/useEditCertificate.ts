@@ -4,27 +4,29 @@ import { toast } from "sonner";
 import { confirmToast } from "@/components/shared/ConfirmToast";
 import { getTemplate, type Template } from "@/features/templates";
 import type { TemplateLayoutConfig } from "@/types/template-layout";
-import { certificateImageSrc } from "../image-src";
 import {
+  certificateToDraft,
   extractCustomFieldsAndValues,
+  RENDERED_FIELDS,
+  toRerenderEdits,
+  validateEditDraft,
   type CustomEditField,
   type EditDraft,
   type EditErrors,
   type EditField,
 } from "../edit-draft";
-
-export type { CustomEditField, EditDraft, EditErrors, EditField };
+import { certificateImageSrc } from "../image-src";
 import { getRenderData, saveRenderData } from "../render-data";
 import {
-  buildRerenderPlan,
   layoutChangedSince,
-  renderRerenderPreview,
   rerenderBlocker,
   rerenderCertificate,
   type RerenderBlocker,
-  type RerenderEdits,
 } from "../rerender";
 import type { Certificate, CertificateRenderData, UpdateCertificateData } from "../types";
+import { EMPTY_PREVIEW, useEditCertificatePreview } from "./useEditCertificatePreview";
+
+export type { CustomEditField, EditDraft, EditErrors, EditField };
 
 /** Everything the dialog needs to know about re-rendering this certificate. */
 interface LoadedContext {
@@ -38,89 +40,6 @@ interface LoadedContext {
   initialCustomValues: Record<string, string>;
 }
 
-interface PreviewState {
-  front: string | null;
-  back: string | null;
-  overflowLayerIds: string[];
-  rendering: boolean;
-  failed: boolean;
-}
-
-const EMPTY_PREVIEW: PreviewState = {
-  front: null,
-  back: null,
-  overflowLayerIds: [],
-  rendering: false,
-  failed: false,
-};
-
-const PREVIEW_DEBOUNCE_MS = 700;
-const MAX_NAME = 120;
-const MAX_NUMBER = 100;
-const MAX_DESCRIPTION = 500;
-
-/** Fields that appear on the certificate image; changing only the category needs no re-render. */
-const RENDERED_FIELDS: EditField[] = [
-  "certificate_no",
-  "name",
-  "description",
-  "issue_date",
-  "expired_date",
-];
-
-const dateOnly = (value: string | null | undefined) => (value ? value.slice(0, 10) : "");
-
-function toDraft(cert: Certificate): EditDraft {
-  return {
-    certificate_no: cert.certificate_no,
-    name: cert.name,
-    description: cert.description ?? "",
-    issue_date: dateOnly(cert.issue_date),
-    expired_date: dateOnly(cert.expired_date),
-    category: cert.category ?? "",
-  };
-}
-
-const isValidDate = (value: string) => !Number.isNaN(new Date(value).getTime());
-
-/** Validation messages are translation keys; the dialog translates them. */
-function validate(draft: EditDraft): EditErrors {
-  const errors: EditErrors = {};
-  const name = draft.name.trim();
-  if (!name) errors.name = "certificates.edit.error.nameRequired";
-  else if (name.length > MAX_NAME) errors.name = "certificates.edit.error.nameTooLong";
-
-  const number = draft.certificate_no.trim();
-  if (!number) errors.certificate_no = "certificates.edit.error.numberRequired";
-  else if (number.length > MAX_NUMBER)
-    errors.certificate_no = "certificates.edit.error.numberTooLong";
-
-  if (!draft.issue_date) errors.issue_date = "certificates.edit.error.issueRequired";
-  else if (!isValidDate(draft.issue_date))
-    errors.issue_date = "certificates.edit.error.dateInvalid";
-
-  if (draft.expired_date) {
-    if (!isValidDate(draft.expired_date))
-      errors.expired_date = "certificates.edit.error.dateInvalid";
-    else if (draft.issue_date && draft.expired_date < draft.issue_date)
-      errors.expired_date = "certificates.edit.error.expiredBeforeIssue";
-  }
-  if (draft.description.length > MAX_DESCRIPTION)
-    errors.description = "certificates.edit.error.descriptionTooLong";
-  return errors;
-}
-
-function toEdits(draft: EditDraft, customValues?: Record<string, string>): RerenderEdits {
-  return {
-    certificate_no: draft.certificate_no.trim(),
-    name: draft.name.trim(),
-    description: draft.description,
-    issue_date: draft.issue_date,
-    expired_date: draft.expired_date,
-    ...(customValues ? { customValues } : {}),
-  };
-}
-
 interface UseEditCertificateOptions {
   update: (id: string, data: UpdateCertificateData) => Promise<Certificate>;
   t: (key: string) => string;
@@ -132,23 +51,7 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
   const [customDraft, setCustomDraft] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Partial<Record<EditField, boolean>>>({});
   const [loaded, setLoaded] = useState<LoadedContext | null>(null);
-  const [preview, setPreview] = useState<PreviewState>(EMPTY_PREVIEW);
   const [saving, setSaving] = useState(false);
-
-  const openEdit = useCallback((certificate: Certificate) => {
-    setEditing(certificate);
-    setDraft(toDraft(certificate));
-    setCustomDraft({});
-    setTouched({});
-    setPreview(EMPTY_PREVIEW);
-  }, []);
-
-  const close = useCallback(() => {
-    setEditing(null);
-    setDraft(null);
-    setCustomDraft({});
-    setPreview(EMPTY_PREVIEW);
-  }, []);
 
   // Template, layout and render data decide whether the image can be rendered again.
   const editingId = editing?.id ?? null;
@@ -189,10 +92,10 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
   const context = editing && loaded?.certificateId === editing.id ? loaded : null;
   const canRerender = !!context && !context.blocker;
 
-  const errors = useMemo(() => (draft ? validate(draft) : {}), [draft]);
+  const errors = useMemo(() => (draft ? validateEditDraft(draft) : {}), [draft]);
   const hasErrors = Object.keys(errors).length > 0;
 
-  const original = useMemo(() => (editing ? toDraft(editing) : null), [editing]);
+  const original = useMemo(() => (editing ? certificateToDraft(editing) : null), [editing]);
   const changedFields = useMemo(
     () =>
       draft && original
@@ -210,6 +113,37 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
   const renderChanged = changedFields.some((f) => RENDERED_FIELDS.includes(f)) || customChanged;
   const willRerender = canRerender && renderChanged;
 
+  const { preview, resetPreview } = useEditCertificatePreview({
+    editing,
+    template: context?.template ?? null,
+    layout: context?.layout ?? null,
+    renderData: context?.renderData ?? null,
+    canRerender,
+    renderChanged,
+    hasErrors,
+    draft,
+    customDraft,
+    customChanged,
+  });
+
+  const openEdit = useCallback(
+    (certificate: Certificate) => {
+      setEditing(certificate);
+      setDraft(certificateToDraft(certificate));
+      setCustomDraft({});
+      setTouched({});
+      resetPreview();
+    },
+    [resetPreview],
+  );
+
+  const close = useCallback(() => {
+    setEditing(null);
+    setDraft(null);
+    setCustomDraft({});
+    resetPreview();
+  }, [resetPreview]);
+
   const setField = useCallback((field: EditField, value: string) => {
     setDraft((d) => (d ? { ...d, [field]: value } : d));
     setTouched((s) => ({ ...s, [field]: true }));
@@ -218,50 +152,6 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
   const setCustomField = useCallback((id: string, value: string) => {
     setCustomDraft((prev) => ({ ...prev, [id]: value }));
   }, []);
-
-  // Live preview of the result: debounced, never uploads, skipped while the form is invalid.
-  const previewKey = draft ? JSON.stringify(toEdits(draft, customDraft)) : "";
-  useEffect(() => {
-    if (!editing || !context || !canRerender || !renderChanged || hasErrors || !draft) return;
-    if (!context.template || !context.layout || !context.renderData) return;
-    const { template, layout, renderData } = context;
-    const edits = toEdits(draft, customChanged ? customDraft : undefined);
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      setPreview((p) => ({ ...p, rendering: true, failed: false }));
-      try {
-        const plan = await buildRerenderPlan({
-          certificate: editing,
-          template,
-          layout,
-          renderData,
-          edits,
-        });
-        const out = await renderRerenderPreview(plan);
-        if (!cancelled) {
-          setPreview({
-            front: out.front,
-            back: out.back,
-            overflowLayerIds: [...new Set(out.overflowLayerIds)],
-            rendering: false,
-            failed: false,
-          });
-        }
-      } catch (err) {
-        console.error(
-          "[edit-certificate] Preview failed:",
-          err instanceof Error ? err.message : err,
-        );
-        if (!cancelled) setPreview((p) => ({ ...p, rendering: false, failed: true }));
-      }
-    }, PREVIEW_DEBOUNCE_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-    // previewKey stands for the edited values; `draft` itself changes on every keystroke.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editing, context, canRerender, renderChanged, hasErrors, previewKey]);
 
   // Back to the stored images when the edits no longer change anything that is drawn.
   const showLivePreview = willRerender && !hasErrors;
@@ -298,7 +188,7 @@ export function useEditCertificate({ update, t }: UseEditCertificateOptions) {
           template: context.template,
           layout: context.layout,
           renderData: context.renderData,
-          edits: toEdits(draft, customChanged ? customDraft : undefined),
+          edits: toRerenderEdits(draft, customDraft, customChanged),
         });
         try {
           await update(editing.id, { ...data, ...files });

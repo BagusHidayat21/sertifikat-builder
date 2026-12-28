@@ -13,8 +13,7 @@ import {
   usesLegacyAdjustments,
 } from "@/types/template-layout";
 import { buildPreviewValues } from "../preview-sample";
-import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
-import { getBrowserTimeZone } from "@/lib/i18n/timezone";
+import { todayInBrowserTimeZone } from "@/lib/i18n/format";
 import { getTemplateImageUrl } from "../service";
 import type { Template } from "../types";
 import type { TextLayer } from "./configure/types";
@@ -28,10 +27,6 @@ interface CalibrationInput {
   /** The settings as edited, saved or not: the test page shows what printing would do now. */
   settings: PrintSettings;
   t: (key: string) => string;
-}
-
-function todayInJakarta(): string {
-  return formatIsoDateInTimeZone(new Date(), getBrowserTimeZone());
 }
 
 /**
@@ -52,7 +47,7 @@ export function usePrintCalibration(input: CalibrationInput) {
       const values = buildPreviewValues({
         layers: input.textLayers,
         previewTexts: input.previewTexts,
-        today: todayInJakarta(),
+        today: todayInBrowserTimeZone(),
         verifyUrl,
       });
       const params = buildSideRenderParams({

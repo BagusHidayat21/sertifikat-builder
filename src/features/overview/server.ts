@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { relationString } from "@/lib/supabase/relation";
 import { createSessionServerClient } from "@/lib/supabase/server";
 import { bucketCreatedAtByMonth, checklistFrom, monthRanges, type OverviewCounts } from "./service";
 
@@ -131,21 +132,18 @@ export const getOverview = cache(async (tenantId: string, now = new Date()) => {
     team,
   };
 
-  const recentCertificates: RecentCertificate[] = (recent.data ?? []).map((row) => {
-    const template = row.templates as unknown as { name: string } | null;
-    return {
-      id: row.id as string,
-      certificateNo: row.certificate_no as string,
-      recipient: row.name as string,
-      issueDate: row.issue_date as string,
-      expiredDate: (row.expired_date as string | null) ?? null,
-      thumbnail:
-        (row.certificate_thumbnail_url as string | null) ||
-        (row.certificate_image_url as string | null) ||
-        null,
-      templateName: template?.name ?? null,
-    };
-  });
+  const recentCertificates: RecentCertificate[] = (recent.data ?? []).map((row) => ({
+    id: row.id as string,
+    certificateNo: row.certificate_no as string,
+    recipient: row.name as string,
+    issueDate: row.issue_date as string,
+    expiredDate: (row.expired_date as string | null) ?? null,
+    thumbnail:
+      (row.certificate_thumbnail_url as string | null) ||
+      (row.certificate_image_url as string | null) ||
+      null,
+    templateName: relationString(row.templates, "name"),
+  }));
 
   const recentTemplates: RecentTemplate[] = (shelf.data ?? []).map((row) => ({
     id: row.id as string,

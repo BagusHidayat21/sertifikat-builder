@@ -11,6 +11,7 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { FormAlert } from "@/features/auth";
 import { useActionDone } from "@/hooks/useActionDone";
+import { useUnsavedChangesWarning } from "@/hooks/useUnsavedChangesWarning";
 import { type SaveOrganizationState, saveOrganization } from "../../actions";
 import { organizationTypes } from "../../content";
 import { removeTenantLogo, uploadTenantLogo } from "../../storage";
@@ -70,15 +71,7 @@ export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
     description.trim() !== saved.description.trim() ||
     logo !== saved.logo;
 
-  useEffect(() => {
-    if (!isDirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [isDirty]);
+  useUnsavedChangesWarning(isDirty);
 
   useEffect(() => {
     return () => {

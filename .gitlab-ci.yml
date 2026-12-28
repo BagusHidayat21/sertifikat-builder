@@ -26,7 +26,7 @@ default:
 # Checks (install, lint, typecheck, test) always run unconditionally on main. On merge requests
 # and branches without an open MR, they run only when code, config, or CI files change so
 # doc-only edits (README, docs/, CLAUDE.md, .claude/, etc.) skip unnecessary check pipelines.
-# Build and deploy run on main (production), dev (Certify-Dev) and sertifikat (Sertifikat).
+# Build and deploy run on main (production), dev (Certivo-Dev) and sertifikat (Sertifikat).
 .check_rules:
   rules: &check_rules
     - if: '$CI_COMMIT_BRANCH == "main"'
@@ -261,7 +261,7 @@ build:production:
   extends: .build-base
   variables:
     ENV_FILE_VAR: "ENV_PRODUCTION"
-    IMAGE_REF: "$REGISTRY_HOST/certify"
+    IMAGE_REF: "$REGISTRY_HOST/certivo"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
@@ -269,7 +269,7 @@ build:dev:
   extends: .build-base
   variables:
     ENV_FILE_VAR: "ENV_DEV"
-    IMAGE_REF: "$REGISTRY_HOST/certify-dev"
+    IMAGE_REF: "$REGISTRY_HOST/certivo-dev"
   rules:
     - if: '$CI_COMMIT_BRANCH == "dev"'
 
@@ -286,7 +286,7 @@ build:sertifikat:
 # ─────────────────────────────────────────────
 
 # Resolve deploy settings from the target's variable suffix ("" for production,
-# "_DEV" for Certify-Dev, "_SERTIFIKAT" for Sertifikat). Suffixed GitLab variables
+# "_DEV" for Certivo-Dev, "_SERTIFIKAT" for Sertifikat). Suffixed GitLab variables
 # override the defaults; SSH credentials fall back to the unsuffixed variables so
 # every app on the same server shares one deploy key.
 .deploy-env:
@@ -505,10 +505,10 @@ deploy:production:
   variables:
     DEPLOY_SUFFIX: ""
     ENV_FILE_VAR: "ENV_PRODUCTION"
-    DEF_DEPLOY_PATH: "/www/wwwroot/Certify"
-    DEF_APP_NAME: "Certify"
+    DEF_DEPLOY_PATH: "/www/wwwroot/Certivo"
+    DEF_APP_NAME: "Certivo"
     DEF_APP_PORT: "3000"
-    DEF_IMAGE: "$REGISTRY_HOST/certify"
+    DEF_IMAGE: "$REGISTRY_HOST/certivo"
   needs:
     - job: build:production
       artifacts: false
@@ -524,10 +524,10 @@ deploy:dev:
   variables:
     DEPLOY_SUFFIX: "_DEV"
     ENV_FILE_VAR: "ENV_DEV"
-    DEF_DEPLOY_PATH: "/www/wwwroot/Certify-Dev"
-    DEF_APP_NAME: "Certify-Dev"
+    DEF_DEPLOY_PATH: "/www/wwwroot/Certivo-Dev"
+    DEF_APP_NAME: "Certivo-Dev"
     DEF_APP_PORT: "3002"
-    DEF_IMAGE: "$REGISTRY_HOST/certify-dev"
+    DEF_IMAGE: "$REGISTRY_HOST/certivo-dev"
   needs:
     - job: build:dev
       artifacts: false

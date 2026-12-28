@@ -22,6 +22,11 @@ interface CertificateListRowProps {
     expired: string;
     emailSent: string;
     emailSentAt: (date: string) => string;
+    retention?: {
+      expiring_soon: string;
+      grace_period: string;
+      archived: string;
+    };
   };
 }
 
@@ -66,6 +71,18 @@ export function CertificateListRow({
       >
         {expired ? labels.expired : labels.valid}
       </span>
+      {row.retentionStatus !== "active" && labels.retention && (
+        <span
+          className={cn(
+            "hidden shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold md:inline",
+            row.retentionStatus === "expiring_soon"
+              ? "bg-brand/10 text-brand-strong"
+              : "bg-danger/10 text-danger",
+          )}
+        >
+          {labels.retention[row.retentionStatus]}
+        </span>
+      )}
       {row.emailSentAt && (
         <span
           title={labels.emailSentAt(date.format(new Date(row.emailSentAt)))}

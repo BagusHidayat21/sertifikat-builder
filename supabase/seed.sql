@@ -31,7 +31,11 @@ begin
           'email', now(), now(), now());
 
   -- The profile row comes from the auth.users trigger; promoting it is a server-side privilege.
-  update public.profiles set role = 'owner', subscription = true where id = v_user;
+  update public.profiles
+    set role = 'owner',
+        subscription = true,
+        platform_role = 'admin_certify'
+  where id = v_user;
 
   -- The owner membership row comes from the tenants trigger.
   insert into public.tenants (id, name, slug, owner_user_id, tenant_type)

@@ -41,8 +41,12 @@ export async function GET(
       return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
     }
 
-    const access = await checkTenantAccess(auth.ctx, invoice.tenant_id, ["owner", "manager"]);
-    if (!access.ok) return access.response;
+    const isPlatformBillingViewer =
+      auth.ctx.platformRole === "admin_certify" || auth.ctx.platformRole === "billing_certify";
+    if (!isPlatformBillingViewer) {
+      const access = await checkTenantAccess(auth.ctx, invoice.tenant_id, ["owner", "manager"]);
+      if (!access.ok) return access.response;
+    }
 
     const snapshot = (invoice.billing_snapshot ?? {}) as {
       tenant_name?: string;

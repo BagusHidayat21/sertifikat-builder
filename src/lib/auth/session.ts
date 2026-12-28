@@ -2,12 +2,20 @@ import "server-only";
 
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
+import { pickRelation } from "@/lib/supabase/relation";
 import { createSessionServerClient } from "@/lib/supabase/server";
 import { normalizeRole } from "@/features/auth/roles";
+import {
+  canPlatform,
+  normalizePlatformRole,
+  type PlatformCapability,
+  type PlatformRole,
+} from "./permissions";
 import { ORG_ROLES, type Organization, type OrgRole, type Viewer } from "./session-types";
 
 export { hasOrgRole } from "./session-types";
 export type { Organization, OrgRole, Viewer } from "./session-types";
+export type { PlatformCapability, PlatformRole } from "./permissions";
 
 /**
  * Who is signed in, for Server Components and Server Actions (ADR 0007).
@@ -34,7 +42,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 
   const { data: profile } = await sb
     .from("profiles")
-    .select("full_name, avatar_url, role, is_active")
+    .select("full_name, avatar_url, role, platform_role, is_active")
     .eq("id", user.id)
     .maybeSingle();
   if (profile && profile.is_active === false) return null;
@@ -47,8 +55,43 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     avatarUrl: (profile?.avatar_url as string | null | undefined) ?? null,
     emailConfirmed: Boolean(user.email_confirmed_at),
     role: normalizeRole(profile?.role) ?? "user",
+    platformRole: normalizePlatformRole(profile?.platform_role),
   };
 });
+
+export interface PlatformViewer extends Viewer {
+  platformRole: PlatformRole;
+}
+
+/**
+ * Signed-in internal platform staff (`/admin/**`). Signed out → `/login`; non-platform user
+ * or missing capability → `notFound()` so internal admin routes are not enumerable.
+ */
+export const requirePlatformViewer = cache(
+  async (returnTo: string, requiredCapability?: PlatformCapability): Promise<PlatformViewer> => {
+    const viewer = await requireViewer(returnTo);
+    if (!viewer.platformRole) notFound();
+    if (requiredCapability && !canPlatform(viewer.platformRole, requiredCapability)) {
+      notFound();
+    }
+    return viewer as PlatformViewer;
+  },
+);
+
+/**
+ * For platform Server Actions: returns the verified platform viewer when they hold
+ * `requiredCapability`, otherwise null.
+ */
+export async function platformViewerForAction(
+  requiredCapability?: PlatformCapability,
+): Promise<PlatformViewer | null> {
+  const viewer = await getViewer();
+  if (!viewer?.platformRole) return null;
+  if (requiredCapability && !canPlatform(viewer.platformRole, requiredCapability)) {
+    return null;
+  }
+  return viewer as PlatformViewer;
+}
 
 /** The signed-in user, or a redirect to /masuk that comes back to `returnTo` afterwards. */
 export async function requireViewer(returnTo: string): Promise<Viewer> {
@@ -69,26 +112,21 @@ export const getMyOrganizations = cache(async (): Promise<Organization[]> => {
     .eq("status", "active");
   if (error) throw new Error(`Loading organizations failed: ${error.message}`);
 
-  return (data ?? [])
-    .map((row) => {
-      const tenant = row.tenants as unknown as {
-        id: string;
-        slug: string | null;
-        name: string;
-        logo_url: string | null;
-        status: string;
-      };
-      return { tenant, role: toOrgRole(row.role) };
-    })
-    .filter(({ tenant }) => tenant.status === "active" && tenant.slug)
-    .map(({ tenant, role }) => ({
-      id: tenant.id,
-      slug: tenant.slug as string,
-      name: tenant.name,
-      logoUrl: tenant.logo_url,
-      role,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name, "id"));
+  const orgs: Organization[] = [];
+  for (const row of data ?? []) {
+    const tenant = pickRelation(row.tenants);
+    if (!tenant || tenant.status !== "active" || typeof tenant.slug !== "string" || !tenant.slug) {
+      continue;
+    }
+    orgs.push({
+      id: String(tenant.id),
+      slug: tenant.slug,
+      name: String(tenant.name),
+      logoUrl: typeof tenant.logo_url === "string" ? tenant.logo_url : null,
+      role: toOrgRole(row.role),
+    });
+  }
+  return orgs.sort((a, b) => a.name.localeCompare(b.name, "id"));
 });
 
 /**

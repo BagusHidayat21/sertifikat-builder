@@ -8,6 +8,7 @@ import type {
   LedgerEntryType,
   PricingCatalogEntry,
   TenantWallet,
+  TopupPackage,
 } from "./types";
 
 export const LEDGER_PAGE_SIZE = 20;
@@ -165,4 +166,31 @@ export async function getDefaultTaxIdBps(): Promise<number> {
     .maybeSingle();
   const parsed = Number(data?.value ?? 1100);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 1100;
+}
+
+export async function getActiveTopupPackages(currency: string): Promise<TopupPackage[]> {
+  const sb = await createSessionServerClient();
+  const normalized = normalizeCurrency(currency);
+  const { data } = await sb
+    .from("topup_packages")
+    .select(
+      "id, currency, name, description, price_minor, credit_amount_minor, bonus_credit_minor, sort_order, is_featured, is_active",
+    )
+    .eq("currency", normalized)
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .order("price_minor", { ascending: true });
+
+  return (data ?? []).map((row) => ({
+    id: String(row.id),
+    currency: normalizeCurrency(String(row.currency)),
+    name: String(row.name),
+    description: (row.description as string | null) ?? null,
+    priceMinor: Number(row.price_minor ?? 0),
+    creditAmountMinor: Number(row.credit_amount_minor ?? 0),
+    bonusCreditMinor: Number(row.bonus_credit_minor ?? 0),
+    sortOrder: Number(row.sort_order ?? 0),
+    isFeatured: Boolean(row.is_featured),
+    isActive: Boolean(row.is_active),
+  }));
 }

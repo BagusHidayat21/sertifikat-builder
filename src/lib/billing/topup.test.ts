@@ -105,6 +105,17 @@ describe("computeTopupBreakdown", () => {
     expect(b.totalMinor).toBe(2_000 + b.gatewayFeeMinor);
     expect(b.creditAmountMinor).toBe(2_000);
   });
+
+  it("supports custom package price, base credit, package bonus, and stacked promo", () => {
+    const b = computeTopupBreakdown("IDR", 90_000, 1100, 10_000, "qris", 30_000, 100_000);
+    expect(b.subtotalMinor).toBe(90_000);
+    expect(b.baseCreditMinor).toBe(100_000);
+    expect(b.discountMinor).toBe(10_000);
+    expect(b.taxMinor).toBe(8_800);
+    expect(b.bonusCreditMinor).toBe(30_000);
+    expect(b.creditAmountMinor).toBe(130_000);
+    expect(b.totalMinor).toBe(88_800 + b.gatewayFeeMinor);
+  });
 });
 
 describe("generateTopupOrderNo", () => {

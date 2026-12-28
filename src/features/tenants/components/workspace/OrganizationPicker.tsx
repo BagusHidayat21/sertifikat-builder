@@ -30,7 +30,7 @@ export async function OrganizationPicker({
       email={viewer.email}
       emailConfirmed={viewer.emailConfirmed}
       organizations={organizations}
-      canCreate={viewer.role === "owner"}
+      canCreate={viewer.role === "owner" || viewer.emailConfirmed}
       certificateCount={certificateCount}
       recentCertificates={recentCertificates}
     />

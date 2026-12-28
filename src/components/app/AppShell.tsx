@@ -9,6 +9,7 @@ import type { Organization, Viewer } from "@/lib/auth/session-types";
 import { AppBreadcrumb } from "./AppBreadcrumb";
 import { AppMobileNav } from "./AppMobileNav";
 import { AppNavLinks } from "./AppNavLinks";
+import { NotificationBell } from "./NotificationBell";
 import { orgHref } from "./nav";
 import { OrgSwitcher } from "./OrgSwitcher";
 import { UserMenu } from "./UserMenu";
@@ -37,7 +38,7 @@ export async function AppShell({ viewer, organization, organizations, children }
     role,
     logoUrl,
   }));
-  const canCreate = viewer.role === "owner";
+  const canCreate = viewer.role === "owner" || viewer.emailConfirmed;
   const personal = {
     name: viewer.name,
     email: viewer.email,
@@ -105,6 +106,7 @@ export async function AppShell({ viewer, organization, organizations, children }
           </div>
           <AppBreadcrumb slug={organization.slug} orgName={organization.name} />
           <div className="ml-auto flex items-center gap-1">
+            <NotificationBell />
             <LanguageToggle />
             <ThemeToggle />
             <span className="mx-1.5 h-6 w-px bg-line lg:hidden" aria-hidden="true" />

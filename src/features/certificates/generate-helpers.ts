@@ -47,6 +47,10 @@ export interface GenerateRunOptions {
   onProgress?: (done: number, total: number) => void;
   /** No toasts: the caller reports progress and the result itself. */
   silent?: boolean;
+  /** Optional promo code applied to every certificate in this issuance run. */
+  promoCode?: string;
+  /** Optional pre-flight credit/quota check before rendering or allocating numbers. */
+  beforeIssue?: BeforeIssueCheck;
 }
 
 export interface BatchGenerateContext {
@@ -54,6 +58,8 @@ export interface BatchGenerateContext {
   skipCacheInvalidation?: boolean;
   /** Tenant's unique uppercase prefix code (e.g. `UBIG`) for default `{CODE}-{YYMMDD}-{SEQ:03}` numbering. */
   tenantCode?: string | null;
+  /** Optional promo code passed to the atomic issuance RPC. */
+  promoCode?: string;
   /** Pre-fetched taken numbers for manual Excel/member inputs; updated as certificates are created. */
   existingNumbers?: Set<string>;
   /** Buffers render-data rows to be upserted in batches instead of 1 query per certificate. */
@@ -76,7 +82,13 @@ export const quietToast = {
 };
 
 /** A rejection that will repeat for every certificate, so the batch stops instead of burning numbers. */
-export function isBatchFatal(err: unknown): err is UploadRejectedError | ImageLoadError {
+export function isBatchFatal(err: unknown): boolean {
+  if (
+    err instanceof Error &&
+    (err.name === "InsufficientCreditsError" || err.name === "PromoInvalidError")
+  ) {
+    return true;
+  }
   if (err instanceof UploadRejectedError) return [401, 403, 503].includes(err.status);
   // The server cannot serve template images (misconfigured): every row would fail the same way.
   return err instanceof ImageLoadError && err.status === 503;

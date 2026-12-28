@@ -9,6 +9,7 @@ import {
   UserRound,
   Users,
   UsersRound,
+  Wallet,
 } from "lucide-react";
 import type { TranslationKey } from "@/contexts/language/translations/id";
 import type { OrgRole } from "@/lib/auth/session-types";
@@ -50,6 +51,7 @@ export const appNavGroups: readonly AppNavGroup[] = [
     label: "app.nav.group.organization",
     items: [
       { segment: "team", label: "app.nav.team", icon: UsersRound },
+      { segment: "billing", label: "app.nav.billing", icon: Wallet },
       { segment: "settings", label: "app.nav.settings", icon: Settings, roles: ["owner"] },
     ],
   },

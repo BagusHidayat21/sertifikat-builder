@@ -60,7 +60,9 @@ export async function CertificatesContent({
     year: "numeric",
     timeZone: "UTC",
   });
-  const filtered = Boolean(filters.q || filters.template || filters.status || filters.batch);
+  const filtered = Boolean(
+    filters.q || filters.template || filters.status || filters.retention || filters.batch,
+  );
   const pageSize = filters.perPage ?? PAGE_SIZE;
   const perPageParam = pageSize !== PAGE_SIZE ? String(pageSize) : undefined;
   const keep = {
@@ -68,6 +70,7 @@ export async function CertificatesContent({
     batch: filters.batch || undefined,
     template: filters.template || undefined,
     status: filters.status || undefined,
+    retention: filters.retention || undefined,
     view: view === "grouped" ? "grouped" : undefined,
     perPage: perPageParam,
   };
@@ -96,6 +99,12 @@ export async function CertificatesContent({
     { value: "valid", label: t("app.recent.valid") },
     { value: "expired", label: t("app.recent.expired") },
   ];
+  const retentionOptions: FilterOption[] = [
+    { value: "active", label: t("app.certs.retention.active") },
+    { value: "expiring_soon", label: t("app.certs.retention.expiring_soon") },
+    { value: "grace_period", label: t("app.certs.retention.grace_period") },
+    { value: "archived", label: t("app.certs.retention.archived") },
+  ];
 
   const grouped = view === "grouped" ? groupCertificatesByBatch(rows) : null;
 
@@ -106,6 +115,11 @@ export async function CertificatesContent({
     expired: t("app.recent.expired"),
     emailSent: t("app.certs.emailSent"),
     emailSentAt: (formatted: string) => t("app.certs.emailSentAt", { date: formatted }),
+    retention: {
+      expiring_soon: t("app.certs.retention.expiring_soon"),
+      grace_period: t("app.certs.retention.grace_period"),
+      archived: t("app.certs.retention.archived"),
+    },
   };
 
   const issueButton = (
@@ -164,6 +178,15 @@ export async function CertificatesContent({
             value={filters.status}
             allLabel={t("app.certs.filter.allStatus")}
             options={statusOptions}
+            searchPlaceholder={t("app.batch.searchOptions")}
+            emptyLabel={t("app.batch.noOptions")}
+          />
+          <FilterCombobox
+            name="retention"
+            label={t("app.certs.retention.filterLabel")}
+            value={filters.retention ?? ""}
+            allLabel={t("app.certs.retention.filterAll")}
+            options={retentionOptions}
             searchPlaceholder={t("app.batch.searchOptions")}
             emptyLabel={t("app.batch.noOptions")}
             align="right"
@@ -246,6 +269,7 @@ export async function CertificatesContent({
                 q: filters.q,
                 template: filters.template,
                 status: filters.status,
+                retention: filters.retention ?? "",
                 batch: filters.batch,
               }}
             />

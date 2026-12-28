@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CalendarPlus,
   ChevronDown,
   FileSpreadsheet,
   FolderArchive,
@@ -23,6 +24,7 @@ import { listMatchingCertificateIds } from "../../actions/bulk";
 import { exportCertificatesExcel, runCertificatesZipDownload } from "../../export-excel-client";
 import { BatchRenameDialog } from "./BatchRenameDialog";
 import { BulkDeleteCertificatesDialog } from "./BulkDeleteCertificatesDialog";
+import { BulkRenewRetentionDialog } from "./BulkRenewRetentionDialog";
 import { BulkRerenderDialog } from "./BulkRerenderDialog";
 import { BulkSendEmailDialog } from "./BulkSendEmailDialog";
 import { useCertificatePanel } from "./CertificatePanelProvider";
@@ -75,7 +77,13 @@ interface CertificateSelectionBarProps {
   /** Every certificate matching the search and filters across all pages. */
   total: number;
   organizationSlug: string;
-  filters: { q: string; template: string; status: "valid" | "expired" | ""; batch: string };
+  filters: {
+    q: string;
+    template: string;
+    status: "valid" | "expired" | "";
+    retention?: "active" | "expiring_soon" | "grace_period" | "archived" | "";
+    batch: string;
+  };
 }
 
 /**
@@ -99,6 +107,7 @@ export function CertificateSelectionBar({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
   const [rerenderOpen, setRerenderOpen] = useState(false);
+  const [renewOpen, setRenewOpen] = useState(false);
   const onPage = pageIds.filter((id) => panel.selected.has(id)).length;
   const allPage = pageIds.length > 0 && onPage === pageIds.length;
   const count = panel.selected.size;
@@ -297,6 +306,10 @@ export function CertificateSelectionBar({
                   <RefreshCw aria-hidden="true" />
                   {t("app.certs.bulkRerender.button")}
                 </MenuItem>
+                <MenuItem onSelect={() => setRenewOpen(true)}>
+                  <CalendarPlus aria-hidden="true" />
+                  {t("app.certs.retention.renewButton")}
+                </MenuItem>
                 <MenuSeparator />
                 <MenuItem
                   onSelect={() => setDeleteOpen(true)}
@@ -352,6 +365,16 @@ export function CertificateSelectionBar({
               key={`mail-${selectedIds.join(",")}`}
               open={emailOpen}
               onOpenChange={setEmailOpen}
+              organizationSlug={organizationSlug}
+              certificateIds={selectedIds}
+              onCompleted={panel.clearSelection}
+            />
+          )}
+          {renewOpen && (
+            <BulkRenewRetentionDialog
+              key={`renew-${selectedIds.join(",")}`}
+              open={renewOpen}
+              onOpenChange={setRenewOpen}
               organizationSlug={organizationSlug}
               certificateIds={selectedIds}
               onCompleted={panel.clearSelection}

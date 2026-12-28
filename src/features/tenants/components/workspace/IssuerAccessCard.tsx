@@ -67,7 +67,7 @@ export async function IssuerAccessCard({
       {/* Header */}
       <section
         aria-labelledby="access-title"
-        className="rounded-2xl border border-line bg-paper p-5 sm:p-6"
+        className="flex flex-col gap-4 rounded-2xl border border-line bg-paper p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
       >
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -97,6 +97,17 @@ export async function IssuerAccessCard({
             {t("app.access.lead")}
           </p>
         </div>
+        {canCreate && (
+          <div className="shrink-0">
+            <Link
+              href="/dashboard/new"
+              className={buttonStyles({ size: "sm", className: "w-full sm:w-auto" })}
+            >
+              <Plus aria-hidden="true" />
+              {t("app.org.create")}
+            </Link>
+          </div>
+        )}
       </section>
 
       {/* Summary metrics */}
@@ -125,11 +136,21 @@ export async function IssuerAccessCard({
             <Building2 className="size-5 text-ink-soft" aria-hidden="true" />
           </div>
           <p className="mt-3 text-2xl font-bold tabular-nums text-ink">{organizations.length}</p>
-          <p className="mt-1 text-xs text-ink-soft">
-            {organizations.length > 0
-              ? t("app.access.statOrgsJoined", { count: organizations.length })
-              : t("app.access.statOrgsHint")}
-          </p>
+          {organizations.length > 0 ? (
+            <p className="mt-1 text-xs text-ink-soft">
+              {t("app.access.statOrgsJoined", { count: organizations.length })}
+            </p>
+          ) : canCreate ? (
+            <Link
+              href="/dashboard/new"
+              className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand-strong hover:underline"
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              {t("app.org.create")}
+            </Link>
+          ) : (
+            <p className="mt-1 text-xs text-ink-soft">{t("app.access.statOrgsHint")}</p>
+          )}
         </div>
 
         <div className="min-w-0 rounded-2xl border border-line bg-paper p-5">

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/language";
+import { checkIssueQuoteAction } from "@/features/billing/actions";
 import { prepareSheetIssuance } from "../actions/issuance";
 import type { IssueGenerateParams } from "../types";
 import type { ExcelTarget } from "../issue-plan";
@@ -107,6 +108,7 @@ export function useIssueRun(tenantId: string, slug: string) {
     issue: IssueGenerateParams,
     total: number,
     sheetContext?: SheetIssueContext,
+    promoCode?: string,
   ) {
     setState({ phase: "running", done: 0, total });
     const resolved = await resolveParams(issue, sheetContext);
@@ -119,6 +121,21 @@ export function useIssueRun(tenantId: string, slug: string) {
     lastParamsRef.current = resolved.params;
     const summary = await runGenerationBatch(runDeps, resolved.params, {
       silent: true,
+      promoCode,
+      beforeIssue: async (requestedCount) => {
+        const res = await checkIssueQuoteAction(slug, {
+          count: requestedCount,
+          promoCode: promoCode || undefined,
+        });
+        if (!res.ok) return { ok: false, reason: t("app.billing.quote.unavailable") };
+        if (promoCode && !res.quote.billingExempt && !res.quote.promoValid) {
+          return { ok: false, reason: t("app.billing.promoInvalid") };
+        }
+        if (!res.quote.sufficient) {
+          return { ok: false, reason: t("app.billing.insufficientCredits") };
+        }
+        return { ok: true };
+      },
       onProgress: (done, all) => setState({ phase: "running", done, total: all }),
     });
     const nextRetry = buildRetryGenerateParams(

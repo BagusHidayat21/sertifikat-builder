@@ -84,6 +84,24 @@ export function validateServerEnv(
     );
   }
 
+  if (env.MIDTRANS_CLIENT_KEY?.trim() && !env.MIDTRANS_SERVER_KEY?.trim()) {
+    warnings.push(
+      "Midtrans configuration is partial: set MIDTRANS_SERVER_KEY alongside MIDTRANS_CLIENT_KEY.",
+    );
+  }
+
+  const paypalMode = env.PAYPAL_MODE?.trim().toLowerCase();
+  if (paypalMode && paypalMode !== "sandbox" && paypalMode !== "live") {
+    errors.push("PAYPAL_MODE: must be 'sandbox' or 'live'");
+  }
+  const paypalFields = [env.PAYPAL_CLIENT_ID, env.PAYPAL_CLIENT_SECRET];
+  const paypalCount = paypalFields.filter((v) => Boolean(v?.trim())).length;
+  if (paypalCount > 0 && paypalCount < paypalFields.length) {
+    warnings.push(
+      "PayPal configuration is partial: set PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET together.",
+    );
+  }
+
   return { ok: errors.length === 0, errors, warnings };
 }
 

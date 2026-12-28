@@ -94,17 +94,29 @@ export async function TeamContent({
                     <span className="hidden shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs font-medium text-ink-soft sm:inline">
                       {t(`app.role.${member.role}`)}
                     </span>
-                    {canManage && member.role !== "owner" ? (
-                      <MemberControls
-                        slug={organization.slug}
-                        memberId={member.memberId}
-                        name={name}
-                        role={member.role}
-                        isSelf={isSelf}
-                      />
-                    ) : (
-                      <span className="size-8 shrink-0" aria-hidden="true" />
-                    )}
+                    {(() => {
+                      if (member.role === "owner") {
+                        return <span className="size-8 shrink-0" aria-hidden="true" />;
+                      }
+                      const canChangeRole =
+                        organization.role === "owner" ||
+                        (organization.role === "manager" && (member.role === "staff" || isSelf));
+                      const canShowControls = canChangeRole || isSelf;
+                      if (!canShowControls) {
+                        return <span className="size-8 shrink-0" aria-hidden="true" />;
+                      }
+                      return (
+                        <MemberControls
+                          slug={organization.slug}
+                          memberId={member.memberId}
+                          name={name}
+                          role={member.role}
+                          isSelf={isSelf}
+                          canChangeRole={canChangeRole}
+                          activeInviteCount={invites.length}
+                        />
+                      );
+                    })()}
                   </li>
                 );
               })}

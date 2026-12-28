@@ -102,5 +102,10 @@
     "trailingComma": "all",
     "endOfLine": "lf"
   },
-  "packageManager": "pnpm@10.34.5"
+  "packageManager": "pnpm@10.34.5",
+  "pnpm": {
+    "overrides": {
+      "dompurify": ">=3.5.0"
+    }
+  }
 }

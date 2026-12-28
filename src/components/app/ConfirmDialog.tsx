@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,8 @@ interface ConfirmDialogProps {
   /** Runs on confirm; the dialog closes when it resolves to true. */
   onConfirm: () => Promise<boolean>;
   tone?: "danger" | "default";
+  /** Optional extra controls rendered below the body text (e.g. secondary options). */
+  children?: ReactNode;
 }
 
 /** "Are you sure?" before an action that cannot be undone. */
@@ -27,6 +29,7 @@ export function ConfirmDialog({
   confirmLabel,
   onConfirm,
   tone = "danger",
+  children,
 }: ConfirmDialogProps) {
   const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
@@ -45,7 +48,10 @@ export function ConfirmDialog({
       title={title}
       size="sm"
     >
-      <p className={cn(dialogBody, "text-[0.9375rem] leading-relaxed text-ink-soft")}>{body}</p>
+      <div className={cn(dialogBody, "space-y-3")}>
+        <p className="text-[0.9375rem] leading-relaxed text-ink-soft">{body}</p>
+        {children}
+      </div>
       <div className={dialogFooter}>
         <button
           type="button"

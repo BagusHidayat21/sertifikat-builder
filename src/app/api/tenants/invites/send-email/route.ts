@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auditRequestMeta, writeAuditLog } from "@/lib/audit/server";
 import { checkTenantAccess, getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { getSiteUrl } from "@/lib/utils/site-url";
 
 const INVITE_DAYS = 7;
@@ -48,6 +49,14 @@ export async function POST(request: NextRequest) {
 
     const access = await checkTenantAccess(auth.ctx, tenant.id, ["owner", "manager"]);
     if (!access.ok) return access.response;
+
+    const rl = checkRateLimit(`invite-email:${tenant.id}`, 20, 60_000);
+    if (!rl.ok) {
+      return NextResponse.json(
+        { error: "Too many invite requests. Please retry shortly." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
+      );
+    }
 
     const token = randomBytes(24).toString("base64url");
     const { data: insertedInvite, error: insertError } = await admin

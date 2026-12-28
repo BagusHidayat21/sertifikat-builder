@@ -12,17 +12,21 @@ import {
 } from "@/lib/supabase/storage-cleanup";
 import { organizationTypes } from "./content";
 
-export type CreateOrganizationState = { error?: "forbidden" | "name" | "failed"; name?: string };
+export type CreateOrganizationState = {
+  error?: "forbidden" | "email_unconfirmed" | "org_limit" | "name" | "failed";
+  name?: string;
+};
 
 const createSchema = z.object({
   name: z.string().trim().min(2).max(100),
   type: z.enum(organizationTypes.map((type) => type.value) as [string, ...string[]]),
+  currency: z.enum(["IDR", "USD", "EUR", "SGD", "GBP"]).default("IDR"),
 });
 
 /**
- * Creates an organization for the signed-in user and opens it. The database makes the creator
- * its owner member (trigger) and gives it a unique slug; RLS allows the insert only for
- * dashboard roles, and the global owner role is checked here as well.
+ * Creates a Free Tier organization via the `create_organization` RPC (email confirmed required,
+ * capped at 3 orgs per regular account, uncapped for global owners) and auto-grants the 1x
+ * 10-certificate welcome bonus on the user's first organization.
  */
 export async function createOrganization(
   _previous: CreateOrganizationState,
@@ -30,25 +34,36 @@ export async function createOrganization(
 ): Promise<CreateOrganizationState> {
   const viewer = await getViewer();
   if (!viewer) redirect("/login?next=/dashboard/new");
-  if (viewer.role !== "owner") return { error: "forbidden" };
 
   const parsed = createSchema.safeParse({
     name: formData.get("name"),
     type: formData.get("type"),
+    currency: formData.get("currency") || "IDR",
   });
   if (!parsed.success) return { error: "name", name: String(formData.get("name") ?? "") };
 
   const sb = await createSessionServerClient();
-  const { data, error } = await sb
-    .from("tenants")
-    .insert({ name: parsed.data.name, tenant_type: parsed.data.type, owner_user_id: viewer.id })
-    .select("slug")
-    .single();
-  if (error || !data) {
-    console.error("[tenants] create failed:", error?.message);
+  const { data, error } = await sb.rpc("create_organization", {
+    p_name: parsed.data.name,
+    p_type: parsed.data.type,
+    p_currency: parsed.data.currency,
+  });
+
+  if (error) {
+    const msg = error.message ?? "";
+    if (msg.includes("EMAIL_NOT_CONFIRMED")) {
+      return { error: "email_unconfirmed", name: parsed.data.name };
+    }
+    if (msg.includes("ORG_LIMIT_REACHED")) {
+      return { error: "org_limit", name: parsed.data.name };
+    }
+    console.error("[tenants] create_organization failed:", msg);
     return { error: "failed", name: parsed.data.name };
   }
-  redirect(`/org/${data.slug as string}`);
+
+  const row = (Array.isArray(data) ? data[0] : data) as { slug?: string } | undefined;
+  if (!row?.slug) return { error: "failed", name: parsed.data.name };
+  redirect(`/org/${row.slug}`);
 }
 
 // ─── Team ────────────────────────────────────────────────────────────────────
@@ -139,47 +154,107 @@ async function memberRow(tenantId: string, memberId: string) {
   return data as { id: string; user_id: string; role: string } | null;
 }
 
-/** Makes a member manager or staff. The owner's own row cannot be changed here. */
+/**
+ * Makes a member manager or staff. The owner's own row cannot be changed here.
+ * A manager may promote staff or demote themself, but cannot demote another manager.
+ * Immutable audit logging is recorded atomically by the `tenant_members_audit_change` trigger.
+ */
 export async function changeMemberRole(
   slug: string,
   memberId: string,
   role: unknown,
 ): Promise<{ ok: boolean }> {
-  const organization = await organizationForAction(slug, ["owner", "manager"]);
+  const [organization, viewer] = await Promise.all([
+    organizationForAction(slug, ["owner", "manager"]),
+    getViewer(),
+  ]);
   const id = z.uuid().safeParse(memberId);
   const parsedRole = z.enum(["manager", "staff"]).safeParse(role);
-  if (!organization || !id.success || !parsedRole.success) return { ok: false };
+  if (!organization || !viewer || !id.success || !parsedRole.success) return { ok: false };
 
   const member = await memberRow(organization.id, id.data);
   if (!member || member.role === "owner") return { ok: false };
+  if (
+    organization.role === "manager" &&
+    member.role === "manager" &&
+    member.user_id !== viewer.id
+  ) {
+    return { ok: false };
+  }
+
   const sb = await createSessionServerClient();
   const { error } = await sb
     .from("tenant_members")
     .update({ role: parsedRole.data })
     .eq("id", id.data)
     .eq("tenant_id", organization.id);
-  if (error) console.error("[tenants] role change failed:", error.message);
-  else refresh();
-  return { ok: !error };
+  if (error) {
+    console.error("[tenants] role change failed:", error.message);
+    return { ok: false };
+  }
+
+  refresh();
+  return { ok: true };
 }
 
-/** Removes someone from the team. The owner stays; a manager may also leave by removing themself. */
-export async function removeMember(slug: string, memberId: string): Promise<{ ok: boolean }> {
-  const organization = await organizationForAction(slug, ["owner", "manager"]);
+/**
+ * Removes someone from the team, or lets a non-owner member (manager or staff) leave themself.
+ * - `owner` may remove any `manager` or `staff` (never `owner`).
+ * - `manager` may remove `staff` or leave themself (cannot remove another `manager` or `owner`).
+ * - `staff` may only leave themself.
+ * Optionally revokes all active invite links so a removed member cannot rejoin via an old link.
+ * Immutable audit logging is recorded atomically by the `tenant_members_audit_change` trigger.
+ */
+export async function removeMember(
+  slug: string,
+  memberId: string,
+  options?: { revokeInvites?: boolean },
+): Promise<{ ok: boolean; revokedInvites: number }> {
+  const [organization, viewer] = await Promise.all([
+    organizationForAction(slug, ["owner", "manager", "staff"]),
+    getViewer(),
+  ]);
   const id = z.uuid().safeParse(memberId);
-  if (!organization || !id.success) return { ok: false };
+  if (!organization || !viewer || !id.success) return { ok: false, revokedInvites: 0 };
 
   const member = await memberRow(organization.id, id.data);
-  if (!member || member.role === "owner") return { ok: false };
+  if (!member || member.role === "owner") return { ok: false, revokedInvites: 0 };
+
+  const isSelf = member.user_id === viewer.id;
+  if (!isSelf) {
+    const canKick =
+      organization.role === "owner" || (organization.role === "manager" && member.role === "staff");
+    if (!canKick) return { ok: false, revokedInvites: 0 };
+  }
+
   const sb = await createSessionServerClient();
   const { error } = await sb
     .from("tenant_members")
     .delete()
     .eq("id", id.data)
     .eq("tenant_id", organization.id);
-  if (error) console.error("[tenants] remove failed:", error.message);
-  else refresh();
-  return { ok: !error };
+  if (error) {
+    console.error("[tenants] remove failed:", error.message);
+    return { ok: false, revokedInvites: 0 };
+  }
+
+  let revokedInvites = 0;
+  if (!isSelf && options?.revokeInvites && ["owner", "manager"].includes(organization.role)) {
+    const { data: revoked, error: revokeError } = await sb
+      .from("tenant_invites")
+      .update({ status: "revoked" })
+      .eq("tenant_id", organization.id)
+      .in("status", ["pending", "active"])
+      .select("id");
+    if (revokeError) {
+      console.error("[tenants] revoke invites after removal failed:", revokeError.message);
+    } else {
+      revokedInvites = revoked?.length ?? 0;
+    }
+  }
+
+  refresh();
+  return { ok: true, revokedInvites };
 }
 
 // ─── Settings ────────────────────────────────────────────────────────────────

@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { createSessionServerClient } from "@/lib/supabase/server";
+import type { RetentionStatus } from "@/lib/billing/retention";
 import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
 import { getUserTimeZone } from "@/lib/i18n/server";
 import { DEFAULT_TIMEZONE } from "@/lib/i18n/timezone";
@@ -18,6 +19,8 @@ export interface CertificateFilters {
   /** Template id, or "" for every template. */
   template: string;
   status: CertificateStatus | "";
+  /** Storage retention status, or "" for every status. */
+  retention?: RetentionStatus | "";
   /** Batch/group name, UNGROUPED_BATCH ("__none__"), or "" for every batch. */
   batch: string;
 }
@@ -57,12 +60,15 @@ export interface CertificateRow {
   pdfUrl: string | null;
   xid: string | null;
   emailSentAt: string | null;
+  storageExpiresAt: string | null;
+  retentionStatus: RetentionStatus;
+  lastRenewedAt: string | null;
   createdAt: string;
   updatedAt: string | null;
 }
 
 const COLUMNS =
-  "id, certificate_no, name, template_id, batch_name, category, issue_date, expired_date, certificate_image_url, certificate_thumbnail_url, score_image_url, pdf_url, xid, email_sent_at, created_at, updated_at, members(email), templates(name, updated_at)";
+  "id, certificate_no, name, template_id, batch_name, category, issue_date, expired_date, certificate_image_url, certificate_thumbnail_url, score_image_url, pdf_url, xid, email_sent_at, storage_expires_at, retention_status, last_renewed_at, created_at, updated_at, members(email), templates(name, updated_at)";
 
 /** Today in any IANA timezone as YYYY-MM-DD. */
 export function todayInTimeZone(timeZone: string = DEFAULT_TIMEZONE, now = new Date()): string {
@@ -95,6 +101,14 @@ function toRow(row: Record<string, unknown>): CertificateRow {
     pdfUrl: (row.pdf_url as string | null) ?? null,
     xid: (row.xid as string | null) ?? null,
     emailSentAt: (row.email_sent_at as string | null) ?? null,
+    storageExpiresAt: (row.storage_expires_at as string | null) ?? null,
+    retentionStatus:
+      row.retention_status === "expiring_soon" ||
+      row.retention_status === "grace_period" ||
+      row.retention_status === "archived"
+        ? row.retention_status
+        : "active",
+    lastRenewedAt: (row.last_renewed_at as string | null) ?? null,
     createdAt: row.created_at as string,
     updatedAt: (row.updated_at as string | null) ?? null,
   };
@@ -110,7 +124,7 @@ interface Filterable<Q> {
 /** The list's search and filters, shared by the page, "every match" ids, and issue history. */
 function withFilters<Q extends Filterable<Q>>(
   query: Q,
-  filters: Pick<CertificateFilters, "q" | "template" | "batch"> & {
+  filters: Pick<CertificateFilters, "q" | "template" | "batch" | "retention"> & {
     status?: CertificateStatus | "";
   },
   timeZone: string = DEFAULT_TIMEZONE,
@@ -131,6 +145,7 @@ function withFilters<Q extends Filterable<Q>>(
   const today = todayInTimeZone(timeZone);
   if (filters.status === "expired") out = out.lt("expired_date", today);
   if (filters.status === "valid") out = out.or(`expired_date.is.null,expired_date.gte.${today}`);
+  if (filters.retention) out = out.eq("retention_status", filters.retention);
   return out;
 }
 

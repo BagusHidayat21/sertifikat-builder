@@ -357,17 +357,42 @@ export const id = {
   "status.notFound.title": "Halaman tidak ditemukan",
   "status.notFound.description":
     "Halaman yang Anda cari tidak ada, sudah dipindah, atau tidak lagi publik.",
+  "status.notFound.hintUrl": "Periksa kembali ejaan alamat URL atau tautan yang Anda buka.",
+  "status.notFound.hintAccess":
+    "Beberapa halaman organisasi hanya dapat diakses oleh anggota atau pemilik yang berwenang.",
+  "status.notFound.hintVerify":
+    "Mencari sertifikat tertentu? Gunakan halaman Cek sertifikat dengan nomor sertifikat.",
   "status.error.badge": "Gangguan sistem",
   "status.error.title": "Terjadi kesalahan",
   "status.error.description": "Halaman ini gagal dimuat. Silakan coba lagi sebentar lagi.",
+  "status.error.hintRetry": "Tekan Coba Lagi atau muat ulang halaman beberapa saat lagi.",
+  "status.error.hintNavigate":
+    "Kembali ke beranda atau dashboard bila gangguan hanya terjadi di halaman ini.",
+  "status.error.hintDigest":
+    "Catat ID Referensi bila muncul di atas saat melaporkan gangguan ke tim kami.",
+  "status.forbidden.badge": "Akses dibatasi",
+  "status.forbidden.title": "Anda tidak memiliki akses",
+  "status.forbidden.description": "Akun Anda tidak memiliki izin untuk membuka halaman ini.",
+  "status.unauthorized.badge": "Perlu masuk",
+  "status.unauthorized.title": "Masuk untuk melanjutkan",
+  "status.unauthorized.description":
+    "Sesi Anda tidak aktif atau halaman ini memerlukan akun Certify.",
+  "status.unavailable.badge": "Layanan sementara tidak tersedia",
+  "status.unavailable.title": "Layanan sedang sibuk",
+  "status.unavailable.description":
+    "Server sedang dalam pemeliharaan atau mengalami beban tinggi. Silakan coba beberapa saat lagi.",
   "status.errorId": "ID Referensi",
+  "status.guidanceTitle": "Yang bisa Anda lakukan",
+  "status.quickLinksLabel": "Tautan cepat",
   "status.goHome": "Ke Beranda",
   "status.goDashboard": "Ke Dashboard",
+  "status.goBack": "Kembali",
   "status.linkHome": "Beranda",
   "status.linkVerify": "Cek sertifikat",
   "status.linkDashboard": "Dashboard",
   "status.linkAbout": "Tentang",
   "status.linkFaq": "FAQ",
+  "status.footerCopyright": "© {year} Certify",
   "common.saving": "Menyimpan...",
 
   // Language
@@ -1232,8 +1257,7 @@ export const id = {
   "app.nav.billing": "Saldo & Billing",
   "app.nav.settings": "Pengaturan",
   "app.billing.title": "Saldo & Billing",
-  "app.billing.lead":
-    "Saldo & riwayat kredit",
+  "app.billing.lead": "Saldo & riwayat kredit",
   "app.billing.currency.IDR": "IDR (Indonesia)",
   "app.billing.currency.USD": "USD (Global)",
   "app.billing.currency.EUR": "EUR (Eropa)",
@@ -1250,8 +1274,7 @@ export const id = {
   "app.billing.exemptHint": "Bebas biaya",
   "app.billing.exemptTag": "Bebas biaya",
   "app.billing.welcomeTitle": "Klaim bonus 10 sertifikat gratis",
-  "app.billing.welcomeLead":
-    "Bonus {amount} (1x per akun).",
+  "app.billing.welcomeLead": "Bonus {amount} (1x per akun).",
   "app.billing.claimWelcome": "Klaim saldo gratis",
   "app.billing.claimWelcomeShort": "Klaim 10 sertifikat gratis",
   "app.billing.claiming": "Mengklaim…",
@@ -1286,7 +1309,8 @@ export const id = {
   "app.certs.retention.archived": "Diarsipkan",
   "app.certs.retention.renewButton": "Perpanjang 10 tahun",
   "app.certs.retention.renewTitle": "Perpanjang retensi 10 tahun",
-  "app.certs.retention.renewBody": "Perpanjang penyimpanan {count} sertifikat selama 10 tahun. Kredit dipotong otomatis dari saldo organisasi.",
+  "app.certs.retention.renewBody":
+    "Perpanjang penyimpanan {count} sertifikat selama 10 tahun. Kredit dipotong otomatis dari saldo organisasi.",
   "app.certs.retention.renewConfirm": "Perpanjang",
   "app.certs.retention.renewSuccess": "Retensi {count} sertifikat diperpanjang 10 tahun.",
   "app.certs.retention.renewFailed": "Gagal memperpanjang retensi sertifikat.",
@@ -1294,8 +1318,7 @@ export const id = {
   "app.billing.ledgerTitle": "Riwayat transaksi kredit",
   "app.billing.ledgerLead": "Riwayat mutasi",
   "app.billing.ledgerEmptyTitle": "Belum ada transaksi",
-  "app.billing.ledgerEmptyBody":
-    "Belum ada mutasi.",
+  "app.billing.ledgerEmptyBody": "Belum ada mutasi.",
   "app.billing.filter.all": "Semua",
   "app.billing.filter.welcome_bonus": "Bonus",
   "app.billing.filter.topup": "Top-Up",
@@ -1323,14 +1346,12 @@ export const id = {
   "app.billing.quote.discount": "Diskon promo",
   "app.billing.quote.total": "Total biaya",
   "app.billing.quote.balance": "Saldo organisasi",
-  "app.billing.quote.shortfall":
-    "Kurang {shortfall}.",
+  "app.billing.quote.shortfall": "Kurang {shortfall}.",
   "app.billing.promoPlaceholder": "Kode promo (opsional)",
   "app.billing.promoApply": "Terapkan",
   "app.billing.promoApplied": "Kode promo {code} diterapkan.",
   "app.billing.promoInvalid": "Kode promo tidak valid, kedaluwarsa, atau tidak berlaku.",
-  "app.billing.insufficientCredits":
-    "Saldo kredit tidak cukup.",
+  "app.billing.insufficientCredits": "Saldo kredit tidak cukup.",
   "app.billing.openBilling": "Buka Saldo & Billing",
   "app.role.owner": "Pemilik",
   "app.role.manager": "Pengelola",
@@ -1360,10 +1381,8 @@ export const id = {
   "app.account.profile.saved": "Profil disimpan.",
   "app.account.password.title": "Kata sandi",
   "app.account.password.titleAdd": "Tambah kata sandi",
-  "app.account.password.lead":
-    "Ubah kata sandi",
-  "app.account.password.leadProvider":
-    "Login via {provider}. Tambah kata sandi opsional.",
+  "app.account.password.lead": "Ubah kata sandi",
+  "app.account.password.leadProvider": "Login via {provider}. Tambah kata sandi opsional.",
   "app.account.password.confirm": "Ulangi kata sandi baru",
   "app.account.password.mismatch": "Kedua kata sandi belum sama.",
   "app.account.password.save": "Simpan kata sandi",
@@ -1376,12 +1395,10 @@ export const id = {
     "Demi keamanan, kirim dan masukkan kode verifikasi (OTP) terlebih dahulu.",
   "app.account.security.title": "Keamanan",
   "app.account.email.title": "Ubah alamat email",
-  "app.account.email.lead":
-    "Ubah email",
+  "app.account.email.lead": "Ubah email",
   "app.account.email.newLabel": "Alamat email baru",
   "app.account.email.submit": "Kirim tautan konfirmasi",
-  "app.account.email.sent":
-    "Tautan konfirmasi dikirim ke {email}.",
+  "app.account.email.sent": "Tautan konfirmasi dikirim ke {email}.",
   "app.account.email.same": "Alamat email baru sama dengan email saat ini.",
   "app.account.email.taken": "Alamat email ini sudah digunakan oleh akun lain.",
   "app.account.email.reauthRequired":
@@ -1414,8 +1431,7 @@ export const id = {
   "app.org.pickLead": "Halo, {name}.",
   "app.org.firstTitle": "Buat organisasi pertama Anda",
   "app.org.createTitle": "Buat organisasi",
-  "app.org.createLead":
-    "Workspace penerbit",
+  "app.org.createLead": "Workspace penerbit",
   "app.org.formTitle": "Profil organisasi baru",
   "app.org.formLead": "Identitas & mata uang",
   "app.org.summaryTitle": "Yang Anda dapatkan",
@@ -1428,8 +1444,7 @@ export const id = {
   "app.org.summaryQuotaLabel": "Kuota paket gratis",
   "app.org.summaryQuotaValue": "{count} dari {max} organisasi dipakai",
   "app.org.summaryQuotaUnlimited": "Tanpa batas organisasi",
-  "app.org.summaryNote":
-    "Mata uang terkunci setelah transaksi pertama.",
+  "app.org.summaryNote": "Mata uang terkunci setelah transaksi pertama.",
   "app.org.name": "Nama organisasi",
   "app.org.nameHint": "Nama publik organisasi",
   "app.org.nameError": "Isi nama organisasi, minimal 2 karakter.",
@@ -1446,15 +1461,12 @@ export const id = {
     "Konfirmasi alamat email Anda terlebih dahulu sebelum membuat organisasi.",
   "app.org.limitReached": "Anda sudah mencapai batas maksimal 3 organisasi pada paket gratis.",
   "app.org.currency": "Mata uang penagihan",
-  "app.org.currencyHint":
-    "Terkunci setelah transaksi pertama.",
-  "app.org.welcomeNote":
-    "Bonus 10 sertifikat gratis (1x per akun).",
+  "app.org.currencyHint": "Terkunci setelah transaksi pertama.",
+  "app.org.welcomeNote": "Bonus 10 sertifikat gratis (1x per akun).",
   "app.org.createFailed": "Organisasi belum tersimpan. Coba lagi sebentar lagi.",
   "app.access.title": "Anda belum tergabung di organisasi",
   "app.access.greeting": "Halo, {name}",
-  "app.access.lead":
-    "Sertifikat & workspace",
+  "app.access.lead": "Sertifikat & workspace",
   "app.access.accountSettings": "Pengaturan akun",
   "app.access.help": "Bantuan",
   "app.access.summaryLabel": "Ringkasan akun",
@@ -1468,8 +1480,7 @@ export const id = {
   "app.access.statEmailPending": "Menunggu verifikasi",
   "app.access.emailVerified": "Email terkonfirmasi",
   "app.access.inviteTitle": "Gabung ke organisasi",
-  "app.access.inviteBody":
-    "Tempel tautan atau kode undangan.",
+  "app.access.inviteBody": "Tempel tautan atau kode undangan.",
   "app.access.inviteInputLabel": "Tautan atau kode undangan",
   "app.access.invitePlaceholder": "Tempel tautan /invite/... atau kode",
   "app.access.inviteOpen": "Buka undangan",
@@ -1477,34 +1488,28 @@ export const id = {
     "Tautan atau kode undangan tidak valid. Periksa kembali dari pengelola.",
   "app.access.inviteNote": "Berlaku 7 hari.",
   "app.access.issuerTitle": "Terbitkan sendiri",
-  "app.access.issuerBody":
-    "Aktifkan akses penerbit (gratis).",
+  "app.access.issuerBody": "Aktifkan akses penerbit (gratis).",
   "app.access.activate": "Aktifkan akses penerbit",
   "app.access.activating": "Mengaktifkan…",
   "app.access.failed": "Akses penerbit belum aktif. Coba lagi sebentar lagi.",
   "app.access.recipientTitle": "Sertifikat saya",
-  "app.access.recipientBody":
-    "Sertifikat untuk email terkonfirmasi.",
+  "app.access.recipientBody": "Sertifikat untuk email terkonfirmasi.",
   "app.access.openMyCerts": "Buka sertifikat saya",
   "app.access.certCount": "{count} sertifikat",
   "app.access.certCountNone": "0 sertifikat",
   "app.access.certValid": "Sah",
   "app.access.certExpired": "Kedaluwarsa",
   "app.access.emailUnconfirmed": "Email belum terkonfirmasi",
-  "app.access.unconfirmedNote":
-    "Konfirmasi email untuk menampilkan sertifikat.",
+  "app.access.unconfirmedNote": "Konfirmasi email untuk menampilkan sertifikat.",
   "app.access.emptyCertsTitle": "Belum ada sertifikat untuk akun ini",
-  "app.access.emptyCertsLead":
-    "Belum ada sertifikat untuk {email}.",
+  "app.access.emptyCertsLead": "Belum ada sertifikat untuk {email}.",
   "app.access.verifyLink": "Cari sertifikat",
   "app.access.verifyTitle": "Cek keaslian sertifikat",
-  "app.access.verifyLead":
-    "Cek keaslian",
+  "app.access.verifyLead": "Cek keaslian",
   "app.access.verifyLabel": "Nomor atau tautan sertifikat",
   "app.access.verifyPlaceholder": "Contoh: UBIG-261223-001 atau tautan /cek/...",
   "app.access.verifySubmit": "Cek sekarang",
-  "app.access.verifyHint":
-    "Nomor sertifikat, QR, atau tautan.",
+  "app.access.verifyHint": "Nomor sertifikat, QR, atau tautan.",
   "app.access.quickLinksTitle": "Tautan cepat",
   "app.access.linkAccountTitle": "Profil & preferensi akun",
   "app.access.linkAccountDesc": "Profil, bahasa, zona waktu",
@@ -1515,12 +1520,10 @@ export const id = {
   "app.myCerts.title": "Sertifikat saya",
   "app.myCerts.lead": "{email}",
   "app.myCerts.unconfirmedTitle": "Konfirmasi email Anda terlebih dahulu",
-  "app.myCerts.unconfirmedLead":
-    "Konfirmasi {email} untuk melihat sertifikat.",
+  "app.myCerts.unconfirmedLead": "Konfirmasi {email} untuk melihat sertifikat.",
   "app.myCerts.goAccount": "Buka pengaturan akun",
   "app.myCerts.emptyTitle": "Belum ada sertifikat",
-  "app.myCerts.emptyLead":
-    "Belum ada sertifikat untuk {email}.",
+  "app.myCerts.emptyLead": "Belum ada sertifikat untuk {email}.",
   "app.myCerts.searchCta": "Cari berdasarkan nomor",
   "app.myCerts.backDashboard": "Kembali ke dashboard",
   "app.myCerts.retry": "Coba lagi",
@@ -1534,8 +1537,7 @@ export const id = {
   "app.myCerts.filterValid": "Sah",
   "app.myCerts.filterExpired": "Kedaluwarsa",
   "app.myCerts.noMatchesTitle": "Tidak ada sertifikat yang cocok",
-  "app.myCerts.noMatchesLead":
-    "Ubah kata kunci atau filter.",
+  "app.myCerts.noMatchesLead": "Ubah kata kunci atau filter.",
   "app.myCerts.resetFilters": "Reset filter",
   "app.myCerts.valid": "Sah",
   "app.myCerts.expired": "Kedaluwarsa",
@@ -1564,8 +1566,7 @@ export const id = {
   "app.start.upload.body": "PNG atau JPG tanpa nama.",
   "app.start.upload.action": "Unggah template",
   "app.start.layout.title": "Atur letak nama, nomor, dan QR",
-  "app.start.layout.body":
-    "Atur posisi data di editor.",
+  "app.start.layout.body": "Atur posisi data di editor.",
   "app.start.layout.action": "Buka template",
   "app.start.issue.title": "Terbitkan sertifikat pertama",
   "app.start.issue.body": "Unggah data lalu terbitkan.",
@@ -1593,12 +1594,10 @@ export const id = {
   "app.chart.caption": "Sertifikat terbit per bulan",
   "app.chart.month": "Bulan",
   "app.chart.count": "Jumlah",
-  "app.chart.empty":
-    "Belum ada data.",
+  "app.chart.empty": "Belum ada data.",
   "app.recent.title": "Sertifikat terbaru",
   "app.recent.all": "Lihat semua",
-  "app.recent.empty":
-    "Belum ada sertifikat.",
+  "app.recent.empty": "Belum ada sertifikat.",
   "app.recent.valid": "Sah",
   "app.recent.expired": "Masa berlaku habis",
   "app.shelf.title": "Template terakhir",
@@ -1639,8 +1638,7 @@ export const id = {
   "app.error.save": "Perubahan belum tersimpan. Coba lagi sebentar lagi.",
   "app.error.delete": "Gagal menghapus. Coba lagi sebentar lagi.",
   "app.error.forbidden": "Peran Anda di organisasi ini tidak bisa melakukan ini.",
-  "app.recipients.lead":
-    "Daftar penerima",
+  "app.recipients.lead": "Daftar penerima",
   "app.recipients.search": "Cari nama, email, organisasi, atau kota",
   "app.recipients.add": "Tambah penerima",
   "app.recipients.addTitle": "Tambah penerima",
@@ -1667,15 +1665,12 @@ export const id = {
   "app.recipients.saved": "Data penerima disimpan.",
   "app.recipients.deleted": "Penerima dihapus.",
   "app.recipients.deleteTitle": "Hapus penerima?",
-  "app.recipients.deleteBody":
-    "Hapus {name}? Sertifikat lama tetap sah.",
+  "app.recipients.deleteBody": "Hapus {name}? Sertifikat lama tetap sah.",
   "app.recipients.emptyTitle": "Belum ada penerima",
-  "app.recipients.emptyBody":
-    "Belum ada penerima.",
+  "app.recipients.emptyBody": "Belum ada penerima.",
   "app.recipients.import.open": "Impor Excel",
   "app.recipients.import.title": "Impor penerima dari Excel",
-  "app.recipients.import.lead":
-    "Baris pertama = judul kolom.",
+  "app.recipients.import.lead": "Baris pertama = judul kolom.",
   "app.recipients.import.columns":
     "Nama (wajib), Email, Telepon, Organisasi, Pekerjaan, Tanggal Lahir, Alamat, Kota, Catatan.",
   "app.recipients.import.template": "Unduh contoh",
@@ -1716,8 +1711,7 @@ export const id = {
   "app.recipients.select.clear": "Batal pilih",
   "app.recipients.bulkDelete.action": "Hapus terpilih",
   "app.recipients.bulkDelete.title": "Hapus {count} penerima terpilih?",
-  "app.recipients.bulkDelete.body":
-    "Hapus {count} penerima? Sertifikat lama tetap utuh.",
+  "app.recipients.bulkDelete.body": "Hapus {count} penerima? Sertifikat lama tetap utuh.",
   "app.recipients.bulkDelete.done": "{count} penerima dihapus.",
   "app.team.lead": "Anggota & peran",
   "app.team.members": "Anggota",
@@ -1730,8 +1724,7 @@ export const id = {
   "app.team.roleChanged": "{name} sekarang {role}.",
   "app.team.remove": "Keluarkan dari tim",
   "app.team.removeTitle": "Keluarkan anggota?",
-  "app.team.removeBody":
-    "Keluarkan {name} dari organisasi?",
+  "app.team.removeBody": "Keluarkan {name} dari organisasi?",
   "app.team.leave": "Keluar dari organisasi",
   "app.team.leaveShort": "Keluar",
   "app.team.leaveTitle": "Keluar dari organisasi ini?",
@@ -1741,12 +1734,10 @@ export const id = {
   "app.team.removedWithRevoke":
     "{name} dikeluarkan dari tim dan {count} tautan undangan aktif dicabut.",
   "app.team.revokeInvitesOnRemove": "Cabut juga {count} tautan undangan aktif",
-  "app.team.revokeInvitesOnRemoveHint":
-    "Cabut akses tautan undangan lama.",
+  "app.team.revokeInvitesOnRemoveHint": "Cabut akses tautan undangan lama.",
   "app.team.invite": "Undang anggota",
   "app.team.inviteTitle": "Undang anggota",
-  "app.team.inviteLead":
-    "Berlaku 7 hari.",
+  "app.team.inviteLead": "Berlaku 7 hari.",
   "app.team.inviteRole": "Peran",
   "app.team.createLink": "Buat tautan",
   "app.team.inviteEmailLabel": "Email undangan (opsional)",
@@ -1773,12 +1764,9 @@ export const id = {
   "app.team.prunedInvites": "{count} tautan lama dihapus.",
   "app.team.rolesTitle": "Peran di organisasi",
   "app.team.roleInfo.owner": "Akses penuh.",
-  "app.team.roleInfo.manager":
-    "Kelola template, terbit, penerima, tim.",
-  "app.team.roleInfo.staff":
-    "Terbit, kirim sertifikat, kelola penerima.",
-  "app.settings.lead":
-    "Profil organisasi",
+  "app.team.roleInfo.manager": "Kelola template, terbit, penerima, tim.",
+  "app.team.roleInfo.staff": "Terbit, kirim sertifikat, kelola penerima.",
+  "app.settings.lead": "Profil organisasi",
   "app.settings.profileTitle": "Profil organisasi",
   "app.settings.profileLead": "Nama & logo",
   "app.settings.logoTitle": "Logo",
@@ -1807,22 +1795,18 @@ export const id = {
   "app.settings.address": "Alamat dashboard",
   "app.settings.members": "Anggota tim",
   "app.settings.created": "Dibuat",
-  "app.settings.slugNote":
-    "Slug tetap permanen.",
-  "app.certs.lead":
-    "Sertifikat terbit",
+  "app.settings.slugNote": "Slug tetap permanen.",
+  "app.certs.lead": "Sertifikat terbit",
   "app.certs.search": "Cari nama penerima, nomor, kode cek, atau kelompok",
   "app.certs.filter.template": "Template",
   "app.certs.filter.allTemplates": "Semua template",
   "app.certs.filter.status": "Status",
   "app.certs.filter.allStatus": "Semua status",
   "app.batch.sectionTitle": "Nama kelompok",
-  "app.batch.sectionLead":
-    "Opsional.",
+  "app.batch.sectionLead": "Opsional.",
   "app.batch.fieldLabel": "Nama kelompok / kegiatan",
   "app.batch.placeholder": "mis. Kunjungan SMKN 1 Malang - Des 2026",
-  "app.batch.fieldHint":
-    "Opsional",
+  "app.batch.fieldHint": "Opsional",
   "app.batch.reviewLabel": "Kelompok",
   "app.batch.filterLabel": "Filter kelompok",
   "app.batch.allBatches": "Semua kelompok",
@@ -1841,8 +1825,7 @@ export const id = {
   "app.batch.nameAction": "Beri nama kelompok",
   "app.batch.renameAction": "Ubah nama kelompok",
   "app.batch.renameTitle": "Nama kelompok sertifikat",
-  "app.batch.renameLead":
-    "Kelompok untuk {count} sertifikat.",
+  "app.batch.renameLead": "Kelompok untuk {count} sertifikat.",
   "app.batch.renameHint": "Kosongkan untuk menghapus.",
   "app.batch.save": "Simpan nama",
   "app.batch.renameSaved": '{count} sertifikat dikelompokkan ke "{name}".',
@@ -1851,8 +1834,7 @@ export const id = {
   "app.certs.noMatch": "Tidak ada sertifikat yang cocok",
   "app.certs.clearFilters": "Hapus filter",
   "app.certs.emptyTitle": "Belum ada sertifikat",
-  "app.certs.emptyBody":
-    "Belum ada sertifikat.",
+  "app.certs.emptyBody": "Belum ada sertifikat.",
   "app.certs.until": "berlaku s.d. {date}",
   "app.certs.noExpiry": "tanpa masa berlaku",
   "app.certs.open": "Buka halaman cek",
@@ -1867,8 +1849,7 @@ export const id = {
   "app.certs.select.print": "Unduh / Cetak PDF",
   "app.certs.select.delete": "Hapus dipilih",
   "app.certs.bulkDelete.title": "Hapus {count} sertifikat?",
-  "app.certs.bulkDelete.body":
-    "Hapus permanen sertifikat & file terpilih?",
+  "app.certs.bulkDelete.body": "Hapus permanen sertifikat & file terpilih?",
   "app.certs.bulkDelete.confirm": "Hapus {count} sertifikat",
   "app.certs.bulkDelete.progress": "Menghapus {done} dari {total} sertifikat…",
   "app.certs.bulkDelete.done": "{count} sertifikat dihapus.",
@@ -1879,8 +1860,7 @@ export const id = {
   "app.certs.bulkDelete.retry": "Ulangi yang gagal ({count})",
   "app.certs.bulkRerender.button": "Render ulang",
   "app.certs.bulkRerender.title": "Render ulang {count} sertifikat?",
-  "app.certs.bulkRerender.body":
-    "Render ulang dengan layout terbaru. Nomor & QR tetap.",
+  "app.certs.bulkRerender.body": "Render ulang dengan layout terbaru. Nomor & QR tetap.",
   "app.certs.bulkRerender.confirm": "Render ulang {count} sertifikat",
   "app.certs.bulkRerender.progress": "Merender ulang {done} dari {total} sertifikat…",
   "app.certs.bulkRerender.stop": "Hentikan",
@@ -1935,13 +1915,10 @@ export const id = {
   "app.print.color.color": "Berwarna",
   "app.print.color.monochrome": "Hitam putih",
   "app.print.title": "Versi cetak untuk kertas blanko",
-  "app.print.lead":
-    "Cetak isi di atas kertas blanko.",
+  "app.print.lead": "Cetak isi di atas kertas blanko.",
   "app.print.full.title": "Unduh PDF sertifikat utuh",
-  "app.print.full.lead":
-    "PDF lengkap dengan desain & TTD.",
-  "app.print.full.tip":
-    "Proses di browser",
+  "app.print.full.lead": "PDF lengkap dengan desain & TTD.",
+  "app.print.full.tip": "Proses di browser",
   "app.print.full.download": "Unduh PDF utuh",
   "app.print.full.done": "PDF utuh siap: {pages} halaman.",
   "app.print.full.doneSeparate":
@@ -1952,8 +1929,7 @@ export const id = {
   "app.print.back": "Belakang / halaman nilai saja (1 file PDF)",
   "app.print.separate": "Depan & belakang terpisah (2 file PDF: depan sendiri, belakang sendiri)",
   "app.print.both": "Depan & belakang digabung (1 file PDF, untuk cetak bolak-balik)",
-  "app.print.tip":
-    "Uji 1 lembar dulu bila perlu.",
+  "app.print.tip": "Uji 1 lembar dulu bila perlu.",
   "app.print.download": "Unduh PDF cetak",
   "app.print.preparing": "Menyiapkan data…",
   "app.print.working": "Menggambar {done} dari {total} halaman…",
@@ -1964,8 +1940,7 @@ export const id = {
   "app.print.noBack": "Sertifikat yang dipilih tidak memiliki halaman belakang/nilai.",
   "app.print.redownloadFront": "Unduh depan ({pages} hal)",
   "app.print.redownloadBack": "Unduh belakang ({pages} hal)",
-  "app.print.separateHint":
-    "Klik di bawah jika file kedua tertahan.",
+  "app.print.separateHint": "Klik di bawah jika file kedua tertahan.",
   "app.print.skipped":
     "{count} sertifikat dilewati karena datanya tidak bisa digambar ulang: {numbers}",
   "app.print.failed": "Gagal membuat PDF cetak.",
@@ -1975,8 +1950,7 @@ export const id = {
   "app.certs.emailSent": "Terkirim",
   "app.certs.emailSentAt": "Email terkirim pada {date}",
   "app.certs.deleteTitle": "Hapus sertifikat?",
-  "app.certs.deleteBody":
-    "Hapus permanen {number}?",
+  "app.certs.deleteBody": "Hapus permanen {number}?",
   "app.certs.deleted": "Sertifikat dihapus.",
   "app.certs.deleteStorageFailed":
     "File sertifikat gagal dihapus dari penyimpanan, sehingga data sertifikat belum dihapus. Silakan coba lagi.",
@@ -1993,18 +1967,14 @@ export const id = {
   "app.certs.send.submit": "Kirim",
   "app.certs.send.done": "Sertifikat dikirim ke {email}.",
   "app.certs.send.failed": "Email belum terkirim. Periksa alamatnya atau coba lagi sebentar lagi.",
-  "app.templates.lead":
-    "Desain sertifikat",
+  "app.templates.lead": "Desain sertifikat",
   "app.templates.search": "Cari nama atau kategori template",
   "app.templates.emptyTitle": "Belum ada template",
-  "app.templates.emptyBody":
-    "Belum ada template.",
+  "app.templates.emptyBody": "Belum ada template.",
   "app.templates.newTitle": "Template baru",
-  "app.templates.newLead":
-    "Unggah desain",
+  "app.templates.newLead": "Unggah desain",
   "app.templates.editTitle": "Ubah info template",
-  "app.templates.editLead":
-    "Metadata template",
+  "app.templates.editLead": "Metadata template",
   "app.templates.name": "Nama template",
   "app.templates.namePlaceholder": "contoh: Sertifikat Pelatihan Dasar",
   "app.templates.nameError": "Isi nama template.",
@@ -2036,8 +2006,7 @@ export const id = {
   "app.templates.finishLayout": "Selesaikan letak data",
   "app.templates.openEditor": "Buka editor {name}",
   "app.templates.deleteTitle": "Hapus template?",
-  "app.templates.deleteBody":
-    "Hapus {name}? Sertifikat lama tetap sah.",
+  "app.templates.deleteBody": "Hapus {name}? Sertifikat lama tetap sah.",
   "app.templates.deleted": "Template dihapus.",
   "app.editor.metaTitle": "Atur letak: {name}",
   "app.editor.back": "Kembali ke daftar template",
@@ -2047,32 +2016,26 @@ export const id = {
   "app.editor.tab.qr": "QR",
   "app.editor.tab.settings": "Atur",
   "app.editor.print.title": "Cetak di kertas blanko",
-  "app.editor.print.lead":
-    "Khusus kertas blanko.",
+  "app.editor.print.lead": "Khusus kertas blanko.",
   "app.editor.print.monochrome": "Cetak semua teks dan garis hitam",
   "app.editor.print.colorLabel": "Warna cetak default",
   "app.editor.print.color": "Berwarna",
   "app.editor.print.monochromeOption": "Hitam putih",
-  "app.editor.print.colorHint":
-    "Default unduhan blanko.",
+  "app.editor.print.colorHint": "Default unduhan blanko.",
   "app.editor.print.offsetX": "Geser ke kanan (mm)",
   "app.editor.print.offsetY": "Geser ke bawah (mm)",
-  "app.editor.print.offsetHint":
-    "Negatif = kiri/atas.",
+  "app.editor.print.offsetHint": "Negatif = kiri/atas.",
   "app.editor.print.calibration": "Unduh halaman uji kalibrasi",
-  "app.editor.print.calibrationHint":
-    "Uji cetak 1 lembar.",
+  "app.editor.print.calibrationHint": "Uji cetak 1 lembar.",
   "app.editor.print.calibrationFailed": "Gagal membuat halaman uji.",
   "app.editor.print.save": "Simpan pengaturan cetak",
   "app.editor.print.saved": "Pengaturan cetak disimpan.",
   "app.editor.print.saveFailed": "Gagal menyimpan pengaturan cetak.",
   "app.editor.numbering.title": "Penomoran sertifikat",
-  "app.editor.numbering.lead":
-    "Format penomoran",
+  "app.editor.numbering.lead": "Format penomoran",
   "app.editor.numbering.modeDefault": "Default organisasi",
   "app.editor.numbering.modeCustom": "Pola kustom",
-  "app.editor.numbering.defaultHint":
-    "Reset 001 tiap hari.",
+  "app.editor.numbering.defaultHint": "Reset 001 tiap hari.",
   "app.editor.numbering.pattern": "Pola nomor",
   "app.editor.numbering.reset": "Reset nomor urut",
   "app.editor.numbering.resetYearly": "Setiap tahun",
@@ -2104,27 +2067,21 @@ export const id = {
   "app.editor.moreActions": "Aksi lainnya",
   "app.actions.more": "Lainnya",
   "app.editor.leaveTitle": "Keluar tanpa menyimpan?",
-  "app.editor.leaveBody":
-    "Perubahan belum disimpan akan hilang.",
+  "app.editor.leaveBody": "Perubahan belum disimpan akan hilang.",
   "app.editor.leaveConfirm": "Keluar",
-  "app.templates.replacePictureHint":
-    "Kosongkan untuk tetap memakai gambar lama.",
+  "app.templates.replacePictureHint": "Kosongkan untuk tetap memakai gambar lama.",
   "app.templates.keepCurrentPicture": "Klik untuk ganti gambar saat ini",
-  "app.issue.lead":
-    "Penerbitan sertifikat",
-  "app.issue.noTemplate":
-    "Atur layout template dulu.",
+  "app.issue.lead": "Penerbitan sertifikat",
+  "app.issue.noTemplate": "Atur layout template dulu.",
   "app.issue.finishTemplate": "Buka template",
-  "app.issue.howNote":
-    "QR verifikasi otomatis",
+  "app.issue.howNote": "QR verifikasi otomatis",
   "app.error.load": "Data belum bisa dimuat. Coba lagi sebentar lagi.",
   "app.account.photo.change": "Ganti foto",
   "app.account.photo.remove": "Hapus foto",
   "app.account.photo.removed": "Foto profil dihapus.",
   "app.account.photo.saving": "Menyimpan foto…",
   "app.editor.preview.title": "Pratinjau sertifikat",
-  "app.editor.preview.lead":
-    "Pratinjau langsung",
+  "app.editor.preview.lead": "Pratinjau langsung",
   "app.editor.preview.sides": "Halaman sertifikat",
   "app.editor.preview.front": "Sertifikat",
   "app.editor.preview.back": "Halaman nilai",
@@ -2133,8 +2090,7 @@ export const id = {
   "app.editor.preview.overflow":
     "Teks terlalu panjang untuk kotaknya: {layers}. Lebarkan kotaknya atau kecilkan hurufnya.",
   "app.editor.preview.alt": "Pratinjau sertifikat {name} dengan data contoh",
-  "app.editor.preview.sample":
-    "Contoh: {name}.",
+  "app.editor.preview.sample": "Contoh: {name}.",
   "app.editor.preview.download": "Unduh contoh",
   "app.editor.preview.modeLabel": "Mode pratinjau",
   "app.editor.preview.modeFull": "Penuh",
@@ -2151,10 +2107,8 @@ export const id = {
   "app.certs.panel.alt": "Sertifikat atas nama {name}",
   "app.certs.panel.noImage": "Gambar sertifikat belum tersedia.",
   "app.certs.panel.checkLink": "Tautan cek publik",
-  "app.certs.panel.checkHint":
-    "Tautan publik",
-  "app.issue.pageLead":
-    "Wizard penerbitan",
+  "app.certs.panel.checkHint": "Tautan publik",
+  "app.issue.pageLead": "Wizard penerbitan",
   "app.issue.backToIssues": "Kembali",
   "app.issue.wizardStep.template": "Template",
   "app.issue.wizardStep.recipients": "Penerima",
@@ -2176,8 +2130,7 @@ export const id = {
   "app.issue.source.pasteHint": "Tempel dari spreadsheet.",
   "app.issue.source.manual": "Ketik manual",
   "app.issue.source.manualHint": "Input satu per satu.",
-  "app.issue.list.empty":
-    "Belum ada penerima tersimpan.",
+  "app.issue.list.empty": "Belum ada penerima tersimpan.",
   "app.issue.list.manage": "Kelola penerima",
   "app.issue.list.search": "Cari nama, email, atau instansi",
   "app.issue.list.picked": "{count} dari {total} dipilih",
@@ -2185,10 +2138,8 @@ export const id = {
   "app.issue.list.pickMatches": "Pilih semua hasil pencarian ({count})",
   "app.issue.list.noMatch": "Tidak ada penerima yang cocok.",
   "app.issue.excel.drop": "Seret file Excel ke sini, atau klik untuk memilih",
-  "app.issue.excel.dropHint":
-    ".xlsx, .xls, .csv · maks. 2.000 baris",
-  "app.issue.excel.templateHint":
-    "Unduh contoh .xlsx",
+  "app.issue.excel.dropHint": ".xlsx, .xls, .csv · maks. 2.000 baris",
+  "app.issue.excel.templateHint": "Unduh contoh .xlsx",
   "app.issue.excel.download": "Unduh contoh Excel",
   "app.issue.excel.tooBig": "File lebih dari 5 MB. Pecah jadi beberapa file.",
   "app.issue.excel.empty": "File tidak berisi data. Pastikan baris pertama berisi judul kolom.",
@@ -2199,8 +2150,7 @@ export const id = {
   "app.issue.excel.rows": "{count} baris · {columns} kolom",
   "app.issue.excel.replace": "Ganti file",
   "app.issue.excel.mapTitle": "Cocokkan kolom",
-  "app.issue.excel.mapLead":
-    "* wajib diisi.",
+  "app.issue.excel.mapLead": "* wajib diisi.",
   "app.issue.excel.colValue": "Data di sertifikat",
   "app.issue.excel.colColumn": "Kolom",
   "app.issue.excel.colExample": "Contoh baris pertama",
@@ -2254,8 +2204,7 @@ export const id = {
     "Nama penerima mencapai ukuran font minimum dan dipotong dengan elipsis (…) agar tetap satu baris.",
   "app.issue.serverValidationFailed":
     "Validasi data penerbitan di server gagal. Periksa pilihan data Anda.",
-  "app.issue.manual.lead":
-    "Enter untuk tambah baris.",
+  "app.issue.manual.lead": "Enter untuk tambah baris.",
   "app.issue.manual.name": "Nama lengkap",
   "app.issue.manual.email": "Email",
   "app.issue.manual.namePlaceholder": "contoh: Rina Kartika Sari",
@@ -2264,10 +2213,8 @@ export const id = {
   "app.issue.manual.remove": "Hapus penerima {n}",
   "app.issue.manual.add": "Tambah penerima",
   "app.issue.details.datesTitle": "Tanggal",
-  "app.issue.details.datesLead":
-    "Tanggal & masa berlaku",
-  "app.issue.details.datesFromLead":
-    "Terbit: {field}.",
+  "app.issue.details.datesLead": "Tanggal & masa berlaku",
+  "app.issue.details.datesFromLead": "Terbit: {field}.",
   "app.issue.details.issueDateFromExcel": "Mengikuti kolom {field}",
   "app.issue.details.issueDate": "Tanggal terbit",
   "app.issue.details.validity": "Masa berlaku",
@@ -2279,8 +2226,7 @@ export const id = {
   "app.issue.details.format": "Format tanggal di sertifikat",
   "app.issue.details.validUntil": "Berlaku sampai {date}",
   "app.issue.details.numberTitle": "Nomor sertifikat",
-  "app.issue.details.numberAuto":
-    "Format: {KODE}-{YYMMDD}-{001}",
+  "app.issue.details.numberAuto": "Format: {KODE}-{YYMMDD}-{001}",
   "app.issue.details.numberPattern": "Dibuat otomatis mengikuti format template: {pattern}",
   "app.issue.details.numberExcel":
     'Diambil dari kolom "{column}". Baris yang kosong dibuatkan nomor otomatis.',
@@ -2289,20 +2235,16 @@ export const id = {
   "app.issue.details.descriptionHint": "Opsional.",
   "app.issue.details.descriptionExcel": "Dipakai untuk baris yang kolom keterangannya kosong.",
   "app.issue.details.customTitle": "Isi template",
-  "app.issue.details.customLead":
-    "Field tambahan",
+  "app.issue.details.customLead": "Field tambahan",
   "app.issue.details.scoresTitle": "Nilai",
   "app.issue.details.scoresLead": "Nilai peserta",
   "app.issue.details.recipient": "Penerima",
   "app.issue.details.scoreOf": "{field} untuk {name}",
-  "app.issue.details.excelNote":
-    "Diambil dari file Excel.",
+  "app.issue.details.excelNote": "Diambil dari file Excel.",
   "app.issue.details.signaturesTitle": "Tanda tangan",
-  "app.issue.details.signaturesLead":
-    "Tanda tangan digital",
+  "app.issue.details.signaturesLead": "Tanda tangan digital",
   "app.issue.details.includeSignatures": "Sertakan tanda tangan digital",
-  "app.issue.details.includeSignaturesHint":
-    "Matikan untuk TTD manual.",
+  "app.issue.details.includeSignaturesHint": "Matikan untuk TTD manual.",
   "app.issue.review.signatures": "Tanda tangan",
   "app.issue.review.signaturesOn": "Disertakan",
   "app.issue.review.signaturesOff": "Tanpa tanda tangan",
@@ -2320,18 +2262,14 @@ export const id = {
   "app.issue.review.more": "dan {count} lainnya.",
   "app.issue.review.fixExcel": "Perbaiki filenya lalu unggah ulang di langkah Penerima.",
   "app.issue.review.fixPaste": "Perbaiki datanya lalu tempel ulang di langkah Penerima.",
-  "app.issue.review.keepOpen":
-    "Jangan tutup tab hingga selesai.",
+  "app.issue.review.keepOpen": "Jangan tutup tab hingga selesai.",
   "app.issue.review.previewAlt": "Pratinjau sertifikat {name}",
-  "app.issue.review.previewNote":
-    "Pratinjau data asli.",
-  "app.issue.review.previewNotePrint":
-    "Pratinjau cetak blanko.",
+  "app.issue.review.previewNote": "Pratinjau data asli.",
+  "app.issue.review.previewNotePrint": "Pratinjau cetak blanko.",
   "app.issue.review.longestLabel": "Cek teks terpanjang:",
   "app.issue.review.longestChip": "{field} (#{row})",
   "app.issue.review.distributionTitle": "Ringkasan data unik",
-  "app.issue.review.distributionHint":
-    "Ringkasan kategori",
+  "app.issue.review.distributionHint": "Ringkasan kategori",
   "app.issue.review.duplicateNumbersTitle": "{count} nomor sertifikat sudah terdaftar",
   "app.issue.review.duplicateNumbersBody":
     "Nomor berikut sudah ada di database dan akan gagal saat terbit: {sample}. Hapus batch lama terlebih dahulu atau ganti nomornya.",
@@ -2345,8 +2283,7 @@ export const id = {
   "app.issue.run.keepOpen": "Jangan tutup atau muat ulang tab ini sampai selesai.",
   "app.issue.run.done": "{count} dari {total} sertifikat terbit",
   "app.issue.run.none": "Tidak ada sertifikat yang terbit",
-  "app.issue.run.doneLead":
-    "Siap dikirim",
+  "app.issue.run.doneLead": "Siap dikirim",
   "app.issue.run.failed": "{count} gagal:",
   "app.issue.run.warnings": "{count} catatan",
   "app.issue.run.see": "Lihat sertifikat",
@@ -2375,8 +2312,7 @@ export const id = {
   "app.issue.back": "Sebelumnya",
   "app.issue.next": "Lanjut",
   "app.issue.submit": "Terbitkan {count} sertifikat",
-  "app.issue.details.fallbackHint":
-    "Kosongkan = teks bawaan.",
+  "app.issue.details.fallbackHint": "Kosongkan = teks bawaan.",
   "app.lightbox.open": "Klik untuk memperbesar",
   "app.lightbox.zoomIn": "Perbesar",
   "app.lightbox.zoomOut": "Perkecil",
@@ -2384,20 +2320,17 @@ export const id = {
   "app.lightbox.actual": "Ukuran asli (100%)",
   "app.lightbox.help":
     "Seret untuk menggeser · + / − untuk zoom · 0 muat di layar · klik ganda 100% · Esc tutup",
-  "app.issue.details.numberLead":
-    "Nomor otomatis",
+  "app.issue.details.numberLead": "Nomor otomatis",
   "app.issue.details.numberCertificate": "Nomor sertifikat",
   "app.issue.templates.title": "Mulai dari template",
-  "app.issue.templates.lead":
-    "Pilih template",
+  "app.issue.templates.lead": "Pilih template",
   "app.issue.templates.manage": "Kelola template",
   "app.issue.templates.useNamed": "Terbitkan dengan template {name}",
   "app.issue.templates.issued": "{count} terbit",
   "app.issue.templates.unused": "Belum pernah dipakai",
   "app.issue.templates.more": "{count} template lainnya",
   "app.issue.templates.moreBody": "Lihat semua template",
-  "app.issue.templates.notReady":
-    "{count} template belum siap.",
+  "app.issue.templates.notReady": "{count} template belum siap.",
   "app.issue.history.title": "Riwayat penerbitan",
   "app.issue.history.lead": "Riwayat batch",
   "app.issue.history.emptyTitle": "Belum ada penerbitan",

@@ -6,28 +6,30 @@ stages:
   - notify
 
 variables:
-  DEPLOY_PATH: "/www/wwwroot/Certify"
-  DEPLOY_HOST: "192.168.1.105"
-  DEPLOY_USER: "root"
-  APP_NAME: "Sertifikat"
-  APP_PORT: "3000"
+  # Registry host, project deploy host/user and image paths come from CI/CD variables
+  # (Settings -> CI/CD -> Variables): REGISTRY_HOST, DEPLOY_HOST, DEPLOY_USER.
   # Keep the pnpm store inside the project so the runner cache can reuse it.
   PNPM_STORE_DIR: "$CI_PROJECT_DIR/.pnpm-store"
+  # Docker-in-Docker (privileged runner on server5) for the image build jobs.
+  DOCKER_TLS_CERTDIR: "/certs"
+  DOCKER_HOST: "tcp://docker:2376"
+  DOCKER_TLS_VERIFY: "1"
+  DOCKER_CERT_PATH: "/certs/client"
 
 default:
   tags:
-    - nodejs
+    - server5
   interruptible: true
   timeout: 15m
 
 # Checks (install, lint, typecheck, test) always run unconditionally on main. On merge requests
 # and branches without an open MR, they run only when code, config, or CI files change so
 # doc-only edits (README, docs/, CLAUDE.md, .claude/, etc.) skip unnecessary check pipelines.
-# Build and deploy remain main-only.
+# Build and deploy run on main (production), dev (Certivo-Dev) and sertifikat (Sertifikat).
 .check_rules:
   rules: &check_rules
     - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "sertifikat"'
     - if: '$CI_COMMIT_BRANCH == "dev"'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       changes: &code_changes
@@ -46,6 +48,9 @@ default:
         - tailwind.config.mjs
         - components.json
         - ecosystem.config.js
+        - Dockerfile
+        - docker-compose.yml
+        - .dockerignore
         - .nvmrc
         - .gitlab-ci.yml
         - "*.ts"
@@ -56,16 +61,21 @@ default:
     - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS == null'
       changes: *code_changes
 
-# pnpm on the shell runner: use an installed pnpm, otherwise enable the version pinned in
-# package.json ("packageManager") through corepack, which ships with Node 24.
+# pnpm inside the node:24-bookworm job image: enable the version pinned in package.json
+# ("packageManager") through corepack, or fall back to a global install if corepack is absent.
 .pnpm_setup:
+  image: node:24-bookworm
   before_script:
-    - command -v node >/dev/null || { echo "node is required on the shell runner"; exit 1; }
+    - command -v node >/dev/null || { echo "node is required in the job image"; exit 1; }
     - export PATH="$HOME/.local/bin:$PATH"
     - |
       if ! command -v pnpm >/dev/null; then
-        mkdir -p "$HOME/.local/bin"
-        corepack enable pnpm --install-directory "$HOME/.local/bin" || { echo "pnpm is required (corepack failed)"; exit 1; }
+        if command -v corepack >/dev/null; then
+          mkdir -p "$HOME/.local/bin"
+          corepack enable pnpm --install-directory "$HOME/.local/bin" || { echo "pnpm is required (corepack failed)"; exit 1; }
+        else
+          npm install -g pnpm@10.34.5
+        fi
       fi
     - node -v
     - pnpm -v
@@ -80,7 +90,7 @@ default:
       fi
 
 # Per-job cache templates. Prefixing with $CI_COMMIT_REF_PROTECTED isolates protected
-# branches (main) from untrusted MR/feature caches; never cache .env* or secrets.
+# branches from untrusted MR/feature caches; never cache .env* or secrets.
 .cache_pnpm_store:
   cache: &cache_pnpm_store
     key:
@@ -128,30 +138,16 @@ default:
       - .tsbuildinfo
     policy: pull-push
 
-.cache_next:
-  cache: &cache_next
-    key:
-      files:
-        - pnpm-lock.yaml
-        - next.config.js
-      # Separate by branch so main & staging (both protected) never share .next/cache
-      # with different inlined NEXT_PUBLIC_* env values.
-      prefix: "next-cache-$CI_COMMIT_REF_SLUG"
-    paths:
-      - .next/cache/
-    policy: pull-push
-
 # ─────────────────────────────────────────────
 # INSTALL
 # ─────────────────────────────────────────────
 
 install:
   stage: install
+  extends: .pnpm_setup
   cache:
     - *cache_pnpm_store
     - *cache_node_modules_rw
-  before_script:
-    - !reference [.pnpm_setup, before_script]
   script:
     - pnpm install --frozen-lockfile --prefer-offline --store-dir "$PNPM_STORE_DIR"
     - echo "=== Checking Next.js dependency ==="
@@ -167,6 +163,7 @@ install:
 
 lint:
   stage: verify
+  image: node:24-bookworm
   timeout: 10m
   cache:
     - *cache_node_modules_ro
@@ -183,6 +180,7 @@ lint:
 
 typecheck:
   stage: verify
+  image: node:24-bookworm
   timeout: 10m
   cache:
     - *cache_node_modules_ro
@@ -201,6 +199,7 @@ typecheck:
 # Unit tests (Vitest; E2E runs locally, see docs/TESTING.md)
 test:
   stage: verify
+  image: node:24-bookworm
   timeout: 10m
   cache:
     - *cache_node_modules_ro
@@ -215,14 +214,19 @@ test:
   rules: *check_rules
 
 # ─────────────────────────────────────────────
-# BUILD
+# BUILD (Docker image)
 # ─────────────────────────────────────────────
 
+# Builds the multi-stage Dockerfile on the privileged dind runner and pushes the image
+# to registry.ubig.web.id. NEXT_PUBLIC_* values come from the branch env file, passed
+# to the build as a BuildKit secret so it never lands in an image layer.
 .build-base:
   stage: build
-  cache:
-    - *cache_node_modules_ro
-    - *cache_next
+  image: docker:29-cli
+  services:
+    - name: docker:29-dind
+      alias: docker
+  cache: []
   needs:
     - job: install
       artifacts: false
@@ -230,11 +234,8 @@ test:
     - job: typecheck
     - job: test
   before_script:
-    - !reference [.pnpm_setup, before_script]
-    - !reference [.ensure_deps, before_script]
-  script:
     - echo "=== Preparing environment (${ENV_FILE_VAR}) ==="
-    - ENV_FILE_PATH="${!ENV_FILE_VAR:-}"
+    - ENV_FILE_PATH="$(printenv "$ENV_FILE_VAR" 2>/dev/null || true)"
     - test -n "$ENV_FILE_PATH" || { echo "${ENV_FILE_VAR} is required"; exit 1; }
     - |
       if [ -f "$ENV_FILE_PATH" ]; then
@@ -244,54 +245,92 @@ test:
         exit 1
       fi
     - "test -s .env.production.local || { echo 'ERROR: .env.production.local is empty'; exit 1; }"
-
-    - echo "=== Building Next.js ==="
-    - pnpm build
-
-    - echo "=== Checking Next.js executable ==="
-    - test -f node_modules/next/dist/bin/next
-    - ls -lah node_modules/next/dist/bin/next
-
-    - echo "=== Checking Next.js build ==="
-    - test -d .next
-    - test -f .next/BUILD_ID
-    - ls -lah .next | head
-  artifacts:
-    paths:
-      - .next/
-      - ecosystem.config.js
-      - public/
-      - next.config.js
-      - package.json
-      - pnpm-lock.yaml
-      - .env.production.local
-    exclude:
-      - .next/cache/**
-      - .next/dev/**
-    expire_in: 1 hour
+    - test -n "${REGISTRY_HOST:-}" || { echo "REGISTRY_HOST is required"; exit 1; }
+    - test -n "${REGISTRY_USER:-}" || { echo "REGISTRY_USER is required"; exit 1; }
+    - test -n "${REGISTRY_PASSWORD:-}" || { echo "REGISTRY_PASSWORD is required"; exit 1; }
+    - echo "=== Checking Docker daemon ==="
+    - docker info >/dev/null
+    - echo "Registry: ${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}"
+  script:
+    - echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" -u "$REGISTRY_USER" --password-stdin
+    - docker build --secret id=env_file,src=.env.production.local -t "${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}" -t "${IMAGE_REF}:latest" .
+    - docker push "${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}"
+    - docker push "${IMAGE_REF}:latest"
 
 build:production:
   extends: .build-base
   variables:
     ENV_FILE_VAR: "ENV_PRODUCTION"
+    IMAGE_REF: "$REGISTRY_HOST/certivo"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
-build:staging:
+build:dev:
+  extends: .build-base
+  variables:
+    ENV_FILE_VAR: "ENV_DEV"
+    IMAGE_REF: "$REGISTRY_HOST/certivo-dev"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+
+build:sertifikat:
   extends: .build-base
   variables:
     ENV_FILE_VAR: "ENV_SERTIFIKAT"
+    IMAGE_REF: "$REGISTRY_HOST/sertifikat"
   rules:
-    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "sertifikat"'
 
 # ─────────────────────────────────────────────
-# DEPLOY
+# DEPLOY (Docker Compose over SSH)
 # ─────────────────────────────────────────────
+
+# Resolve deploy settings from the target's variable suffix ("" for production,
+# "_DEV" for Certivo-Dev, "_SERTIFIKAT" for Sertifikat). Suffixed GitLab variables
+# override the defaults; SSH credentials fall back to the unsuffixed variables so
+# every app on the same server shares one deploy key.
+.deploy-env:
+  before_script:
+    - |
+      SFX="${DEPLOY_SUFFIX:-}"
+      get() {
+        local n="$1$SFX" val
+        val="$(printenv "$n" 2>/dev/null || true)"
+        [ -n "$val" ] || val="$(printenv "$1" 2>/dev/null || true)"
+        [ -n "$val" ] || val="${2:-}"
+        printf '%s' "$val"
+      }
+      DEPLOY_HOST="$(get DEPLOY_HOST)"
+      DEPLOY_USER="$(get DEPLOY_USER)"
+      DEPLOY_PATH="$(get DEPLOY_PATH "$DEF_DEPLOY_PATH")"
+      APP_NAME="$(get APP_NAME "$DEF_APP_NAME")"
+      APP_PORT="$(get APP_PORT "$DEF_APP_PORT")"
+      IMAGE="$(get IMAGE "$DEF_IMAGE"):${CI_COMMIT_SHORT_SHA}"
+      SSH_KEY_FILE="$(get DEPLOY_SSH_KEY)"
+      SSH_OPTS="-o StrictHostKeyChecking=accept-new"
+      export DEPLOY_HOST DEPLOY_USER DEPLOY_PATH APP_NAME APP_PORT IMAGE SSH_KEY_FILE SSH_OPTS
+    - for v in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH APP_NAME APP_PORT IMAGE REGISTRY_HOST REGISTRY_USER REGISTRY_PASSWORD; do test -n "$(printenv "$v" 2>/dev/null || true)" || { echo "$v is required"; exit 1; }; done
+    - for cmd in rsync ssh; do command -v "$cmd" >/dev/null || { echo "$cmd is required in the deploy job"; exit 1; }; done
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+
+    - test -n "${SSH_KEY_FILE:-}" || { echo "DEPLOY_SSH_KEY${SFX} is required"; exit 1; }
+    - |
+      if [ -f "$SSH_KEY_FILE" ]; then
+        cp "$SSH_KEY_FILE" ~/.ssh/deploy_key
+      else
+        echo "ERROR: DEPLOY_SSH_KEY${SFX} must be a GitLab File variable (path to file)"
+        exit 1
+      fi
+    - chmod 600 ~/.ssh/deploy_key
+    - 'echo "Deploy: $APP_NAME -> $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH :$APP_PORT image=$IMAGE"'
 
 .deploy-base:
   stage: deploy
-  cache:
-    - *cache_node_modules_ro
+  image: docker:29-cli
+  tags:
+    - server5
+  cache: []
   interruptible: false
   timeout: 30m
   retry:
@@ -301,331 +340,155 @@ build:staging:
       - stuck_or_timeout_failure
       - scheduler_failure
   before_script:
-    - !reference [.pnpm_setup, before_script]
-    - !reference [.ensure_deps, before_script]
-    - for cmd in rsync ssh; do command -v "$cmd" >/dev/null || { echo "$cmd is required on the shell runner"; exit 1; }; done
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-
-    - test -n "${DEPLOY_SSH_KEY:-}" || { echo "DEPLOY_SSH_KEY is required"; exit 1; }
-    - |
-      if [ -f "$DEPLOY_SSH_KEY" ]; then
-        cp "$DEPLOY_SSH_KEY" ~/.ssh/deploy_key
-      else
-        echo "ERROR: DEPLOY_SSH_KEY must be a GitLab File variable (path to file)"
-        exit 1
-      fi
-    - chmod 600 ~/.ssh/deploy_key
-
-    - test -n "${DEPLOY_KNOWN_HOSTS:-}" || { echo "DEPLOY_KNOWN_HOSTS is required"; exit 1; }
-    - |
-      if [ -f "$DEPLOY_KNOWN_HOSTS" ]; then
-        cp "$DEPLOY_KNOWN_HOSTS" ~/.ssh/known_hosts
-      else
-        echo "ERROR: DEPLOY_KNOWN_HOSTS must be a GitLab File variable (path to file)"
-        exit 1
-      fi
-    - chmod 644 ~/.ssh/known_hosts
+    - apk add --no-cache openssh-client rsync
+    - !reference [.deploy-env, before_script]
   script:
+    - echo "=== Preparing environment (${ENV_FILE_VAR}) ==="
+    - ENV_FILE_PATH="$(printenv "$ENV_FILE_VAR" 2>/dev/null || true)"
+    - test -n "$ENV_FILE_PATH" || { echo "${ENV_FILE_VAR} is required"; exit 1; }
     - |
-      if [ "${DEPLOY_TARGET:-production}" = "staging" ]; then
-        DEPLOY_HOST="${DEPLOY_HOST_SERTIFIKAT:-192.168.1.105}"
-        DEPLOY_PATH="${DEPLOY_PATH_SERTIFIKAT:-/www/wwwroot/Sertifikat}"
-        APP_NAME="${APP_NAME_SERTIFIKAT:-Sertifikat-Dev}"
-        APP_PORT="${APP_PORT_SERTIFIKAT:-3001}"
+      if [ -f "$ENV_FILE_PATH" ]; then
+        cp "$ENV_FILE_PATH" .env.production.local
+      else
+        echo "ERROR: ${ENV_FILE_VAR} must be a GitLab File variable (path to file)"
+        exit 1
       fi
-      echo "Deploy target: ${DEPLOY_TARGET:-production} -> $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH ($APP_NAME :$APP_PORT)"
-    - echo "=== Checking deployment artifact ==="
-    - test -d .next
-    - test -f .next/BUILD_ID
-    - test -d node_modules
-    - test -d node_modules/next
-    - test -f node_modules/next/dist/bin/next
-    - test -f ecosystem.config.js
-    - test -d public
-    - test -f next.config.js
-    - test -f package.json
-    - test -f .env.production.local
-    - echo "Artifact validation OK"
+    - "test -s .env.production.local || { echo 'ERROR: .env.production.local is empty'; exit 1; }"
+    - ENV_SHA_LOCAL="$(sha256sum .env.production.local | awk '{print $1}')"
+    - 'echo "Env checksum: $ENV_SHA_LOCAL"'
+    - test -f docker-compose.yml
+    - test -f Dockerfile
+    - echo "Deploy artifact validation OK"
 
     - echo "=== Preparing deploy directory ==="
     - rm -rf deploy
     - mkdir -p deploy
-    - cp -a .next deploy/
-    - cp -a node_modules deploy/
-    - cp -a ecosystem.config.js deploy/
-    - cp -a public deploy/
-    - cp -a next.config.js deploy/
-    - cp -a package.json deploy/
-    - cp -a pnpm-lock.yaml deploy/
-    - echo "=== Deploy directory ==="
-    - du -sh deploy/.next
-    - du -sh deploy/node_modules
-    - du -sh deploy/public
+    - cp -a docker-compose.yml deploy/
+    - cp -a .env.production.local deploy/
+    - |
+      cat > deploy/.env.docker <<EOF
+      IMAGE=$IMAGE
+      APP_NAME=$APP_NAME
+      APP_PORT=$APP_PORT
+      EOF
     - ls -lah deploy
 
-    - ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "echo 'SSH connection OK'"
+    - ssh $SSH_OPTS -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "echo 'SSH connection OK'"
 
-    - echo "=== Syncing application ==="
+    - echo "=== Syncing compose files and environment ==="
     - |
-      rsync -az --delete \
-        --exclude='.next/cache' \
-        -e "ssh -i ~/.ssh/deploy_key" \
+      rsync -az \
+        --chmod=D755,F600 \
+        -e "ssh $SSH_OPTS -i ~/.ssh/deploy_key" \
         deploy/ \
         "$DEPLOY_USER@$DEPLOY_HOST:${DEPLOY_PATH}/"
 
-    - echo "=== Syncing environment ==="
-    - |
-      rsync -az \
-        --chmod=600 \
-        -e "ssh -i ~/.ssh/deploy_key" \
-        .env.production.local \
-        "$DEPLOY_USER@$DEPLOY_HOST:${DEPLOY_PATH}/"
+    - echo "=== Registry login on server ==="
+    - printf '%s' "$REGISTRY_PASSWORD" | ssh $SSH_OPTS -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "docker login '$REGISTRY_HOST' -u '$REGISTRY_USER' --password-stdin"
 
     - |
-      ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
-        "DEPLOY_PATH='$DEPLOY_PATH' APP_NAME='$APP_NAME' APP_PORT='$APP_PORT' bash -s" << 'ENDSSH'
+      ssh $SSH_OPTS -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
+        "DEPLOY_PATH='$DEPLOY_PATH' APP_NAME='$APP_NAME' APP_PORT='$APP_PORT' IMAGE='$IMAGE' REGISTRY_HOST='$REGISTRY_HOST' ENV_SHA_LOCAL='$ENV_SHA_LOCAL' bash -s" << 'ENDSSH'
         set -e
 
-        echo "========================================"
-        echo " DEPLOYED FILE CHECK"
-        echo "========================================"
+        PROJECT_NAME="$(printf '%s' "$APP_NAME" | tr '[:upper:]' '[:lower:]')"
+        COMPOSE="docker compose --env-file $DEPLOY_PATH/.env.docker -f $DEPLOY_PATH/docker-compose.yml -p $PROJECT_NAME"
 
-        echo ""
-        echo "[1] Project directory"
+        echo "========================================"
+        echo " FILE CHECK"
+        echo "========================================"
         ls -lah "$DEPLOY_PATH"
-
-        echo ""
-        echo "[2] node_modules"
-        test -d "$DEPLOY_PATH/node_modules" || { echo "ERROR: node_modules NOT FOUND"; exit 1; }
-        echo "OK: node_modules exists"
-
-        echo ""
-        echo "[3] Next.js"
-        test -d "$DEPLOY_PATH/node_modules/next" || { echo "ERROR: node_modules/next NOT FOUND"; exit 1; }
-        echo "OK: node_modules/next exists"
-
-        echo ""
-        echo "[4] Next.js executable"
-        test -f "$DEPLOY_PATH/node_modules/next/dist/bin/next" || { echo "ERROR: Next.js executable NOT FOUND"; exit 1; }
-        echo "OK: Next.js executable exists"
-        ls -lah "$DEPLOY_PATH/node_modules/next/dist/bin/next"
-
-        echo ""
-        echo "[5] Next.js build"
-        test -d "$DEPLOY_PATH/.next" || { echo "ERROR: .next NOT FOUND"; exit 1; }
-        test -f "$DEPLOY_PATH/.next/BUILD_ID" || { echo "ERROR: .next/BUILD_ID NOT FOUND"; exit 1; }
-        echo "OK: .next exists"
-
-        echo ""
-        echo "[6] Public assets"
-        test -d "$DEPLOY_PATH/public" || { echo "ERROR: public NOT FOUND"; exit 1; }
-        echo "OK: public exists"
-
-        echo ""
-        echo "[7] Runtime config"
-        if [ -f "$DEPLOY_PATH/next.config.js" ] && [ -f "$DEPLOY_PATH/package.json" ]; then
-          echo "OK: next.config.js + package.json exist"
-        else
-          echo "ERROR: next.config.js or package.json NOT FOUND"
-          exit 1
-        fi
+        test -f "$DEPLOY_PATH/docker-compose.yml" || { echo "ERROR: docker-compose.yml NOT FOUND"; exit 1; }
+        test -f "$DEPLOY_PATH/.env.production.local" || { echo "ERROR: .env.production.local NOT FOUND"; exit 1; }
+        test -f "$DEPLOY_PATH/.env.docker" || { echo "ERROR: .env.docker NOT FOUND"; exit 1; }
 
         echo ""
         echo "========================================"
-        echo " FIXING PERMISSIONS"
+        echo " ENVIRONMENT CHECK"
         echo "========================================"
-        chown -R www:www "$DEPLOY_PATH"
+        ENV_SHA_REMOTE="$(sha256sum "$DEPLOY_PATH/.env.production.local" | awk '{print $1}')"
+        echo "Remote env checksum: $ENV_SHA_REMOTE"
+        test "$ENV_SHA_REMOTE" = "$ENV_SHA_LOCAL" || { echo "ERROR: deployed .env.production.local does not match the built artifact"; exit 1; }
         chmod 600 "$DEPLOY_PATH/.env.production.local"
+        echo "OK: environment file matches the build"
 
         echo ""
         echo "========================================"
-        echo " LEGACY CLEANUP"
+        echo " DOCKER"
         echo "========================================"
-        # Stale stub manifest from old rsync flows; safe to remove when tiny.
-        if [ -f "$DEPLOY_PATH/package.json" ] && [ "$(wc -c < "$DEPLOY_PATH/package.json")" -lt 100 ]; then
-          echo "Removing stale stub package.json"
-          rm -f "$DEPLOY_PATH/package.json"
-        fi
+        echo "=== Registry login ==="
+        command -v docker >/dev/null || { echo "ERROR: docker is required on the server"; exit 1; }
+        docker compose version >/dev/null || { echo "ERROR: docker compose v2 plugin is required on the server"; exit 1; }
+        docker info >/dev/null || { echo "ERROR: docker daemon is not running on the server"; exit 1; }
 
-        echo ""
-        echo "========================================"
-        echo " PM2"
-        echo "========================================"
-        NODE_BIN=""
-        PM2_BIN=""
+        echo "=== Pulling $IMAGE ==="
+        $COMPOSE pull
 
-        # Discover Node >= 24 (aaPanel/NVM/common paths)
-        for c in \
-          /www/server/nvm/versions/node/v24.21.0/bin/node \
-          /www/server/nvm/versions/node/v24*/bin/node \
-          /www/server/nodejs/v24*/bin/node \
-          /www/server/nvm/versions/node/v25*/bin/node \
-          /www/server/nodejs/v25*/bin/node \
-          /www/server/nvm/versions/node/*/bin/node \
-          /www/server/nodejs/*/bin/node \
-          /usr/local/bin/node \
-          /usr/bin/node; do
-          [ -x "$c" ] || continue
-          ver="$("$c" -v 2>/dev/null || true)"
-          maj="${ver#v}"; maj="${maj%%.*}"
-          if [ "${maj:-0}" -ge 24 ] 2>/dev/null; then
-            NODE_BIN="$c"
-            break
-          fi
-        done
-
-        # Discover PM2: prefer sibling of selected Node, then common aaPanel/NVM paths
-        if [ -n "$NODE_BIN" ]; then
-          maybe_pm2="$(dirname "$NODE_BIN")/pm2"
-          [ -e "$maybe_pm2" ] && PM2_BIN="$maybe_pm2"
-        fi
-        if [ -z "$PM2_BIN" ]; then
-          for c in \
-            /www/server/nvm/versions/node/v24*/bin/pm2 \
-            /www/server/nodejs/v24*/bin/pm2 \
-            /www/server/nvm/versions/node/*/bin/pm2 \
-            /www/server/nodejs/*/bin/pm2 \
-            "$(command -v pm2 2>/dev/null || true)" \
-            /usr/local/bin/pm2 \
-            /usr/bin/pm2; do
-            [ -n "$c" ] && [ -e "$c" ] || continue
-            PM2_BIN="$c"
-            break
-          done
-        fi
-        if [ -z "$PM2_BIN" ]; then
-          PM2_BIN="$(sudo -u www bash -lc 'command -v pm2' 2>/dev/null || true)"
-        fi
-
-        if [ -z "$NODE_BIN" ] || [ ! -x "$NODE_BIN" ]; then
-          echo "ERROR: Node >= 24 not found on server."
-          echo "--- diagnostics ---"
-          ls -la /www/server/nvm/versions/node/*/bin/node /www/server/nodejs/*/bin/node 2>/dev/null || true
-          find /www/server -maxdepth 6 -type f \( -name node -o -name pm2 \) 2>/dev/null | head -40 || true
-          exit 1
-        fi
-        if [ -z "$PM2_BIN" ] || [ ! -e "$PM2_BIN" ]; then
-          echo "ERROR: pm2 not found on server. Install with: $(dirname "$NODE_BIN")/npm i -g pm2"
-          echo "--- diagnostics ---"
-          echo "NODE_BIN=$NODE_BIN"
-          echo "NODE_VERSION=$("$NODE_BIN" -v 2>/dev/null || true)"
-          ls -la "$(dirname "$NODE_BIN")/" 2>/dev/null | head -40 || true
-          find /www/server -maxdepth 6 -type f -name pm2 2>/dev/null | head -40 || true
-          command -v pm2 2>/dev/null || true
-          sudo -u www bash -lc 'command -v pm2' 2>/dev/null || true
-          exit 1
-        fi
-
-        # aaPanel often installs Node/PM2 with restrictive perms; ensure www can traverse and execute them.
-        node_ver_dir="$(dirname "$(dirname "$NODE_BIN")")"
-        node_top="/www/server/nodejs"
-        [ -d "/www/server/nvm" ] && node_top="/www/server/nvm"
-
-        # Parent dirs must be traversable for user www to reach the binary.
-        chmod a+rx /www /www/server "$node_top" 2>/dev/null || true
-        chmod a+rx /www/server/nodejs /www/server/nvm 2>/dev/null || true
-        p="$node_ver_dir"
-        while [ "$p" != "/" ] && [ -n "$p" ]; do
-          chmod a+rx "$p" 2>/dev/null || true
-          [ "$p" = "/www" ] || [ "$p" = "/www/server" ] && break
-          p="$(dirname "$p")"
-        done
-        chmod -R a+rX "$node_ver_dir" 2>/dev/null || true
-        chmod a+rx "$NODE_BIN" 2>/dev/null || true
-        [ -e "$PM2_BIN" ] && chmod a+rX "$PM2_BIN" 2>/dev/null || true
-
-        echo "Using NODE_BIN=$NODE_BIN ($("$NODE_BIN" -v 2>/dev/null || true))"
-        echo "Using PM2_BIN=$PM2_BIN"
-
-        # Fast-fail with diagnostics if www still cannot execute Node
-        if ! sudo -u www "$NODE_BIN" -v >/dev/null 2>&1; then
-          echo "ERROR: user www cannot execute $NODE_BIN (permission/EACCES)"
-          echo "--- diagnostics ---"
-          id www 2>/dev/null || true
-          ls -ld /www /www/server /www/server/nodejs /www/server/nvm "$node_ver_dir" "$(dirname "$NODE_BIN")" "$NODE_BIN" 2>/dev/null || true
-          namei -l "$NODE_BIN" 2>/dev/null | tail -60 || true
-          stat -c '%A %a %U:%G %n' /www /www/server /www/server/nodejs "$node_ver_dir" "$(dirname "$NODE_BIN")" "$NODE_BIN" 2>/dev/null || true
-          echo "--- sudo -u www node -v ---"
-          sudo -u www "$NODE_BIN" -v 2>&1 | tail -30 || true
-          exit 1
-        fi
-
-        # Keep ecosystem.config.js aligned with target environment & discovered Node on aaPanel
-        LOG_NAME="Certify"
-        if [ "$APP_NAME" != "Sertifikat" ]; then
-          LOG_NAME="$APP_NAME"
-        fi
-        if [ -f "$DEPLOY_PATH/ecosystem.config.js" ]; then
-          sed -i "s|^const DEPLOY_PATH = .*;|const DEPLOY_PATH = \"$DEPLOY_PATH\";|" "$DEPLOY_PATH/ecosystem.config.js"
-          sed -i "s|^const APP_NAME = .*;|const APP_NAME = \"$APP_NAME\";|" "$DEPLOY_PATH/ecosystem.config.js"
-          sed -i "s|^const APP_PORT = .*;|const APP_PORT = $APP_PORT;|" "$DEPLOY_PATH/ecosystem.config.js"
-          sed -i "s|^const LOG_NAME = .*;|const LOG_NAME = \"$LOG_NAME\";|" "$DEPLOY_PATH/ecosystem.config.js"
-          sed -i "s|^const NODE_BIN = .*;|const NODE_BIN = \"$NODE_BIN\";|" "$DEPLOY_PATH/ecosystem.config.js"
-          sed -i "s|interpreter: NODE_BIN,|interpreter: \"$NODE_BIN\",|" "$DEPLOY_PATH/ecosystem.config.js" || true
-        fi
-        echo "Target: APP_NAME=$APP_NAME DEPLOY_PATH=$DEPLOY_PATH APP_PORT=$APP_PORT LOG_NAME=$LOG_NAME"
-
-        # PM2 runtime state for www user (aaPanel: run as www from /home/www with HOME/PM2_HOME set)
-        PM2_HOME_DIR="/home/www/.pm2"
-        mkdir -p /home/www "$PM2_HOME_DIR" 2>/dev/null || true
-        chown -R www:www /home/www 2>/dev/null || true
-        chmod 755 /home/www 2>/dev/null || true
-
-        run_pm2() {
-          sudo -u www -H bash -c '
-            export HOME=/home/www
-            export PM2_HOME=/home/www/.pm2
-            export PATH="'"$(dirname "$NODE_BIN")"':/usr/local/bin:/usr/bin:/bin"
-            cd /home/www
-            exec "'"$NODE_BIN"'" "'"$PM2_BIN"'" "$@"
-          ' bash "$@"
-        }
-
-        if run_pm2 describe "$APP_NAME" >/dev/null 2>&1; then
-          echo "Application $APP_NAME already exists."
-          echo "Reloading..."
-          run_pm2 reload "$DEPLOY_PATH/ecosystem.config.js" --env production --update-env
-        else
-          echo "Application $APP_NAME not found."
-          echo "Starting..."
-          run_pm2 start "$DEPLOY_PATH/ecosystem.config.js" --env production
-        fi
+        echo "=== Starting container ==="
+        $COMPOSE up -d --remove-orphans
+        docker logout "$REGISTRY_HOST" >/dev/null 2>&1 || true
 
         echo ""
         echo "========================================"
         echo " HEALTH CHECK"
         echo "========================================"
-        # The app must answer before the deploy is accepted.
-        # Uses the server Node (global fetch) so no curl dependency.
-        HEALTH_OK=0
-        for i in $(seq 1 12); do
-          if sudo -u www "$NODE_BIN" -e "fetch('http://localhost:${APP_PORT}/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"; then
-            HEALTH_OK=1
-            break
-          fi
-          echo "Waiting for app... ($i/12)"
-          sleep 5
-        done
+        wait_healthy() {
+          local i
+          for i in $(seq 1 12); do
+            if docker exec "$APP_NAME" node -e "fetch('http://127.0.0.1:3000/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"; then
+              return 0
+            fi
+            echo "Waiting for app... ($i/12)"
+            sleep 5
+          done
+          return 1
+        }
 
-        if [ "$HEALTH_OK" != "1" ]; then
-          echo "ERROR: app did not become healthy on :${APP_PORT} after reload"
-          run_pm2 status || true
-          run_pm2 logs "$APP_NAME" --lines 40 --nostream || true
+        if ! wait_healthy; then
+          echo "ERROR: app did not become healthy on :${APP_PORT}"
+          $COMPOSE ps || true
+          $COMPOSE logs --tail 60 || true
           exit 1
         fi
 
         echo "Health OK"
 
         echo ""
-        echo "Saving PM2 process list..."
-        run_pm2 save || true
+        echo "========================================"
+        echo " ENV VERIFICATION"
+        echo "========================================"
+        EXPECTED_URL="$(sed -n 's/^NEXT_PUBLIC_APP_URL=//p' "$DEPLOY_PATH/.env.production.local" | tail -1 | tr -d '\r')"
+        EXPECTED_URL="${EXPECTED_URL%\"}"
+        EXPECTED_URL="${EXPECTED_URL#\"}"
+        EXPECTED_URL="${EXPECTED_URL%/}"
+        if [ -n "$EXPECTED_URL" ]; then
+          echo "Expecting served page to reference: $EXPECTED_URL"
+          if ! docker exec "$APP_NAME" node -e '
+            const [url] = process.argv.slice(1);
+            fetch("http://127.0.0.1:3000/")
+              .then((r) => r.text())
+              .then((body) => {
+                if (!body.includes(url)) {
+                  console.error(`ERROR: served page does not reference ${url}`);
+                  process.exit(1);
+                }
+              })
+              .catch((err) => {
+                console.error(`ERROR: could not read app: ${err.message}`);
+                process.exit(1);
+              });
+          ' "$EXPECTED_URL"; then
+            echo "ERROR: running app is not using NEXT_PUBLIC_APP_URL from .env.production.local"
+            exit 1
+          fi
+          echo "Env OK: served page references $EXPECTED_URL"
+        fi
 
         echo ""
         echo "========================================"
-        echo " PM2 STATUS"
+        echo " DOCKER STATUS"
         echo "========================================"
-        run_pm2 status
+        $COMPOSE ps
 
         echo ""
         echo "========================================"
@@ -636,40 +499,73 @@ build:staging:
 deploy:production:
   extends: .deploy-base
   resource_group: production-deploy
+  variables:
+    DEPLOY_SUFFIX: ""
+    ENV_FILE_VAR: "ENV_PRODUCTION"
+    DEF_DEPLOY_PATH: "/www/wwwroot/Certivo"
+    DEF_APP_NAME: "Certivo"
+    DEF_APP_PORT: "3000"
+    DEF_IMAGE: "$REGISTRY_HOST/certivo"
   needs:
     - job: build:production
-      artifacts: true
+      artifacts: false
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   environment:
     name: production
     url: https://certify.web.id
 
-deploy:staging:
+deploy:dev:
   extends: .deploy-base
-  resource_group: staging-deploy
+  resource_group: dev-deploy
   variables:
-    DEPLOY_TARGET: "staging"
+    DEPLOY_SUFFIX: "_DEV"
+    ENV_FILE_VAR: "ENV_DEV"
+    DEF_DEPLOY_PATH: "/www/wwwroot/Certivo-Dev"
+    DEF_APP_NAME: "Certivo-Dev"
+    DEF_APP_PORT: "3002"
+    DEF_IMAGE: "$REGISTRY_HOST/certivo-dev"
   needs:
-    - job: build:staging
-      artifacts: true
+    - job: build:dev
+      artifacts: false
   rules:
-    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "dev"'
   environment:
-    name: staging
+    name: development
+    url: https://dev.certify.web.id
+
+deploy:sertifikat:
+  extends: .deploy-base
+  resource_group: sertifikat-deploy
+  variables:
+    DEPLOY_SUFFIX: "_SERTIFIKAT"
+    ENV_FILE_VAR: "ENV_SERTIFIKAT"
+    DEF_DEPLOY_PATH: "/www/wwwroot/Sertifikat"
+    DEF_APP_NAME: "Sertifikat"
+    DEF_APP_PORT: "3001"
+    DEF_IMAGE: "$REGISTRY_HOST/sertifikat"
+  needs:
+    - job: build:sertifikat
+      artifacts: false
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "sertifikat"'
+  environment:
+    name: sertifikat
     url: https://sertifikat.ubig.co.id
 
 # ─────────────────────────────────────────────
 # NOTIFY (Telegram)
 # Requires CI/CD variables (Settings → CI/CD → Variables,
-# masked + protected): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
+# masked + protected): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+# (TELEGRAM_CHAT_ID_DEV / TELEGRAM_CHAT_ID_SERTIFIKAT optional overrides).
 # Missing vars => graceful skip so notify never fails the pipeline.
 # ─────────────────────────────────────────────
 
 .notify-base:
   stage: notify
+  image: docker:29-cli
   tags:
-    - nodejs
+    - server5
   interruptible: false
   timeout: 5m
   variables:
@@ -677,26 +573,34 @@ deploy:staging:
   cache: []
   dependencies: []
   before_script:
-    - command -v curl >/dev/null || { echo "curl is required on the shell runner"; exit 1; }
+    - apk add --no-cache curl
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+    - if: '$CI_COMMIT_BRANCH == "sertifikat"'
 
 notify-failure:
   extends: .notify-base
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: on_failure
-    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+      when: on_failure
+    - if: '$CI_COMMIT_BRANCH == "sertifikat"'
       when: on_failure
   script:
     - |
-      if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+      case "$CI_COMMIT_BRANCH" in
+        sertifikat) CHAT_ID="${TELEGRAM_CHAT_ID_SERTIFIKAT:-${TELEGRAM_CHAT_ID:-}}" ;;
+        dev) CHAT_ID="${TELEGRAM_CHAT_ID_DEV:-${TELEGRAM_CHAT_ID:-}}" ;;
+        *) CHAT_ID="${TELEGRAM_CHAT_ID:-}" ;;
+      esac
+      if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "$CHAT_ID" ]; then
         echo "Telegram vars unset, skipping notification"
         exit 0
       fi
       curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-        --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+        --data-urlencode "chat_id=${CHAT_ID}" \
         --data-urlencode "text=DEPLOY FAILED: ${CI_PROJECT_NAME} [${CI_COMMIT_BRANCH}] ${CI_COMMIT_SHORT_SHA} - ${CI_COMMIT_TITLE} | ${CI_PIPELINE_URL}" > /dev/null
 
 notify-success:
@@ -704,14 +608,21 @@ notify-success:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: on_success
-    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+      when: on_success
+    - if: '$CI_COMMIT_BRANCH == "sertifikat"'
       when: on_success
   script:
     - |
-      if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+      case "$CI_COMMIT_BRANCH" in
+        sertifikat) CHAT_ID="${TELEGRAM_CHAT_ID_SERTIFIKAT:-${TELEGRAM_CHAT_ID:-}}" ;;
+        dev) CHAT_ID="${TELEGRAM_CHAT_ID_DEV:-${TELEGRAM_CHAT_ID:-}}" ;;
+        *) CHAT_ID="${TELEGRAM_CHAT_ID:-}" ;;
+      esac
+      if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "$CHAT_ID" ]; then
         echo "Telegram vars unset, skipping notification"
         exit 0
       fi
       curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-        --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+        --data-urlencode "chat_id=${CHAT_ID}" \
         --data-urlencode "text=DEPLOY OK: ${CI_PROJECT_NAME} [${CI_COMMIT_BRANCH}] ${CI_COMMIT_SHORT_SHA} - ${CI_COMMIT_TITLE} | ${CI_PIPELINE_URL}" > /dev/null

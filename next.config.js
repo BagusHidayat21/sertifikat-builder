@@ -21,6 +21,8 @@ const nextConfig = {
   // Route strings in <Link href> and router.push are checked at compile time.
   typedRoutes: true,
   poweredByHeader: false,
+  // Self-contained server bundle for the runtime Docker image (see Dockerfile).
+  output: "standalone",
   experimental: {
     // Two root layouts ((site) and (legacy)) need app/global-not-found.tsx for unknown URLs.
     globalNotFound: true,

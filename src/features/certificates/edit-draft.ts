@@ -108,3 +108,45 @@ export function toRerenderEdits(
     ...(hasCustomChanges ? { customValues: customDraft } : {}),
   };
 }
+
+/** Fields that appear on the certificate image; changing only the category needs no re-render. */
+export const RENDERED_FIELDS: EditField[] = [
+  "certificate_no",
+  "name",
+  "description",
+  "issue_date",
+  "expired_date",
+];
+
+const MAX_NAME = 120;
+const MAX_NUMBER = 100;
+const MAX_DESCRIPTION = 500;
+
+const isValidDate = (value: string) => !Number.isNaN(new Date(value).getTime());
+
+/** Validation messages are translation keys; the dialog translates them. */
+export function validateEditDraft(draft: EditDraft): EditErrors {
+  const errors: EditErrors = {};
+  const name = draft.name.trim();
+  if (!name) errors.name = "certificates.edit.error.nameRequired";
+  else if (name.length > MAX_NAME) errors.name = "certificates.edit.error.nameTooLong";
+
+  const number = draft.certificate_no.trim();
+  if (!number) errors.certificate_no = "certificates.edit.error.numberRequired";
+  else if (number.length > MAX_NUMBER)
+    errors.certificate_no = "certificates.edit.error.numberTooLong";
+
+  if (!draft.issue_date) errors.issue_date = "certificates.edit.error.issueRequired";
+  else if (!isValidDate(draft.issue_date))
+    errors.issue_date = "certificates.edit.error.dateInvalid";
+
+  if (draft.expired_date) {
+    if (!isValidDate(draft.expired_date))
+      errors.expired_date = "certificates.edit.error.dateInvalid";
+    else if (draft.issue_date && draft.expired_date < draft.issue_date)
+      errors.expired_date = "certificates.edit.error.expiredBeforeIssue";
+  }
+  if (draft.description.length > MAX_DESCRIPTION)
+    errors.description = "certificates.edit.error.descriptionTooLong";
+  return errors;
+}

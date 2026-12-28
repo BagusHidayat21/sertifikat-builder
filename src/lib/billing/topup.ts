@@ -1,44 +1,18 @@
 import { randomBytes } from "node:crypto";
+import type { CurrencyCode } from "@/lib/i18n/format";
 import {
-  SUPPORTED_CURRENCIES,
-  type AppLanguage,
-  type CurrencyCode,
-} from "@/lib/i18n/format";
+  MINOR_PER_CREDIT,
+  formatCredits,
+  minorToCredits,
+  normalizeCurrency,
+} from "./credits";
 
 export type TopupGatewayProvider = "midtrans" | "paypal";
 
-export const MINOR_PER_CREDIT_MAP: Record<CurrencyCode, number> = {
-  IDR: 1000,
-  USD: 25,
-  EUR: 22.5,
-  SGD: 32.5,
-  GBP: 20,
-};
-
-export function normalizeCurrencyCode(raw: string | null | undefined): CurrencyCode {
-  const upper = (raw ?? "").trim().toUpperCase();
-  return (SUPPORTED_CURRENCIES as readonly string[]).includes(upper)
-    ? (upper as CurrencyCode)
-    : "USD";
-}
-
-export function minorToCreditUnits(amountMinor: number, currency: CurrencyCode): number {
-  if (!Number.isFinite(amountMinor) || amountMinor === 0) return 0;
-  return amountMinor / (MINOR_PER_CREDIT_MAP[currency] ?? MINOR_PER_CREDIT_MAP.USD);
-}
-
-export function formatCreditUnits(
-  amountMinor: number,
-  currency: CurrencyCode,
-  language: AppLanguage,
-): string {
-  const credits = minorToCreditUnits(amountMinor, currency);
-  const absFormatted = new Intl.NumberFormat(language === "id" ? "id-ID" : "en-US", {
-    maximumFractionDigits: 2,
-  }).format(Math.abs(credits));
-  const unit = language === "id" ? "kredit" : Math.abs(credits) === 1 ? "credit" : "credits";
-  return credits < 0 ? `-${absFormatted} ${unit}` : `${absFormatted} ${unit}`;
-}
+export const MINOR_PER_CREDIT_MAP = MINOR_PER_CREDIT;
+export const normalizeCurrencyCode = normalizeCurrency;
+export const minorToCreditUnits = minorToCredits;
+export const formatCreditUnits = formatCredits;
 
 export const TOPUP_PRESETS_MINOR: Record<CurrencyCode, readonly number[]> = {
   IDR: [50_000, 100_000, 250_000, 500_000],
@@ -187,6 +161,7 @@ export type TopupPromoDiscountType =
 export interface TopupBreakdown {
   currency: CurrencyCode;
   subtotalMinor: number;
+  baseCreditMinor: number;
   discountMinor: number;
   bonusCreditMinor: number;
   taxRateBps: number;
@@ -249,7 +224,7 @@ export function computePromoDiscount(
 
 /**
  * Computes tax-exclusive top-up totals with gross-up payment gateway fee pass-through.
- * Wallet receives `subtotalMinor + bonusCreditMinor`, and Certify receives 100% of `taxable + tax`.
+ * Wallet receives `(baseCreditMinor ?? subtotalMinor) + bonusCreditMinor`, and Certify receives 100% of `taxable + tax`.
  */
 export function computeTopupBreakdown(
   currency: CurrencyCode,
@@ -258,8 +233,13 @@ export function computeTopupBreakdown(
   discountMinor = 0,
   midtransMethod: MidtransPaymentMethod = "qris",
   bonusCreditMinor = 0,
+  baseCreditMinor?: number,
 ): TopupBreakdown {
   const safeSubtotal = Math.max(0, Math.round(subtotalMinor));
+  const safeBaseCredit =
+    baseCreditMinor === undefined
+      ? safeSubtotal
+      : Math.max(0, Math.round(baseCreditMinor));
   const safeDiscount = Math.min(safeSubtotal, Math.max(0, Math.round(discountMinor)));
   const safeBonus = Math.max(0, Math.round(bonusCreditMinor));
   const taxableMinor = safeSubtotal - safeDiscount;
@@ -274,6 +254,7 @@ export function computeTopupBreakdown(
   return {
     currency,
     subtotalMinor: safeSubtotal,
+    baseCreditMinor: safeBaseCredit,
     discountMinor: safeDiscount,
     bonusCreditMinor: safeBonus,
     taxRateBps: safeBps,
@@ -281,7 +262,7 @@ export function computeTopupBreakdown(
     taxMinor,
     gatewayFeeMinor,
     totalMinor: netBeforeFee + gatewayFeeMinor,
-    creditAmountMinor: safeSubtotal + safeBonus,
+    creditAmountMinor: safeBaseCredit + safeBonus,
   };
 }
 

@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { SelectionBar } from "@/components/app/SelectionBar";
+import { useSelectAllMatches } from "@/components/app/useSelectAllMatches";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import {
@@ -100,13 +101,17 @@ export function RecipientSelectionBar({
   const ctx = useRecipientSelection();
   const exportLabels = useRecipientExportLabels();
   const pageBox = useRef<HTMLInputElement>(null);
-  const [loadingAll, setLoadingAll] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const onPage = pageIds.filter((id) => ctx.selected.has(id)).length;
   const allPage = pageIds.length > 0 && onPage === pageIds.length;
   const count = ctx.selected.size;
+  const { loadingAll, selectAllMatches } = useSelectAllMatches({
+    fetchIds: () => listMatchingRecipientIds(slug, q),
+    onSelect: (ids) => ctx.select(ids, true),
+    errorMessage: t("app.recipients.select.loadFailed"),
+  });
 
   useEffect(() => {
     if (pageBox.current) pageBox.current.indeterminate = onPage > 0 && !allPage;
@@ -116,23 +121,6 @@ export function RecipientSelectionBar({
 
   const canSelectAll = total > count;
   const selectedIds = [...ctx.selected];
-
-  async function selectAllMatches() {
-    if (loadingAll) return;
-    setLoadingAll(true);
-    try {
-      const res = await listMatchingRecipientIds(slug, q);
-      if (!res.ok) {
-        toast.error(t("app.recipients.select.loadFailed"));
-        return;
-      }
-      ctx.select(res.ids, true);
-    } catch {
-      toast.error(t("app.recipients.select.loadFailed"));
-    } finally {
-      setLoadingAll(false);
-    }
-  }
 
   async function handleExportSelected() {
     if (exporting || selectedIds.length === 0) return;

@@ -17,4 +17,5 @@ export type {
   PricingCatalogEntry,
   PromoErrorCode,
   TenantWallet,
+  TopupPackage,
 } from "./types";

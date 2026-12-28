@@ -4,8 +4,7 @@ import { useMemo, useState } from "react";
 import type { Member } from "@/features/members";
 import type { Template } from "@/features/templates";
 import { hasSignatureLayers } from "@/lib/render/utils/template-asset-url";
-import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
-import { getBrowserTimeZone } from "@/lib/i18n/timezone";
+import { todayInBrowserTimeZone } from "@/lib/i18n/format";
 import type { IssueDateFormat } from "../types";
 import {
   defaultValidity,
@@ -25,10 +24,6 @@ export {
   type IssueSource,
 } from "./useIssueRecipients";
 export const ISSUE_STEPS = ["template", "recipients", "details", "review"] as const;
-
-function todayInJakarta(): string {
-  return formatIsoDateInTimeZone(new Date(), getBrowserTimeZone());
-}
 
 interface UseIssueWizardOptions {
   templates: Template[];
@@ -59,7 +54,7 @@ export function useIssueWizard({
   const known = templates.some((t) => t.id === initialTemplateId);
   const [step, setStep] = useState(known ? initialStep : 0);
   const [templateId, setTemplateId] = useState(known ? initialTemplateId! : "");
-  const [chosenIssueDate, setIssueDate] = useState(todayInJakarta);
+  const [chosenIssueDate, setIssueDate] = useState(todayInBrowserTimeZone);
   const [validity, setValidity] = useState<Validity>(() =>
     defaultValidity(templates.find((t) => t.id === initialTemplateId)?.layout_config),
   );

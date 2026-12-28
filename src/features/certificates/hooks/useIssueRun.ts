@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/language";
 import { checkIssueQuoteAction } from "@/features/billing/actions";
+import { useUnsavedChangesWarning } from "@/hooks/useUnsavedChangesWarning";
 import { prepareSheetIssuance } from "../actions/issuance";
 import type { IssueGenerateParams } from "../types";
 import type { ExcelTarget } from "../issue-plan";
@@ -49,14 +50,7 @@ export function useIssueRun(tenantId: string, slug: string) {
   };
 
   const running = state.phase === "running";
-  useEffect(() => {
-    if (!running) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [running]);
+  useUnsavedChangesWarning(running);
 
   async function resolveParams(
     issue: IssueGenerateParams,

@@ -15,6 +15,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { normalizeRole, type AppRole } from "@/features/auth/roles";
+import { normalizePlatformRole, type PlatformRole } from "./permissions";
 
 let admin: SupabaseClient | null = null;
 
@@ -53,7 +54,12 @@ export function getSupabaseAdmin(): SupabaseClient {
   return admin;
 }
 
-export type AuthContext = { user: User; email: string; role: AppRole };
+export type AuthContext = {
+  user: User;
+  email: string;
+  role: AppRole;
+  platformRole: PlatformRole | null;
+};
 export type AuthResult = { ok: true; ctx: AuthContext } | { ok: false; response: NextResponse };
 
 let misconfigLogged = false;
@@ -71,8 +77,9 @@ function deny(status: 401 | 403 | 404 | 503, error: string): { ok: false; respon
 async function loadProfile(
   sb: SupabaseClient,
   user: User,
-): Promise<{ role: unknown; is_active: boolean } | null> {
-  const read = () => sb.from("profiles").select("role, is_active").eq("id", user.id).maybeSingle();
+): Promise<{ role: unknown; platform_role: unknown; is_active: boolean } | null> {
+  const read = () =>
+    sb.from("profiles").select("role, platform_role, is_active").eq("id", user.id).maybeSingle();
 
   const { data, error } = await read();
   if (error) {
@@ -133,7 +140,8 @@ export async function requireUser(req: Request): Promise<AuthResult> {
   if (!profile.is_active) return deny(403, "Account disabled");
 
   const role = normalizeRole(profile.role) ?? "user";
-  return { ok: true, ctx: { user: data.user, email, role } };
+  const platformRole = normalizePlatformRole(profile.platform_role);
+  return { ok: true, ctx: { user: data.user, email, role, platformRole } };
 }
 
 /** Logged in AND global role is one of `allowed`. */

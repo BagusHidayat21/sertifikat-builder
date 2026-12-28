@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseFlexibleIsoDate } from "@/lib/utils/parse-date";
 
 /**
  * Pure rules for recipients (`members`): the form/import schema and the mapping of spreadsheet
@@ -74,18 +75,7 @@ function headerKey(header: string): string {
 
 /** Excel stores dates as days since 1899-12-30; text dates may be dd/mm/yyyy or yyyy-mm-dd. */
 export function toIsoDate(value: unknown): string {
-  if (typeof value === "number" && Number.isFinite(value) && value > 0 && value < 100_000) {
-    const date = new Date(Date.UTC(1899, 11, 30) + Math.round(value) * 86_400_000);
-    return date.toISOString().slice(0, 10);
-  }
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return value.toISOString().slice(0, 10);
-  }
-  const text = String(value ?? "").trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
-  const dmy = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(text);
-  if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
-  return "";
+  return parseFlexibleIsoDate(value);
 }
 
 /** One spreadsheet row → raw member values (strings), by recognised column headers. */

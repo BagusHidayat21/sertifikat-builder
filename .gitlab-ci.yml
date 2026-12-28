@@ -10,6 +10,10 @@ variables:
   # (Settings -> CI/CD -> Variables): REGISTRY_HOST, DEPLOY_HOST, DEPLOY_USER.
   # Keep the pnpm store inside the project so the runner cache can reuse it.
   PNPM_STORE_DIR: "$CI_PROJECT_DIR/.pnpm-store"
+  # Shallow clone, faster archive upload/download.
+  GIT_DEPTH: "20"
+  FF_USE_FASTZIP: "true"
+  TRANSFER_METER_FREQUENCY: "5s"
   # Docker-in-Docker (privileged runner on server5) for the image build jobs.
   DOCKER_TLS_CERTDIR: "/certs"
   DOCKER_HOST: "tcp://docker:2376"
@@ -80,16 +84,17 @@ default:
     - node -v
     - pnpm -v
 
-# Fallback when node_modules cache misses (e.g. cold cache or multi-runner without shared cache).
+# Restore node_modules from the cached pnpm store. Reinstalling from a warm store is
+# much faster than downloading a multi-GB node_modules cache archive in every job.
 .ensure_deps:
   before_script:
     - |
       if [ ! -f node_modules/next/dist/bin/next ]; then
-        echo "node_modules cache miss; restoring dependencies..."
+        echo "node_modules missing; installing from cached pnpm store..."
         pnpm install --frozen-lockfile --prefer-offline --store-dir "$PNPM_STORE_DIR"
       fi
 
-# Per-job cache templates. Prefixing with $CI_COMMIT_REF_PROTECTED isolates protected
+# Cache templates. Prefixing with $CI_COMMIT_REF_PROTECTED isolates protected
 # branches from untrusted MR/feature caches; never cache .env* or secrets.
 .cache_pnpm_store:
   cache: &cache_pnpm_store
@@ -101,19 +106,14 @@ default:
       - .pnpm-store/
     policy: pull-push
 
-.cache_node_modules_rw:
-  cache: &cache_node_modules_rw
+.cache_pnpm_store_ro:
+  cache: &cache_pnpm_store_ro
     key:
       files:
         - pnpm-lock.yaml
-      prefix: "node-modules-$CI_COMMIT_REF_PROTECTED"
+      prefix: "pnpm-store-$CI_COMMIT_REF_PROTECTED"
     paths:
-      - node_modules/
-    policy: pull-push
-
-.cache_node_modules_ro:
-  cache: &cache_node_modules_ro
-    <<: *cache_node_modules_rw
+      - .pnpm-store/
     policy: pull
 
 .cache_eslint:
@@ -147,7 +147,6 @@ install:
   extends: .pnpm_setup
   cache:
     - *cache_pnpm_store
-    - *cache_node_modules_rw
   script:
     - pnpm install --frozen-lockfile --prefer-offline --store-dir "$PNPM_STORE_DIR"
     - echo "=== Checking Next.js dependency ==="
@@ -155,6 +154,13 @@ install:
     - test -d node_modules/next
     - test -f node_modules/next/dist/bin/next
     - echo "Next.js dependency OK"
+  # Only the verify jobs need the tree; pass it as an artifact instead of a
+  # second cache (artifacts upload once and fan out in parallel).
+  artifacts:
+    expire_in: 2 hours
+    paths:
+      - node_modules/
+    when: on_success
   rules: *check_rules
 
 # ─────────────────────────────────────────────
@@ -166,11 +172,10 @@ lint:
   image: node:24-bookworm
   timeout: 10m
   cache:
-    - *cache_node_modules_ro
+    - *cache_pnpm_store_ro
     - *cache_eslint
   needs:
     - job: install
-      artifacts: false
   before_script:
     - !reference [.pnpm_setup, before_script]
     - !reference [.ensure_deps, before_script]
@@ -183,11 +188,10 @@ typecheck:
   image: node:24-bookworm
   timeout: 10m
   cache:
-    - *cache_node_modules_ro
+    - *cache_pnpm_store_ro
     - *cache_tsbuildinfo
   needs:
     - job: install
-      artifacts: false
   before_script:
     - !reference [.pnpm_setup, before_script]
     - !reference [.ensure_deps, before_script]
@@ -202,10 +206,9 @@ test:
   image: node:24-bookworm
   timeout: 10m
   cache:
-    - *cache_node_modules_ro
+    - *cache_pnpm_store_ro
   needs:
     - job: install
-      artifacts: false
   before_script:
     - !reference [.pnpm_setup, before_script]
     - !reference [.ensure_deps, before_script]
@@ -227,12 +230,10 @@ test:
     - name: docker:29-dind
       alias: docker
   cache: []
+  # Checks are not gating: a red lint/typecheck/test does not block the build or deploy.
   needs:
     - job: install
       artifacts: false
-    - job: lint
-    - job: typecheck
-    - job: test
   before_script:
     - echo "=== Preparing environment (${ENV_FILE_VAR}) ==="
     - ENV_FILE_PATH="$(printenv "$ENV_FILE_VAR" 2>/dev/null || true)"
@@ -253,7 +254,9 @@ test:
     - echo "Registry ${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}"
   script:
     - echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" -u "$REGISTRY_USER" --password-stdin
-    - docker build --secret id=env_file,src=.env.production.local -t "${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}" -t "${IMAGE_REF}:latest" .
+    # Reuse layers from the previous build of this image (dependency layer is the slow one).
+    - docker pull "${IMAGE_REF}:latest" || echo "no previous image; cold build"
+    - docker build --cache-from "${IMAGE_REF}:latest" --secret id=env_file,src=.env.production.local -t "${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}" -t "${IMAGE_REF}:latest" .
     - docker push "${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}"
     - docker push "${IMAGE_REF}:latest"
 

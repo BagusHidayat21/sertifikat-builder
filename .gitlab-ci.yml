@@ -6,9 +6,8 @@ stages:
   - notify
 
 variables:
-  REGISTRY_HOST: "registry.ubig.web.id"
-  DEPLOY_HOST: "192.168.1.105"
-  DEPLOY_USER: "root"
+  # Registry host, project deploy host/user and image paths come from CI/CD variables
+  # (Settings -> CI/CD -> Variables): REGISTRY_HOST, DEPLOY_HOST, DEPLOY_USER.
   # Keep the pnpm store inside the project so the runner cache can reuse it.
   PNPM_STORE_DIR: "$CI_PROJECT_DIR/.pnpm-store"
   # Docker-in-Docker (privileged runner on server5) for the image build jobs.
@@ -246,6 +245,7 @@ test:
         exit 1
       fi
     - "test -s .env.production.local || { echo 'ERROR: .env.production.local is empty'; exit 1; }"
+    - test -n "${REGISTRY_HOST:-}" || { echo "REGISTRY_HOST is required"; exit 1; }
     - test -n "${REGISTRY_USER:-}" || { echo "REGISTRY_USER is required"; exit 1; }
     - test -n "${REGISTRY_PASSWORD:-}" || { echo "REGISTRY_PASSWORD is required"; exit 1; }
     - echo "=== Checking Docker daemon ==="
@@ -294,15 +294,15 @@ build:sertifikat:
     - |
       SFX="${DEPLOY_SUFFIX:-}"
       get() { local n="$1$SFX"; printf '%s' "${!n:-${!1:-${2:-}}}"; }
-      DEPLOY_HOST="$(get DEPLOY_HOST 192.168.1.105)"
-      DEPLOY_USER="$(get DEPLOY_USER root)"
+      DEPLOY_HOST="$(get DEPLOY_HOST)"
+      DEPLOY_USER="$(get DEPLOY_USER)"
       DEPLOY_PATH="$(get DEPLOY_PATH "$DEF_DEPLOY_PATH")"
       APP_NAME="$(get APP_NAME "$DEF_APP_NAME")"
       APP_PORT="$(get APP_PORT "$DEF_APP_PORT")"
       IMAGE="$(get IMAGE "$DEF_IMAGE"):${CI_COMMIT_SHORT_SHA}"
       SSH_KEY_FILE="$(get DEPLOY_SSH_KEY)"
       KNOWN_HOSTS_FILE="$(get DEPLOY_KNOWN_HOSTS)"
-    - for v in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH APP_NAME APP_PORT IMAGE; do test -n "${!v}" || { echo "$v is required"; exit 1; }; done
+    - for v in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH APP_NAME APP_PORT IMAGE REGISTRY_HOST REGISTRY_USER REGISTRY_PASSWORD; do test -n "${!v}" || { echo "$v is required"; exit 1; }; done
     - for cmd in rsync ssh; do command -v "$cmd" >/dev/null || { echo "$cmd is required in the deploy job"; exit 1; }; done
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh

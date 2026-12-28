@@ -316,12 +316,14 @@ build:sertifikat:
     - test -n "${SSH_KEY_FILE:-}" || { echo "DEPLOY_SSH_KEY${SFX} is required"; exit 1; }
     - |
       if [ -f "$SSH_KEY_FILE" ]; then
-        cp "$SSH_KEY_FILE" ~/.ssh/deploy_key
+        # Normalize common paste artifacts: CRLF, literal \n escapes, wrapping quotes.
+        tr -d '\r' < "$SSH_KEY_FILE" | sed 's/\\n/\n/g' | sed -e "s/^[\"']//" -e "s/[\"']$//" > ~/.ssh/deploy_key
       else
         echo "ERROR: DEPLOY_SSH_KEY${SFX} must be a GitLab File variable (path to file)"
         exit 1
       fi
     - chmod 600 ~/.ssh/deploy_key
+    - ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null 2>&1 || { echo "ERROR: DEPLOY_SSH_KEY${SFX} is not a valid unencrypted private key"; exit 1; }
     - 'echo "Deploy: $APP_NAME -> $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH :$APP_PORT image=$IMAGE"'
 
 .deploy-base:

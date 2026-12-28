@@ -27,18 +27,47 @@ Wajib ada di _Settings → CI/CD → Variables_:
 | `ENV_PRODUCTION` | File | Env file build+run untuk `main` |
 | `ENV_DEV` | File | Env file build+run untuk `dev` |
 | `ENV_SERTIFIKAT` | File | Env file build+run untuk `sertifikat` |
-| `REGISTRY_USER` | Variable | User login `registry.ubig.web.id` |
+| `REGISTRY_HOST` | Variable | Host registry, mis. `registry.ubig.web.id` |
+| `REGISTRY_USER` | Variable | User login registry |
 | `REGISTRY_PASSWORD` | Variable (masked) | Password/token registry |
+| `DEPLOY_HOST` | Variable | Host server deploy (mis. `192.168.1.105`) |
+| `DEPLOY_USER` | Variable | User SSH deploy (mis. `root`) |
 | `DEPLOY_SSH_KEY` | File | SSH private key ke server deploy |
 | `DEPLOY_KNOWN_HOSTS` | File | known_hosts server deploy |
 | `TELEGRAM_BOT_TOKEN` | Variable (masked) | Opsional; notify skip bila kosong |
 | `TELEGRAM_CHAT_ID` | Variable | Opsional; bisa dioverride `TELEGRAM_CHAT_ID_DEV` / `TELEGRAM_CHAT_ID_SERTIFIKAT` |
 
-Override per target (opsional, menang atas default): `DEPLOY_HOST_DEV`, `DEPLOY_USER_DEV`, `DEPLOY_PATH_DEV`, `APP_NAME_DEV`, `APP_PORT_DEV`, `IMAGE_DEV`, `DEPLOY_SSH_KEY_DEV`, `DEPLOY_KNOWN_HOSTS_DEV`, dan padanan `_SERTIFIKAT`. Default: host `192.168.1.105`, user `root`.
+Override per target (opsional, menang atas default): `DEPLOY_HOST_DEV`, `DEPLOY_USER_DEV`, `DEPLOY_PATH_DEV`, `APP_NAME_DEV`, `APP_PORT_DEV`, `IMAGE_DEV`, `DEPLOY_SSH_KEY_DEV`, `DEPLOY_KNOWN_HOSTS_DEV`, dan padanan `_SERTIFIKAT`. Default host/user tidak di-hardcode: `DEPLOY_HOST` dan `DEPLOY_USER` wajib ada di GitLab CI/CD variables.
 
-## Registrasi runner `server5` (Docker executor, dind privileged)
+## Variabel lama yang dipertahankan vs baru
+
+| Variable | Status | Catatan |
+| --- | --- | --- |
+| `ENV_PRODUCTION` | dipakai | env build+run `main` |
+| `ENV_SERTIFIKAT` | dipakai | env build+run `sertifikat` |
+| `TELEGRAM_BOT_TOKEN` | dipakai | opsional |
+| `TELEGRAM_CHAT_ID` | dipakai | opsional |
+| `TELEGRAM_CHAT_ID_SERTIFIKAT` | dipakai | opsional, override chat untuk `sertifikat` |
+| `DEPLOY_SSH_KEY` | dipakai | bisa tetap, atau pakai `_DEV` / `_SERTIFIKAT` |
+| `DEPLOY_KNOWN_HOSTS` | dipakai | bisa tetap, atau pakai `_DEV` / `_SERTIFIKAT` |
+| `DEPLOY_HOST`, `DEPLOY_USER` | **pindah ke GitLab variable** | wajib; tidak lagi di-hardcode di `.gitlab-ci.yml` |
+| `DEPLOY_PATH`, `APP_NAME`, `APP_PORT` | tidak perlu | default per branch di `.gitlab-ci.yml`, override dengan suffiks `_DEV`/`_SERTIFIKAT` bila beda |
+| `ENV_DEV` | **baru** | env build+run `dev` |
+| `REGISTRY_HOST` | **baru** | host registry |
+| `REGISTRY_USER` | **baru** | user registry |
+| `REGISTRY_PASSWORD` | **baru** | password/token registry (masked) |
+| `TELEGRAM_CHAT_ID_DEV` | baru, opsional | override chat untuk `dev` |
+
+Variable lama yang tidak lagi relevan setelah deploy Docker (bila ada di project):
+
+- `APP_NAME`, `APP_PORT`, `DEPLOY_PATH`, `APP_NAME_SERTIFIKAT`, `APP_PORT_SERTIFIKAT`, `DEPLOY_PATH_SERTIFIKAT` — hanya perlu bila kamu ingin override default; kalau tidak, hapus.
+- Variabel yang terkait PM2 (mis. path pm2/node, startup args) — hapus.
+- `DOCKER_AUTH_CONFIG` bila dulu dipakai — tidak terpakai lagi; login registry memakai `REGISTRY_USER`/`REGISTRY_PASSWORD`.
+
+
 
 Di host runner:
+## Registrasi runner `server5` (Docker executor, dind privileged)
 
 ```toml
 # /etc/gitlab-runner/config.toml

@@ -1,0 +1,17 @@
+node_modules
+.next
+.git
+.gitlab-ci.yml
+deploy
+coverage
+e2e/test-results
+playwright-report
+.pnpm-store
+.eslintcache
+.tsbuildinfo
+.env
+.env.*
+!.env.example
+docs
+*.md
+*.log

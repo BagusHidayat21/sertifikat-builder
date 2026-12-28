@@ -1,0 +1,18 @@
+services:
+  app:
+    image: ${IMAGE:?IMAGE is required}
+    container_name: ${APP_NAME:?APP_NAME is required}
+    restart: unless-stopped
+    env_file:
+      - .env.production.local
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    ports:
+      - "${APP_PORT:?APP_PORT is required}:3000"
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"

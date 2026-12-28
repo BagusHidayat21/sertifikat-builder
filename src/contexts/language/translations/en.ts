@@ -358,17 +358,42 @@ export const en: Record<TranslationKey, string> = {
   "status.notFound.title": "Page not found",
   "status.notFound.description":
     "The page you are looking for does not exist, has moved, or is no longer public.",
+  "status.notFound.hintUrl": "Double-check the URL spelling or the link you followed.",
+  "status.notFound.hintAccess":
+    "Some organization pages are only available to authorized members or owners.",
+  "status.notFound.hintVerify":
+    "Looking for a specific certificate? Use the Verify certificate page with the certificate number.",
   "status.error.badge": "System error",
   "status.error.title": "Something went wrong",
   "status.error.description": "We could not load this page. Please try again in a moment.",
+  "status.error.hintRetry": "Select Try Again or reload the page in a moment.",
+  "status.error.hintNavigate":
+    "Return to the home page or dashboard if the issue is isolated to this page.",
+  "status.error.hintDigest":
+    "Share the Error ID shown above if you need to report this issue to our team.",
+  "status.forbidden.badge": "Access restricted",
+  "status.forbidden.title": "Access denied",
+  "status.forbidden.description": "Your account does not have permission to view this page.",
+  "status.unauthorized.badge": "Sign in required",
+  "status.unauthorized.title": "Sign in to continue",
+  "status.unauthorized.description":
+    "Your session has ended or this page requires a Certify account.",
+  "status.unavailable.badge": "Service temporarily unavailable",
+  "status.unavailable.title": "Service temporarily unavailable",
+  "status.unavailable.description":
+    "The server is undergoing maintenance or experiencing high load. Please try again shortly.",
   "status.errorId": "Error ID",
+  "status.guidanceTitle": "What you can do",
+  "status.quickLinksLabel": "Quick links",
   "status.goHome": "Go to Home",
   "status.goDashboard": "Go to Dashboard",
+  "status.goBack": "Go back",
   "status.linkHome": "Home",
   "status.linkVerify": "Verify certificate",
   "status.linkDashboard": "Dashboard",
   "status.linkAbout": "About",
   "status.linkFaq": "FAQ",
+  "status.footerCopyright": "© {year} Certify",
   "common.saving": "Saving...",
 
   // Language
@@ -1231,8 +1256,7 @@ export const en: Record<TranslationKey, string> = {
   "app.nav.billing": "Billing & Credits",
   "app.nav.settings": "Settings",
   "app.billing.title": "Billing & Credits",
-  "app.billing.lead":
-    "Credit balance & ledger",
+  "app.billing.lead": "Credit balance & ledger",
   "app.billing.currency.IDR": "IDR (Indonesia)",
   "app.billing.currency.USD": "USD (Global)",
   "app.billing.currency.EUR": "EUR (Europe)",
@@ -1249,8 +1273,7 @@ export const en: Record<TranslationKey, string> = {
   "app.billing.exemptHint": "Billing exempt",
   "app.billing.exemptTag": "Exempt",
   "app.billing.welcomeTitle": "Claim 10 free certificates",
-  "app.billing.welcomeLead":
-    "{amount} bonus (1x per account).",
+  "app.billing.welcomeLead": "{amount} bonus (1x per account).",
   "app.billing.claimWelcome": "Claim free credits",
   "app.billing.claimWelcomeShort": "Claim 10 free certificates",
   "app.billing.claiming": "Claiming…",
@@ -1285,7 +1308,8 @@ export const en: Record<TranslationKey, string> = {
   "app.certs.retention.archived": "Archived",
   "app.certs.retention.renewButton": "Renew 10 years",
   "app.certs.retention.renewTitle": "Renew 10-year retention",
-  "app.certs.retention.renewBody": "Extend storage retention for {count} certificate(s) by 10 years. Credits are deducted from your organization balance.",
+  "app.certs.retention.renewBody":
+    "Extend storage retention for {count} certificate(s) by 10 years. Credits are deducted from your organization balance.",
   "app.certs.retention.renewConfirm": "Renew",
   "app.certs.retention.renewSuccess": "Renewed retention for {count} certificate(s) by 10 years.",
   "app.certs.retention.renewFailed": "Failed to renew certificate retention.",
@@ -1293,8 +1317,7 @@ export const en: Record<TranslationKey, string> = {
   "app.billing.ledgerTitle": "Credit transaction ledger",
   "app.billing.ledgerLead": "Transaction history",
   "app.billing.ledgerEmptyTitle": "No transactions yet",
-  "app.billing.ledgerEmptyBody":
-    "No ledger entries.",
+  "app.billing.ledgerEmptyBody": "No ledger entries.",
   "app.billing.filter.all": "All",
   "app.billing.filter.welcome_bonus": "Bonus",
   "app.billing.filter.topup": "Top-Up",
@@ -1349,8 +1372,7 @@ export const en: Record<TranslationKey, string> = {
   "app.account.profile.name": "Full name",
   "app.account.profile.username": "Username",
   "app.account.profile.usernamePlaceholder": "e.g. sari_dewi",
-  "app.account.profile.usernameHint":
-    "a-z, 0-9, _ (3–50 chars).",
+  "app.account.profile.usernameHint": "a-z, 0-9, _ (3–50 chars).",
   "app.account.profile.email": "Email",
   "app.account.profile.emailHint": "Sign-in email.",
   "app.account.profile.unsaved": "You have unsaved changes",
@@ -1359,8 +1381,7 @@ export const en: Record<TranslationKey, string> = {
   "app.account.password.title": "Password",
   "app.account.password.titleAdd": "Add a password",
   "app.account.password.lead": "Change password",
-  "app.account.password.leadProvider":
-    "Signed in via {provider}. Add password (optional).",
+  "app.account.password.leadProvider": "Signed in via {provider}. Add password (optional).",
   "app.account.password.confirm": "Repeat the new password",
   "app.account.password.mismatch": "The two passwords do not match.",
   "app.account.password.save": "Save password",
@@ -1373,12 +1394,10 @@ export const en: Record<TranslationKey, string> = {
     "For security, please send and enter the verification code (OTP) first.",
   "app.account.security.title": "Security",
   "app.account.email.title": "Change email address",
-  "app.account.email.lead":
-    "Change email",
+  "app.account.email.lead": "Change email",
   "app.account.email.newLabel": "New email address",
   "app.account.email.submit": "Send confirmation link",
-  "app.account.email.sent":
-    "Confirmation link sent to {email}.",
+  "app.account.email.sent": "Confirmation link sent to {email}.",
   "app.account.email.same": "The new email address is the same as your current one.",
   "app.account.email.taken": "This email address is already used by another account.",
   "app.account.email.reauthRequired":
@@ -1411,8 +1430,7 @@ export const en: Record<TranslationKey, string> = {
   "app.org.pickLead": "Hi, {name}.",
   "app.org.firstTitle": "Create your first organization",
   "app.org.createTitle": "Create an organization",
-  "app.org.createLead":
-    "Issuer workspace",
+  "app.org.createLead": "Issuer workspace",
   "app.org.formTitle": "New organization profile",
   "app.org.formLead": "Identity & currency",
   "app.org.summaryTitle": "What you get",
@@ -1425,8 +1443,7 @@ export const en: Record<TranslationKey, string> = {
   "app.org.summaryQuotaLabel": "Free tier quota",
   "app.org.summaryQuotaValue": "{count} of {max} organizations used",
   "app.org.summaryQuotaUnlimited": "Unlimited organizations",
-  "app.org.summaryNote":
-    "Currency locks after first transaction.",
+  "app.org.summaryNote": "Currency locks after first transaction.",
   "app.org.name": "Organization name",
   "app.org.nameHint": "Public organization name",
   "app.org.nameError": "Enter the organization's name, at least 2 characters.",
@@ -1443,13 +1460,11 @@ export const en: Record<TranslationKey, string> = {
   "app.org.limitReached": "You have reached the maximum of 3 organizations on the free plan.",
   "app.org.currency": "Billing currency",
   "app.org.currencyHint": "Locks after first transaction.",
-  "app.org.welcomeNote":
-    "10 free certificates (1x per account).",
+  "app.org.welcomeNote": "10 free certificates (1x per account).",
   "app.org.createFailed": "The organization was not saved. Try again in a moment.",
   "app.access.title": "You are not in an organization yet",
   "app.access.greeting": "Hello, {name}",
-  "app.access.lead":
-    "Certificates & workspaces",
+  "app.access.lead": "Certificates & workspaces",
   "app.access.accountSettings": "Account settings",
   "app.access.help": "Help",
   "app.access.summaryLabel": "Account summary",
@@ -1463,42 +1478,35 @@ export const en: Record<TranslationKey, string> = {
   "app.access.statEmailPending": "Pending verification",
   "app.access.emailVerified": "Email confirmed",
   "app.access.inviteTitle": "Join an organization",
-  "app.access.inviteBody":
-    "Paste invite link or code.",
+  "app.access.inviteBody": "Paste invite link or code.",
   "app.access.inviteInputLabel": "Invitation link or code",
   "app.access.invitePlaceholder": "Paste /invite/... link or code",
   "app.access.inviteOpen": "Open invitation",
   "app.access.inviteInvalid": "Invalid invitation link or code. Please check with your manager.",
   "app.access.inviteNote": "Valid 7 days.",
   "app.access.issuerTitle": "Issue on your own",
-  "app.access.issuerBody":
-    "Enable issuer access (free).",
+  "app.access.issuerBody": "Enable issuer access (free).",
   "app.access.activate": "Turn on issuer access",
   "app.access.activating": "Turning on…",
   "app.access.failed": "Issuer access was not turned on. Try again in a moment.",
   "app.access.recipientTitle": "My certificates",
-  "app.access.recipientBody":
-    "Certificates for confirmed email.",
+  "app.access.recipientBody": "Certificates for confirmed email.",
   "app.access.openMyCerts": "Open my certificates",
   "app.access.certCount": "{count} certificates",
   "app.access.certCountNone": "0 certificates",
   "app.access.certValid": "Valid",
   "app.access.certExpired": "Expired",
   "app.access.emailUnconfirmed": "Email unconfirmed",
-  "app.access.unconfirmedNote":
-    "Confirm email to view certificates.",
+  "app.access.unconfirmedNote": "Confirm email to view certificates.",
   "app.access.emptyCertsTitle": "No certificates for this account yet",
-  "app.access.emptyCertsLead":
-    "No certificates for {email}.",
+  "app.access.emptyCertsLead": "No certificates for {email}.",
   "app.access.verifyLink": "Search certificate",
   "app.access.verifyTitle": "Verify a certificate",
-  "app.access.verifyLead":
-    "Verify authenticity",
+  "app.access.verifyLead": "Verify authenticity",
   "app.access.verifyLabel": "Certificate number or link",
   "app.access.verifyPlaceholder": "Example: UBIG-261223-001 or /cek/... link",
   "app.access.verifySubmit": "Check now",
-  "app.access.verifyHint":
-    "Number, QR, or link.",
+  "app.access.verifyHint": "Number, QR, or link.",
   "app.access.quickLinksTitle": "Quick links",
   "app.access.linkAccountTitle": "Profile & preferences",
   "app.access.linkAccountDesc": "Profile, language, timezone",
@@ -1509,8 +1517,7 @@ export const en: Record<TranslationKey, string> = {
   "app.myCerts.title": "My certificates",
   "app.myCerts.lead": "{email}",
   "app.myCerts.unconfirmedTitle": "Confirm your email address first",
-  "app.myCerts.unconfirmedLead":
-    "Confirm {email} to view certificates.",
+  "app.myCerts.unconfirmedLead": "Confirm {email} to view certificates.",
   "app.myCerts.goAccount": "Open account settings",
   "app.myCerts.emptyTitle": "No certificates yet",
   "app.myCerts.emptyLead": "No certificates for {email}.",
@@ -1556,8 +1563,7 @@ export const en: Record<TranslationKey, string> = {
   "app.start.upload.body": "Blank PNG or JPG.",
   "app.start.upload.action": "Upload a template",
   "app.start.layout.title": "Place the name, number and QR",
-  "app.start.layout.body":
-    "Set field positions in editor.",
+  "app.start.layout.body": "Set field positions in editor.",
   "app.start.layout.action": "Open templates",
   "app.start.issue.title": "Issue your first certificates",
   "app.start.issue.body": "Upload data and issue.",
@@ -1585,12 +1591,10 @@ export const en: Record<TranslationKey, string> = {
   "app.chart.caption": "Certificates issued per month",
   "app.chart.month": "Month",
   "app.chart.count": "Count",
-  "app.chart.empty":
-    "No data yet.",
+  "app.chart.empty": "No data yet.",
   "app.recent.title": "Latest certificates",
   "app.recent.all": "View all",
-  "app.recent.empty":
-    "No certificates yet.",
+  "app.recent.empty": "No certificates yet.",
   "app.recent.valid": "Valid",
   "app.recent.expired": "Expired",
   "app.shelf.title": "Recent templates",
@@ -1631,8 +1635,7 @@ export const en: Record<TranslationKey, string> = {
   "app.error.save": "The change was not saved. Please try again shortly.",
   "app.error.delete": "Could not delete. Please try again shortly.",
   "app.error.forbidden": "Your role in this organization cannot do this.",
-  "app.recipients.lead":
-    "Saved recipients",
+  "app.recipients.lead": "Saved recipients",
   "app.recipients.search": "Search name, email, organization or city",
   "app.recipients.add": "Add recipient",
   "app.recipients.addTitle": "Add a recipient",
@@ -1659,17 +1662,13 @@ export const en: Record<TranslationKey, string> = {
   "app.recipients.saved": "Recipient saved.",
   "app.recipients.deleted": "Recipient deleted.",
   "app.recipients.deleteTitle": "Delete this recipient?",
-  "app.recipients.deleteBody":
-    "Delete {name}? Issued certificates stay valid.",
+  "app.recipients.deleteBody": "Delete {name}? Issued certificates stay valid.",
   "app.recipients.emptyTitle": "No recipients yet",
-  "app.recipients.emptyBody":
-    "No recipients yet.",
+  "app.recipients.emptyBody": "No recipients yet.",
   "app.recipients.import.open": "Import Excel",
   "app.recipients.import.title": "Import recipients from Excel",
-  "app.recipients.import.lead":
-    "First row = column headers.",
-  "app.recipients.import.columns":
-    "Name (req), Email, Phone, Org, Job, DOB, Address, City, Notes.",
+  "app.recipients.import.lead": "First row = column headers.",
+  "app.recipients.import.columns": "Name (req), Email, Phone, Org, Job, DOB, Address, City, Notes.",
   "app.recipients.import.template": "Download sample",
   "app.recipients.import.pick": "Choose an Excel or CSV file",
   "app.recipients.import.formats": ".xlsx, .xls or .csv, up to 5 MB",
@@ -1707,8 +1706,7 @@ export const en: Record<TranslationKey, string> = {
   "app.recipients.select.clear": "Clear",
   "app.recipients.bulkDelete.action": "Delete selected",
   "app.recipients.bulkDelete.title": "Delete {count} selected recipients?",
-  "app.recipients.bulkDelete.body":
-    "Delete {count} recipients? Issued certificates stay intact.",
+  "app.recipients.bulkDelete.body": "Delete {count} recipients? Issued certificates stay intact.",
   "app.recipients.bulkDelete.done": "{count} recipients deleted.",
   "app.team.lead": "Members & roles",
   "app.team.members": "Members",
@@ -1721,8 +1719,7 @@ export const en: Record<TranslationKey, string> = {
   "app.team.roleChanged": "{name} is now {role}.",
   "app.team.remove": "Remove from team",
   "app.team.removeTitle": "Remove this member?",
-  "app.team.removeBody":
-    "Remove {name} from organization?",
+  "app.team.removeBody": "Remove {name} from organization?",
   "app.team.leave": "Leave organization",
   "app.team.leaveShort": "Leave",
   "app.team.leaveTitle": "Leave this organization?",
@@ -1731,12 +1728,10 @@ export const en: Record<TranslationKey, string> = {
   "app.team.removed": "{name} was removed from the team.",
   "app.team.removedWithRevoke": "{name} was removed and {count} active invite links were revoked.",
   "app.team.revokeInvitesOnRemove": "Also revoke {count} active invite links",
-  "app.team.revokeInvitesOnRemoveHint":
-    "Revoke old invite links.",
+  "app.team.revokeInvitesOnRemoveHint": "Revoke old invite links.",
   "app.team.invite": "Invite member",
   "app.team.inviteTitle": "Invite a member",
-  "app.team.inviteLead":
-    "Valid 7 days.",
+  "app.team.inviteLead": "Valid 7 days.",
   "app.team.inviteRole": "Role",
   "app.team.createLink": "Create link",
   "app.team.inviteEmailLabel": "Invite email (optional)",
@@ -1762,14 +1757,10 @@ export const en: Record<TranslationKey, string> = {
   "app.team.pruneInvites": "Clean up old links",
   "app.team.prunedInvites": "{count} old links removed.",
   "app.team.rolesTitle": "Roles in the organization",
-  "app.team.roleInfo.owner":
-    "Full access.",
-  "app.team.roleInfo.manager":
-    "Manage templates, issue, recipients, team.",
-  "app.team.roleInfo.staff":
-    "Issue, send certificates, manage recipients.",
-  "app.settings.lead":
-    "Organization profile",
+  "app.team.roleInfo.owner": "Full access.",
+  "app.team.roleInfo.manager": "Manage templates, issue, recipients, team.",
+  "app.team.roleInfo.staff": "Issue, send certificates, manage recipients.",
+  "app.settings.lead": "Organization profile",
   "app.settings.profileTitle": "Organization profile",
   "app.settings.profileLead": "Name & logo",
   "app.settings.logoTitle": "Logo",
@@ -1798,8 +1789,7 @@ export const en: Record<TranslationKey, string> = {
   "app.settings.address": "Dashboard address",
   "app.settings.members": "Team members",
   "app.settings.created": "Created",
-  "app.settings.slugNote":
-    "Slug is permanent.",
+  "app.settings.slugNote": "Slug is permanent.",
   "app.certs.lead": "Issued certificates",
   "app.certs.search": "Search recipient name, number, check code, or group",
   "app.certs.filter.template": "Template",
@@ -1807,12 +1797,10 @@ export const en: Record<TranslationKey, string> = {
   "app.certs.filter.status": "Status",
   "app.certs.filter.allStatus": "Any status",
   "app.batch.sectionTitle": "Group name",
-  "app.batch.sectionLead":
-    "Optional.",
+  "app.batch.sectionLead": "Optional.",
   "app.batch.fieldLabel": "Group / event name",
   "app.batch.placeholder": "e.g. Industrial Visit SMKN 1 Malang - Dec 2026",
-  "app.batch.fieldHint":
-    "Optional",
+  "app.batch.fieldHint": "Optional",
   "app.batch.reviewLabel": "Group",
   "app.batch.filterLabel": "Filter by group",
   "app.batch.allBatches": "All groups",
@@ -1831,8 +1819,7 @@ export const en: Record<TranslationKey, string> = {
   "app.batch.nameAction": "Name group",
   "app.batch.renameAction": "Rename group",
   "app.batch.renameTitle": "Certificate group name",
-  "app.batch.renameLead":
-    "Batch name for {count} certificates.",
+  "app.batch.renameLead": "Batch name for {count} certificates.",
   "app.batch.renameHint": "Leave empty to clear.",
   "app.batch.save": "Save name",
   "app.batch.renameSaved": '{count} certificates grouped under "{name}".',
@@ -1856,8 +1843,7 @@ export const en: Record<TranslationKey, string> = {
   "app.certs.select.print": "Download / Print PDF",
   "app.certs.select.delete": "Delete selected",
   "app.certs.bulkDelete.title": "Delete {count} certificates?",
-  "app.certs.bulkDelete.body":
-    "Permanently delete selected certificates & files?",
+  "app.certs.bulkDelete.body": "Permanently delete selected certificates & files?",
   "app.certs.bulkDelete.confirm": "Delete {count} certificates",
   "app.certs.bulkDelete.progress": "Deleting {done} of {total} certificates…",
   "app.certs.bulkDelete.done": "{count} certificates deleted.",
@@ -1869,8 +1855,7 @@ export const en: Record<TranslationKey, string> = {
   "app.certs.bulkDelete.retry": "Retry failed ({count})",
   "app.certs.bulkRerender.button": "Re-render",
   "app.certs.bulkRerender.title": "Re-render {count} certificates?",
-  "app.certs.bulkRerender.body":
-    "Re-render with latest layout. Number & QR unchanged.",
+  "app.certs.bulkRerender.body": "Re-render with latest layout. Number & QR unchanged.",
   "app.certs.bulkRerender.confirm": "Re-render {count} certificates",
   "app.certs.bulkRerender.progress": "Re-rendering {done} of {total} certificates…",
   "app.certs.bulkRerender.stop": "Stop",
@@ -1925,13 +1910,10 @@ export const en: Record<TranslationKey, string> = {
   "app.print.color.color": "Color",
   "app.print.color.monochrome": "Black & white",
   "app.print.title": "Print version for pre-printed paper",
-  "app.print.lead":
-    "Content only for pre-printed paper.",
+  "app.print.lead": "Content only for pre-printed paper.",
   "app.print.full.title": "Download full certificate PDF",
-  "app.print.full.lead":
-    "Full PDF with design & signatures.",
-  "app.print.full.tip":
-    "Rendered in browser",
+  "app.print.full.lead": "Full PDF with design & signatures.",
+  "app.print.full.tip": "Rendered in browser",
   "app.print.full.download": "Download full PDF",
   "app.print.full.done": "Full PDF ready: {pages} pages.",
   "app.print.full.doneSeparate":
@@ -1942,8 +1924,7 @@ export const en: Record<TranslationKey, string> = {
   "app.print.back": "Back / score page only (1 PDF file)",
   "app.print.separate": "Front & back separate (2 PDF files: fronts file + backs file)",
   "app.print.both": "Front & back combined (1 PDF file, for duplex printing)",
-  "app.print.tip":
-    "Test 1 sheet first if needed.",
+  "app.print.tip": "Test 1 sheet first if needed.",
   "app.print.download": "Download print PDF",
   "app.print.preparing": "Loading data…",
   "app.print.working": "Drawing {done} of {total} pages…",
@@ -1953,8 +1934,7 @@ export const en: Record<TranslationKey, string> = {
   "app.print.noBack": "None of the selected certificates have a back/score page.",
   "app.print.redownloadFront": "Download front ({pages} pp)",
   "app.print.redownloadBack": "Download back ({pages} pp)",
-  "app.print.separateHint":
-    "Click below if second file was blocked.",
+  "app.print.separateHint": "Click below if second file was blocked.",
   "app.print.skipped":
     "{count} certificates were skipped because they cannot be drawn again: {numbers}",
   "app.print.failed": "Could not make the print PDF.",
@@ -1964,8 +1944,7 @@ export const en: Record<TranslationKey, string> = {
   "app.certs.emailSent": "Emailed",
   "app.certs.emailSentAt": "Emailed on {date}",
   "app.certs.deleteTitle": "Delete this certificate?",
-  "app.certs.deleteBody":
-    "Permanently delete {number}?",
+  "app.certs.deleteBody": "Permanently delete {number}?",
   "app.certs.deleted": "Certificate deleted.",
   "app.certs.deleteStorageFailed":
     "Could not remove the certificate files from storage, so the certificate was not deleted. Please try again.",
@@ -1982,18 +1961,14 @@ export const en: Record<TranslationKey, string> = {
   "app.certs.send.submit": "Send",
   "app.certs.send.done": "Certificate sent to {email}.",
   "app.certs.send.failed": "The email was not sent. Check the address or try again shortly.",
-  "app.templates.lead":
-    "Certificate templates",
+  "app.templates.lead": "Certificate templates",
   "app.templates.search": "Search template name or category",
   "app.templates.emptyTitle": "No templates yet",
-  "app.templates.emptyBody":
-    "No templates yet.",
+  "app.templates.emptyBody": "No templates yet.",
   "app.templates.newTitle": "New template",
-  "app.templates.newLead":
-    "Upload design",
+  "app.templates.newLead": "Upload design",
   "app.templates.editTitle": "Edit template details",
-  "app.templates.editLead":
-    "Template metadata",
+  "app.templates.editLead": "Template metadata",
   "app.templates.name": "Template name",
   "app.templates.namePlaceholder": "e.g. Basic Training Certificate",
   "app.templates.nameError": "Enter the template name.",
@@ -2025,8 +2000,7 @@ export const en: Record<TranslationKey, string> = {
   "app.templates.finishLayout": "Finish the layout",
   "app.templates.openEditor": "Open the editor of {name}",
   "app.templates.deleteTitle": "Delete this template?",
-  "app.templates.deleteBody":
-    "Delete {name}? Issued certificates stay valid.",
+  "app.templates.deleteBody": "Delete {name}? Issued certificates stay valid.",
   "app.templates.deleted": "Template deleted.",
   "app.editor.metaTitle": "Layout: {name}",
   "app.editor.back": "Back to templates",
@@ -2036,32 +2010,26 @@ export const en: Record<TranslationKey, string> = {
   "app.editor.tab.qr": "QR",
   "app.editor.tab.settings": "Settings",
   "app.editor.print.title": "Printing on pre-printed paper",
-  "app.editor.print.lead":
-    "Pre-printed paper only.",
+  "app.editor.print.lead": "Pre-printed paper only.",
   "app.editor.print.monochrome": "Print all text and lines in black",
   "app.editor.print.colorLabel": "Default print color",
   "app.editor.print.color": "Color",
   "app.editor.print.monochromeOption": "Black & white",
-  "app.editor.print.colorHint":
-    "Blank-paper download default.",
+  "app.editor.print.colorHint": "Blank-paper download default.",
   "app.editor.print.offsetX": "Move right (mm)",
   "app.editor.print.offsetY": "Move down (mm)",
-  "app.editor.print.offsetHint":
-    "Negative = left/up.",
+  "app.editor.print.offsetHint": "Negative = left/up.",
   "app.editor.print.calibration": "Download calibration test page",
-  "app.editor.print.calibrationHint":
-    "Test print 1 sheet.",
+  "app.editor.print.calibrationHint": "Test print 1 sheet.",
   "app.editor.print.calibrationFailed": "Could not make the test page.",
   "app.editor.print.save": "Save print settings",
   "app.editor.print.saved": "Print settings saved.",
   "app.editor.print.saveFailed": "Could not save the print settings.",
   "app.editor.numbering.title": "Certificate numbering",
-  "app.editor.numbering.lead":
-    "Numbering format",
+  "app.editor.numbering.lead": "Numbering format",
   "app.editor.numbering.modeDefault": "Organization default",
   "app.editor.numbering.modeCustom": "Custom pattern",
-  "app.editor.numbering.defaultHint":
-    "Resets to 001 daily.",
+  "app.editor.numbering.defaultHint": "Resets to 001 daily.",
   "app.editor.numbering.pattern": "Number pattern",
   "app.editor.numbering.reset": "Reset sequence",
   "app.editor.numbering.resetYearly": "Every year",
@@ -2095,23 +2063,19 @@ export const en: Record<TranslationKey, string> = {
   "app.editor.leaveTitle": "Leave without saving?",
   "app.editor.leaveBody": "Unsaved changes will be lost.",
   "app.editor.leaveConfirm": "Leave",
-  "app.templates.replacePictureHint":
-    "Leave empty to keep current image.",
+  "app.templates.replacePictureHint": "Leave empty to keep current image.",
   "app.templates.keepCurrentPicture": "Click to replace current image",
-  "app.issue.lead":
-    "Certificate issuance",
+  "app.issue.lead": "Certificate issuance",
   "app.issue.noTemplate": "Set up a template layout first.",
   "app.issue.finishTemplate": "Open templates",
-  "app.issue.howNote":
-    "Auto QR verification",
+  "app.issue.howNote": "Auto QR verification",
   "app.error.load": "Could not load the data. Try again in a moment.",
   "app.account.photo.change": "Change photo",
   "app.account.photo.remove": "Remove photo",
   "app.account.photo.removed": "Profile photo removed.",
   "app.account.photo.saving": "Saving the photo…",
   "app.editor.preview.title": "Certificate preview",
-  "app.editor.preview.lead":
-    "Live preview",
+  "app.editor.preview.lead": "Live preview",
   "app.editor.preview.sides": "Certificate pages",
   "app.editor.preview.front": "Certificate",
   "app.editor.preview.back": "Score page",
@@ -2120,8 +2084,7 @@ export const en: Record<TranslationKey, string> = {
   "app.editor.preview.overflow":
     "Text is too long for its box: {layers}. Widen the box or reduce the font size.",
   "app.editor.preview.alt": "Preview of {name} with sample data",
-  "app.editor.preview.sample":
-    "Sample: {name}.",
+  "app.editor.preview.sample": "Sample: {name}.",
   "app.editor.preview.download": "Download sample",
   "app.editor.preview.modeLabel": "Preview mode",
   "app.editor.preview.modeFull": "Full",
@@ -2138,10 +2101,8 @@ export const en: Record<TranslationKey, string> = {
   "app.certs.panel.alt": "Certificate issued to {name}",
   "app.certs.panel.noImage": "The certificate image is not available yet.",
   "app.certs.panel.checkLink": "Public check link",
-  "app.certs.panel.checkHint":
-    "Public link",
-  "app.issue.pageLead":
-    "Issuance wizard",
+  "app.certs.panel.checkHint": "Public link",
+  "app.issue.pageLead": "Issuance wizard",
   "app.issue.backToIssues": "Back",
   "app.issue.wizardStep.template": "Template",
   "app.issue.wizardStep.recipients": "Recipients",
@@ -2163,8 +2124,7 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.source.pasteHint": "Paste from spreadsheet.",
   "app.issue.source.manual": "Type them in",
   "app.issue.source.manualHint": "Manual entry.",
-  "app.issue.list.empty":
-    "No saved recipients.",
+  "app.issue.list.empty": "No saved recipients.",
   "app.issue.list.manage": "Manage recipients",
   "app.issue.list.search": "Search name, email or organization",
   "app.issue.list.picked": "{count} of {total} picked",
@@ -2172,10 +2132,8 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.list.pickMatches": "Select all matches ({count})",
   "app.issue.list.noMatch": "No recipient matches.",
   "app.issue.excel.drop": "Drop an Excel file here, or click to choose",
-  "app.issue.excel.dropHint":
-    ".xlsx, .xls, .csv · max 2,000 rows",
-  "app.issue.excel.templateHint":
-    "Download sample .xlsx",
+  "app.issue.excel.dropHint": ".xlsx, .xls, .csv · max 2,000 rows",
+  "app.issue.excel.templateHint": "Download sample .xlsx",
   "app.issue.excel.download": "Download sample Excel",
   "app.issue.excel.tooBig": "The file is over 5 MB. Split it into several files.",
   "app.issue.excel.empty": "The file has no data. Make sure the first row holds the column titles.",
@@ -2184,15 +2142,13 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.excel.rows": "{count} rows · {columns} columns",
   "app.issue.excel.replace": "Replace file",
   "app.issue.excel.mapTitle": "Match the columns",
-  "app.issue.excel.mapLead":
-    "* required.",
+  "app.issue.excel.mapLead": "* required.",
   "app.issue.excel.colValue": "Certificate value",
   "app.issue.excel.colColumn": "Column",
   "app.issue.excel.colExample": "First row example",
   "app.issue.excel.columnFor": "Column for {field}",
   "app.issue.excel.notUsed": "— Not used —",
-  "app.issue.paste.lead":
-    "Paste rows from Excel/Sheets (headers first) or one name per line.",
+  "app.issue.paste.lead": "Paste rows from Excel/Sheets (headers first) or one name per line.",
   "app.issue.paste.copyTitles": "Copy column titles",
   "app.issue.paste.titlesCopied":
     "Column titles copied. Paste them in the first row of your spreadsheet.",
@@ -2250,10 +2206,8 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.manual.remove": "Remove recipient {n}",
   "app.issue.manual.add": "Add recipient",
   "app.issue.details.datesTitle": "Dates",
-  "app.issue.details.datesLead":
-    "Dates & validity",
-  "app.issue.details.datesFromLead":
-    "Issued on: {field}.",
+  "app.issue.details.datesLead": "Dates & validity",
+  "app.issue.details.datesFromLead": "Issued on: {field}.",
   "app.issue.details.issueDateFromExcel": "Follows the {field} column",
   "app.issue.details.issueDate": "Issue date",
   "app.issue.details.validity": "Valid for",
@@ -2265,8 +2219,7 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.details.format": "Date format on the certificate",
   "app.issue.details.validUntil": "Valid until {date}",
   "app.issue.details.numberTitle": "Certificate number",
-  "app.issue.details.numberAuto":
-    "Format: {CODE}-{YYMMDD}-{001}",
+  "app.issue.details.numberAuto": "Format: {CODE}-{YYMMDD}-{001}",
   "app.issue.details.numberPattern": "Made automatically with the template's format: {pattern}",
   "app.issue.details.numberExcel":
     'Taken from the "{column}" column. Empty rows get an automatic number.',
@@ -2275,20 +2228,16 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.details.descriptionHint": "Optional.",
   "app.issue.details.descriptionExcel": "Used for rows whose description column is empty.",
   "app.issue.details.customTitle": "Template values",
-  "app.issue.details.customLead":
-    "Custom fields",
+  "app.issue.details.customLead": "Custom fields",
   "app.issue.details.scoresTitle": "Scores",
   "app.issue.details.scoresLead": "Participant scores",
   "app.issue.details.recipient": "Recipient",
   "app.issue.details.scoreOf": "{field} for {name}",
-  "app.issue.details.excelNote":
-    "From Excel file.",
+  "app.issue.details.excelNote": "From Excel file.",
   "app.issue.details.signaturesTitle": "Signatures",
-  "app.issue.details.signaturesLead":
-    "Digital signatures",
+  "app.issue.details.signaturesLead": "Digital signatures",
   "app.issue.details.includeSignatures": "Include digital signatures",
-  "app.issue.details.includeSignaturesHint":
-    "Off for manual signing.",
+  "app.issue.details.includeSignaturesHint": "Off for manual signing.",
   "app.issue.review.signatures": "Signatures",
   "app.issue.review.signaturesOn": "Included",
   "app.issue.review.signaturesOff": "Without signatures",
@@ -2306,13 +2255,10 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.review.more": "and {count} more.",
   "app.issue.review.fixExcel": "Fix the file and upload it again in the Recipients step.",
   "app.issue.review.fixPaste": "Fix the data and paste it again in the Recipients step.",
-  "app.issue.review.keepOpen":
-    "Keep tab open until done.",
+  "app.issue.review.keepOpen": "Keep tab open until done.",
   "app.issue.review.previewAlt": "Preview of the certificate for {name}",
-  "app.issue.review.previewNote":
-    "Live row preview.",
-  "app.issue.review.previewNotePrint":
-    "Blank-paper preview.",
+  "app.issue.review.previewNote": "Live row preview.",
+  "app.issue.review.previewNotePrint": "Blank-paper preview.",
   "app.issue.review.longestLabel": "Check longest text:",
   "app.issue.review.longestChip": "{field} (row {row})",
   "app.issue.review.distributionTitle": "Unique data summary",
@@ -2359,8 +2305,7 @@ export const en: Record<TranslationKey, string> = {
   "app.issue.back": "Back",
   "app.issue.next": "Next",
   "app.issue.submit": "Issue {count} certificates",
-  "app.issue.details.fallbackHint":
-    "Empty = template default.",
+  "app.issue.details.fallbackHint": "Empty = template default.",
   "app.lightbox.open": "Click to enlarge",
   "app.lightbox.zoomIn": "Zoom in",
   "app.lightbox.zoomOut": "Zoom out",
@@ -2368,20 +2313,17 @@ export const en: Record<TranslationKey, string> = {
   "app.lightbox.actual": "Actual size (100%)",
   "app.lightbox.help":
     "Drag to move · + / − to zoom · 0 to fit · double-click for 100% · Esc to close",
-  "app.issue.details.numberLead":
-    "Auto numbering",
+  "app.issue.details.numberLead": "Auto numbering",
   "app.issue.details.numberCertificate": "Certificate number",
   "app.issue.templates.title": "Start from a template",
-  "app.issue.templates.lead":
-    "Select template",
+  "app.issue.templates.lead": "Select template",
   "app.issue.templates.manage": "Manage templates",
   "app.issue.templates.useNamed": "Issue with the {name} template",
   "app.issue.templates.issued": "{count} issued",
   "app.issue.templates.unused": "Not used yet",
   "app.issue.templates.more": "{count} more templates",
   "app.issue.templates.moreBody": "Browse all templates",
-  "app.issue.templates.notReady":
-    "{count} templates not ready.",
+  "app.issue.templates.notReady": "{count} templates not ready.",
   "app.issue.history.title": "Issue history",
   "app.issue.history.lead": "Batch history",
   "app.issue.history.emptyTitle": "No issues yet",

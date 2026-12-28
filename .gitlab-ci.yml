@@ -235,7 +235,7 @@ test:
     - job: test
   before_script:
     - echo "=== Preparing environment (${ENV_FILE_VAR}) ==="
-    - ENV_FILE_PATH="${!ENV_FILE_VAR:-}"
+    - ENV_FILE_PATH="$(printenv "$ENV_FILE_VAR" 2>/dev/null || true)"
     - test -n "$ENV_FILE_PATH" || { echo "${ENV_FILE_VAR} is required"; exit 1; }
     - |
       if [ -f "$ENV_FILE_PATH" ]; then
@@ -293,7 +293,13 @@ build:sertifikat:
   before_script:
     - |
       SFX="${DEPLOY_SUFFIX:-}"
-      get() { local n="$1$SFX"; printf '%s' "${!n:-${!1:-${2:-}}}"; }
+      get() {
+        local n="$1$SFX" val
+        val="$(printenv "$n" 2>/dev/null || true)"
+        [ -n "$val" ] || val="$(printenv "$1" 2>/dev/null || true)"
+        [ -n "$val" ] || val="${2:-}"
+        printf '%s' "$val"
+      }
       DEPLOY_HOST="$(get DEPLOY_HOST)"
       DEPLOY_USER="$(get DEPLOY_USER)"
       DEPLOY_PATH="$(get DEPLOY_PATH "$DEF_DEPLOY_PATH")"
@@ -302,7 +308,8 @@ build:sertifikat:
       IMAGE="$(get IMAGE "$DEF_IMAGE"):${CI_COMMIT_SHORT_SHA}"
       SSH_KEY_FILE="$(get DEPLOY_SSH_KEY)"
       SSH_OPTS="-o StrictHostKeyChecking=accept-new"
-    - for v in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH APP_NAME APP_PORT IMAGE REGISTRY_HOST REGISTRY_USER REGISTRY_PASSWORD; do test -n "${!v}" || { echo "$v is required"; exit 1; }; done
+      export DEPLOY_HOST DEPLOY_USER DEPLOY_PATH APP_NAME APP_PORT IMAGE SSH_KEY_FILE SSH_OPTS
+    - for v in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH APP_NAME APP_PORT IMAGE REGISTRY_HOST REGISTRY_USER REGISTRY_PASSWORD; do test -n "$(printenv "$v" 2>/dev/null || true)" || { echo "$v is required"; exit 1; }; done
     - for cmd in rsync ssh; do command -v "$cmd" >/dev/null || { echo "$cmd is required in the deploy job"; exit 1; }; done
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
@@ -337,7 +344,7 @@ build:sertifikat:
     - !reference [.deploy-env, before_script]
   script:
     - echo "=== Preparing environment (${ENV_FILE_VAR}) ==="
-    - ENV_FILE_PATH="${!ENV_FILE_VAR:-}"
+    - ENV_FILE_PATH="$(printenv "$ENV_FILE_VAR" 2>/dev/null || true)"
     - test -n "$ENV_FILE_PATH" || { echo "${ENV_FILE_VAR} is required"; exit 1; }
     - |
       if [ -f "$ENV_FILE_PATH" ]; then

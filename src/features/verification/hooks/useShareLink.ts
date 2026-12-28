@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/language";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 
 /** How long the copy button says "Copied" before it goes back. */
 const COPIED_MS = 2000;
@@ -10,21 +10,12 @@ const COPIED_MS = 2000;
 /** Copy the check page address, or open the phone's share sheet. */
 export function useShareLink(pageUrl: string, recipientName: string) {
   const { t } = useLanguage();
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), COPIED_MS);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
+  const { isCopied, copy: copyToClipboard } = useCopyToClipboard(COPIED_MS);
+  const copied = isCopied();
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(pageUrl);
-      setCopied(true);
-    } catch {
-      toast.error(t("checkPage.copyFailed"));
-    }
+    const ok = await copyToClipboard(pageUrl);
+    if (!ok) toast.error(t("checkPage.copyFailed"));
   }
 
   async function share() {

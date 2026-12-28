@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { z } from "zod";
+import { asRecord } from "@/lib/supabase/relation";
 import { createSessionServerClient } from "@/lib/supabase/server";
 import { searchPattern } from "@/lib/utils/list-params";
 import type { Template } from "./types";
@@ -41,7 +42,8 @@ function pictureOf(row: { image_path: unknown; certificate_image_url: unknown })
   return proxyTemplatePicture(row.image_path ?? row.certificate_image_url);
 }
 
-function toCard(row: Record<string, unknown>): TemplateCard {
+function toCard(raw: unknown): TemplateCard {
+  const row = asRecord(raw) ?? {};
   const id = row.id as string;
   const rawSlug = typeof row.slug === "string" && row.slug.trim() ? row.slug.trim() : id;
   return {
@@ -78,7 +80,7 @@ export const listTemplates = cache(async (tenantId: string, q: string): Promise<
     ({ data, error } = await buildQuery(COLUMNS_LEGACY));
   }
   if (error) throw new Error(`Loading templates failed: ${error.message}`);
-  return (data ?? []).map((row) => toCard(row as unknown as Record<string, unknown>));
+  return (data ?? []).map(toCard);
 });
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -107,7 +109,7 @@ export const getTemplateCard = cache(
           .maybeSingle());
       }
       if (error) throw new Error(`Loading the template failed: ${error.message}`);
-      return data ? toCard(data as unknown as Record<string, unknown>) : null;
+      return data ? toCard(data) : null;
     }
 
     const { data, error } = await sb
@@ -118,7 +120,7 @@ export const getTemplateCard = cache(
       .maybeSingle();
     if (isMissingColumn(error)) return null;
     if (error) throw new Error(`Loading the template failed: ${error.message}`);
-    return data ? toCard(data as unknown as Record<string, unknown>) : null;
+    return data ? toCard(data) : null;
   },
 );
 
@@ -130,12 +132,15 @@ export interface IssueTemplate {
   updatedAt: string;
 }
 
+const ISSUE_TEMPLATE_COLUMNS =
+  "id, name, category, orientation, created_at, updated_at, tenant_id, image_path, preview_image_path, thumbnail_path, preview_thumbnail_path, certificate_thumbnail_path, certificate_image_url, score_image_url, is_dual_template, layout_config, layout_config_updated_at, layout_config_updated_by, is_layout_configured, status";
+
 /** Templates whose layout is finished, recently changed first. */
 export const listIssueTemplates = cache(async (tenantId: string): Promise<IssueTemplate[]> => {
   const sb = await createSessionServerClient();
   const { data, error } = await sb
     .from("templates")
-    .select("*")
+    .select(ISSUE_TEMPLATE_COLUMNS)
     .eq("tenant_id", tenantId)
     .not("layout_config", "is", null)
     .or("status.eq.ready,is_layout_configured.eq.true")

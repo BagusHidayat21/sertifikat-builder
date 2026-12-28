@@ -1,33 +1,15 @@
 "use client";
 
-import {
-  CalendarPlus,
-  ChevronDown,
-  FileSpreadsheet,
-  FolderArchive,
-  FolderPen,
-  Loader2,
-  Mail,
-  MoreHorizontal,
-  Printer,
-  RefreshCw,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/app/Menu";
 import { SelectionBar } from "@/components/app/SelectionBar";
-import { buttonStyles } from "@/components/site/button-styles";
+import { useSelectAllMatches } from "@/components/app/useSelectAllMatches";
 import { useLanguage } from "@/contexts/language";
 import { listMatchingCertificateIds } from "../../actions/bulk";
-import { exportCertificatesExcel, runCertificatesZipDownload } from "../../export-excel-client";
-import { BatchRenameDialog } from "./BatchRenameDialog";
-import { BulkDeleteCertificatesDialog } from "./BulkDeleteCertificatesDialog";
-import { BulkRenewRetentionDialog } from "./BulkRenewRetentionDialog";
-import { BulkRerenderDialog } from "./BulkRerenderDialog";
-import { BulkSendEmailDialog } from "./BulkSendEmailDialog";
+import { useCertificateBatchExport } from "../../hooks/useCertificateBatchExport";
 import { useCertificatePanel } from "./CertificatePanelProvider";
+import { CertificateSelectionActions } from "./CertificateSelectionActions";
+import { CertificateSelectionDialogs } from "./CertificateSelectionDialogs";
 
 const box = "size-4 shrink-0 cursor-pointer accent-brand";
 
@@ -100,9 +82,6 @@ export function CertificateSelectionBar({
   const { t } = useLanguage();
   const panel = useCertificatePanel();
   const pageBox = useRef<HTMLInputElement>(null);
-  const [loadingAll, setLoadingAll] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
@@ -111,6 +90,21 @@ export function CertificateSelectionBar({
   const onPage = pageIds.filter((id) => panel.selected.has(id)).length;
   const allPage = pageIds.length > 0 && onPage === pageIds.length;
   const count = panel.selected.size;
+  const selectedIds = [...panel.selected];
+  const selectionLabel =
+    filters.batch && filters.batch !== "__none__" ? filters.batch : `pilihan-${count}`;
+  const { exporting, zipProgress, handleExportExcel, handleDownloadZip } =
+    useCertificateBatchExport({
+      organizationSlug,
+      certificateIds: selectedIds,
+      label: selectionLabel,
+    });
+  const { loadingAll, selectAllMatches } = useSelectAllMatches({
+    fetchIds: () => listMatchingCertificateIds(organizationSlug, filters),
+    onSelect: (ids) => panel.select(ids, true),
+    errorMessage: t("app.print.failed"),
+    logContext: "[print] Failed to load all matching certificate ids:",
+  });
 
   useEffect(() => {
     if (pageBox.current) pageBox.current.indeterminate = onPage > 0 && !allPage;
@@ -118,50 +112,6 @@ export function CertificateSelectionBar({
 
   if (!panel.canManage) return null;
   const canSelectAll = total > count;
-  const selectedIds = [...panel.selected];
-
-  async function selectAllMatches() {
-    if (loadingAll) return;
-    setLoadingAll(true);
-    try {
-      const result = await listMatchingCertificateIds(organizationSlug, filters);
-      if (!result.ok) {
-        toast.error(t("app.print.failed"));
-        return;
-      }
-      panel.select(result.ids, true);
-    } catch (error) {
-      console.error("[print] Failed to load all matching certificate ids:", error);
-      toast.error(t("app.print.failed"));
-    } finally {
-      setLoadingAll(false);
-    }
-  }
-
-  const selectionLabel =
-    filters.batch && filters.batch !== "__none__" ? filters.batch : `pilihan-${count}`;
-
-  async function handleExportExcel() {
-    if (exporting || selectedIds.length === 0) return;
-    setExporting(true);
-    try {
-      await exportCertificatesExcel(organizationSlug, selectedIds, selectionLabel, t);
-    } finally {
-      setExporting(false);
-    }
-  }
-
-  async function handleDownloadZip() {
-    if (zipProgress || selectedIds.length === 0) return;
-    setZipProgress({ done: 0, total: selectedIds.length });
-    try {
-      await runCertificatesZipDownload(selectedIds, selectionLabel, t, (done, tot) =>
-        setZipProgress({ done, total: tot }),
-      );
-    } finally {
-      setZipProgress(null);
-    }
-  }
 
   return (
     <>
@@ -213,175 +163,44 @@ export function CertificateSelectionBar({
           </div>
         }
         actions={
-          <>
-            <button
-              type="button"
-              onClick={() =>
-                panel.openPrint({
-                  certificateIds: selectedIds,
-                  label: selectionLabel,
-                  defaultMode: "full",
-                })
-              }
-              className={buttonStyles({ size: "sm", className: "whitespace-nowrap" })}
-            >
-              <Printer aria-hidden="true" />
-              {t("app.certs.select.print")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleDownloadZip()}
-              disabled={Boolean(zipProgress)}
-              className={buttonStyles({
-                variant: "secondary",
-                size: "sm",
-                className: "hidden whitespace-nowrap xl:inline-flex",
-              })}
-            >
-              {zipProgress ? (
-                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-              ) : (
-                <FolderArchive aria-hidden="true" />
-              )}
-              {zipProgress
-                ? t("app.certs.zip.progress", { done: zipProgress.done, total: zipProgress.total })
-                : t("app.certs.zip.button")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setEmailOpen(true)}
-              className={buttonStyles({
-                variant: "secondary",
-                size: "sm",
-                className: "hidden whitespace-nowrap xl:inline-flex",
-              })}
-            >
-              <Mail aria-hidden="true" />
-              {t("app.certs.bulkEmail.button")}
-            </button>
-
-            <Menu>
-              <MenuTrigger asChild>
-                <button
-                  type="button"
-                  className={buttonStyles({
-                    variant: "secondary",
-                    size: "sm",
-                    className: "whitespace-nowrap",
-                  })}
-                >
-                  <MoreHorizontal aria-hidden="true" />
-                  <span>{t("app.actions.more")}</span>
-                  <ChevronDown className="size-3.5 opacity-70" aria-hidden="true" />
-                </button>
-              </MenuTrigger>
-              <MenuContent align="end">
-                <MenuItem
-                  disabled={Boolean(zipProgress)}
-                  onSelect={() => void handleDownloadZip()}
-                  className="xl:hidden"
-                >
-                  <FolderArchive aria-hidden="true" />
-                  {zipProgress
-                    ? t("app.certs.zip.progress", {
-                        done: zipProgress.done,
-                        total: zipProgress.total,
-                      })
-                    : t("app.certs.zip.button")}
-                </MenuItem>
-                <MenuItem onSelect={() => setEmailOpen(true)} className="xl:hidden">
-                  <Mail aria-hidden="true" />
-                  {t("app.certs.bulkEmail.button")}
-                </MenuItem>
-                <MenuItem disabled={exporting} onSelect={() => void handleExportExcel()}>
-                  <FileSpreadsheet aria-hidden="true" />
-                  {t("app.certs.export.excel")}
-                </MenuItem>
-                <MenuSeparator />
-                <MenuItem onSelect={() => setRenameOpen(true)}>
-                  <FolderPen aria-hidden="true" />
-                  {t("app.batch.groupSelected")}
-                </MenuItem>
-                <MenuItem onSelect={() => setRerenderOpen(true)}>
-                  <RefreshCw aria-hidden="true" />
-                  {t("app.certs.bulkRerender.button")}
-                </MenuItem>
-                <MenuItem onSelect={() => setRenewOpen(true)}>
-                  <CalendarPlus aria-hidden="true" />
-                  {t("app.certs.retention.renewButton")}
-                </MenuItem>
-                <MenuSeparator />
-                <MenuItem
-                  onSelect={() => setDeleteOpen(true)}
-                  className="text-danger data-[highlighted]:bg-danger/10 data-[highlighted]:text-danger"
-                >
-                  <Trash2 aria-hidden="true" />
-                  {t("app.certs.select.delete")}
-                </MenuItem>
-              </MenuContent>
-            </Menu>
-          </>
+          <CertificateSelectionActions
+            exporting={exporting}
+            zipProgress={zipProgress}
+            onPrint={() =>
+              panel.openPrint({
+                certificateIds: selectedIds,
+                label: selectionLabel,
+                defaultMode: "full",
+              })
+            }
+            onDownloadZip={() => void handleDownloadZip()}
+            onExportExcel={() => void handleExportExcel()}
+            onOpenEmail={() => setEmailOpen(true)}
+            onOpenRename={() => setRenameOpen(true)}
+            onOpenRerender={() => setRerenderOpen(true)}
+            onOpenRenew={() => setRenewOpen(true)}
+            onOpenDelete={() => setDeleteOpen(true)}
+          />
         }
       />
 
-      {count > 0 && (
-        <>
-          {renameOpen && (
-            <BatchRenameDialog
-              key={`sel-${selectedIds.length}-${filters.batch}`}
-              open={renameOpen}
-              onOpenChange={setRenameOpen}
-              organizationSlug={organizationSlug}
-              certificateIds={selectedIds}
-              initialName={filters.batch && filters.batch !== "__none__" ? filters.batch : ""}
-              onSuccess={panel.clearSelection}
-            />
-          )}
-          {deleteOpen && (
-            <BulkDeleteCertificatesDialog
-              key={`del-${selectedIds.join(",")}`}
-              open={deleteOpen}
-              onOpenChange={setDeleteOpen}
-              certificateIds={selectedIds}
-              organizationSlug={organizationSlug}
-              onAllDeleted={panel.clearSelection}
-              onPartialDeleted={(failedIds) => {
-                panel.clearSelection();
-                panel.select(failedIds, true);
-              }}
-            />
-          )}
-          {rerenderOpen && (
-            <BulkRerenderDialog
-              key={`rerender-${selectedIds.join(",")}`}
-              open={rerenderOpen}
-              onOpenChange={setRerenderOpen}
-              certificateIds={selectedIds}
-              onCompleted={panel.clearSelection}
-            />
-          )}
-          {emailOpen && (
-            <BulkSendEmailDialog
-              key={`mail-${selectedIds.join(",")}`}
-              open={emailOpen}
-              onOpenChange={setEmailOpen}
-              organizationSlug={organizationSlug}
-              certificateIds={selectedIds}
-              onCompleted={panel.clearSelection}
-            />
-          )}
-          {renewOpen && (
-            <BulkRenewRetentionDialog
-              key={`renew-${selectedIds.join(",")}`}
-              open={renewOpen}
-              onOpenChange={setRenewOpen}
-              organizationSlug={organizationSlug}
-              certificateIds={selectedIds}
-              onCompleted={panel.clearSelection}
-            />
-          )}
-        </>
-      )}
+      <CertificateSelectionDialogs
+        organizationSlug={organizationSlug}
+        selectedIds={selectedIds}
+        batchFilter={filters.batch}
+        renameOpen={renameOpen}
+        setRenameOpen={setRenameOpen}
+        deleteOpen={deleteOpen}
+        setDeleteOpen={setDeleteOpen}
+        emailOpen={emailOpen}
+        setEmailOpen={setEmailOpen}
+        rerenderOpen={rerenderOpen}
+        setRerenderOpen={setRerenderOpen}
+        renewOpen={renewOpen}
+        setRenewOpen={setRenewOpen}
+        onClearSelection={panel.clearSelection}
+        onSelectIds={panel.select}
+      />
     </>
   );
 }

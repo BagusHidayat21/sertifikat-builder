@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/auth/server-auth";
+import { checkRateLimit, clientIpFromHeaders } from "@/lib/security/rate-limit";
 import { IMAGE_EXT, safeStoragePath } from "@/lib/security/safe-path";
 
 // The only bucket this proxy serves. Template images are public per RLS, so no login is needed.
@@ -32,6 +33,15 @@ function resolveStoragePath(raw: string | null): string | null {
  * triggering ERR_BLOCKED_BY_ORB. Limited to the `templates` bucket and image files.
  */
 export async function GET(request: NextRequest) {
+  const ip = clientIpFromHeaders(request.headers);
+  const rl = checkRateLimit(`template-img:${ip}`, 180, 60_000);
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
+    );
+  }
+
   const { searchParams } = request.nextUrl;
   const path = resolveStoragePath(searchParams.get("path"));
   const bucket = searchParams.get("bucket") ?? BUCKET;

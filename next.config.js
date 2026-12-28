@@ -63,6 +63,22 @@ const nextConfig = {
     unoptimized: process.env.NODE_ENV === "development",
   },
   async headers() {
+    const connectSrc =
+      process.env.NODE_ENV !== "production"
+        ? "connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:*"
+        : "connect-src 'self' https: wss:";
+    const globalCsp = [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data: https:",
+      connectSrc,
+      "frame-ancestors 'self'",
+      "base-uri 'self'",
+      "object-src 'none'",
+    ].join("; ");
+
     return [
       {
         source: "/(.*)",
@@ -72,6 +88,7 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+          { key: "Content-Security-Policy", value: globalCsp },
         ],
       },
       {

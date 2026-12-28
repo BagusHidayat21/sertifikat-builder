@@ -26,19 +26,29 @@ Penting: **registrasi terbuka**, sehingga "sudah login" **bukan** bukti berhak a
 
 ## 2. Klasifikasi setiap endpoint
 
-Setiap `src/app/api/**/route.ts` wajib masuk salah satu kelas berikut. Kelasnya ditulis sebagai komentar di atas handler. Saat ini ada **9 route aktif**:
+Setiap `src/app/api/**/route.ts` wajib masuk salah satu kelas berikut. Kelasnya ditulis sebagai komentar di atas handler. Saat ini ada **19 route aktif**:
 
-| Route                                    | Method       | Kelas             | Guard                                                                          |
-| ---------------------------------------- | ------------ | ----------------- | ------------------------------------------------------------------------------ |
-| `auth/register`                          | `POST`       | **PUBLIC**        | `// PUBLIC:` — validasi zod, tidak menerima role dari client                   |
-| `template-image`                         | `GET`        | **PUBLIC**        | `* PUBLIC:` — proxy gambar terbatas pada bucket `templates` & ekstensi gambar |
-| `profile`                                | `GET`, `PATCH` | **AUTHENTICATED** | `requireUser`                                                                  |
-| `tenants/invites/accept`                 | `POST`       | **AUTHENTICATED** | `requireUser` (token divalidasi server; role tidak pernah dinaikkan ke `owner`) |
-| `send-certificate`                       | `POST`       | **DASHBOARD**     | `requireRole(DASHBOARD_ROLES)` + `checkTenantAccess` bila `certificateId` diisi |
-| `upload-to-storage`                      | `POST`       | **TENANT**        | `requireTenantAccess(request, tenantId)`                                       |
-| `certificates/[certificateId]`           | `PATCH`, `DELETE` | **TENANT**   | `requireUser` + `checkTenantAccess(ctx, tenant_id, ["owner", "manager"])`      |
-| `tenants/invites/send-email`             | `POST`       | **TENANT**        | `requireUser` + `checkTenantAccess(ctx, tenant.id, ["owner", "manager"])`      |
-| `regenerate-thumbnails`                  | `POST`       | **INTERNAL**      | `internalOnly(request)` (header `x-internal-secret`)                           |
+| Route                                    | Method          | Kelas             | Guard                                                                          |
+| ---------------------------------------- | --------------- | ----------------- | ------------------------------------------------------------------------------ |
+| `auth/register`                          | `POST`          | **PUBLIC**        | `// PUBLIC:` — validasi zod, tidak menerima role dari client                   |
+| `template-image`                         | `GET`           | **PUBLIC**        | `* PUBLIC:` — proxy bucket `templates`, allowlist ekstensi, rate limit IP      |
+| `webhooks/midtrans`                      | `POST`          | **WEBHOOK**       | `PUBLIC:` — verifikasi SHA-512 signature (`verifyMidtransSignature`)           |
+| `webhooks/paypal`                        | `POST`          | **WEBHOOK**       | `PUBLIC:` — verifikasi PayPal Webhook Signature API                            |
+| `profile`                                | `GET`, `PATCH`  | **AUTHENTICATED** | `requireUser` + allowlist host `avatar_url`                                    |
+| `notifications`                          | `GET`, `PATCH`  | **AUTHENTICATED** | `requireUser` + rate limit + filter ketat `user_id`                            |
+| `tenants/invites/accept`                 | `POST`          | **AUTHENTICATED** | `requireUser` (token divalidasi server; role tidak pernah dinaikkan ke `owner`) |
+| `billing/invoices/[invoiceNo]/pdf`       | `GET`           | **TENANT**        | `requireUser` + `checkTenantAccess`                                            |
+| `billing/topup`                          | `POST`          | **TENANT**        | `requireUser` + `checkTenantAccess(ctx, tenantId, ["owner"])` + rate limit     |
+| `billing/topup/quote`                    | `POST`          | **TENANT**        | `requireUser` + `checkTenantAccess(ctx, tenantId, ["owner"])` + rate limit     |
+| `billing/midtrans/verify`                | `POST`          | **TENANT**        | `requireUser` + `checkTenantAccess(ctx, tenant_id, ["owner"])` + rate limit    |
+| `billing/midtrans/cancel`                | `POST`          | **TENANT**        | `requireUser` + `checkTenantAccess(ctx, tenant_id, ["owner"])` + rate limit    |
+| `billing/paypal/capture`                 | `POST`          | **TENANT**        | `requireUser` + `checkTenantAccess(ctx, tenant_id, ["owner"])` + rate limit    |
+| `send-certificate`                       | `POST`          | **TENANT**        | `requireUser` + `checkTenantAccess` (wajib `certificateId`) + rate limit       |
+| `upload-to-storage`                      | `POST`          | **TENANT**        | `requireTenantAccess` + validasi magic bytes (`magic-bytes.ts`) + rate limit   |
+| `certificates/[certificateId]`           | `PATCH`, `DELETE` | **TENANT**      | `requireUser` + `checkTenantAccess(ctx, tenant_id, ["owner", "manager"])`      |
+| `tenants/invites/send-email`             | `POST`          | **TENANT**        | `requireUser` + `checkTenantAccess(ctx, tenant.id, ["owner", "manager"])` + rate limit |
+| `regenerate-thumbnails`                  | `POST`          | **INTERNAL**      | `internalOnly(request)` (header `x-internal-secret`)                           |
+| `internal/retention-sweep`               | `POST`          | **INTERNAL**      | `internalOnly(request)` (header `x-internal-secret`)                           |
 
 Cara mengecek route yang belum diklasifikasikan:
 
@@ -90,7 +100,7 @@ Output harus kosong.
 
 - Hanya `next.config.js` yang berlaku.
 - `images.remotePatterns` mengisi `protocol`, `hostname`, dan `pathname` selengkap mungkin. `localhost` hanya di development.
-- Security header wajib (X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, HSTS) dan `poweredByHeader: false`.
+- Security header wajib (Content-Security-Policy global, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, HSTS) dan `poweredByHeader: false`. Validasi magic-bytes (`src/lib/security/magic-bytes.ts`) dan rate limiter (`src/lib/security/rate-limit.ts`) diterapkan di endpoint upload, email, billing, dan notifikasi.
 - `proxy.ts`/`middleware.ts` **bukan** lapisan otorisasi (rujukan: CVE-2025-29927).
 - Modul yang memegang secret atau akses server diawali `import "server-only"` (`server-auth.ts`, `lib/supabase/server.ts`, `features/*/server.ts`).
 - Server Component membaca data publik dengan `createPublicServerClient()` (anon, RLS). Service role tidak dipakai di Server Component.

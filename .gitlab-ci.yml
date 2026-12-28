@@ -301,7 +301,7 @@ build:sertifikat:
       APP_PORT="$(get APP_PORT "$DEF_APP_PORT")"
       IMAGE="$(get IMAGE "$DEF_IMAGE"):${CI_COMMIT_SHORT_SHA}"
       SSH_KEY_FILE="$(get DEPLOY_SSH_KEY)"
-      KNOWN_HOSTS_FILE="$(get DEPLOY_KNOWN_HOSTS)"
+      SSH_OPTS="-o StrictHostKeyChecking=accept-new"
     - for v in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH APP_NAME APP_PORT IMAGE REGISTRY_HOST REGISTRY_USER REGISTRY_PASSWORD; do test -n "${!v}" || { echo "$v is required"; exit 1; }; done
     - for cmd in rsync ssh; do command -v "$cmd" >/dev/null || { echo "$cmd is required in the deploy job"; exit 1; }; done
     - mkdir -p ~/.ssh
@@ -316,16 +316,6 @@ build:sertifikat:
         exit 1
       fi
     - chmod 600 ~/.ssh/deploy_key
-
-    - test -n "${KNOWN_HOSTS_FILE:-}" || { echo "DEPLOY_KNOWN_HOSTS${SFX} is required"; exit 1; }
-    - |
-      if [ -f "$KNOWN_HOSTS_FILE" ]; then
-        cp "$KNOWN_HOSTS_FILE" ~/.ssh/known_hosts
-      else
-        echo "ERROR: DEPLOY_KNOWN_HOSTS${SFX} must be a GitLab File variable (path to file)"
-        exit 1
-      fi
-    - chmod 644 ~/.ssh/known_hosts
     - 'echo "Deploy: $APP_NAME -> $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH :$APP_PORT image=$IMAGE"'
 
 .deploy-base:
@@ -376,21 +366,21 @@ build:sertifikat:
       EOF
     - ls -lah deploy
 
-    - ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "echo 'SSH connection OK'"
+    - ssh $SSH_OPTS -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "echo 'SSH connection OK'"
 
     - echo "=== Syncing compose files and environment ==="
     - |
       rsync -az \
         --chmod=D755,F600 \
-        -e "ssh -i ~/.ssh/deploy_key" \
+        -e "ssh $SSH_OPTS -i ~/.ssh/deploy_key" \
         deploy/ \
         "$DEPLOY_USER@$DEPLOY_HOST:${DEPLOY_PATH}/"
 
     - echo "=== Registry login on server ==="
-    - printf '%s' "$REGISTRY_PASSWORD" | ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "docker login '$REGISTRY_HOST' -u '$REGISTRY_USER' --password-stdin"
+    - printf '%s' "$REGISTRY_PASSWORD" | ssh $SSH_OPTS -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "docker login '$REGISTRY_HOST' -u '$REGISTRY_USER' --password-stdin"
 
     - |
-      ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
+      ssh $SSH_OPTS -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
         "DEPLOY_PATH='$DEPLOY_PATH' APP_NAME='$APP_NAME' APP_PORT='$APP_PORT' IMAGE='$IMAGE' REGISTRY_HOST='$REGISTRY_HOST' ENV_SHA_LOCAL='$ENV_SHA_LOCAL' bash -s" << 'ENDSSH'
         set -e
 

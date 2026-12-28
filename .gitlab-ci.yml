@@ -250,7 +250,7 @@ test:
     - test -n "${REGISTRY_PASSWORD:-}" || { echo "REGISTRY_PASSWORD is required"; exit 1; }
     - echo "=== Checking Docker daemon ==="
     - docker info >/dev/null
-    - echo "Registry: ${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}"
+    - echo "Registry ${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}"
   script:
     - echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" -u "$REGISTRY_USER" --password-stdin
     - docker build --secret id=env_file,src=.env.production.local -t "${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}" -t "${IMAGE_REF}:latest" .

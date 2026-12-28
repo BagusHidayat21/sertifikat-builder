@@ -30,7 +30,7 @@ Wajib ada di _Settings → CI/CD → Variables_:
 | `REGISTRY_HOST` | Variable | Host registry, mis. `registry.ubig.web.id` |
 | `REGISTRY_USER` | Variable | User login registry |
 | `REGISTRY_PASSWORD` | Variable (masked) | Password/token registry |
-| `DEPLOY_HOST` | Variable | Host server deploy (mis. `192.168.1.105`) |
+| `DEPLOY_HOST` | Variable | Host server deploy (mis. `192.168.1.229`) |
 | `DEPLOY_USER` | Variable | User SSH deploy (mis. `root`) |
 | `DEPLOY_SSH_KEY` | File | SSH private key ke server deploy |
 | `TELEGRAM_BOT_TOKEN` | Variable (masked) | Opsional; notify skip bila kosong |

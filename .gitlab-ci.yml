@@ -154,13 +154,6 @@ install:
     - test -d node_modules/next
     - test -f node_modules/next/dist/bin/next
     - echo "Next.js dependency OK"
-  # Only the verify jobs need the tree; pass it as an artifact instead of a
-  # second cache (artifacts upload once and fan out in parallel).
-  artifacts:
-    expire_in: 2 hours
-    paths:
-      - node_modules/
-    when: on_success
   rules: *check_rules
 
 # ─────────────────────────────────────────────
@@ -176,6 +169,7 @@ lint:
     - *cache_eslint
   needs:
     - job: install
+      artifacts: false
   before_script:
     - !reference [.pnpm_setup, before_script]
     - !reference [.ensure_deps, before_script]
@@ -192,6 +186,7 @@ typecheck:
     - *cache_tsbuildinfo
   needs:
     - job: install
+      artifacts: false
   before_script:
     - !reference [.pnpm_setup, before_script]
     - !reference [.ensure_deps, before_script]
@@ -209,6 +204,7 @@ test:
     - *cache_pnpm_store_ro
   needs:
     - job: install
+      artifacts: false
   before_script:
     - !reference [.pnpm_setup, before_script]
     - !reference [.ensure_deps, before_script]

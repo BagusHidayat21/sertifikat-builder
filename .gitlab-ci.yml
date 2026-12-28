@@ -386,9 +386,12 @@ build:sertifikat:
         deploy/ \
         "$DEPLOY_USER@$DEPLOY_HOST:${DEPLOY_PATH}/"
 
+    - echo "=== Registry login on server ==="
+    - printf '%s' "$REGISTRY_PASSWORD" | ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "docker login '$REGISTRY_HOST' -u '$REGISTRY_USER' --password-stdin"
+
     - |
       ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
-        "DEPLOY_PATH='$DEPLOY_PATH' APP_NAME='$APP_NAME' APP_PORT='$APP_PORT' IMAGE='$IMAGE' REGISTRY_HOST='$REGISTRY_HOST' REGISTRY_USER='$REGISTRY_USER' REGISTRY_PASSWORD='$REGISTRY_PASSWORD' ENV_SHA_LOCAL='$ENV_SHA_LOCAL' bash -s" << 'ENDSSH'
+        "DEPLOY_PATH='$DEPLOY_PATH' APP_NAME='$APP_NAME' APP_PORT='$APP_PORT' IMAGE='$IMAGE' REGISTRY_HOST='$REGISTRY_HOST' ENV_SHA_LOCAL='$ENV_SHA_LOCAL' bash -s" << 'ENDSSH'
         set -e
 
         PROJECT_NAME="$(printf '%s' "$APP_NAME" | tr '[:upper:]' '[:lower:]')"
@@ -416,15 +419,10 @@ build:sertifikat:
         echo "========================================"
         echo " DOCKER"
         echo "========================================"
+        echo "=== Registry login ==="
         command -v docker >/dev/null || { echo "ERROR: docker is required on the server"; exit 1; }
         docker compose version >/dev/null || { echo "ERROR: docker compose v2 plugin is required on the server"; exit 1; }
-
-        if ss -ltn 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]${APP_PORT}$"; then
-          echo "WARNING: port ${APP_PORT} is already in use (old PM2 process?); compose up may fail"
-        fi
-
-        echo "=== Registry login ==="
-        printf '%s' "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" -u "$REGISTRY_USER" --password-stdin
+        docker info >/dev/null || { echo "ERROR: docker daemon is not running on the server"; exit 1; }
 
         echo "=== Pulling $IMAGE ==="
         $COMPOSE pull

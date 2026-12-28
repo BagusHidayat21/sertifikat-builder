@@ -3,7 +3,12 @@ import { AppPageHeader } from "@/components/app/AppPageHeader";
 import { getLanguage, getT } from "@/contexts/language/server";
 import { formatNumber } from "@/lib/i18n/format";
 import { certificateCapacity, formatCredits } from "../pricing";
-import type { CreditLedgerEntry, PricingCatalogEntry, TenantWallet } from "../types";
+import type {
+  CreditLedgerEntry,
+  PricingCatalogEntry,
+  TenantWallet,
+  TopupPackage,
+} from "../types";
 import { LedgerTable } from "./LedgerTable";
 import { TopUpModal } from "./TopUpModal";
 import { WelcomeBonusBanner } from "./WelcomeBonusBanner";
@@ -13,6 +18,7 @@ interface BillingContentProps {
   slug: string;
   wallet: TenantWallet;
   pricing: PricingCatalogEntry[];
+  packages: TopupPackage[];
   ledgerEntries: CreditLedgerEntry[];
   ledgerTotal: number;
   ledgerPage: number;
@@ -28,6 +34,7 @@ export async function BillingContent({
   slug,
   wallet,
   pricing,
+  packages,
   ledgerEntries,
   ledgerTotal,
   ledgerPage,
@@ -56,6 +63,7 @@ export async function BillingContent({
               slug={slug}
               currency={wallet.currency}
               taxRateBps={taxRateBps}
+              packages={packages}
             />
           ) : undefined
         }

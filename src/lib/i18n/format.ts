@@ -2,7 +2,7 @@
  * Locale-aware date, time, number, and multi-currency formatting helpers.
  * Pure functions only: usable from Server Components, Client Components, and unit tests.
  */
-import { DEFAULT_TIMEZONE, resolveTimeZone } from "./timezone";
+import { DEFAULT_TIMEZONE, getBrowserTimeZone, resolveTimeZone } from "./timezone";
 
 export type AppLanguage = "id" | "en";
 
@@ -83,6 +83,11 @@ export function formatIsoDateInTimeZone(
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: resolveTimeZone(timeZone, DEFAULT_TIMEZONE),
   }).format(date);
+}
+
+/** Returns today's `YYYY-MM-DD` in the visitor's browser timezone (falls back to UTC on server). */
+export function todayInBrowserTimeZone(now: Date = new Date()): string {
+  return formatIsoDateInTimeZone(now, getBrowserTimeZone());
 }
 
 /** Formats an integer or decimal according to the visitor's locale. */

@@ -1,6 +1,7 @@
+import type { Route } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { LifeBuoy, ScanSearch } from "lucide-react";
+import { LifeBuoy, ScanSearch, Shield } from "lucide-react";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { Logo } from "@/components/site/Logo";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
@@ -54,6 +55,14 @@ export async function AppShell({ viewer, organization, organizations, children }
   );
   const utilities = (
     <ul className="space-y-0.5">
+      {viewer.platformRole && (
+        <li>
+          <Link href={"/admin" as Route} className={utilityLink}>
+            <Shield className="size-[1.125rem] text-brand-strong" aria-hidden="true" />
+            {t("admin.title")}
+          </Link>
+        </li>
+      )}
       <li>
         <Link href="/search" className={utilityLink}>
           <ScanSearch className="size-[1.125rem] text-ink-soft/80" aria-hidden="true" />

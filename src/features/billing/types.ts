@@ -47,6 +47,19 @@ export interface CreditLedgerEntry {
 export type PromoErrorCode =
   "invalid" | "not_applicable" | "expired" | "exhausted" | "currency_mismatch";
 
+export interface TopupPackage {
+  id: string;
+  currency: CurrencyCode;
+  name: string;
+  description: string | null;
+  priceMinor: number;
+  creditAmountMinor: number;
+  bonusCreditMinor: number;
+  sortOrder: number;
+  isFeatured: boolean;
+  isActive: boolean;
+}
+
 export interface IssueQuote {
   currency: CurrencyCode;
   billingExempt: boolean;

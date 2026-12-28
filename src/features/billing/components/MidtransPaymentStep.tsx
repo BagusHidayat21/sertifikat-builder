@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { authFetch } from "@/lib/api/auth-fetch";
 import type { MidtransCorePayment } from "@/lib/billing/gateways/midtrans-core";
 import { formatMoney, type CurrencyCode } from "@/lib/i18n/format";
@@ -19,15 +20,14 @@ interface MidtransPaymentStepProps {
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const { language } = useLanguage();
-  const [copied, setCopied] = useState(false);
+  const { isCopied, copy } = useCopyToClipboard(1800);
+  const copied = isCopied();
 
   async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
+    const ok = await copy(value);
+    if (ok) {
       toast.success(language === "id" ? "Disalin" : "Copied");
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
+    } else {
       toast.error(language === "id" ? "Gagal menyalin" : "Copy failed");
     }
   }

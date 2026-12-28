@@ -4,6 +4,7 @@ import { getT } from "@/contexts/language/server";
 import { BillingContent } from "@/features/billing/components/BillingContent";
 import {
   getActivePricingForCurrency,
+  getActiveTopupPackages,
   getDefaultTaxIdBps,
   getTenantLedger,
   getTenantWallet,
@@ -36,8 +37,9 @@ export default async function BillingPage({
   const wallet = await getTenantWallet(organization.id);
   if (!wallet) notFound();
 
-  const [pricing, ledger, welcome, taxRateBps] = await Promise.all([
+  const [pricing, packages, ledger, welcome, taxRateBps] = await Promise.all([
     getActivePricingForCurrency(wallet.currency),
+    getActiveTopupPackages(wallet.currency),
     getTenantLedger(organization.id, { page, entryType: activeType }),
     getWelcomeBonusState(
       viewer.id,
@@ -55,6 +57,7 @@ export default async function BillingPage({
       slug={organization.slug}
       wallet={wallet}
       pricing={pricing}
+      packages={packages}
       ledgerEntries={ledger.entries}
       ledgerTotal={ledger.total}
       ledgerPage={page}

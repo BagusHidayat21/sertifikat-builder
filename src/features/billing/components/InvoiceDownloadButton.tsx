@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/language";
 import { authFetch } from "@/lib/api/auth-fetch";
+import { saveBlob } from "@/lib/utils/download-file";
 
 interface InvoiceDownloadButtonProps {
   invoiceNo: string;
@@ -25,14 +26,7 @@ export function InvoiceDownloadButton({ invoiceNo }: InvoiceDownloadButtonProps)
         return;
       }
       const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${invoiceNo}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      saveBlob(blob, `${invoiceNo}.pdf`);
     } catch {
       toast.error(t("app.billing.invoiceFailed"));
     } finally {

@@ -6,8 +6,8 @@ Pipeline `.gitlab-ci.yml` berjalan di runner Docker executor dengan tag `server5
 
 | Branch       | Environment   | App / container | Path di server            | Port host | Image                                 | Env file          |
 | ------------ | ------------- | --------------- | ------------------------- | --------- | ------------------------------------- | ----------------- |
-| `main`       | production    | `Certify`       | `/www/wwwroot/Certify`     | `3000`    | `registry.ubig.web.id/certify`        | `ENV_PRODUCTION`  |
-| `dev`        | development   | `Certify-Dev`   | `/www/wwwroot/Certify-Dev` | `3002`    | `registry.ubig.web.id/certify-dev`    | `ENV_DEV`         |
+| `main`       | production    | `Certivo`      | `/www/wwwroot/Certivo`     | `3000`    | `registry.ubig.web.id/certivo`        | `ENV_PRODUCTION`  |
+| `dev`        | development   | `Certivo-Dev`  | `/www/wwwroot/Certivo-Dev` | `3002`    | `registry.ubig.web.id/certivo-dev`    | `ENV_DEV`         |
 | `sertifikat` | sertifikat    | `Sertifikat`    | `/www/wwwroot/Sertifikat`  | `3001`    | `registry.ubig.web.id/sertifikat`     | `ENV_SERTIFIKAT`  |
 
 Setiap push ke salah satu branch di atas menjalankan `install` → `lint`/`typecheck`/`test` → `build` (image Docker di-push ke registry dengan tag `<short-sha>` dan `latest`) → `deploy` (SSH ke server, `docker compose pull && up -d`, health check, verifikasi `NEXT_PUBLIC_APP_URL`) → notifikasi Telegram. Merge request dan branch lain hanya menjalankan pengecekan.
@@ -79,7 +79,7 @@ Job shell/node memakai image `node:24-bookworm`; job build memakai `docker:29-cl
 Container Docker akan memakai port yang sama dengan proses PM2 lama. Hentikan dulu PM2 di server target agar port tidak bentrok:
 
 ```bash
-sudo -u www -H bash -lc 'export HOME=/home/www PM2_HOME=/home/www/.pm2; pm2 delete Certify; pm2 delete Sertifikat; pm2 save'
+sudo -u www -H bash -lc 'export HOME=/home/www PM2_HOME=/home/www/.pm2; pm2 delete Certivo; pm2 delete Sertifikat; pm2 save'
 # opsional: lepas auto-start PM2
 sudo -u www -H bash -lc 'export HOME=/home/www PM2_HOME=/home/www/.pm2; pm2 unstartup systemd'
 ```

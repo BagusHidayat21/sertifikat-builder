@@ -1,8 +1,12 @@
 export {
   CURRENCY_OPTIONS,
+  MINOR_PER_CREDIT,
   certificateCapacity,
+  formatCredits,
+  formatSignedCredits,
   formatSignedMinor,
   ledgerDirection,
+  minorToCredits,
   normalizeCurrency,
 } from "./pricing";
 export type {

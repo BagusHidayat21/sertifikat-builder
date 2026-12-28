@@ -155,3 +155,14 @@ export async function getWelcomeBonusState(
   }
   return { eligible: true, alreadyClaimed: false, emailUnconfirmed: false };
 }
+
+export async function getDefaultTaxIdBps(): Promise<number> {
+  const sb = await createSessionServerClient();
+  const { data } = await sb
+    .from("platform_settings")
+    .select("value")
+    .eq("key", "default_tax_id_bps")
+    .maybeSingle();
+  const parsed = Number(data?.value ?? 1100);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 1100;
+}

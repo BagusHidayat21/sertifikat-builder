@@ -8,9 +8,9 @@ import { orgHref } from "@/components/app/nav";
 import { inputStyles } from "@/components/site/Field";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
-import { formatMoney } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { checkIssueQuoteAction, claimWelcomeBonusAction } from "../actions";
+import { formatCredits } from "../pricing";
 import type { IssueQuote } from "../types";
 
 interface IssueQuoteCardProps {
@@ -69,7 +69,7 @@ export function IssueQuoteCard({
     if (res.ok) {
       toast.success(
         t("app.billing.welcomeClaimedToast", {
-          amount: formatMoney(res.creditedMinor, quote?.currency ?? "IDR", language),
+          amount: formatCredits(res.creditedMinor, quote?.currency ?? "IDR", language),
         }),
       );
       setRefreshNonce((n) => n + 1);
@@ -113,21 +113,21 @@ export function IssueQuoteCard({
             <div className="flex items-center justify-between gap-2">
               <dt className="text-ink-soft">{t("app.billing.quote.rate", { count })}</dt>
               <dd className="font-medium tabular-nums text-ink">
-                {formatMoney(quote.unitPriceMinor, quote.currency, language)} × {count}
+                {formatCredits(quote.unitPriceMinor, quote.currency, language)} × {count}
               </dd>
             </div>
             {quote.discountPerUnit > 0 && (
               <div className="flex items-center justify-between gap-2 text-verified">
                 <dt>{t("app.billing.quote.discount")}</dt>
                 <dd className="font-medium tabular-nums">
-                  -{formatMoney(quote.discountPerUnit * count, quote.currency, language)}
+                  -{formatCredits(quote.discountPerUnit * count, quote.currency, language)}
                 </dd>
               </div>
             )}
             <div className="flex items-center justify-between gap-2 border-t border-line pt-1.5 text-sm">
               <dt className="font-semibold text-ink">{t("app.billing.quote.total")}</dt>
               <dd className="font-bold tabular-nums text-ink">
-                {formatMoney(quote.totalCostMinor, quote.currency, language)}
+                {formatCredits(quote.totalCostMinor, quote.currency, language)}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -138,7 +138,7 @@ export function IssueQuoteCard({
                   quote.sufficient ? "text-verified" : "text-danger",
                 )}
               >
-                {formatMoney(quote.balanceMinor, quote.currency, language)}
+                {formatCredits(quote.balanceMinor, quote.currency, language)}
               </dd>
             </div>
           </dl>
@@ -190,7 +190,7 @@ export function IssueQuoteCard({
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>
                   {t("app.billing.quote.shortfall", {
-                    shortfall: formatMoney(quote.shortfallMinor, quote.currency, language),
+                    shortfall: formatCredits(quote.shortfallMinor, quote.currency, language),
                   })}
                 </span>
               </p>

@@ -9,8 +9,7 @@ import { Field } from "@/components/site/Field";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { FormAlert } from "@/features/auth";
-import { CURRENCY_OPTIONS } from "@/features/billing";
-import { formatMoney } from "@/lib/i18n/format";
+import { CURRENCY_OPTIONS, formatCredits } from "@/features/billing";
 import { createOrganization, type CreateOrganizationState } from "../../actions";
 import { organizationTypes } from "../../content";
 
@@ -95,7 +94,7 @@ export function CreateOrganizationForm({ showBackLink = false }: CreateOrganizat
                   <span className="truncate font-medium">{t(opt.regionLabelKey)}</span>
                 </span>
                 <span className="shrink-0 text-xs font-semibold tabular-nums text-ink-soft">
-                  {formatMoney(opt.unitPriceMinor, opt.code, language)}/cert
+                  {formatCredits(opt.unitPriceMinor, opt.code, language)}/cert
                 </span>
               </label>
             ))}

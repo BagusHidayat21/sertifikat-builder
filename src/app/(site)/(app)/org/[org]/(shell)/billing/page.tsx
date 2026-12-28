@@ -4,6 +4,7 @@ import { getT } from "@/contexts/language/server";
 import { BillingContent } from "@/features/billing/components/BillingContent";
 import {
   getActivePricingForCurrency,
+  getDefaultTaxIdBps,
   getTenantLedger,
   getTenantWallet,
   getWelcomeBonusState,
@@ -35,7 +36,7 @@ export default async function BillingPage({
   const wallet = await getTenantWallet(organization.id);
   if (!wallet) notFound();
 
-  const [pricing, ledger, welcome] = await Promise.all([
+  const [pricing, ledger, welcome, taxRateBps] = await Promise.all([
     getActivePricingForCurrency(wallet.currency),
     getTenantLedger(organization.id, { page, entryType: activeType }),
     getWelcomeBonusState(
@@ -45,10 +46,12 @@ export default async function BillingPage({
       organization.role === "owner",
       viewer.emailConfirmed,
     ),
+    getDefaultTaxIdBps(),
   ]);
 
   return (
     <BillingContent
+      tenantId={organization.id}
       slug={organization.slug}
       wallet={wallet}
       pricing={pricing}
@@ -58,6 +61,7 @@ export default async function BillingPage({
       activeType={activeType}
       isOwner={organization.role === "owner"}
       welcomeBonusEligible={welcome.eligible}
+      taxRateBps={taxRateBps}
     />
   );
 }

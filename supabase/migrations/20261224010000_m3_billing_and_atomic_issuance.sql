@@ -310,7 +310,7 @@ create table if not exists public.topup_orders (
   total_minor         bigint not null check (total_minor >= 0),
   credit_amount_minor bigint not null check (credit_amount_minor > 0),
   promo_code_id       uuid null references public.promo_codes (id) on delete set null,
-  provider            text not null check (provider in ('stripe', 'midtrans', 'manual_transfer')),
+  provider            text not null check (provider in ('paypal', 'midtrans', 'manual_transfer')),
   provider_session_id text null,
   status              text not null default 'pending' check (status in ('pending', 'paid', 'failed', 'expired', 'refunded')),
   paid_at             timestamptz null,
@@ -368,7 +368,7 @@ create policy invoices_select_authorized on public.invoices
 
 create table if not exists public.payment_events (
   id                uuid primary key default gen_random_uuid(),
-  provider          text not null check (provider in ('stripe', 'midtrans', 'manual_transfer')),
+  provider          text not null check (provider in ('paypal', 'midtrans', 'manual_transfer')),
   provider_event_id text not null,
   payload           jsonb not null default '{}'::jsonb,
   processed_at      timestamptz not null default now(),

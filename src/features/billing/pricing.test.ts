@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   certificateCapacity,
+  formatCredits,
+  formatSignedCredits,
   formatSignedMinor,
   ledgerDirection,
+  minorToCredits,
   normalizeCurrency,
 } from "./pricing";
 
@@ -51,6 +54,28 @@ describe("formatSignedMinor", () => {
     const zero = formatSignedMinor(0, "IDR", "id");
     expect(zero.startsWith("+")).toBe(false);
     expect(zero.startsWith("-")).toBe(false);
+  });
+});
+
+describe("minorToCredits & formatCredits", () => {
+  it("converts minor units to credit units (1 kredit = Rp1.000, 1 cert = 2 credits)", () => {
+    expect(minorToCredits(20000, "IDR")).toBe(20);
+    expect(minorToCredits(2000, "IDR")).toBe(2);
+    expect(minorToCredits(500, "USD")).toBe(20);
+    expect(minorToCredits(50, "USD")).toBe(2);
+    expect(minorToCredits(45, "EUR")).toBe(2);
+    expect(minorToCredits(65, "SGD")).toBe(2);
+    expect(minorToCredits(40, "GBP")).toBe(2);
+    expect(minorToCredits(0, "IDR")).toBe(0);
+  });
+
+  it("formats credits with localized unit and signs", () => {
+    expect(formatCredits(20000, "IDR", "id")).toBe("20 kredit");
+    expect(formatCredits(1000, "IDR", "en")).toBe("1 credit");
+    expect(formatCredits(2000, "IDR", "en")).toBe("2 credits");
+    expect(formatSignedCredits(20000, "IDR", "id")).toBe("+20 kredit");
+    expect(formatSignedCredits(-2000, "IDR", "id")).toBe("-2 kredit");
+    expect(formatSignedCredits(0, "IDR", "id")).toBe("0 kredit");
   });
 });
 

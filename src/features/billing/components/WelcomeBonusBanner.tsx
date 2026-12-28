@@ -5,8 +5,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
-import { formatMoney, type CurrencyCode } from "@/lib/i18n/format";
+import { type CurrencyCode } from "@/lib/i18n/format";
 import { claimWelcomeBonusAction } from "../actions";
+import { formatCredits } from "../pricing";
 
 interface WelcomeBonusBannerProps {
   slug: string;
@@ -27,7 +28,7 @@ export function WelcomeBonusBanner({ slug, currency, bonusMinor }: WelcomeBonusB
     if (res.ok) {
       toast.success(
         t("app.billing.welcomeClaimedToast", {
-          amount: formatMoney(res.creditedMinor, currency, language),
+          amount: formatCredits(res.creditedMinor, currency, language),
         }),
       );
       return;
@@ -42,10 +43,10 @@ export function WelcomeBonusBanner({ slug, currency, bonusMinor }: WelcomeBonusB
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-brand/30 bg-brand/5 p-5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-start gap-3.5">
-        <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/15 text-brand-strong">
-          <Gift className="size-5" aria-hidden="true" />
+    <section className="flex flex-col gap-3 rounded-2xl border border-brand/30 bg-brand/5 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5">
+      <div className="flex min-w-0 items-start gap-3 sm:gap-3.5">
+        <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand/15 text-brand-strong sm:size-10">
+          <Gift className="size-4 sm:size-5" aria-hidden="true" />
         </div>
         <div className="min-w-0">
           <h2 className="text-sm font-bold text-ink sm:text-base">
@@ -53,7 +54,7 @@ export function WelcomeBonusBanner({ slug, currency, bonusMinor }: WelcomeBonusB
           </h2>
           <p className="mt-0.5 text-xs leading-relaxed text-ink-soft sm:text-sm">
             {t("app.billing.welcomeLead", {
-              amount: formatMoney(bonusMinor, currency, language),
+              amount: formatCredits(bonusMinor, currency, language),
             })}
           </p>
         </div>

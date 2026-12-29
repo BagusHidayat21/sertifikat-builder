@@ -245,6 +245,8 @@ test:
     - test -n "${REGISTRY_HOST:-}" || { echo "REGISTRY_HOST is required"; exit 1; }
     - test -n "${REGISTRY_USER:-}" || { echo "REGISTRY_USER is required"; exit 1; }
     - test -n "${REGISTRY_PASSWORD:-}" || { echo "REGISTRY_PASSWORD is required"; exit 1; }
+    - ENV_SHA="$(sha256sum .env.production.local | awk '{print $1}')"
+    - 'echo "Env checksum: $ENV_SHA"'
     - echo "=== Checking Docker daemon ==="
     - docker info >/dev/null
     - echo "Registry ${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}"
@@ -252,7 +254,7 @@ test:
     - echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" -u "$REGISTRY_USER" --password-stdin
     # Reuse layers from the previous build of this image (dependency layer is the slow one).
     - docker pull "${IMAGE_REF}:latest" || echo "no previous image; cold build"
-    - docker build --cache-from "${IMAGE_REF}:latest" --secret id=env_file,src=.env.production.local -t "${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}" -t "${IMAGE_REF}:latest" .
+    - docker build --cache-from "${IMAGE_REF}:latest" --build-arg "NEXT_PUBLIC_CACHE_BUST=${ENV_SHA}" --secret id=env_file,src=.env.production.local -t "${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}" -t "${IMAGE_REF}:latest" .
     - docker push "${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}"
     - docker push "${IMAGE_REF}:latest"
 

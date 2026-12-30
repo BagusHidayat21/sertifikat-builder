@@ -1,33 +1,21 @@
-import { getT } from "@/contexts/language/server";
-import { specimenRows } from "../content";
-import { specimenLabels, specimenQrSvg } from "../specimen";
-import { CertificateSpecimen } from "./landing/CertificateSpecimen";
+import Image from "next/image";
 
 /**
- * The right half of the sign-in and sign-up pages (large screens only): the example certificate
- * from the home page, still, with one line on what Certify is for.
+ * Right-hand white-framed inset architectural photograph panel (desktop only).
  */
-export async function AuthShowcase() {
-  const t = await getT();
-  const row = specimenRows[0];
-
+export function AuthShowcase() {
   return (
-    <div className="hidden overflow-hidden border-l border-line bg-surface lg:flex lg:flex-col lg:justify-center lg:px-12 xl:px-16">
-      <div className="mx-auto w-full max-w-lg">
-        <div className="-rotate-1">
-          <CertificateSpecimen
-            labels={specimenLabels(t)}
-            name={row.name}
-            number={row.number}
-            qrSvg={await specimenQrSvg()}
-            revision={0}
-          />
-        </div>
-        <p className="mt-9 max-w-md text-2xl font-bold leading-snug text-ink">
-          {t("authPage.aside.title")}
-        </p>
-        <p className="mt-3 max-w-md leading-relaxed text-ink-soft">{t("authPage.aside.body")}</p>
+    <aside aria-label="Certivo" className="hidden lg:flex lg:p-3.5 xl:p-4">
+      <div className="relative h-full w-full overflow-hidden rounded-[22px] border border-line/60 bg-surface">
+        <Image
+          src="/auth/auth-showcase.webp"
+          alt="Modern glass campus architecture with sunlit courtyard trees"
+          fill
+          priority
+          sizes="(max-width: 1024px) 0vw, 560px"
+          className="object-cover object-center"
+        />
       </div>
-    </div>
+    </aside>
   );
 }

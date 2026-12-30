@@ -56,7 +56,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
 
 /**
  * Custom in-modal Midtrans Core API payment view (QRIS, Bank VA, GoPay, ShopeePay).
- * Keeps users inside Certify with live auto-polling and real transaction cancellation.
+ * Keeps users inside Certivo with live auto-polling and real transaction cancellation.
  */
 export function MidtransPaymentStep({
   payment,
@@ -216,15 +216,17 @@ export function MidtransPaymentStep({
       )}
 
       {payment.deeplinkUrl && (
-        <a
-          href={payment.deeplinkUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={buttonStyles({ size: "sm", variant: "secondary", className: "h-9 w-full gap-1.5" })}
-        >
-          <ExternalLink className="size-3.5" aria-hidden="true" />
-          {language === "id" ? `Buka ${payment.channelLabel}` : `Open ${payment.channelLabel}`}
-        </a>
+        <div className="flex justify-end">
+          <a
+            href={payment.deeplinkUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonStyles({ size: "sm", variant: "secondary", className: "h-9 gap-1.5" })}
+          >
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+            {language === "id" ? `Buka ${payment.channelLabel}` : `Open ${payment.channelLabel}`}
+          </a>
+        </div>
       )}
 
       <div className="flex items-center justify-between gap-2 text-[0.6875rem] text-ink-soft">
@@ -235,7 +237,7 @@ export function MidtransPaymentStep({
         {payment.expiresAt && <span className="tabular-nums">{payment.expiresAt}</span>}
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <button
           type="button"
           onClick={() => void handleCancel()}

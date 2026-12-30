@@ -53,7 +53,7 @@ begin
     email_change_token_current, phone_change, phone_change_token, reauthentication_token
   ) values (
     '00000000-0000-0000-0000-000000000000', v_user, 'authenticated', 'authenticated',
-    'nonadmin-m6@certify.test', 'x', now(),
+    'nonadmin-m6@certivo.test', 'x', now(),
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"full_name":"Regular User"}'::jsonb, now(), now(),
     '', '', '', '', '', '', '', ''

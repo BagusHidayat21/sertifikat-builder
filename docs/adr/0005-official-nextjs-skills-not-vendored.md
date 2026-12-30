@@ -8,7 +8,7 @@
 
 Next.js menerbitkan Agent Skills resmi (`npx skills add vercel/next.js --skill <nama>`): `next-dev-loop`, `next-bundle-optimizer`, `next-cache-components-adoption`, dan lainnya. Saat diuji pada 2026-12-02 (commit `bdd0d4f` di vercel/next.js):
 
-- audit keamanan skills.sh (Snyk) menandai `next-dev-loop` **FAIL · CRITICAL (2 isu)**. Skill itu meminta pemasangan CLI global `agent-browser` dan menyimpan cookie/localStorage sesi browser ke disk untuk dipakai ulang. Di Certify, token sesi Supabase ada di localStorage;
+- audit keamanan skills.sh (Snyk) menandai `next-dev-loop` **FAIL · CRITICAL (2 isu)**. Skill itu meminta pemasangan CLI global `agent-browser` dan menyimpan cookie/localStorage sesi browser ke disk untuk dipakai ulang. Di Certivo, token sesi Supabase ada di localStorage;
 - `next-cache-components-adoption` menyuruh agen memasang `next-dev-loop` **tanpa bertanya** pada eksekusi non-interaktif, dan baru relevan di fase 4;
 - docs bawaan Next (`02-guides/ai-agents.md`) menyatakan pengetahuan framework paling andal datang dari docs bawaan (AGENTS.md), sedangkan skill hanya untuk alur kerja multi-langkah.
 

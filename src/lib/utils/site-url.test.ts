@@ -3,8 +3,8 @@ import { certificateOrigin, getSiteUrl } from "./site-url";
 
 describe("getSiteUrl", () => {
   it("returns the origin without a trailing slash", () => {
-    expect(getSiteUrl("https://certify.example.com/")).toBe("https://certify.example.com");
-    expect(getSiteUrl("https://certify.example.com/some/path")).toBe("https://certify.example.com");
+    expect(getSiteUrl("https://certivo.example.com/")).toBe("https://certivo.example.com");
+    expect(getSiteUrl("https://certivo.example.com/some/path")).toBe("https://certivo.example.com");
   });
 
   it("falls back to localhost for missing or unsafe values", () => {

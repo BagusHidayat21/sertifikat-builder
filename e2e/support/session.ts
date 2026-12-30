@@ -3,7 +3,7 @@ import { id } from "../../src/contexts/language/translations/id";
 
 /**
  * An account to sign in with, from the environment. Against the local stack (pnpm db:start) the
- * seed account works: E2E_LOGIN_EMAIL=owner@certify.local E2E_LOGIN_PASSWORD=certify-local-dev.
+ * seed account works: E2E_LOGIN_EMAIL=owner@certivo.local E2E_LOGIN_PASSWORD=certivo-local-dev.
  * Tests that need it are skipped when it is not set. Never put a real account's password here.
  */
 export const loginAccount = {

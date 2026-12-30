@@ -21,7 +21,7 @@ export function ServiceWorkerRegister() {
         caches
           .keys()
           .then((keys) =>
-            Promise.all(keys.filter((k) => k.startsWith("certify-")).map((k) => caches.delete(k))),
+            Promise.all(keys.filter((k) => k.startsWith("certivo-")).map((k) => caches.delete(k))),
           )
           .catch(() => {});
       }

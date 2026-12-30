@@ -1,6 +1,6 @@
 ---
 name: supabase-perf
-description: Audit and optimize Supabase / PostgREST queries in Certify — detect and eliminate N+1 loops, redundant pre-insert SELECTs, multi-phase INSERT+UPDATE chains, 1,000-row cap bugs, and oversized .in() URLs. Use when investigating slow queries, optimizing bulk operations, or reviewing new data-access code.
+description: Audit and optimize Supabase / PostgREST queries in Certivo — detect and eliminate N+1 loops, redundant pre-insert SELECTs, multi-phase INSERT+UPDATE chains, 1,000-row cap bugs, and oversized .in() URLs. Use when investigating slow queries, optimizing bulk operations, or reviewing new data-access code.
 ---
 
 # /supabase-perf — audit & optimasi query Supabase
@@ -17,7 +17,7 @@ Jalankan pencarian cepat di area target:
 - `SELECT` cek duplikat atau cek role/membership yang diulang di tiap iterasi batch.
 - Loop `count` (`head: true`) per bulan/kategori/tenant.
 
-## 2. Pola perbaikan standar di Certify
+## 2. Pola perbaikan standar di Certivo
 
 | Masalah                                   | Solusi standar                                                                                                                                                                                                            |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -188,9 +188,9 @@ export async function createTopupOrder(
     gatewayFeeMinor: breakdown.gatewayFeeMinor,
     totalMinor: breakdown.totalMinor,
     taxLabel: breakdown.taxLabel,
-    customerEmail: tenant.billing_email || actorEmail || "billing@certify.local",
-    customerName: tenant.name || actorEmail || "Certify Customer",
-    description: `Certify Credits (${orderNo})`,
+    customerEmail: tenant.billing_email || actorEmail || "billing@certivo.cloud",
+    customerName: tenant.name || actorEmail || "Certivo Customer",
+    description: `Certivo Credits (${orderNo})`,
     returnUrl:
       provider === "paypal"
         ? `${billingUrl}?topup=paypal_return&order=${encodeURIComponent(orderNo)}`

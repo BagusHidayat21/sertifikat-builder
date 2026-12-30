@@ -64,7 +64,7 @@ Supaya `pnpm dev` memakai stack lokal, isi `.env.development.local`. File ini ha
 
 Ambil key dari `pnpm db:status`. Key lokal adalah nilai bawaan CLI, bukan rahasia.
 
-Login lokal dari seed: `owner@certify.local` / `certify-local-dev`. Sertifikat publik contoh: `/verify/DEV/0001/2026` (dipakai juga untuk `E2E_CERT_NO`). Email auth lokal tidak benar-benar terkirim; lihat di Mailpit (`http://127.0.0.1:54324`).
+Login lokal dari seed: `owner@certivo.local` / `certivo-local-dev`. Sertifikat publik contoh: `/verify/DEV/0001/2026` (dipakai juga untuk `E2E_CERT_NO`). Email auth lokal tidak benar-benar terkirim; lihat di Mailpit (`http://127.0.0.1:54324`).
 
 ## 3. Model data dan keamanan
 
@@ -191,7 +191,7 @@ export DB_URL
 
 ### 5.1 Alur rutin (setelah baseline diadopsi)
 
-1. **Backup**: `pg_dump "$DB_URL" -Fc -f certify_$(date +%F).dump`. Simpan di luar repo.
+1. **Backup**: `pg_dump "$DB_URL" -Fc -f certivo_$(date +%F).dump`. Simpan di luar repo.
 2. Cek riwayat: `pnpm exec supabase migration list --remote="$DB_URL"`.
 3. Lihat yang akan dijalankan: `pnpm exec supabase db push --remote="$DB_URL" --dry-run`.
 4. Terapkan: `pnpm exec supabase db push --remote="$DB_URL"` (CLI meminta konfirmasi).
@@ -219,7 +219,7 @@ Setelah itu atur di Studio server:
 | Server                                      | Status migrasi                                                                         | Migrasi terakhir | Tanggal | Oleh |
 | ------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------- | ------- | ---- |
 | Production (self-hosted)                    | Konfirmasi via `supabase migration list --remote`; `20261222010323` belum diterapkan   | —                |         |      |
-| `certify-test` (ref `sizkerfuugstymsxxehs`) | Konfirmasi via `supabase migration list --remote`; `20261222010323` belum diterapkan   | —                |         |      |
+| `certivo-test` (ref `sizkerfuugstymsxxehs`) | Konfirmasi via `supabase migration list --remote`; `20261222010323` belum diterapkan   | —                |         |      |
 
 Sumber kebenaran tetap `supabase migration list --remote`; tabel ini hanya catatan siapa dan kapan.
 
@@ -252,8 +252,8 @@ Setiap aturan RLS baru wajib disertai test pgTAP yang **mencoba menembusnya**, b
 ## 8. Backup dan restore
 
 ```bash
-pg_dump "$DB_URL" -Fc -f certify_$(date +%F).dump          # semua: skema + data + auth + storage metadata
-pg_restore --list certify_YYYY-MM-DD.dump | head            # cek isi backup
+pg_dump "$DB_URL" -Fc -f certivo_$(date +%F).dump          # semua: skema + data + auth + storage metadata
+pg_restore --list certivo_YYYY-MM-DD.dump | head            # cek isi backup
 ```
 
 File di Storage (gambar dan PDF) tidak ikut `pg_dump`. Cadangkan volume storage server terpisah. Backup disimpan di luar repo; `*.dump` dan `*.sql.gz` sudah di-gitignore.

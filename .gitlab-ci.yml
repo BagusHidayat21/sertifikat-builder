@@ -513,7 +513,7 @@ deploy:production:
     - if: '$CI_COMMIT_BRANCH == "main"'
   environment:
     name: production
-    url: https://certify.web.id
+    url: https://certivo.cloud
 
 deploy:dev:
   extends: .deploy-base
@@ -532,7 +532,7 @@ deploy:dev:
     - if: '$CI_COMMIT_BRANCH == "dev"'
   environment:
     name: development
-    url: https://dev.certify.web.id
+    url: https://dev.certivo.cloud
 
 deploy:sertifikat:
   extends: .deploy-base

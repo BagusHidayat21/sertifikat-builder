@@ -1,6 +1,6 @@
 # Kebijakan Keamanan Pengembangan
 
-Aturan permanen untuk menulis kode yang aman di Certify. Dokumen ini adalah sumber tunggal untuk klasifikasi endpoint API dan kebijakan keamanan aplikasi.
+Aturan permanen untuk menulis kode yang aman di Certivo. Dokumen ini adalah sumber tunggal untuk klasifikasi endpoint API dan kebijakan keamanan aplikasi.
 
 Disusun dari:
 

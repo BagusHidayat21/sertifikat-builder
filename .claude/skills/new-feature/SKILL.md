@@ -1,6 +1,6 @@
 ---
 name: new-feature
-description: Create a new domain feature folder in Certify (src/features/<name>/) with the agreed anatomy — index.ts, types, queries/mutations/storage for the browser, server.ts/server-queries.ts/actions for the server, service, hooks, components — plus wiring into routes, translations, tests and docs. Use when adding a new domain/module or a large feature.
+description: Create a new domain feature folder in Certivo (src/features/<name>/) with the agreed anatomy — index.ts, types, queries/mutations/storage for the browser, server.ts/server-queries.ts/actions for the server, service, hooks, components — plus wiring into routes, translations, tests and docs. Use when adding a new domain/module or a large feature.
 ---
 
 # /new-feature — anatomi fitur

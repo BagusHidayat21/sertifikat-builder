@@ -183,7 +183,7 @@ export async function sendTopupReceiptNotification(
   await transporter.sendMail({
     from,
     to: toEmail,
-    subject: stripCrlf(`Invoice ${invoice.invoice_no} - Certify Top-Up`),
+    subject: stripCrlf(`Invoice ${invoice.invoice_no} - Certivo Top-Up`),
     html,
     attachments: [
       {

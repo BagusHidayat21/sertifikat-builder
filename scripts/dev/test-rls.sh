@@ -4,7 +4,7 @@
 #
 #   Local stack (pnpm db:start; seed account from supabase/seed.sql):
 #     NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=<publishable key from pnpm db:status> \
-#     TEST_EMAIL=owner@certify.local TEST_PASSWORD=certify-local-dev pnpm test:rls
+#     TEST_EMAIL=owner@certivo.local TEST_PASSWORD=certivo-local-dev pnpm test:rls
 #   Hosted TEST project:
 #     TEST_EMAIL=owner@example.com TEST_PASSWORD='...' pnpm test:rls
 #

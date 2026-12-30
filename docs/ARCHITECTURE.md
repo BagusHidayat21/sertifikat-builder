@@ -19,7 +19,7 @@ Rujukan: [Next.js — Project Structure](https://nextjs.org/docs/app/getting-sta
 ## 2. Struktur sekarang
 
 ```
-certify/
+certivo/
 ├── CLAUDE.md  README.md  CONTRIBUTING.md
 ├── docs/                    # dokumentasi pengembang (indeks: docs/README.md, keputusan: docs/adr/)
 ├── .claude/rules/           # aturan per-area untuk AI assistant (dan bacaan bagus untuk manusia)

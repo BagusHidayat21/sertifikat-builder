@@ -11,7 +11,7 @@ import {
   type StorageCleanupClient,
 } from "./storage-cleanup";
 
-const HOST = "https://supabase-certify.example";
+const HOST = "https://supabase-certivo.example";
 
 function makeClient(options: {
   rows?: unknown[];

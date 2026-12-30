@@ -45,7 +45,7 @@ export function StatusFrame({
       </main>
 
       <footer className="shrink-0 border-t border-line bg-paper/80 px-4 py-3.5 text-center text-xs text-ink-soft">
-        {footerText ?? `© ${year} Certify`}
+        {footerText ?? `© ${year} Certivo`}
       </footer>
     </div>
   );

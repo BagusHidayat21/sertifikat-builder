@@ -6,7 +6,6 @@ import { StatusArtwork } from "@/components/site/StatusArtwork";
 import { ThemeInitScript } from "@/components/site/ThemeInitScript";
 import { buttonStyles } from "@/components/site/button-styles";
 import { siteFontVariables } from "@/components/site/fonts";
-import { cn } from "@/lib/utils";
 
 const QUICK_LINKS = [
   { href: "/", label: "Beranda", icon: Home },
@@ -35,7 +34,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
   return (
     <html lang="id" suppressHydrationWarning>
       <head>
-        <title>500 | Certify</title>
+        <title>500 | Certivo</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <ThemeInitScript />
       </head>
@@ -47,7 +46,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
               {/* eslint-disable-next-line @next/next/no-img-element -- root boundary avoids next/image runtime */}
               <img
                 src="/headerdark.png"
-                alt="Certify"
+                alt="Certivo"
                 width={1174}
                 height={396}
                 className="h-7 w-auto"
@@ -86,14 +85,11 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
                   Something went wrong while loading this page. Please try again.
                 </p>
 
-                <div className="mt-6 flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => retry()}
-                    className={cn(
-                      buttonStyles({ variant: "primary", size: "md" }),
-                      "w-full sm:w-auto",
-                    )}
+                    className={buttonStyles({ variant: "primary", size: "md" })}
                   >
                     <RotateCw aria-hidden="true" />
                     Coba lagi
@@ -101,10 +97,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
                   {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- root boundary requires full document navigation */}
                   <a
                     href="/"
-                    className={cn(
-                      buttonStyles({ variant: "secondary", size: "md" }),
-                      "w-full sm:w-auto",
-                    )}
+                    className={buttonStyles({ variant: "secondary", size: "md" })}
                   >
                     <Home aria-hidden="true" />
                     Ke Beranda
@@ -159,7 +152,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
           </main>
 
           <footer className="shrink-0 border-t border-line bg-paper/80 px-4 py-3.5 text-center text-xs text-ink-soft">
-            © {year} Certify
+            © {year} Certivo
           </footer>
         </div>
       </body>

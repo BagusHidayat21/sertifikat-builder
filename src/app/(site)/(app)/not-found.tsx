@@ -5,7 +5,6 @@ import { StatusFrame } from "@/components/site/StatusFrame";
 import { StatusMessage } from "@/components/site/StatusMessage";
 import { buttonStyles } from "@/components/site/button-styles";
 import { getT } from "@/contexts/language/server";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "404", robots: { index: false } };
 
@@ -31,14 +30,14 @@ export default async function NotFound() {
           <>
             <Link
               href="/dashboard"
-              className={cn(buttonStyles({ variant: "primary", size: "md" }), "w-full sm:w-auto")}
+              className={buttonStyles({ variant: "primary", size: "md" })}
             >
               <LayoutDashboard aria-hidden="true" />
               {t("status.goDashboard")}
             </Link>
             <Link
               href="/"
-              className={cn(buttonStyles({ variant: "secondary", size: "md" }), "w-full sm:w-auto")}
+              className={buttonStyles({ variant: "secondary", size: "md" })}
             >
               <Home aria-hidden="true" />
               {t("status.goHome")}

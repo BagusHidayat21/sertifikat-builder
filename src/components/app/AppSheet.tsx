@@ -15,6 +15,8 @@ interface AppSheetProps {
   aside?: ReactNode;
   /** Sticky action row at the bottom. */
   footer?: ReactNode;
+  /** Panel width on desktop (`md` fits filter drawers, `xl` fits record previews). */
+  size?: "md" | "xl";
   children: ReactNode;
 }
 
@@ -29,6 +31,7 @@ export function AppSheet({
   description,
   aside,
   footer,
+  size = "xl",
   children,
 }: AppSheetProps) {
   const { t } = useLanguage();
@@ -36,7 +39,9 @@ export function AppSheet({
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink/30 data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-        <DialogPrimitive.Content className="fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-line bg-paper text-ink shadow-[0_0_64px_-24px_rgb(14_42_71/0.45)] data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:duration-200 data-[state=open]:duration-300 motion-safe:data-[state=closed]:slide-out-to-right motion-safe:data-[state=open]:slide-in-from-right sm:max-w-xl">
+        <DialogPrimitive.Content
+          className={`fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-line bg-paper text-ink shadow-[0_0_64px_-24px_rgb(14_42_71/0.45)] data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:duration-200 data-[state=open]:duration-300 motion-safe:data-[state=closed]:slide-out-to-right motion-safe:data-[state=open]:slide-in-from-right ${size === "md" ? "sm:max-w-md" : "sm:max-w-xl"}`}
+        >
           <div className="flex items-start gap-3 border-b border-line px-5 py-4">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -62,7 +67,7 @@ export function AppSheet({
               <X className="size-4" aria-hidden="true" />
             </DialogPrimitive.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">{children}</div>
           {footer && (
             <div className="flex flex-wrap gap-2 border-t border-line bg-surface/50 px-5 py-3.5">
               {footer}

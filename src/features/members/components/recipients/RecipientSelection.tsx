@@ -86,6 +86,45 @@ export function RecipientCheckbox({ id, name }: { id: string; name: string }) {
   );
 }
 
+export function RecipientPageCheckbox({
+  pageIds,
+  label,
+}: {
+  pageIds: string[];
+  label?: string;
+}) {
+  const { t } = useLanguage();
+  const ctx = useRecipientSelection();
+  const ref = useRef<HTMLInputElement>(null);
+  const onPage = pageIds.filter((id) => ctx.selected.has(id)).length;
+  const allPage = pageIds.length > 0 && onPage === pageIds.length;
+
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = onPage > 0 && !allPage;
+  }, [onPage, allPage]);
+
+  if (pageIds.length === 0) return null;
+
+  const input = (
+    <input
+      ref={ref}
+      type="checkbox"
+      checked={allPage}
+      onChange={() => ctx.select(pageIds, !allPage)}
+      aria-label={label ?? t("app.recipients.select.page")}
+      className={box}
+    />
+  );
+
+  if (!label) return input;
+  return (
+    <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-soft hover:text-ink">
+      {input}
+      <span>{label}</span>
+    </label>
+  );
+}
+
 export function RecipientSelectionBar({
   slug,
   q,
@@ -117,7 +156,7 @@ export function RecipientSelectionBar({
     if (pageBox.current) pageBox.current.indeterminate = onPage > 0 && !allPage;
   }, [onPage, allPage]);
 
-  if (pageIds.length === 0) return null;
+  if (pageIds.length === 0 || count === 0) return null;
 
   const canSelectAll = total > count;
   const selectedIds = [...ctx.selected];

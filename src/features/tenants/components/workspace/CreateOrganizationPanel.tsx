@@ -48,10 +48,7 @@ export async function CreateOrganizationPanel({
 
   return (
     <>
-      <AppPageHeader
-        title={t(first ? "app.org.firstTitle" : "app.org.createTitle")}
-        description={t("app.org.createLead")}
-      />
+      <AppPageHeader title={t(first ? "app.org.firstTitle" : "app.org.createTitle")} />
 
       <div className="grid w-full grid-cols-1 items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
         <section
@@ -62,7 +59,6 @@ export async function CreateOrganizationPanel({
             <h2 id="org-create-form" className="text-[0.9375rem] font-semibold text-ink">
               {t("app.org.formTitle")}
             </h2>
-            <p className="mt-0.5 text-sm text-ink-soft">{t("app.org.formLead")}</p>
           </div>
           <CreateOrganizationForm showBackLink={showBackLink} />
         </section>

@@ -29,6 +29,20 @@ export function checklistFrom(counts: OverviewCounts): Checklist {
   return { steps, next: steps.find((step) => !step.done)?.id ?? null };
 }
 
+export type OverviewRange = "30d" | "3m" | "6m" | "12m" | "ytd";
+
+export const OVERVIEW_RANGES: readonly OverviewRange[] = ["30d", "3m", "6m", "12m", "ytd"];
+
+export function parseOverviewRange(raw: string | string[] | undefined): OverviewRange {
+  const val = Array.isArray(raw) ? raw[0] : raw;
+  return OVERVIEW_RANGES.includes(val as OverviewRange) ? (val as OverviewRange) : "6m";
+}
+
+export interface RangeBucket {
+  start: Date;
+  end: Date;
+}
+
 /** Midnight on the first day of the month of `date`, in the server's time zone. */
 export function startOfMonth(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1);
@@ -38,7 +52,7 @@ export function startOfMonth(date: Date): Date {
  * The first day of each of the last `count` months, oldest first, ending with the current one,
  * plus the first day of next month as the upper bound of the last range.
  */
-export function monthRanges(now: Date, count: number): { start: Date; end: Date }[] {
+export function monthRanges(now: Date, count: number): RangeBucket[] {
   return Array.from({ length: count }, (_, index) => {
     const offset = index - (count - 1);
     return {
@@ -46,6 +60,43 @@ export function monthRanges(now: Date, count: number): { start: Date; end: Date 
       end: new Date(now.getFullYear(), now.getMonth() + offset + 1, 1),
     };
   });
+}
+
+/**
+ * Buckets for the overview chart: 6 five-day buckets for `30d`, monthly buckets for `3m`, `6m`,
+ * `12m`, and year-to-date (`ytd`).
+ */
+export function overviewRanges(
+  now: Date,
+  range: OverviewRange,
+): { buckets: RangeBucket[]; granularity: "day" | "month" } {
+  if (range === "30d") {
+    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const buckets: RangeBucket[] = Array.from({ length: 6 }, (_, i) => {
+      const daysBackEnd = (5 - i) * 5;
+      const daysBackStart = daysBackEnd + 5;
+      return {
+        start: new Date(
+          endOfToday.getFullYear(),
+          endOfToday.getMonth(),
+          endOfToday.getDate() - daysBackStart,
+        ),
+        end: new Date(
+          endOfToday.getFullYear(),
+          endOfToday.getMonth(),
+          endOfToday.getDate() - daysBackEnd,
+        ),
+      };
+    });
+    return { buckets, granularity: "day" };
+  }
+  if (range === "3m") return { buckets: monthRanges(now, 3), granularity: "month" };
+  if (range === "12m") return { buckets: monthRanges(now, 12), granularity: "month" };
+  if (range === "ytd") {
+    const count = Math.max(1, now.getMonth() + 1);
+    return { buckets: monthRanges(now, count), granularity: "month" };
+  }
+  return { buckets: monthRanges(now, 6), granularity: "month" };
 }
 
 /** Counts ISO timestamps falling into each `[start, end)` month range, preserving `months` order. */

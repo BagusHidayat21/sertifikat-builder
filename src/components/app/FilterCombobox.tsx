@@ -3,7 +3,7 @@
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/contexts/language";
-import { useDebounce } from "@/hooks/useDebounce";
+import { CLIENT_SEARCH_DEBOUNCE_MS, useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/lib/utils";
 
 export interface FilterOption {
@@ -51,7 +51,7 @@ export function FilterCombobox({
   const searchRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const debouncedQuery = useDebounce(query, 150);
+  const debouncedQuery = useDebounce(query, CLIENT_SEARCH_DEBOUNCE_MS);
 
   const selectedLabel = useMemo(() => {
     if (!value) return allLabel;

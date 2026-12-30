@@ -17,7 +17,7 @@ export default async function AdminPromosPage() {
 
   return (
     <div className="space-y-4">
-      <AppPageHeader title={t("admin.promos.title")} description={t("admin.promos.lead")} />
+      <AppPageHeader title={t("admin.promos.title")} />
       <PromoCodesManager promos={promos} timeZone={timeZone} />
     </div>
   );

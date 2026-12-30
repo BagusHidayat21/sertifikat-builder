@@ -35,7 +35,6 @@ export async function IssueContent({
     <>
       <AppPageHeader
         title={t("app.nav.batches")}
-        description={t("app.issue.lead")}
         actions={
           anyReady && (
             <Link

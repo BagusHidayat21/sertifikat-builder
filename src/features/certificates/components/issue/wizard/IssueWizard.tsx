@@ -204,6 +204,7 @@ export function IssueWizard({
               templates={options}
               value={wizard.templateId}
               onChange={wizard.chooseTemplate}
+              onAdvance={() => goTo(1)}
               templatesHref={hrefs.templates}
             />
           )}
@@ -226,7 +227,7 @@ export function IssueWizard({
           )}
         </div>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-line bg-surface/50 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-line bg-surface/50 px-4 py-3.5 sm:px-5">
           <button
             type="button"
             onClick={() => goTo(wizard.step - 1)}
@@ -234,13 +235,16 @@ export function IssueWizard({
             className={buttonStyles({
               variant: "secondary",
               size: "sm",
-              className: "w-full whitespace-nowrap sm:w-auto",
+              className: "whitespace-nowrap",
             })}
           >
             <ArrowLeft aria-hidden="true" />
             {t("app.issue.back")}
           </button>
-          <p className="flex-1 text-sm text-ink-soft sm:text-right" aria-live="polite">
+          <p
+            className="order-first w-full text-sm text-ink-soft empty:hidden sm:order-none sm:w-auto sm:flex-1 sm:text-right"
+            aria-live="polite"
+          >
             {blocker
               ? t(blocker)
               : creditBlocked
@@ -255,7 +259,7 @@ export function IssueWizard({
             disabled={submitDisabled}
             className={buttonStyles({
               size: "sm",
-              className: "w-full whitespace-nowrap sm:w-auto",
+              className: "whitespace-nowrap",
             })}
           >
             {last ? (

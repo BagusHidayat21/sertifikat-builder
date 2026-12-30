@@ -9,13 +9,13 @@ interface SelectionBarProps {
   selectControl: ReactNode;
   /** Selected count badge and optional "Select all matching" trigger. */
   meta?: ReactNode;
-  /** Bulk action buttons shown on the right (full-width balanced row on mobile). */
+  /** Bulk action buttons shown on the right. */
   actions?: ReactNode;
 }
 
 /**
  * Reusable bulk-selection bar for list tables: checkbox & selection metadata sit on the left,
- * bulk actions align symmetrically to the right on tablet/desktop (md+) and fill width evenly on mobile.
+ * bulk actions align symmetrically to the right on tablet/desktop (md+) and wrap naturally on mobile.
  */
 export function SelectionBar({
   label,
@@ -39,7 +39,7 @@ export function SelectionBar({
       </div>
 
       {selectedCount > 0 && actions && (
-        <div className="flex w-full flex-wrap items-center gap-2 [&>*]:flex-1 md:w-auto md:shrink-0 md:flex-nowrap md:[&>*]:flex-none">
+        <div className="flex flex-wrap items-center gap-2 md:shrink-0 md:flex-nowrap">
           {actions}
         </div>
       )}

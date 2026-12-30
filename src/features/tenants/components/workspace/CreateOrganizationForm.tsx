@@ -58,7 +58,6 @@ export function CreateOrganizationForm({ showBackLink = false }: CreateOrganizat
             maxLength={100}
             autoComplete="organization"
             defaultValue={state.name}
-            hint={t("app.org.nameHint")}
             error={state.error === "name" ? t("app.org.nameError") : undefined}
           />
           <SelectField

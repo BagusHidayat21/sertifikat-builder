@@ -35,9 +35,9 @@ export async function AdminShell({ viewer, children }: AdminShellProps) {
   );
 
   return (
-    <div className="min-h-dvh bg-surface lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-surface lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-paper lg:flex">
-        <div className="flex h-14 shrink-0 items-center justify-center border-b border-line px-4">
+        <div className="flex h-12 shrink-0 items-center justify-center border-b border-line px-4">
           <Logo label={t("app.logoLabel")} href={"/admin" as Route} />
         </div>
         <div className="shrink-0 px-3 pt-3">
@@ -66,8 +66,8 @@ export async function AdminShell({ viewer, children }: AdminShellProps) {
         </div>
       </aside>
 
-      <div className="flex min-h-dvh min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-paper/85 px-3 backdrop-blur-md sm:gap-3 sm:px-4 lg:px-5">
+      <div className="flex min-h-dvh w-full min-w-0 max-w-full flex-col">
+        <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2 border-b border-line bg-paper/90 px-3 backdrop-blur-md sm:gap-3 sm:px-4 lg:px-5">
           <AdminMobileNav platformRole={viewer.platformRole} utilities={utilities} />
           <div className="lg:hidden">
             <Logo label={t("app.logoLabel")} href={"/admin" as Route} />

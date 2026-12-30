@@ -14,7 +14,12 @@ export function LanguageToggle() {
       aria-label={t("site.language.switch")}
       title={t("site.language.switch")}
       lang={next}
-      className={buttonStyles({ variant: "ghost", size: "icon", className: "text-xs font-bold" })}
+      className={buttonStyles({
+        variant: "ghost",
+        size: "icon",
+        className:
+          "size-8 rounded-full text-[0.7rem] font-bold tracking-wide text-ink-soft hover:bg-paper hover:text-ink",
+      })}
     >
       {next.toUpperCase()}
     </button>

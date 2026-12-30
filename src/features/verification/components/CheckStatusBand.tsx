@@ -1,4 +1,4 @@
-import { Check, CalendarX2 } from "lucide-react";
+import { BadgeCheck, CalendarX2 } from "lucide-react";
 import { Container } from "@/components/site/Container";
 import { cn } from "@/lib/utils";
 
@@ -12,8 +12,8 @@ interface CheckStatusBandProps {
 }
 
 /**
- * First thing on the check page: is this certificate real and still valid? Green band for a valid
- * certificate. An expired one is still genuine, so it gets a calm band with a red mark, not an alarm.
+ * Compact top verification status bar on /verify/[...certificate_no]:
+ * flat, high-clarity verdict + timestamp so the certificate itself sits immediately above the fold.
  */
 export function CheckStatusBand({
   expired,
@@ -22,32 +22,41 @@ export function CheckStatusBand({
   checkedAt,
   checkedAtIso,
 }: CheckStatusBandProps) {
-  const Icon = expired ? CalendarX2 : Check;
+  const Icon = expired ? CalendarX2 : BadgeCheck;
+
   return (
     <div
       className={cn(
         "border-b",
-        expired ? "border-line bg-surface" : "border-verified/20 bg-verified/10",
+        expired ? "border-line bg-surface" : "border-verified/20 bg-verified/[0.06]",
       )}
     >
-      <Container className="flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-        <div className="flex items-start gap-3.5">
-          <span
+      <Container className="flex flex-col gap-1.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="flex items-start gap-2.5 sm:items-center">
+          <Icon
             className={cn(
-              "mt-0.5 grid size-9 shrink-0 place-items-center rounded-full text-paper",
-              expired ? "bg-destructive" : "bg-verified",
+              "mt-0.5 size-[1.125rem] shrink-0 sm:mt-0",
+              expired ? "text-danger" : "text-verified",
             )}
-          >
-            <Icon className="size-5" strokeWidth={2.5} aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-lg font-semibold leading-snug text-ink">{title}</p>
-            <p className="mt-0.5 max-w-[62ch] text-sm leading-relaxed text-ink-soft">{lead}</p>
-          </div>
+            aria-hidden="true"
+          />
+          <p className="text-sm leading-snug text-ink-soft">
+            <span className={cn("font-semibold", expired ? "text-danger" : "text-verified")}>
+              {title}
+            </span>
+            <span aria-hidden="true" className="mx-2 text-line">
+              ·
+            </span>
+            <span>{lead}</span>
+          </p>
         </div>
-        <p className="shrink-0 pl-[3.125rem] text-sm text-ink-soft sm:pl-0">
-          <time dateTime={checkedAtIso}>{checkedAt}</time>
-        </p>
+
+        <time
+          dateTime={checkedAtIso}
+          className="shrink-0 pl-7 font-mono text-xs tabular-nums text-ink-soft sm:pl-0"
+        >
+          {checkedAt}
+        </time>
       </Container>
     </div>
   );

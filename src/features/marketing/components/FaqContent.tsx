@@ -1,12 +1,16 @@
 import Link from "next/link";
-import { ScanSearch, Sparkles } from "lucide-react";
+import { ArrowUpRight, ScanSearch, Sparkles } from "lucide-react";
 import { Container } from "@/components/site/Container";
-import { PageHeader } from "@/components/site/PageHeader";
+import { buttonStyles } from "@/components/site/button-styles";
 import { getT } from "@/contexts/language/server";
+import { cn } from "@/lib/utils";
 import { faqGroups } from "../content";
 import { FaqBrowser } from "./FaqBrowser";
 
-/** /faq: a search box, a card per group, every question, then where to go next. */
+/**
+ * /faq: Hero-grade search & directory header, sticky Swiss FAQ groups, and a clean 2-column
+ * architectural next-step band (zero gradients, zero redundant shadow boxes).
+ */
 export async function FaqContent() {
   const t = await getT();
 
@@ -22,67 +26,103 @@ export async function FaqContent() {
   const next = [
     {
       icon: ScanSearch,
+      tone: "verified" as const,
       title: t("faqPage.more.check.title"),
       body: t("faqPage.more.check.body"),
       href: "/search" as const,
       link: t("site.nav.verify"),
+      variant: "secondary" as const,
     },
     {
       icon: Sparkles,
+      tone: "brand" as const,
       title: t("faqPage.more.issue.title"),
       body: t("faqPage.more.issue.body"),
       href: "/register" as const,
       link: t("site.account.signUp"),
+      variant: "primary" as const,
     },
   ];
 
   return (
     <>
-      <PageHeader title={t("faqPage.title")} lead={t("faqPage.lead")} />
+      <FaqBrowser
+        heroTitle={t("faqPage.title")}
+        heroLead={t("faqPage.lead")}
+        groups={groups}
+        labels={{
+          search: t("faqPage.searchLabel"),
+          placeholder: t("faqPage.searchPlaceholder"),
+          clear: t("faqPage.searchClear"),
+          groupsNav: t("faqPage.groupsNav"),
+          count: t("faqPage.searchCount"),
+          empty: t("faqPage.searchEmpty"),
+        }}
+      />
 
-      <Container className="py-10 lg:py-12">
-        <FaqBrowser
-          groups={groups}
-          labels={{
-            search: t("faqPage.searchLabel"),
-            placeholder: t("faqPage.searchPlaceholder"),
-            clear: t("faqPage.searchClear"),
-            groupsNav: t("faqPage.groupsNav"),
-            count: t("faqPage.searchCount"),
-            empty: t("faqPage.searchEmpty"),
-          }}
-        />
-      </Container>
-
-      <section aria-labelledby="faq-more" className="pb-14 pt-6 lg:pb-20 lg:pt-8">
+      {/* Closing Next-Step Architectural Split Band */}
+      <section
+        aria-labelledby="faq-more"
+        className="border-t border-line bg-surface py-12 sm:py-16"
+      >
         <Container>
-          <div className="rounded-[28px] border border-line bg-surface p-6 sm:p-8 lg:p-10">
-            <h2 id="faq-more" className="text-2xl font-bold text-ink sm:text-[1.75rem]">
-              {t("faqPage.more.title")}
-            </h2>
-            <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-              {next.map(({ icon: Icon, title, body, href, link }) => (
-                <li
-                  key={href}
-                  className="flex gap-4 rounded-2xl border border-line bg-paper p-5 sm:p-6"
-                >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand-strong">
+          <h2
+            id="faq-more"
+            className="text-balance text-[clamp(1.5rem,2.4vw,2rem)] font-bold leading-[1.1] tracking-[-0.03em] text-ink"
+          >
+            {t("faqPage.more.title")}
+          </h2>
+
+          <ul className="mt-7 grid grid-cols-1 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-paper md:grid-cols-2 md:divide-x md:divide-y-0">
+            {next.map(({ icon: Icon, tone, title, body, href, link, variant }) => (
+              <li
+                key={href}
+                className="flex flex-col justify-between gap-6 p-6 sm:p-8"
+              >
+                <div className="flex items-start gap-4">
+                  <span
+                    className={cn(
+                      "grid size-10 shrink-0 place-items-center rounded-xl",
+                      tone === "verified"
+                        ? "bg-verified/10 text-verified"
+                        : "bg-brand/10 text-brand",
+                    )}
+                  >
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
                   <div>
-                    <h3 className="font-semibold text-ink">{title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-ink-soft">{body}</p>
-                    <Link
-                      href={href}
-                      className="mt-3 inline-block text-sm font-semibold text-brand-strong underline-offset-4 hover:underline"
-                    >
-                      {link}
-                    </Link>
+                    <h3 className="text-base font-bold tracking-[-0.02em] text-ink sm:text-[1.0625rem]">
+                      {title}
+                    </h3>
+                    <p className="mt-1.5 max-w-[44ch] text-sm leading-relaxed text-ink-soft sm:text-[0.9375rem]">
+                      {body}
+                    </p>
                   </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+                </div>
+
+                <div>
+                  <Link
+                    href={href}
+                    className={buttonStyles({
+                      variant,
+                      size: "md",
+                      className: cn(
+                        "group h-10 rounded-full px-5 text-sm",
+                        variant === "primary" &&
+                          "shadow-[0_2px_4px_rgb(var(--c-brand-strong)/0.25),0_12px_24px_-12px_rgb(var(--c-brand-strong)/0.5)]",
+                      ),
+                    })}
+                  >
+                    <span>{link}</span>
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="size-4 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                    />
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
         </Container>
       </section>
     </>

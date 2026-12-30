@@ -8,7 +8,7 @@ import {
   useCertificateDownloads,
 } from "../hooks/useCertificateDownloads";
 
-/** PDF and PNG buttons under the certificate details. */
+/** Symmetrical 2-column PDF and PNG download actions at the base of CertificateRecord. */
 export function CertificateDownloads({ certificate }: { certificate: DownloadableCertificate }) {
   const { t } = useLanguage();
   const { busy, downloadPdf, downloadPng } = useCertificateDownloads(certificate);
@@ -17,13 +17,13 @@ export function CertificateDownloads({ certificate }: { certificate: Downloadabl
   );
 
   return (
-    <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       <button
         type="button"
         onClick={downloadPdf}
         disabled={busy !== null}
         aria-busy={busy === "pdf"}
-        className={buttonStyles({ className: "w-full" })}
+        className={buttonStyles({ size: "sm", className: "h-10 w-full" })}
       >
         {busy === "pdf" ? spinner : <FileDown aria-hidden="true" />}
         {t("checkPage.downloadPdf")}
@@ -33,7 +33,7 @@ export function CertificateDownloads({ certificate }: { certificate: Downloadabl
         onClick={downloadPng}
         disabled={busy !== null}
         aria-busy={busy === "png"}
-        className={buttonStyles({ variant: "secondary", className: "w-full" })}
+        className={buttonStyles({ variant: "secondary", size: "sm", className: "h-10 w-full" })}
       >
         {busy === "png" ? spinner : <Download aria-hidden="true" />}
         {t("checkPage.downloadPng")}

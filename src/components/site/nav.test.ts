@@ -17,7 +17,7 @@ describe("isNavItemActive", () => {
   });
 
   it("never marks a link to a section as current", () => {
-    expect(isNavItemActive(item("/#cara-kerja"), "/")).toBe(false);
+    expect(isNavItemActive(item("/#how-it-works"), "/")).toBe(false);
   });
 
   it("marks only one header item on each guest page", () => {

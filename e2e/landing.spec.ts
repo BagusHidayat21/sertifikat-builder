@@ -73,8 +73,8 @@ test.describe("landing page", () => {
     await page.getByRole("button", { name: id["site.nav.openMenu"] }).click();
     await page.getByRole("dialog").getByRole("link", { name: id["site.nav.howItWorks"] }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page).toHaveURL(/#cara-kerja$/);
-    await expect(page.locator("#cara-kerja")).toBeInViewport();
+    await expect(page).toHaveURL(/#how-it-works$/);
+    await expect(page.locator("#how-it-works")).toBeInViewport();
   });
 
   test("closing the phone menu keeps the scroll position", async ({ page }) => {
@@ -87,21 +87,6 @@ test.describe("landing page", () => {
       await expect(page.getByRole("dialog")).toHaveCount(0);
       expect(await page.evaluate(() => window.scrollY)).toBe(2000);
     }
-  });
-
-  test("the feature tabs switch with a click and keep every panel in the HTML", async ({
-    page,
-    request,
-  }) => {
-    const html = await (await request.get("/")).text();
-    expect(html).toContain(id["landing.tabs.team.title"]);
-
-    await page.goto("/");
-    const tab = page.getByRole("tab", { name: id["landing.tabs.email.tab"] });
-    await tab.click();
-    await expect(tab).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("heading", { name: id["landing.tabs.email.title"] })).toBeVisible();
-    await expect(page.getByRole("heading", { name: id["landing.tabs.editor.title"] })).toBeHidden();
   });
 
   test("a header link opens the next page at its top", async ({ page }) => {

@@ -17,6 +17,9 @@ import {
   PenTool,
   QrCode,
   ScanSearch,
+  Send,
+  SlidersHorizontal,
+  Upload,
   UserRoundCheck,
   UsersRound,
   type LucideIcon,
@@ -43,12 +46,69 @@ export interface TextItem {
   body: TranslationKey;
 }
 
+export type HowItWorksStepId = "upload" | "layout" | "import" | "issue";
+
+export interface HowItWorksStep extends TextItem {
+  id: HowItWorksStepId;
+  anchor: string;
+  number: string;
+  icon: LucideIcon;
+  image: string;
+  imageAlt: TranslationKey;
+  routeLabel: string;
+  tags: [TranslationKey, TranslationKey];
+}
+
 /** "How it works": a real sequence, so it is numbered on the page. */
-export const steps: TextItem[] = [
-  { title: "landing.how.upload.title", body: "landing.how.upload.body" },
-  { title: "landing.how.layout.title", body: "landing.how.layout.body" },
-  { title: "landing.how.import.title", body: "landing.how.import.body" },
-  { title: "landing.how.issue.title", body: "landing.how.issue.body" },
+export const steps: HowItWorksStep[] = [
+  {
+    id: "upload",
+    anchor: "how-step-1",
+    number: "01",
+    icon: Upload,
+    image: "/how-it-works/upload-design.webp",
+    imageAlt: "landing.how.upload.imageAlt",
+    routeLabel: "certivo.cloud/org/templates",
+    tags: ["landing.how.upload.tag1", "landing.how.upload.tag2"],
+    title: "landing.how.upload.title",
+    body: "landing.how.upload.body",
+  },
+  {
+    id: "layout",
+    anchor: "how-step-2",
+    number: "02",
+    icon: SlidersHorizontal,
+    image: "/how-it-works/place-fields.webp",
+    imageAlt: "landing.how.layout.imageAlt",
+    routeLabel: "certivo.cloud/org/templates/editor",
+    tags: ["landing.how.layout.tag1", "landing.how.layout.tag2"],
+    title: "landing.how.layout.title",
+    body: "landing.how.layout.body",
+  },
+  {
+    id: "import",
+    anchor: "how-step-3",
+    number: "03",
+    icon: FileSpreadsheet,
+    image: "/how-it-works/import-participants.webp",
+    imageAlt: "landing.how.import.imageAlt",
+    routeLabel: "certivo.cloud/org/issuance/new",
+    tags: ["landing.how.import.tag1", "landing.how.import.tag2"],
+    title: "landing.how.import.title",
+    body: "landing.how.import.body",
+  },
+  {
+    id: "issue",
+    anchor: "how-step-4",
+    number: "04",
+    icon: Send,
+    image: "/how-it-works/issue-send.webp",
+    imageAlt: "landing.how.issue.imageAlt",
+    routeLabel: "certivo.cloud/org/certificates",
+    tags: ["landing.how.issue.tag1", "landing.how.issue.tag2"],
+    title: "landing.how.issue.title",
+    body: "landing.how.issue.body",
+  },
 ];
 
 export interface IconItem {
@@ -56,11 +116,37 @@ export interface IconItem {
   text: TranslationKey;
 }
 
+export interface VerifyMethodItem {
+  id: "number" | "qr" | "link";
+  step: string;
+  icon: LucideIcon;
+  title: TranslationKey;
+  text: TranslationKey;
+}
+
 /** Ways anyone can check a certificate (section "Cek keaslian"). */
-export const verifyMethods: IconItem[] = [
-  { icon: Hash, text: "landing.check.byNumber" },
-  { icon: QrCode, text: "landing.check.byQr" },
-  { icon: Link2, text: "landing.check.byLink" },
+export const verifyMethods: VerifyMethodItem[] = [
+  {
+    id: "number",
+    step: "01",
+    icon: Hash,
+    title: "searchPage.guide.number.title",
+    text: "landing.check.byNumber",
+  },
+  {
+    id: "qr",
+    step: "02",
+    icon: QrCode,
+    title: "searchPage.guide.qr.title",
+    text: "landing.check.byQr",
+  },
+  {
+    id: "link",
+    step: "03",
+    icon: Link2,
+    title: "searchPage.guide.link.title",
+    text: "landing.check.byLink",
+  },
 ];
 
 export interface Feature extends TextItem {
@@ -69,7 +155,6 @@ export interface Feature extends TextItem {
 
 /** Short facts under the hero. Each one is true of every certificate, no numbers. */
 export const proofPoints: IconItem[] = [
-  { icon: ScanSearch, text: "landing.proof.noAccount" },
   { icon: QrCode, text: "landing.proof.qr" },
   { icon: FileDown, text: "landing.proof.files" },
   { icon: Languages, text: "landing.proof.languages" },
@@ -85,6 +170,10 @@ export interface FeatureTab {
   title: TranslationKey;
   body: TranslationKey;
   points: [TranslationKey, TranslationKey, TranslationKey];
+  screenshot: string;
+  screenshotAlt: TranslationKey;
+  routeLabel: string;
+  steps: [TranslationKey, TranslationKey, TranslationKey];
 }
 
 export const featureTabs: FeatureTab[] = [
@@ -99,6 +188,14 @@ export const featureTabs: FeatureTab[] = [
       "landing.tabs.editor.point2",
       "landing.tabs.editor.point3",
     ],
+    screenshot: "/features/editor.webp",
+    screenshotAlt: "landing.tabs.editor.imageAlt",
+    routeLabel: "certivo.cloud/org/templates/editor",
+    steps: [
+      "landing.tabs.editor.step1",
+      "landing.tabs.editor.step2",
+      "landing.tabs.editor.step3",
+    ],
   },
   {
     id: "import",
@@ -110,6 +207,14 @@ export const featureTabs: FeatureTab[] = [
       "landing.tabs.import.point1",
       "landing.tabs.import.point2",
       "landing.tabs.import.point3",
+    ],
+    screenshot: "/features/import.webp",
+    screenshotAlt: "landing.tabs.import.imageAlt",
+    routeLabel: "certivo.cloud/org/issuance/new",
+    steps: [
+      "landing.tabs.import.step1",
+      "landing.tabs.import.step2",
+      "landing.tabs.import.step3",
     ],
   },
   {
@@ -123,6 +228,14 @@ export const featureTabs: FeatureTab[] = [
       "landing.tabs.generate.point2",
       "landing.tabs.generate.point3",
     ],
+    screenshot: "/features/generate.webp",
+    screenshotAlt: "landing.tabs.generate.imageAlt",
+    routeLabel: "certivo.cloud/org/issuance",
+    steps: [
+      "landing.tabs.generate.step1",
+      "landing.tabs.generate.step2",
+      "landing.tabs.generate.step3",
+    ],
   },
   {
     id: "email",
@@ -131,6 +244,14 @@ export const featureTabs: FeatureTab[] = [
     title: "landing.tabs.email.title",
     body: "landing.tabs.email.body",
     points: ["landing.tabs.email.point1", "landing.tabs.email.point2", "landing.tabs.email.point3"],
+    screenshot: "/features/email.webp",
+    screenshotAlt: "landing.tabs.email.imageAlt",
+    routeLabel: "certivo.cloud/org/certificates",
+    steps: [
+      "landing.tabs.email.step1",
+      "landing.tabs.email.step2",
+      "landing.tabs.email.step3",
+    ],
   },
   {
     id: "team",
@@ -139,46 +260,80 @@ export const featureTabs: FeatureTab[] = [
     title: "landing.tabs.team.title",
     body: "landing.tabs.team.body",
     points: ["landing.tabs.team.point1", "landing.tabs.team.point2", "landing.tabs.team.point3"],
+    screenshot: "/features/team.webp",
+    screenshotAlt: "landing.tabs.team.imageAlt",
+    routeLabel: "certivo.cloud/org/team",
+    steps: [
+      "landing.tabs.team.step1",
+      "landing.tabs.team.step2",
+      "landing.tabs.team.step3",
+    ],
   },
 ];
 
+export type UseCaseId = "training" | "internship" | "visit" | "mou" | "letter";
+
 /** Document kinds, as in the template category list of the dashboard. */
 export interface UseCase extends TextItem {
+  id: UseCaseId;
+  number: string;
   /** Title printed on the small sample document. */
   sample: TranslationKey;
   orientation: "landscape" | "portrait";
+  image: string;
+  imageAlt: TranslationKey;
 }
 
 export const useCases: UseCase[] = [
   {
+    id: "training",
+    number: "01",
     title: "landing.uses.training.title",
     body: "landing.uses.training.body",
     sample: "landing.uses.sampleTitle.training",
     orientation: "landscape",
+    image: "/use-cases/training.webp",
+    imageAlt: "landing.uses.training.imageAlt",
   },
   {
+    id: "internship",
+    number: "02",
     title: "landing.uses.internship.title",
     body: "landing.uses.internship.body",
     sample: "landing.uses.sampleTitle.internship",
     orientation: "landscape",
+    image: "/use-cases/internship.webp",
+    imageAlt: "landing.uses.internship.imageAlt",
   },
   {
+    id: "visit",
+    number: "03",
     title: "landing.uses.visit.title",
     body: "landing.uses.visit.body",
     sample: "landing.uses.sampleTitle.visit",
     orientation: "landscape",
+    image: "/use-cases/visit.webp",
+    imageAlt: "landing.uses.visit.imageAlt",
   },
   {
+    id: "mou",
+    number: "04",
     title: "landing.uses.mou.title",
     body: "landing.uses.mou.body",
     sample: "landing.uses.sampleTitle.mou",
     orientation: "portrait",
+    image: "/use-cases/mou.webp",
+    imageAlt: "landing.uses.mou.imageAlt",
   },
   {
+    id: "letter",
+    number: "05",
     title: "landing.uses.letter.title",
     body: "landing.uses.letter.body",
     sample: "landing.uses.sampleTitle.letter",
     orientation: "portrait",
+    image: "/use-cases/letter.webp",
+    imageAlt: "landing.uses.letter.imageAlt",
   },
 ];
 
@@ -197,7 +352,7 @@ export const faqs: Faq[] = [
 ];
 
 export interface FaqGroup {
-  /** Anchor of the group on /faq, e.g. /faq#penerima. */
+  /** Anchor of the group on /faq, e.g. /faq#recipients. */
   id: string;
   icon: LucideIcon;
   title: TranslationKey;
@@ -209,7 +364,7 @@ export interface FaqGroup {
 /** Every question on /faq, by audience. The landing questions are reused, not duplicated. */
 export const faqGroups: FaqGroup[] = [
   {
-    id: "penerima",
+    id: "recipients",
     icon: UserRoundCheck,
     title: "faqPage.group.recipients",
     intro: "faqPage.group.recipients.intro",
@@ -222,7 +377,7 @@ export const faqGroups: FaqGroup[] = [
     ],
   },
   {
-    id: "penerbit",
+    id: "issuers",
     icon: Building2,
     title: "faqPage.group.issuers",
     intro: "faqPage.group.issuers.intro",
@@ -235,7 +390,7 @@ export const faqGroups: FaqGroup[] = [
     ],
   },
   {
-    id: "akun",
+    id: "account",
     icon: BadgeCheck,
     title: "faqPage.group.account",
     intro: "faqPage.group.account.intro",
@@ -247,7 +402,7 @@ export const faqGroups: FaqGroup[] = [
   },
 ];
 
-/** How Certify is built to be trusted (/about). Each line is enforced in code or the database. */
+/** How Certivo is built to be trusted (/about). Each line is enforced in code or the database. */
 export const aboutPrinciples: Feature[] = [
   {
     icon: QrCode,
@@ -290,7 +445,7 @@ export interface Audience extends Feature {
   href: "/register" | "/search";
 }
 
-/** /about: the three kinds of people who use Certify. */
+/** /about: the three kinds of people who use Certivo. */
 export const audiences: Audience[] = [
   {
     icon: Building2,

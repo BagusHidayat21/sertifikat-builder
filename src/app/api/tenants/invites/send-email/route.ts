@@ -12,6 +12,10 @@ const bodySchema = z.object({
   slug: z.string().min(1).max(120),
   role: z.enum(["manager", "staff"]),
   email: z.email().max(254),
+  expiresDays: z
+    .union([z.literal(1), z.literal(3), z.literal(7), z.literal(30)])
+    .optional()
+    .default(INVITE_DAYS),
 });
 
 /**
@@ -66,7 +70,7 @@ export async function POST(request: NextRequest) {
         token,
         role: parsed.data.role,
         status: "pending",
-        expires_at: new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString(),
+        expires_at: new Date(Date.now() + parsed.data.expiresDays * 86_400_000).toISOString(),
         invited_by_user_id: auth.ctx.user.id,
         created_by_user_id: auth.ctx.user.id,
       })

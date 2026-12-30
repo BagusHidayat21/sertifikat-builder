@@ -13,9 +13,13 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store
 
 FROM deps AS builder
+# BuildKit does not include secret contents in the layer cache key, so an env change
+# alone would reuse the stale copy of the NEXT_PUBLIC_* values inlined by `pnpm build`.
+# The CI passes the env file checksum here to force a rebuild when it changes.
+ARG NEXT_PUBLIC_CACHE_BUST=0
 COPY . .
 RUN --mount=type=secret,id=env_file,target=/app/.env.production.local \
-    pnpm build
+    echo "env checksum: $NEXT_PUBLIC_CACHE_BUST" && pnpm build
 RUN test -d .next/standalone
 
 FROM base AS runner

@@ -547,7 +547,7 @@ deploy:dev:
     - if: '$CI_COMMIT_BRANCH == "dev"'
   environment:
     name: development
-    url: https://dev.certivo.cloud
+    url: https://certivo.my.id
 
 deploy:sertifikat:
   extends: .deploy-base

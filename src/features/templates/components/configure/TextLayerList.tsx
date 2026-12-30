@@ -1,8 +1,9 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Trash2, Type, Eye, EyeOff, Pencil, Copy } from "lucide-react";
+import { Copy, Eye, EyeOff, Lock, Pencil, Plus, Trash2, Type } from "lucide-react";
 import type { TextLayer } from "@/features/templates/hooks/useConfigurePage";
+import { layerContainsToken } from "@/features/templates/system-variables";
 
 interface TextLayerListProps {
   textLayers: TextLayer[];
@@ -69,6 +70,8 @@ export function TextLayerList({
             configMode === "certificate"
               ? ["name", "certificate_no", "issue_date", "description"].includes(layer.id)
               : ["issue_date", "description"].includes(layer.id);
+          const isSystemAuto =
+            layerContainsToken(layer, "check_number") || layerContainsToken(layer, "verify_url");
           const isSelected = selectedLayerId === layer.id;
 
           return (
@@ -129,6 +132,15 @@ export function TextLayerList({
                     {t("app.editor.layer.preprintedBadge")}
                   </span>
                 )}
+                {isSystemAuto && (
+                  <span
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-brand/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-brand-strong"
+                    title={t("configure.systemVars.readOnlyHint")}
+                  >
+                    <Lock className="size-2.5" aria-hidden="true" />
+                    Auto
+                  </span>
+                )}
                 {isRequired && (
                   <span className="shrink-0 rounded-full bg-verified/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-verified">
                     {t("configure.required")}
@@ -150,6 +162,15 @@ export function TextLayerList({
                   >
                     <Copy className="size-3.5" aria-hidden="true" />
                   </Button>
+                )}
+                {isSystemAuto && (
+                  <span
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-brand/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-brand-strong"
+                    title={t("configure.systemVars.readOnlyHint")}
+                  >
+                    <Lock className="size-2.5" aria-hidden="true" />
+                    Auto
+                  </span>
                 )}
                 {isRequired && (
                   <Button

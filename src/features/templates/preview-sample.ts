@@ -21,7 +21,7 @@ const SAMPLE_SCORES = ["85", "90", "78", "88", "92", "81", "87", "84"];
 export const PREVIEW_SAMPLE = {
   name: "Rina Kartika Sari",
   certificateNo: "CERT/2026/0001",
-  checkNumber: "0001",
+  checkNumber: "VSDFFESZV3",
   description: "Telah menyelesaikan program dengan baik",
   dateFormat: "dd-mm-yyyy",
 } as const;

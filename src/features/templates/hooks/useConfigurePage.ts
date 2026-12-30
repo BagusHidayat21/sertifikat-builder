@@ -1,13 +1,16 @@
 "use client";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { Route } from "next";
 import { useRouter, useSearchParams } from "next/navigation";
-import type {
-  NumberingConfig,
-  PrintSettings,
-  TemplateLayoutConfig,
-} from "@/types/template-layout";
+import { STANDARD_CANVAS_HEIGHT, STANDARD_CANVAS_WIDTH } from "@/lib/constants/canvas";
+import type { NumberingConfig, PrintSettings, TemplateLayoutConfig } from "@/types/template-layout";
 import { useLanguage } from "@/contexts/language";
+import {
+  buildCheckNumberLayerBelowQR,
+  computeCheckCodePositionBelowQR,
+  hasCheckNumberTextLayer,
+  layerContainsToken,
+} from "../system-variables";
 
 import { DUMMY_DATA, type TextLayer } from "./configure/types";
 export type { TextLayer };
@@ -191,39 +194,35 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     updateQRLayer,
   });
 
-  const {
-    initializeDefaultCertificateLayers,
-    handleSave,
-    handleExportLayout,
-    handleImportLayout,
-  } = useConfigurePersistence({
-    template,
-    existingLayoutRef,
-    certificateImageDimensions,
-    scoreImageDimensions,
-    certificateTextLayers,
-    scoreTextLayers,
-    certificatePhotoLayers,
-    scorePhotoLayers,
-    certificateQRLayers,
-    scoreQRLayers,
-    printSettings,
-    numberingConfig,
-    setSaving,
-    setCertificateTextLayers,
-    setScoreTextLayers,
-    setCertificatePhotoLayers,
-    setScorePhotoLayers,
-    setCertificateQRLayers,
-    setScoreQRLayers,
-    setSelectedLayerId,
-    setPrintSettings,
-    setNumberingConfig,
-    clearPendingPhotoUploads,
-    markSaved,
-    markUnsaved,
-    t,
-  });
+  const { initializeDefaultCertificateLayers, handleSave, handleExportLayout, handleImportLayout } =
+    useConfigurePersistence({
+      template,
+      existingLayoutRef,
+      certificateImageDimensions,
+      scoreImageDimensions,
+      certificateTextLayers,
+      scoreTextLayers,
+      certificatePhotoLayers,
+      scorePhotoLayers,
+      certificateQRLayers,
+      scoreQRLayers,
+      printSettings,
+      numberingConfig,
+      setSaving,
+      setCertificateTextLayers,
+      setScoreTextLayers,
+      setCertificatePhotoLayers,
+      setScorePhotoLayers,
+      setCertificateQRLayers,
+      setScoreQRLayers,
+      setSelectedLayerId,
+      setPrintSettings,
+      setNumberingConfig,
+      clearPendingPhotoUploads,
+      markSaved,
+      markUnsaved,
+      t,
+    });
 
   useConfigureShortcuts({
     configMode,
@@ -251,12 +250,94 @@ export function useConfigurePage(options: ConfigurePageOptions = {}) {
     handleRedo,
   });
 
+  const { setSelectedPhotoLayerId } = photoState;
+  const { addQRCodeLayer: baseAddQRCodeLayer, setSelectedQRLayerId } = qrState;
+
+  const hasCheckNumberLayer = hasCheckNumberTextLayer(textLayers);
+
+  const handleAddQRCodeLayer = useCallback(() => {
+    const dims = templateImageDimensions ?? {
+      width: STANDARD_CANVAS_WIDTH,
+      height: STANDARD_CANVAS_HEIGHT,
+    };
+    const createdQr = baseAddQRCodeLayer(() => {
+      setSelectedLayerId(null);
+      setSelectedPhotoLayerId(null);
+    });
+    if (!hasCheckNumberTextLayer(textLayers)) {
+      const checkLayer = buildCheckNumberLayerBelowQR(createdQr, dims) as TextLayer;
+      const setter = configMode === "certificate" ? setCertificateTextLayers : setScoreTextLayers;
+      setter((prev) => (hasCheckNumberTextLayer(prev) ? prev : [...prev, checkLayer]));
+    }
+  }, [
+    baseAddQRCodeLayer,
+    configMode,
+    setCertificateTextLayers,
+    setScoreTextLayers,
+    setSelectedLayerId,
+    setSelectedPhotoLayerId,
+    templateImageDimensions,
+    textLayers,
+  ]);
+
+  const ensureCheckNumberBelowQR = useCallback(
+    (qrId: string) => {
+      const qr = qrLayers.find((l) => l.id === qrId);
+      if (!qr) return;
+      const dims = templateImageDimensions ?? {
+        width: STANDARD_CANVAS_WIDTH,
+        height: STANDARD_CANVAS_HEIGHT,
+      };
+      const existing = textLayers.find((l) => layerContainsToken(l, "check_number"));
+      const setter = configMode === "certificate" ? setCertificateTextLayers : setScoreTextLayers;
+
+      if (existing) {
+        const pos = computeCheckCodePositionBelowQR(qr, dims);
+        setter((prev) =>
+          prev.map((l) =>
+            l.id === existing.id
+              ? {
+                  ...l,
+                  x: pos.x,
+                  y: pos.y,
+                  xPercent: pos.xPercent,
+                  yPercent: pos.yPercent,
+                  textAlign: "center",
+                }
+              : l,
+          ),
+        );
+        setSelectedLayerId(existing.id);
+      } else {
+        const checkLayer = buildCheckNumberLayerBelowQR(qr, dims) as TextLayer;
+        setter((prev) => [...prev, checkLayer]);
+        setSelectedLayerId(checkLayer.id);
+      }
+      setSelectedPhotoLayerId(null);
+      setSelectedQRLayerId(null);
+    },
+    [
+      configMode,
+      qrLayers,
+      setCertificateTextLayers,
+      setScoreTextLayers,
+      setSelectedLayerId,
+      setSelectedPhotoLayerId,
+      setSelectedQRLayerId,
+      templateImageDimensions,
+      textLayers,
+    ],
+  );
+
   return {
     ...baseState,
     ...textState,
     ...photoState,
     ...qrState,
     ...dragState,
+    addQRCodeLayer: handleAddQRCodeLayer,
+    ensureCheckNumberBelowQR,
+    hasCheckNumberLayer,
     centerLayer,
     initializeDefaultCertificateLayers,
     handleSave,

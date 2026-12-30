@@ -1,5 +1,6 @@
-import { TextLayerConfig } from "@/types/template-layout";
+import type { QRCodeLayerConfig, TextLayerConfig } from "@/types/template-layout";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
+import { buildCheckNumberLayerBelowQR } from "../../system-variables";
 import { TextLayer } from "./types";
 
 export function ensureFontSizePercent(
@@ -13,7 +14,39 @@ export function ensureFontSizePercent(
   return { ...layer, fontSizePercent } as TextLayerConfig;
 }
 
+export function buildDefaultQRLayers(w: number, h: number): QRCodeLayerConfig[] {
+  const safeW = Math.max(1, w);
+  const safeH = Math.max(1, h);
+  const size = Math.round(safeW * 0.1);
+  return [
+    {
+      id: "qr_verify",
+      type: "qr_code",
+      qrData: "{{CERTIFICATE_URL}}",
+      errorCorrectionLevel: "M",
+      x: Math.round(safeW * 0.84),
+      y: Math.round(safeH * 0.77),
+      xPercent: 0.84,
+      yPercent: 0.77,
+      width: size,
+      height: size,
+      widthPercent: size / safeW,
+      heightPercent: size / safeH,
+      foregroundColor: "#1f1f1f",
+      backgroundColor: "#FFFFFF",
+      margin: 0,
+      zIndex: 50,
+      opacity: 1,
+      rotation: 0,
+      maintainAspectRatio: true,
+      visible: true,
+      layer: "overlay",
+    },
+  ];
+}
+
 export function buildDefaultCertLayers(w: number, h: number): TextLayerConfig[] {
+  const [defaultQr] = buildDefaultQRLayers(w, h);
   return [
     {
       id: "name",
@@ -79,6 +112,7 @@ export function buildDefaultCertLayers(w: number, h: number): TextLayerConfig[] 
       defaultText: "Penghargaan diberikan kepada yang bersangkutan atas dedikasi dan kontribusinya",
       useDefaultText: true,
     },
+    buildCheckNumberLayerBelowQR(defaultQr, { width: w, height: h }),
   ];
 }
 

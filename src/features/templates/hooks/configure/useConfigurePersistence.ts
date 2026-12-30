@@ -17,7 +17,12 @@ import { saveTemplateLayout } from "@/features/templates";
 import type { Template } from "../../types";
 import type { TextLayer } from "./types";
 import { stripTextAlignForIds } from "./useConfigureLoader";
-import { buildDefaultCertLayers, findMissingRequiredFields, normalizeLayers } from "./utils";
+import {
+  buildDefaultCertLayers,
+  buildDefaultQRLayers,
+  findMissingRequiredFields,
+  normalizeLayers,
+} from "./utils";
 
 type Dimensions = { width: number; height: number };
 
@@ -84,8 +89,9 @@ export function useConfigurePersistence({
   const initializeDefaultCertificateLayers = useCallback(() => {
     const layers = buildDefaultCertLayers(STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT);
     setCertificateTextLayers(layers as TextLayer[]);
+    setCertificateQRLayers(buildDefaultQRLayers(STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT));
     if (layers.length) setSelectedLayerId(layers[0].id);
-  }, [setCertificateTextLayers, setSelectedLayerId]);
+  }, [setCertificateTextLayers, setCertificateQRLayers, setSelectedLayerId]);
 
   const buildLayoutConfig = useCallback((): TemplateLayoutConfig | null => {
     if (!template) return null;

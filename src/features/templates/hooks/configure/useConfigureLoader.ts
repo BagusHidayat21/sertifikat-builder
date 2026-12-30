@@ -17,7 +17,12 @@ import { getTemplateImageUrl, getTemplateScoreImageUrl } from "../../service";
 import type { Template } from "../../types";
 import { migrateLayoutToV11 } from "./migrate-layout";
 import type { TextLayer } from "./types";
-import { buildDefaultCertLayers, buildDefaultScoreLayers, normalizeLayers } from "./utils";
+import {
+  buildDefaultCertLayers,
+  buildDefaultQRLayers,
+  buildDefaultScoreLayers,
+  normalizeLayers,
+} from "./utils";
 
 type Dimensions = { width: number; height: number };
 
@@ -161,6 +166,7 @@ export function useConfigureLoader({
             } else {
               const defaults = buildDefaultCertLayers(dims.width, dims.height);
               setCertificateTextLayers(defaults as TextLayer[]);
+              setCertificateQRLayers(buildDefaultQRLayers(dims.width, dims.height));
               if (defaults.length) setSelectedLayerId(defaults[0].id);
             }
             clearTimeout(timeoutId);
@@ -175,6 +181,9 @@ export function useConfigureLoader({
           });
           const defaults = buildDefaultCertLayers(STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT);
           setCertificateTextLayers(defaults as TextLayer[]);
+          setCertificateQRLayers(
+            buildDefaultQRLayers(STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT),
+          );
           if (defaults.length) setSelectedLayerId(defaults[0].id);
           clearTimeout(timeoutId);
           setLoading(false);

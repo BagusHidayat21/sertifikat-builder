@@ -50,6 +50,8 @@ export function ConfigureSidebarBody({ activeTab, sidebar }: ConfigureSidebarBod
     selectedQRLayerId,
     setSelectedQRLayerId,
     addQRCodeLayer,
+    ensureCheckNumberBelowQR,
+    hasCheckNumberLayer,
     updateQRLayer,
     deleteQRLayer,
     centerLayer,
@@ -146,6 +148,8 @@ export function ConfigureSidebarBody({ activeTab, sidebar }: ConfigureSidebarBod
             setSelectedLayerId={setSelectedLayerId}
             setSelectedPhotoLayerId={setSelectedPhotoLayerId}
             addQRCodeLayer={addQRCodeLayer}
+            ensureCheckNumberBelowQR={ensureCheckNumberBelowQR}
+            hasCheckNumberLayer={hasCheckNumberLayer}
             updateQRLayer={updateQRLayer}
             onCenter={centerLayer ? (id, axis) => centerLayer("qr", id, axis) : undefined}
             deleteQRLayer={deleteQRLayer}

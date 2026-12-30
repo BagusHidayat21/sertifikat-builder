@@ -41,6 +41,18 @@ export function checkPath(certificateNo: string): `/verify/${string}` {
 }
 
 /**
+ * Canonical code used in public verification URLs and QR codes.
+ * Prefers the globally-unique random `check_number` so certificates from different tenants that
+ * share the same human `certificate_no` never collide.
+ */
+export function certificateVerifyCode(cert: {
+  check_number?: string | null;
+  certificate_no: string;
+}): string {
+  return cert.check_number?.trim() || cert.certificate_no;
+}
+
+/**
  * Certificate image addresses are full URLs (storage) or, in older rows, paths on this site
  * without the leading slash ("certificates/abc.png"). Returns something next/image accepts.
  * Pass `version` (typically `updated_at`) so overwritten Storage files bypass immutable browser

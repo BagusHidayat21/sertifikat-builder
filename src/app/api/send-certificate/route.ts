@@ -129,7 +129,7 @@ export async function POST(req: NextRequest) {
     const admin = getSupabaseAdmin();
     const { data: certRow, error: certErr } = await admin
       .from("certificates")
-      .select("tenant_id")
+      .select("tenant_id, certificate_no, check_number")
       .eq("id", body.certificateId)
       .maybeSingle();
     if (certErr) {
@@ -204,7 +204,8 @@ export async function POST(req: NextRequest) {
           );
 
     const siteUrl = getSiteUrl();
-    const verifyUrl = body.certificateNo ? `${siteUrl}${checkPath(body.certificateNo)}` : undefined;
+    const verifyCode = certRow.check_number || certRow.certificate_no || body.certificateNo;
+    const verifyUrl = verifyCode ? `${siteUrl}${checkPath(verifyCode)}` : undefined;
 
     const info = await transporter.sendMail({
       from,

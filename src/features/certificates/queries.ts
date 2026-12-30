@@ -43,15 +43,6 @@ export async function getCertificatesByIds(ids: readonly string[]): Promise<Cert
 }
 
 export async function getCertificateByNumber(identifier: string): Promise<Certificate | null> {
-  const { data: certByNo, error: errByNo } = await supabaseClient
-    .from("certificates")
-    .select(CERT_SELECT_PUBLIC)
-    .eq("certificate_no", identifier)
-    .maybeSingle();
-  if (errByNo && errByNo.code !== "PGRST116")
-    throw new Error(`Failed to fetch certificate: ${errByNo.message}`);
-  if (certByNo) return certByNo;
-
   const { data: certByCheck, error: errByCheck } = await supabaseClient
     .from("certificates")
     .select(CERT_SELECT_PUBLIC)
@@ -59,33 +50,54 @@ export async function getCertificateByNumber(identifier: string): Promise<Certif
     .maybeSingle();
   if (errByCheck && errByCheck.code !== "PGRST116")
     throw new Error(`Failed to fetch certificate: ${errByCheck.message}`);
-  return certByCheck || null;
+  if (certByCheck) return certByCheck;
+
+  const { data: certByNo, error: errByNo } = await supabaseClient
+    .from("certificates")
+    .select(CERT_SELECT_PUBLIC)
+    .eq("certificate_no", identifier)
+    .maybeSingle();
+  if (errByNo && errByNo.code !== "PGRST116")
+    throw new Error(`Failed to fetch certificate: ${errByNo.message}`);
+  return certByNo || null;
+}
+
+/** Checks whether a certificate number already exists inside a single tenant. */
+export async function hasTenantCertificateNumber(
+  tenantId: string,
+  certificateNo: string,
+): Promise<boolean> {
+  const { data, error } = await supabaseClient
+    .from("certificates")
+    .select("id")
+    .eq("tenant_id", tenantId)
+    .eq("certificate_no", certificateNo)
+    .limit(1);
+  if (error) throw new Error(`Failed to check certificate number: ${error.message}`);
+  return Boolean(data && data.length > 0);
 }
 
 /**
- * Checks a batch of candidate certificate/check numbers in chunked `.in()` queries and returns
- * those already taken, avoiding 2 per-row SELECTs during bulk generation.
+ * Checks a batch of candidate certificate numbers inside a single tenant using chunked `.in()`
+ * queries, returning those already taken without colliding against other tenants.
  */
 export async function getExistingCertificateNumbers(
+  tenantId: string,
   numbers: readonly string[],
 ): Promise<Set<string>> {
   const unique = [...new Set(numbers.map((n) => n.trim()).filter(Boolean))];
   const taken = new Set<string>();
-  if (unique.length === 0) return taken;
+  if (!tenantId || unique.length === 0) return taken;
 
   await mapInChunks(unique, POSTGREST_IN_CHUNK, 4, async (part) => {
-    const [byNo, byCheck] = await Promise.all([
-      supabaseClient.from("certificates").select("certificate_no").in("certificate_no", part),
-      supabaseClient.from("certificates").select("check_number").in("check_number", part),
-    ]);
-    if (byNo.error) throw new Error(`Failed to check certificate numbers: ${byNo.error.message}`);
-    if (byCheck.error)
-      throw new Error(`Failed to check certificate numbers: ${byCheck.error.message}`);
-    for (const row of byNo.data ?? []) {
+    const { data, error } = await supabaseClient
+      .from("certificates")
+      .select("certificate_no")
+      .eq("tenant_id", tenantId)
+      .in("certificate_no", part);
+    if (error) throw new Error(`Failed to check certificate numbers: ${error.message}`);
+    for (const row of data ?? []) {
       if (row.certificate_no) taken.add(row.certificate_no as string);
-    }
-    for (const row of byCheck.data ?? []) {
-      if (row.check_number) taken.add(row.check_number as string);
     }
   });
 

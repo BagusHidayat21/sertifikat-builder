@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getT } from "@/contexts/language/server";
-import { CertificateCheck, checkPath } from "@/features/verification";
-import { getPublicCertificate } from "@/features/verification/server";
+import { CertificateCheck, certificateVerifyCode, checkPath } from "@/features/verification";
+import { lookupPublicCertificates } from "@/features/verification/server";
 
 type Props = PageProps<"/verify/[...certificate_no]">;
 
@@ -14,9 +14,18 @@ async function identifierFrom(params: Props["params"]): Promise<string> {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getT();
-  const certificate = await getPublicCertificate(await identifierFrom(params));
-  if (!certificate) return { title: t("checkPage.notFound.title"), robots: { index: false } };
+  const lookup = await lookupPublicCertificates(await identifierFrom(params));
+  if (lookup.kind === "multiple") {
+    return {
+      title: t("searchPage.multiple.title", { count: lookup.certificates.length }),
+      robots: { index: false, follow: false },
+    };
+  }
+  if (lookup.kind === "none") {
+    return { title: t("checkPage.notFound.title"), robots: { index: false } };
+  }
 
+  const certificate = lookup.certificate;
   const name = certificate.members?.name || certificate.name;
   const title = t("checkPage.metaTitle", { name });
   return {
@@ -27,14 +36,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title,
       type: "website",
-      url: checkPath(certificate.certificate_no),
+      url: checkPath(certificateVerifyCode(certificate)),
       images: certificate.certificate_image_url ? [certificate.certificate_image_url] : undefined,
     },
   };
 }
 
 export default async function CheckPage({ params }: Props) {
-  const certificate = await getPublicCertificate(await identifierFrom(params));
-  if (!certificate) notFound();
-  return <CertificateCheck certificate={certificate} checkedAt={new Date()} />;
+  const identifier = await identifierFrom(params);
+  const lookup = await lookupPublicCertificates(identifier);
+  if (lookup.kind === "multiple") {
+    redirect(`/search?q=${encodeURIComponent(identifier)}`);
+  }
+  if (lookup.kind === "none") notFound();
+  return <CertificateCheck certificate={lookup.certificate} checkedAt={new Date()} />;
 }

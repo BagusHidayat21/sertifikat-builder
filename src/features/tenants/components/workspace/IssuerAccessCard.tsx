@@ -13,6 +13,7 @@ import { AccessSummaryStats } from "./access/AccessSummaryStats";
 export interface RecentCertificateSummary {
   id: string;
   certificateNo: string;
+  checkNumber?: string | null;
   title: string;
   tenantName: string | null;
   issueDate: string;
@@ -77,16 +78,10 @@ export async function IssuerAccessCard({
               {t(emailConfirmed ? "app.access.emailVerified" : "app.access.emailUnconfirmed")}
             </span>
           </div>
-          <p className="max-w-[65ch] text-sm leading-relaxed text-ink-soft sm:text-[0.9375rem]">
-            {t("app.access.lead")}
-          </p>
         </div>
         {canCreate && (
           <div className="shrink-0">
-            <Link
-              href="/dashboard/new"
-              className={buttonStyles({ size: "sm", className: "w-full sm:w-auto" })}
-            >
+            <Link href="/dashboard/new" className={buttonStyles({ size: "sm" })}>
               <Plus aria-hidden="true" />
               {t("app.org.create")}
             </Link>

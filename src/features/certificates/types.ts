@@ -101,7 +101,8 @@ export interface Certificate {
   created_by: string | null;
   public_id: string;
   xid?: string | null; // Short XID for compact URLs (/c/{xid})
-  check_number?: string | null; // Custom sequential number for /cek/ URLs (e.g., 001, 002)
+  check_number?: string | null; // Globally unique verification code for /verify/ URLs and QR codes
+  issuer_name?: string | null; // Denormalized tenant name snapshot for public disambiguation
   is_public: boolean;
   // Optional joined relations
   members?: {

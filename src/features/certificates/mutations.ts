@@ -1,7 +1,8 @@
 import { authFetch } from "@/lib/api/auth-fetch";
 import { supabaseClient } from "@/lib/supabase/client";
 import type { Certificate, CreateCertificateData, UpdateCertificateData } from "./types";
-import { getCertificateByNumber } from "./queries";
+import { randomCode } from "./numbering";
+import { hasTenantCertificateNumber } from "./queries";
 import {
   generateCertificateNumber,
   generatePublicId,
@@ -25,6 +26,15 @@ export class PromoInvalidError extends Error {
     super(`Invalid promo code (${code})`);
     this.name = "PromoInvalidError";
     this.code = code;
+  }
+}
+
+export class DuplicateCertificateNumberError extends Error {
+  readonly certificateNo: string;
+  constructor(certificateNo: string) {
+    super(`Certificate with number ${certificateNo} already exists in this organization`);
+    this.name = "DuplicateCertificateNumberError";
+    this.certificateNo = certificateNo;
   }
 }
 
@@ -56,9 +66,9 @@ export async function createCertificate(
     certificateNo = await generateCertificateNumber(new Date(certificateData.issue_date), {
       id: certificateData.tenant_id,
     });
-  } else if (!options.skipDuplicateCheck) {
-    const existing = await getCertificateByNumber(certificateNo);
-    if (existing) throw new Error(`Certificate with number ${certificateNo} already exists`);
+  } else if (certificateData.tenant_id && !options.skipDuplicateCheck) {
+    const exists = await hasTenantCertificateNumber(certificateData.tenant_id, certificateNo);
+    if (exists) throw new DuplicateCertificateNumberError(certificateNo);
   }
 
   if (certificateData.tenant_id && !options.skipRoleCheck) {
@@ -71,9 +81,10 @@ export async function createCertificate(
   }
 
   const xid = certificateData.xid || generateXID();
-  const insertData = {
+  let checkNumber = certificateData.check_number?.trim() || randomCode(10);
+  const baseInsertData = {
     certificate_no: certificateNo,
-    check_number: certificateData.check_number?.trim() || null,
+    check_number: checkNumber,
     name: certificateData.name.trim(),
     description: certificateData.description?.trim() || null,
     issue_date: certificateData.issue_date,
@@ -98,12 +109,28 @@ export async function createCertificate(
   const idempotencyKey =
     options.idempotencyKey?.trim() || `${certificateData.tenant_id}:${xid}:${certificateNo}`;
 
-  const { data, error } = await supabaseClient.rpc("issue_certificate_with_credit", {
-    p_tenant_id: certificateData.tenant_id,
-    p_cert: insertData,
-    p_idempotency_key: idempotencyKey,
-    p_promo_code: options.promoCode?.trim() || null,
-  });
+  let data: unknown = null;
+  let error: { code?: string; message?: string } | null = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const res = await supabaseClient.rpc("issue_certificate_with_credit", {
+      p_tenant_id: certificateData.tenant_id,
+      p_cert: { ...baseInsertData, check_number: checkNumber },
+      p_idempotency_key: idempotencyKey,
+      p_promo_code: options.promoCode?.trim() || null,
+    });
+    data = res.data;
+    error = res.error;
+    if (
+      error &&
+      error.code === "23505" &&
+      (error.message ?? "").includes("check_number") &&
+      attempt === 0
+    ) {
+      checkNumber = randomCode(10);
+      continue;
+    }
+    break;
+  }
 
   if (error) {
     const message = error.message ?? "";
@@ -115,7 +142,7 @@ export async function createCertificate(
       throw new PromoInvalidError(promoMatch[1]);
     }
     if (error.code === "23505") {
-      throw new Error(`Certificate with number ${certificateNo} already exists`);
+      throw new DuplicateCertificateNumberError(certificateNo);
     }
     throw new Error(`Failed to create certificate: ${message}`);
   }

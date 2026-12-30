@@ -29,6 +29,46 @@ export function CertificateCheckbox({ id, number }: { id: string; number: string
   );
 }
 
+/** Select-all checkbox for the current page (sits directly in the table header or card toolbar). */
+export function CertificatePageCheckbox({
+  pageIds,
+  label,
+}: {
+  pageIds: string[];
+  label?: string;
+}) {
+  const { t } = useLanguage();
+  const panel = useCertificatePanel();
+  const ref = useRef<HTMLInputElement>(null);
+  const onPage = pageIds.filter((id) => panel.selected.has(id)).length;
+  const allPage = pageIds.length > 0 && onPage === pageIds.length;
+
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = onPage > 0 && !allPage;
+  }, [onPage, allPage]);
+
+  if (!panel.canManage || pageIds.length === 0) return null;
+
+  const input = (
+    <input
+      ref={ref}
+      type="checkbox"
+      checked={allPage}
+      onChange={() => panel.select(pageIds, !allPage)}
+      aria-label={label ?? t("app.certs.select.page")}
+      className={box}
+    />
+  );
+
+  if (!label) return input;
+  return (
+    <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-soft hover:text-ink">
+      {input}
+      <span>{label}</span>
+    </label>
+  );
+}
+
 /** Ticks or unticks every certificate inside one displayed batch group (owners and managers only). */
 export function GroupSelectCheckbox({ ids, label }: { ids: string[]; label: string }) {
   const panel = useCertificatePanel();
@@ -64,6 +104,9 @@ interface CertificateSelectionBarProps {
     template: string;
     status: "valid" | "expired" | "";
     retention?: "active" | "expiring_soon" | "grace_period" | "archived" | "";
+    email?: "sent" | "unsent" | "";
+    dateFrom?: string;
+    dateTo?: string;
     batch: string;
   };
 }
@@ -110,7 +153,7 @@ export function CertificateSelectionBar({
     if (pageBox.current) pageBox.current.indeterminate = onPage > 0 && !allPage;
   }, [onPage, allPage]);
 
-  if (!panel.canManage) return null;
+  if (!panel.canManage || count === 0) return null;
   const canSelectAll = total > count;
 
   return (
@@ -149,7 +192,7 @@ export function CertificateSelectionBar({
                 type="button"
                 disabled={loadingAll}
                 onClick={() => void selectAllMatches()}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap text-left text-xs font-semibold text-brand hover:underline disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 text-left text-xs font-semibold text-brand hover:underline disabled:opacity-60"
               >
                 {loadingAll && (
                   <Loader2

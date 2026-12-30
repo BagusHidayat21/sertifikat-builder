@@ -2,6 +2,7 @@
 
 import { STANDARD_CANVAS_HEIGHT, STANDARD_CANVAS_WIDTH } from "@/lib/constants/canvas";
 import { DUMMY_DATA } from "@/features/templates/hooks/useConfigurePage";
+import { replaceSystemPreviewTokens } from "@/features/templates/system-variables";
 import { fitLayerSingleLine, isRecipientNameLayer } from "@/lib/render/utils/fit-text";
 import { applyTextTransform, applyTextTransformToRichText } from "@/lib/render/utils/text-case";
 import type { TextLayerConfig } from "@/types/template-layout";
@@ -119,9 +120,11 @@ export function CanvasTextLayerItem({
     layer.defaultText ||
     DUMMY_DATA[layer.id as keyof typeof DUMMY_DATA] ||
     layer.id;
-  const plainText = applyTextTransform(rawPlainText, layer.textTransform, {
-    preservePlaceholders: true,
-  });
+  const plainText = replaceSystemPreviewTokens(
+    applyTextTransform(rawPlainText, layer.textTransform, {
+      preservePlaceholders: true,
+    }),
+  );
 
   const layerXPercent =
     layer.xPercent !== undefined && layer.xPercent !== null
@@ -181,7 +184,7 @@ export function CanvasTextLayerItem({
                 textDecoration: isDecoration ? style : layer.textDecoration || "none",
               }}
             >
-              {span.text}
+              {replaceSystemPreviewTokens(span.text)}
             </span>
           );
         })

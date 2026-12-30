@@ -24,6 +24,7 @@ export async function TemplateShelf({ slug, templates, canDesign }: TemplateShel
     <Panel
       id="shelf-title"
       title={t("app.shelf.title")}
+      className="h-full"
       action={
         templates.length > 0 && (
           <Link href={orgHref(slug, "templates")} className={panelLinkClass}>
@@ -34,7 +35,7 @@ export async function TemplateShelf({ slug, templates, canDesign }: TemplateShel
       }
     >
       {templates.length === 0 ? (
-        <div className="flex flex-col items-center rounded-xl border border-dashed border-line px-5 py-7 text-center">
+        <div className="flex h-full min-h-[12rem] flex-col items-center justify-center rounded-xl border border-dashed border-line px-5 py-7 text-center">
           <LayoutTemplate className="size-6 text-ink-soft" aria-hidden="true" />
           <p className="mt-3 text-sm leading-relaxed text-ink-soft">{t("app.shelf.empty")}</p>
           {canDesign && (
@@ -51,32 +52,30 @@ export async function TemplateShelf({ slug, templates, canDesign }: TemplateShel
           {templates.map((template) => {
             const src = templateImageSrc(template);
             return (
-              <li key={template.id}>
+              <li key={template.id} className="min-w-0">
                 <Link
                   href={orgHref(slug, "templates")}
-                  className="group block rounded-xl border border-line p-2 transition-colors hover:border-brand/50 hover:bg-surface/60"
+                  className="group flex h-full flex-col rounded-xl border border-line p-2 transition-colors hover:border-brand/50 hover:bg-surface/60"
                 >
-                  <span className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-lg bg-surface">
+                  <span className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-lg bg-surface p-2">
                     {src ? (
                       <Image
                         src={src}
                         alt=""
-                        fill
+                        width={0}
+                        height={0}
                         sizes="160px"
                         unoptimized
-                        className={cn(
-                          "object-contain drop-shadow-[0_4px_8px_rgb(14_42_71/0.18)] transition-transform duration-200 motion-safe:group-hover:scale-[1.03]",
-                          template.portrait ? "p-2.5" : "p-3",
-                        )}
+                        className="h-auto max-h-full w-auto max-w-full rounded-[3px] border border-line bg-paper object-contain shadow-[0_4px_12px_-4px_rgb(14_42_71/0.22)] transition-transform duration-200 motion-safe:group-hover:scale-[1.03]"
                       />
                     ) : (
                       <LayoutTemplate className="size-5 text-ink-soft" aria-hidden="true" />
                     )}
                   </span>
-                  <span className="mt-2 block truncate px-0.5 text-sm font-medium text-ink">
+                  <span className="mt-2 line-clamp-2 min-h-[2.25rem] px-0.5 text-[0.8125rem] font-medium leading-snug text-ink">
                     {template.name}
                   </span>
-                  <span className="mt-0.5 flex items-center gap-1.5 px-0.5 text-xs text-ink-soft">
+                  <span className="mt-auto flex items-center gap-1.5 px-0.5 pt-1 text-xs text-ink-soft">
                     <span
                       aria-hidden="true"
                       className={cn(

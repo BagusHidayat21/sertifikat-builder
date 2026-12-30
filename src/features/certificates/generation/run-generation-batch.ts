@@ -17,7 +17,11 @@ import {
   SYSTEM_COLUMNS,
   UploadRejectedError,
 } from "../generate-helpers";
-import { InsufficientCreditsError, PromoInvalidError } from "../mutations";
+import {
+  DuplicateCertificateNumberError,
+  InsufficientCreditsError,
+  PromoInvalidError,
+} from "../mutations";
 import { layoutToCertificateDefaults } from "../layout-defaults";
 import { getExistingCertificateNumbers } from "../queries";
 import { createRenderDataBuffer } from "../render-data";
@@ -53,6 +57,9 @@ const SCORE_SYSTEM_LAYER_IDS = new Set([
 function failureReason(err: unknown, t: (key: string) => string): string {
   if (err instanceof InsufficientCreditsError) return t("app.billing.insufficientCredits");
   if (err instanceof PromoInvalidError) return t("app.billing.promoInvalid");
+  if (err instanceof DuplicateCertificateNumberError) {
+    return t("certGenerate.duplicateNumber").replace("{number}", err.certificateNo);
+  }
   if (err instanceof ImageLoadError) return t("certGenerate.templateImageUnavailable");
   if (err instanceof UploadRejectedError) {
     return t(err.status === 401 ? "certGenerate.sessionExpired" : "certGenerate.uploadRejected");
@@ -264,8 +271,8 @@ export async function runGenerationBatch(
       const warnings: string[] = [];
       const renderDataBuffer = createRenderDataBuffer(RENDER_DATA_FLUSH_SIZE);
       const existingNumbers =
-        manualNumbers.length > 0
-          ? await getExistingCertificateNumbers(manualNumbers)
+        manualNumbers.length > 0 && tenantId
+          ? await getExistingCertificateNumbers(tenantId, manualNumbers)
           : new Set<string>();
       const batchContext: BatchGenerateContext = {
         skipRoleCheck: true,

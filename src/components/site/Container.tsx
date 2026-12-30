@@ -8,5 +8,9 @@ interface ContainerProps {
 
 /** Centres content and applies the page gutters. Every section of the site uses it. */
 export function Container({ children, className }: ContainerProps) {
-  return <div className={cn("mx-auto w-full max-w-6xl px-5 sm:px-8", className)}>{children}</div>;
+  return (
+    <div className={cn("mx-auto w-full max-w-[1360px] px-4 sm:px-6 lg:px-8", className)}>
+      {children}
+    </div>
+  );
 }

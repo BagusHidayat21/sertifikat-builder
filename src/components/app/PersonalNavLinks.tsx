@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, Building2, Home, UserRound, type LucideIcon } from "lucide-react";
+import { Award, Building2, Home, LifeBuoy, UserRound, type LucideIcon } from "lucide-react";
 import { useLanguage } from "@/contexts/language";
 import type { TranslationKey } from "@/contexts/language/translations/id";
 import { cn } from "@/lib/utils";
@@ -59,6 +59,10 @@ function buildPersonalNavGroups(canCreate: boolean): readonly PersonalNavGroup[]
     {
       label: "app.personal.group.account",
       items: [{ href: "/account", match: "/account", label: "app.account.title", icon: UserRound }],
+    },
+    {
+      label: "app.nav.group.help",
+      items: [{ href: "/help", match: "/help", label: "app.nav.help", icon: LifeBuoy }],
     },
   ];
 }

@@ -16,7 +16,7 @@ export interface Viewer {
   emailConfirmed: boolean;
   /** Global role from `profiles`: decides who may create organizations. */
   role: AppRole;
-  /** Internal Certify platform role (`profiles.platform_role`), or null for regular customers. */
+  /** Internal Certivo platform role (`profiles.platform_role`), or null for regular customers. */
   platformRole: PlatformRole | null;
 }
 

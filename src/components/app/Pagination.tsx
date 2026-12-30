@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-r
 import { getT } from "@/contexts/language/server";
 import { cn } from "@/lib/utils";
 import { getPageNumbers, pageCount, PAGE_SIZE, withParams } from "@/lib/utils/list-params";
-import { JumpToPageForm, RowsPerPageSelect } from "./PaginationControls";
+import { PageSelect, RowsPerPageSelect } from "./PaginationControls";
 
 interface PaginationProps {
   /** Path of the list, without the query string. */
@@ -51,42 +51,24 @@ export async function Pagination({
   return (
     <nav
       aria-label={t("app.list.pagination")}
-      className="flex flex-col gap-2 border-t border-line px-3 py-2.5 sm:px-4 lg:flex-row lg:items-center lg:justify-between lg:gap-3"
+      className="border-t border-line px-3 py-2.5 sm:px-4"
     >
-      <div className="flex items-center justify-between gap-2 lg:justify-start lg:gap-3">
-        <p className="text-xs tabular-nums text-ink-soft">
-          {t("app.list.range", { from, to, total })}
-        </p>
-        <RowsPerPageSelect
-          path={path}
-          pageSize={pageSize}
-          params={baseParams}
-          label={t("app.list.rowsPerPage")}
-          ariaLabel={t("app.list.rowsPerPageLabel")}
-        />
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 lg:flex-nowrap lg:justify-end lg:gap-3">
-        <div className="flex items-center gap-1">
-          {hasPrev ? (
-            <Link
-              href={href(1)}
-              className={navButton}
-              aria-label={t("app.list.first")}
-              title={t("app.list.first")}
-            >
-              <ChevronsLeft aria-hidden="true" />
-            </Link>
-          ) : (
-            <span
-              className={cn(navButton, disabledStep)}
-              aria-disabled="true"
-              aria-label={t("app.list.first")}
-            >
-              <ChevronsLeft aria-hidden="true" />
-            </span>
-          )}
-
+      {/* Mobile: single neat row using dropdowns only (no page number input). */}
+      <div className="flex items-center justify-between gap-2 sm:hidden">
+        <div className="flex min-w-0 items-center gap-2">
+          <RowsPerPageSelect
+            compact
+            path={path}
+            pageSize={pageSize}
+            params={baseParams}
+            label={t("app.list.rowsPerPage")}
+            ariaLabel={t("app.list.rowsPerPageLabel")}
+          />
+          <span className="hidden truncate text-xs tabular-nums text-ink-soft min-[380px]:inline">
+            {from}–{to} / {total}
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
           {hasPrev ? (
             <Link
               href={href(safePage - 1)}
@@ -96,7 +78,6 @@ export async function Pagination({
               title={t("app.list.prev")}
             >
               <ChevronLeft aria-hidden="true" />
-              <span className="hidden 2xl:inline">{t("app.list.prev")}</span>
             </Link>
           ) : (
             <span
@@ -105,49 +86,17 @@ export async function Pagination({
               aria-label={t("app.list.prev")}
             >
               <ChevronLeft aria-hidden="true" />
-              <span className="hidden 2xl:inline">{t("app.list.prev")}</span>
             </span>
           )}
 
-          <div className="hidden items-center gap-1 sm:flex">
-            {pageNumbers.map((item, idx) =>
-              item === "ellipsis" ? (
-                <span
-                  key={`ellipsis-${idx}`}
-                  aria-hidden="true"
-                  className="inline-flex h-8 min-w-[1.5rem] items-center justify-center px-0.5 text-xs text-ink-soft"
-                >
-                  …
-                </span>
-              ) : item === safePage ? (
-                <span
-                  key={item}
-                  aria-current="page"
-                  className={cn(
-                    pagePill,
-                    "border-brand-strong bg-brand-strong font-semibold text-brand-on",
-                  )}
-                >
-                  {item}
-                </span>
-              ) : (
-                <Link
-                  key={item}
-                  href={href(item)}
-                  className={cn(
-                    pagePill,
-                    "border-line bg-paper text-ink hover:border-ink/30 hover:bg-surface",
-                  )}
-                >
-                  {item}
-                </Link>
-              ),
-            )}
-          </div>
-
-          <span className="px-1.5 text-xs font-medium tabular-nums text-ink-soft sm:hidden">
-            {safePage} / {pages}
-          </span>
+          <PageSelect
+            path={path}
+            page={safePage}
+            pages={pages}
+            params={baseParams}
+            ariaLabel={t("app.list.jumpToPageLabel")}
+            showTotal
+          />
 
           {hasNext ? (
             <Link
@@ -157,7 +106,6 @@ export async function Pagination({
               aria-label={t("app.list.next")}
               title={t("app.list.next")}
             >
-              <span className="hidden 2xl:inline">{t("app.list.next")}</span>
               <ChevronRight aria-hidden="true" />
             </Link>
           ) : (
@@ -166,40 +114,157 @@ export async function Pagination({
               aria-disabled="true"
               aria-label={t("app.list.next")}
             >
-              <span className="hidden 2xl:inline">{t("app.list.next")}</span>
               <ChevronRight aria-hidden="true" />
             </span>
           )}
+        </div>
+      </div>
 
-          {hasNext ? (
-            <Link
-              href={href(pages)}
-              className={navButton}
-              aria-label={t("app.list.last")}
-              title={t("app.list.last")}
-            >
-              <ChevronsRight aria-hidden="true" />
-            </Link>
-          ) : (
-            <span
-              className={cn(navButton, disabledStep)}
-              aria-disabled="true"
-              aria-label={t("app.list.last")}
-            >
-              <ChevronsRight aria-hidden="true" />
-            </span>
-          )}
+      {/* Tablet / Desktop */}
+      <div className="hidden sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2 lg:flex-nowrap lg:gap-3">
+        <div className="flex items-center gap-3">
+          <p className="text-xs tabular-nums text-ink-soft">
+            {t("app.list.range", { from, to, total })}
+          </p>
+          <RowsPerPageSelect
+            path={path}
+            pageSize={pageSize}
+            params={baseParams}
+            label={t("app.list.rowsPerPage")}
+            ariaLabel={t("app.list.rowsPerPageLabel")}
+          />
         </div>
 
-        <JumpToPageForm
-          path={path}
-          page={safePage}
-          pages={pages}
-          params={baseParams}
-          label={t("app.list.jumpToPage")}
-          ariaLabel={t("app.list.jumpToPageLabel")}
-          goLabel={t("app.list.go")}
-        />
+        <div className="flex items-center gap-2 lg:gap-3">
+          <div className="flex items-center gap-1">
+            {hasPrev ? (
+              <Link
+                href={href(1)}
+                className={navButton}
+                aria-label={t("app.list.first")}
+                title={t("app.list.first")}
+              >
+                <ChevronsLeft aria-hidden="true" />
+              </Link>
+            ) : (
+              <span
+                className={cn(navButton, disabledStep)}
+                aria-disabled="true"
+                aria-label={t("app.list.first")}
+              >
+                <ChevronsLeft aria-hidden="true" />
+              </span>
+            )}
+
+            {hasPrev ? (
+              <Link
+                href={href(safePage - 1)}
+                className={navButton}
+                rel="prev"
+                aria-label={t("app.list.prev")}
+                title={t("app.list.prev")}
+              >
+                <ChevronLeft aria-hidden="true" />
+                <span className="hidden 2xl:inline">{t("app.list.prev")}</span>
+              </Link>
+            ) : (
+              <span
+                className={cn(navButton, disabledStep)}
+                aria-disabled="true"
+                aria-label={t("app.list.prev")}
+              >
+                <ChevronLeft aria-hidden="true" />
+                <span className="hidden 2xl:inline">{t("app.list.prev")}</span>
+              </span>
+            )}
+
+            <div className="flex items-center gap-1">
+              {pageNumbers.map((item, idx) =>
+                item === "ellipsis" ? (
+                  <span
+                    key={`ellipsis-${idx}`}
+                    aria-hidden="true"
+                    className="inline-flex h-8 min-w-[1.5rem] items-center justify-center px-0.5 text-xs text-ink-soft"
+                  >
+                    …
+                  </span>
+                ) : item === safePage ? (
+                  <span
+                    key={item}
+                    aria-current="page"
+                    className={cn(
+                      pagePill,
+                      "border-brand-strong bg-brand-strong font-semibold text-brand-on",
+                    )}
+                  >
+                    {item}
+                  </span>
+                ) : (
+                  <Link
+                    key={item}
+                    href={href(item)}
+                    className={cn(
+                      pagePill,
+                      "border-line bg-paper text-ink hover:border-ink/30 hover:bg-surface",
+                    )}
+                  >
+                    {item}
+                  </Link>
+                ),
+              )}
+            </div>
+
+            {hasNext ? (
+              <Link
+                href={href(safePage + 1)}
+                className={navButton}
+                rel="next"
+                aria-label={t("app.list.next")}
+                title={t("app.list.next")}
+              >
+                <span className="hidden 2xl:inline">{t("app.list.next")}</span>
+                <ChevronRight aria-hidden="true" />
+              </Link>
+            ) : (
+              <span
+                className={cn(navButton, disabledStep)}
+                aria-disabled="true"
+                aria-label={t("app.list.next")}
+              >
+                <span className="hidden 2xl:inline">{t("app.list.next")}</span>
+                <ChevronRight aria-hidden="true" />
+              </span>
+            )}
+
+            {hasNext ? (
+              <Link
+                href={href(pages)}
+                className={navButton}
+                aria-label={t("app.list.last")}
+                title={t("app.list.last")}
+              >
+                <ChevronsRight aria-hidden="true" />
+              </Link>
+            ) : (
+              <span
+                className={cn(navButton, disabledStep)}
+                aria-disabled="true"
+                aria-label={t("app.list.last")}
+              >
+                <ChevronsRight aria-hidden="true" />
+              </span>
+            )}
+          </div>
+
+          <PageSelect
+            path={path}
+            page={safePage}
+            pages={pages}
+            params={baseParams}
+            label={t("app.list.jumpToPage")}
+            ariaLabel={t("app.list.jumpToPageLabel")}
+          />
+        </div>
       </div>
     </nav>
   );

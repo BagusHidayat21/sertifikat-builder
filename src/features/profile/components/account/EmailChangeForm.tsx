@@ -77,8 +77,7 @@ export function EmailChangeForm({ currentEmail }: EmailChangeFormProps) {
           }}
         />
       </div>
-      <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs leading-relaxed text-ink-soft">{t("app.account.email.lead")}</p>
+      <div className="flex justify-end pt-1">
         <button
           type="submit"
           disabled={!newEmail.trim() || saving}
@@ -86,7 +85,7 @@ export function EmailChangeForm({ currentEmail }: EmailChangeFormProps) {
           className={buttonStyles({
             variant: "secondary",
             size: "sm",
-            className: "w-full shrink-0 sm:w-auto",
+            className: "shrink-0",
           })}
         >
           {saving && (

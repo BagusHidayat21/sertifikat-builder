@@ -55,7 +55,6 @@ export async function BillingContent({
     <div className="space-y-3.5 sm:space-y-5">
       <AppPageHeader
         title={t("app.billing.title")}
-        description={t("app.billing.lead")}
         actions={
           !wallet.billingExempt && isOwner ? (
             <TopUpModal

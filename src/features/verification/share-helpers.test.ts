@@ -23,7 +23,7 @@ describe("buildLinkedInAddCertUrl", () => {
       issueDate: "2026-03-15",
       expiredDate: "2028-03-15",
       certId: "CERT/2026/001",
-      certUrl: "https://certify.example/cek/CERT/2026/001",
+      certUrl: "https://certivo.example/cek/CERT/2026/001",
     });
 
     const parsed = new URL(raw);
@@ -36,13 +36,13 @@ describe("buildLinkedInAddCertUrl", () => {
     expect(parsed.searchParams.get("expirationYear")).toBe("2028");
     expect(parsed.searchParams.get("expirationMonth")).toBe("3");
     expect(parsed.searchParams.get("certId")).toBe("CERT/2026/001");
-    expect(parsed.searchParams.get("certUrl")).toBe("https://certify.example/cek/CERT/2026/001");
+    expect(parsed.searchParams.get("certUrl")).toBe("https://certivo.example/cek/CERT/2026/001");
   });
 
   it("omits optional fields when absent", () => {
     const raw = buildLinkedInAddCertUrl({
       name: "Workshop",
-      certUrl: "https://certify.example/cek/ABC",
+      certUrl: "https://certivo.example/cek/ABC",
     });
     const parsed = new URL(raw);
     expect(parsed.searchParams.has("organizationName")).toBe(false);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   certificateValidity,
+  certificateVerifyCode,
   checkPath,
   formatCertificateDate,
   formatCheckedAt,
@@ -50,6 +51,20 @@ describe("checkPath", () => {
   it("keeps slashes in certificate numbers and encodes the rest", () => {
     expect(checkPath("LPC/K3/2026/0141")).toBe("/verify/LPC/K3/2026/0141");
     expect(checkPath("A B#1")).toBe("/verify/A%20B%231");
+  });
+});
+
+describe("certificateVerifyCode", () => {
+  it("prefers check_number when present and falls back to certificate_no", () => {
+    expect(certificateVerifyCode({ check_number: "VSDFFESZV3", certificate_no: "001/2026" })).toBe(
+      "VSDFFESZV3",
+    );
+    expect(certificateVerifyCode({ check_number: "  ", certificate_no: "001/2026" })).toBe(
+      "001/2026",
+    );
+    expect(certificateVerifyCode({ check_number: null, certificate_no: "001/2026" })).toBe(
+      "001/2026",
+    );
   });
 });
 

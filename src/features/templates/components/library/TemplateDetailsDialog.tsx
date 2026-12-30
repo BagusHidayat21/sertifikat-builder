@@ -47,7 +47,6 @@ export function TemplateDetailsDialog(props: TemplateDetailsDialogProps) {
       open={props.open}
       onOpenChange={props.onOpenChange}
       title={t(props.template ? "app.templates.editTitle" : "app.templates.newTitle")}
-      description={t(props.template ? "app.templates.editLead" : "app.templates.newLead")}
       size="lg"
     >
       <DetailsForm {...props} onDone={() => props.onOpenChange(false)} />

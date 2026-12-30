@@ -1,11 +1,11 @@
-# Dokumentasi Certify
+# Dokumentasi Certivo
 
 Mulai dari [CLAUDE.md](../CLAUDE.md) (ringkasan aturan) dan [CONTRIBUTING.md](../CONTRIBUTING.md) (setup). Tabel di bawah menunjukkan dokumen yang perlu dibaca untuk tiap jenis pekerjaan.
 
 | Saya akan…                                                                   | Baca                                                 |
 | ---------------------------------------------------------------------------- | ---------------------------------------------------- |
 | Memahami struktur folder / menaruh file baru                                 | [ARCHITECTURE.md](ARCHITECTURE.md)                   |
-| Membuat atau mendesain ulang tampilan (warna, font, komponen, aksesibilitas) | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                 |
+| Membuat atau mendesain ulang tampilan (brand, warna, Hero, komponen, aksesibilitas) | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                 |
 | Menulis halaman, layout, metadata, atau mengambil data di server             | [NEXTJS_BEST_PRACTICES.md](NEXTJS_BEST_PRACTICES.md) |
 | Menulis kode apa pun (TypeScript, React, logging, DoD)                       | [CODING_STANDARDS.md](CODING_STANDARDS.md)           |
 | Menyentuh `src/app/api/**`, auth, upload, email                              | [SECURITY.md](SECURITY.md)                           |

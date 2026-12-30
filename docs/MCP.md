@@ -1,6 +1,6 @@
 # MCP (Model Context Protocol)
 
-Server Supabase self-hosted Certify mengekspos **MCP server bawaan Studio** agar AI agent (OpenCode, Claude Code, Cursor, dsb.) bisa membaca dokumentasi Supabase, menelusuri skema, menjalankan query, dan mengecek advisor — tanpa perlu membuka Studio di browser.
+Server Supabase self-hosted Certivo mengekspos **MCP server bawaan Studio** agar AI agent (OpenCode, Claude Code, Cursor, dsb.) bisa membaca dokumentasi Supabase, menelusuri skema, menjalankan query, dan mengecek advisor — tanpa perlu membuka Studio di browser.
 
 Dokumentasi resmi: <https://supabase.com/docs/guides/self-hosting/enable-mcp>
 
@@ -8,22 +8,22 @@ Dokumentasi resmi: <https://supabase.com/docs/guides/self-hosting/enable-mcp>
 
 ## 1. Infrastruktur
 
-| Komponen        | Nilai                                                                |
-| --------------- | -------------------------------------------------------------------- |
-| Supabase stack  | LXC **173** (`Certify-Db`) — Proxmox host `MiniPC10`                 |
-| Compose project | `/root/supabase-certify` (Envoy sebagai API gateway, **bukan** Kong) |
-| Database        | `supabase-certify-db` (Postgres 17.6)                                |
-| Studio          | `supabase-certify-studio`, listen `3000` di dalam container          |
-| Studio MCP port | `192.168.1.173:8300` → `studio:3000` (`STUDIO_MCP_PORT`)             |
-| Reverse proxy   | NPM di LXC **161** (`nginx-proxy`), Access List **MCP** (id `1`)     |
-| URL MCP         | `https://mcp-spbs.certify.web.id/api/mcp` (prod; konfirmasi hostname prod) / `https://mcp-spbs-sertifikat.ubig.web.id/api/mcp` (dev & internal UBIG) |
-| SSL             | Let's Encrypt, auto-renew lewat NPM (cert id `341`)                  |
+| Komponen        | Nilai                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supabase stack  | LXC **173** (`Certivo-Db`) — Proxmox host `MiniPC10`                                                                                                                                                                                                                                                                                                                                                 |
+| Compose project | `/root/supabase-certivo` (Envoy sebagai API gateway, **bukan** Kong)                                                                                                                                                                                                                                                                                                                                 |
+| Database        | `supabase-certivo-db` (Postgres 17.6)                                                                                                                                                                                                                                                                                                                                                                |
+| Studio          | `supabase-certivo-studio`, listen `3000` di dalam container                                                                                                                                                                                                                                                                                                                                          |
+| Studio MCP port | `192.168.1.173:8300` → `studio:3000` (`STUDIO_MCP_PORT`)                                                                                                                                                                                                                                                                                                                                             |
+| Reverse proxy   | NPM di LXC **161** (`nginx-proxy`), Access List **MCP** (id `1`)                                                                                                                                                                                                                                                                                                                                     |
+| URL MCP         | `supabase` (prod / `Certivo`): `https://mcpdb.certivo.cloud/api/mcp?features=docs,database,debugging,development`<br>`supabase-certify` (dev / `Certivo-Dev`): `https://mcpdb.certivo.my.id/api/mcp?features=docs,database,debugging,development`<br>`supabase-sertifikat` (sertifikat / `Sertifikat`): `https://mcpdbsertifikat.certivo.cloud/api/mcp?features=docs,database,debugging,development` |
+| SSL             | Let's Encrypt, auto-renew lewat NPM (cert id `341`)                                                                                                                                                                                                                                                                                                                                                  |
 
 Alur request:
 
 ```
 AI client
-  → https://mcp-spbs.certify.web.id/api/mcp   (TLS, Let's Encrypt; konfirmasi hostname prod)
+  → https://mcpdb.certivo.cloud/api/mcp   (TLS, Let's Encrypt)
   → NPM (LXC 161) : basic auth Access List "MCP"
   → 192.168.1.173:8300  (Studio)
   → Studio /api/mcp
@@ -39,13 +39,13 @@ Supabase mendokumentasikan dua cara mengakses MCP di self-host:
 1. **Lewat API gateway** (`/mcp` di Envoy/Kong).
 2. **Lewat Studio langsung** (port Studio).
 
-Cara 1 di stack ini **ditolak**: route `/mcp` di `volumes/api/envoy/lds.template.yaml` memakai RBAC `DENY` untuk semua principal. Untuk membukanya harus meng-allow IP Docker bridge gateway (`172.18.0.1`), dan karena port `8000` juga yang melayani `https://supabase-certify.ubig.web.id`, hasilnya **MCP terbuka tanpa autentikasi ke internet**. Ini sudah diuji dan di-rollback.
+Cara 1 di stack ini **ditolak**: route `/mcp` di `volumes/api/envoy/lds.template.yaml` memakai RBAC `DENY` untuk semua principal. Untuk membukanya harus meng-allow IP Docker bridge gateway (`172.18.0.1`), dan karena port `8000` juga yang melayani `https://supabase-certivo.cloud`, hasilnya **MCP terbuka tanpa autentikasi ke internet**. Ini sudah diuji dan di-rollback.
 
 Karena itu dipakai cara 2, yang juga pola standar UBIG untuk project lain (`mcp.supabase-teemid.ubig.web.id`, `mcp-spbs-linkid-master.ubig.web.id`):
 
 - Studio dipublish ke **IP LAN LXC** (`192.168.1.173`), bukan `0.0.0.0`.
 - Autentikasi dilakukan NPM (HTTP Basic) — sama seperti endpoint MCP UBIG lainnya.
-- Envoy tidak diubah, jadi `/mcp` dan `/api/mcp` di `supabase-certify.ubig.web.id` tetap `403`.
+- Envoy tidak diubah, jadi `/mcp` dan `/api/mcp` di `supabase-certivo.cloud` tetap `403`.
 
 ---
 
@@ -55,7 +55,7 @@ Karena itu dipakai cara 2, yang juga pola standar UBIG untuk project lain (`mcp.
 
 ```yaml
 studio:
-  container_name: supabase-certify-studio
+  container_name: supabase-certivo-studio
   ports:
     # MCP endpoint for AI clients (see docs/MCP.md).
     # Bound to the LAN interface only: the host firewall + NPM Access List
@@ -86,7 +86,7 @@ Perbaikannya dua bagian, keduanya harus ada:
 1. **Set password sekarang** (berlaku langsung, tanpa restart DB). Role ini reserved, jadi harus lewat `supabase_admin`:
 
    ```bash
-   docker exec supabase-certify-db psql -U supabase_admin \
+   docker exec supabase-certivo-db psql -U supabase_admin \
      -c "ALTER USER supabase_read_only_user WITH PASSWORD '<POSTGRES_PASSWORD>';"
    ```
 
@@ -108,7 +108,7 @@ Perbaikannya dua bagian, keduanya harus ada:
 ### 3.3 Terapkan
 
 ```bash
-pct exec 173 -- bash -lc 'cd /root/supabase-certify && docker compose up -d studio'
+pct exec 173 -- bash -lc 'cd /root/supabase-certivo && docker compose up -d studio'
 ```
 
 Verifikasi dari dalam LXC:
@@ -127,14 +127,14 @@ Catatan: path MCP Studio adalah **`/api/mcp`**. `/mcp` di port Studio menghasilk
 
 Proxy host dibuat lewat API NPM (port admin `8181`), bukan lewat UI:
 
-| Field                                                            | Nilai                              |
-| ---------------------------------------------------------------- | ---------------------------------- |
-| `domain_names`                                                   | `["mcp-spbs.certify.web.id"]` *(konfirmasi hostname prod)* |
-| `forward_scheme` / `forward_host` / `forward_port`               | `http` / `192.168.1.173` / `8300`  |
-| `access_list_id`                                                 | `1` (Access List **MCP**)          |
-| `certificate_id`                                                 | `341` (Let's Encrypt)              |
-| `ssl_forced`, `http2_support`, `hsts_enabled`, `hsts_subdomains` | `true`                             |
-| `block_exploits`, `allow_websocket_upgrade`                      | `true`                             |
+| Field                                                            | Nilai                                                                                                     |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `domain_names`                                                   | `["mcpdb.certivo.cloud"]` (prod); dev: `mcpdb.certivo.my.id`, sertifikat: `mcpdbsertifikat.certivo.cloud` |
+| `forward_scheme` / `forward_host` / `forward_port`               | `http` / `192.168.1.173` / `8300`                                                                         |
+| `access_list_id`                                                 | `1` (Access List **MCP**)                                                                                 |
+| `certificate_id`                                                 | `341` (Let's Encrypt)                                                                                     |
+| `ssl_forced`, `http2_support`, `hsts_enabled`, `hsts_subdomains` | `true`                                                                                                    |
+| `block_exploits`, `allow_websocket_upgrade`                      | `true`                                                                                                    |
 
 Membuat proxy host tanpa SSL lebih dulu, lalu menerbitkan sertifikat, lalu `PUT` untuk memasang `certificate_id` — urutan ini menghindari kegagalan challenge HTTP-01 karena domain belum punya vhost.
 
@@ -142,10 +142,7 @@ Membuat proxy host tanpa SSL lebih dulu, lalu menerbitkan sertifikat, lalu `PUT`
 
 ## 4. Autentikasi
 
-Endpoint memakai **HTTP Basic** dengan kredensial Access List MCP:
-
-- username: `mcp@ubig.web.id`
-- password: disimpan di NPM Access List `MCP` (id `1`)
+Endpoint memakai **HTTP Basic** dengan kredensial Access List **MCP** (id `1`) di NPM.
 
 Tanpa header tersebut, NPM mengembalikan `401 Authorization required`. Kredensial disimpan di sisi client sebagai header `Authorization: Basic <base64(user:pass)>`.
 
@@ -160,39 +157,57 @@ Tanpa header tersebut, NPM mengembalikan `401 Authorization required`. Kredensia
 `~/.config/opencode/opencode.jsonc`:
 
 ```jsonc
-// Prod (certify.web.id)
-"supabase-certify": {
+// Prod (Certivo)
+"supabase": {
   "enabled": true,
   "type": "remote",
-  "url": "https://mcp-spbs.certify.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
+  "url": "https://mcpdb.certivo.cloud/api/mcp?features=docs,database,debugging,development",
   "headers": {
     "Authorization": "Basic <BASE64_CREDENTIAL>"
   }
 },
-// Dev & sertifikat internal UBIG (sertifikat.ubig.co.id)
+// Dev (Certivo-Dev)
+"supabase-certify": {
+  "enabled": true,
+  "type": "remote",
+  "url": "https://mcpdb.certivo.my.id/api/mcp?features=docs,database,debugging,development",
+  "headers": {
+    "Authorization": "Basic <BASE64_CREDENTIAL>"
+  }
+},
+// Sertifikat (Sertifikat)
 "supabase-sertifikat": {
   "enabled": true,
   "type": "remote",
-  "url": "https://mcp-spbs-sertifikat.ubig.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
+  "url": "https://mcpdbsertifikat.certivo.cloud/api/mcp?features=docs,database,debugging,development",
   "headers": {
     "Authorization": "Basic <BASE64_CREDENTIAL>"
   }
 }
 ```
 
-### 5.2 Client lain (`mcpServers`)
+### 5.2 Client lain (`mcpServers` / `~/.gemini/config/mcp_config.json`)
 
 ```json
 {
   "mcpServers": {
+    "supabase": {
+      "type": "http",
+      "url": "https://mcpdb.certivo.cloud/api/mcp?features=docs,database,debugging,development",
+      "headers": {
+        "Authorization": "Basic <BASE64_CREDENTIAL>"
+      }
+    },
     "supabase-certify": {
-      "url": "https://mcp-spbs.certify.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
+      "type": "http",
+      "url": "https://mcpdb.certivo.my.id/api/mcp?features=docs,database,debugging,development",
       "headers": {
         "Authorization": "Basic <BASE64_CREDENTIAL>"
       }
     },
     "supabase-sertifikat": {
-      "url": "https://mcp-spbs-sertifikat.ubig.web.id/api/mcp?features=docs%2Cdatabase%2Cdebugging%2Cdevelopment",
+      "type": "http",
+      "url": "https://mcpdbsertifikat.certivo.cloud/api/mcp?features=docs,database,debugging,development",
       "headers": {
         "Authorization": "Basic <BASE64_CREDENTIAL>"
       }
@@ -219,14 +234,13 @@ Dengan cara ini `STUDIO_MCP_BIND=127.0.0.1` sudah cukup.
 ## 6. Verifikasi
 
 ```bash
-# konfirmasi hostname prod terlebih dahulu (tabel §1)
 # tanpa auth → 401
 curl -sS -o /dev/null -w '%{http_code}\n' -X POST \
-  https://mcp-spbs.certify.web.id/api/mcp
+  https://mcpdb.certivo.cloud/api/mcp
 
-# dengan auth → 200 + serverInfo
-curl -sS -u 'mcp@ubig.web.id:<password>' -X POST \
-  https://mcp-spbs.certify.web.id/api/mcp \
+# dengan auth → 200 + serverInfo (ganti ke https://mcpdb.certivo.my.id/api/mcp untuk dev)
+curl -sS -u '<user>:<password>' -X POST \
+  https://mcpdb.certivo.cloud/api/mcp \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"probe","version":"1"}}}'
@@ -237,15 +251,15 @@ Respons sukses memuat `"serverInfo":{"name":"supabase", ...}`. Untuk melihat daf
 Cek bahwa Envoy tetap tertutup:
 
 ```bash
-curl -sS -X POST https://supabase-certify.ubig.web.id/mcp      # 403 RBAC: access denied
-curl -sS -X POST https://supabase-certify.ubig.web.id/api/mcp  # 403 Access is forbidden.
+curl -sS -X POST https://supabase-certivo.cloud/mcp      # 403 RBAC: access denied
+curl -sS -X POST https://supabase-certivo.cloud/api/mcp  # 403 Access is forbidden.
 ```
 
 ---
 
 ## 7. Pemeliharaan
 
-- **Perbarui image Studio** → MCP ikut terbarui (versi MCP terlihat di `serverInfo.version`). Ikuti `update.sh` / `versions.md` di `/root/supabase-certify`.
+- **Perbarui image Studio** → MCP ikut terbarui (versi MCP terlihat di `serverInfo.version`). Ikuti `update.sh` / `versions.md` di `/root/supabase-certivo`.
 - **Ganti password MCP** → ubah di NPM Access List `MCP`, lalu perbarui header di semua client.
 - **Rotasi sertifikat** → otomatis oleh NPM. Sertifikat id `341` berlaku sampai 2027-03-01 dan diperbarui sebelum kedaluwarsa.
 - **Backup** → `docker-compose.yml`, `.env`, dan `volumes/api/envoy/lds.template.yaml` sudah di-backup dengan sufiks `.bak-YYYYMMDD-HHMMSS` sebelum diubah. Perubahan MCP hanya menyentuh `docker-compose.yml` (port) dan `.env` (dua variabel), sehingga rollback cukup mengembalikan kedua file lalu `docker compose up -d studio`.
@@ -254,11 +268,12 @@ curl -sS -X POST https://supabase-certify.ubig.web.id/api/mcp  # 403 Access is f
 
 ## 8. Riwayat
 
-| Tanggal    | Perubahan                                                                                                                                                                                                           |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-22 | Kredensial Basic Auth plaintext dihapus dari §5 (ganti `<BASE64_CREDENTIAL>`, rotasi NPM Access List wajib) dan hostname diselaraskan ke `mcp-spbs.certify.web.id` (konfirmasi prod).                              |
-| 2026-12-02 | `next-devtools-mcp` didaftarkan di `.mcp.json` (bagian 9).                                                                                                                                                          |
-| 2026-12-02 | MCP Studio dipublish ke `192.168.1.173:8300`; proxy host NPM `mcp-spbs-certify.ubig.web.id` + Access List MCP + Let's Encrypt. Percobaan membuka `/mcp` di Envoy dibatalkan karena membuka akses tanpa autentikasi. |
+| Tanggal    | Perubahan                                                                                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-30 | Nama server MCP dan hostname disinkronkan dengan `mcp_config.json` (`supabase` → `mcpdb.certivo.cloud`, `supabase-certify` → `mcpdb.certivo.my.id`, `supabase-sertifikat` → `mcpdbsertifikat.certivo.cloud`). |
+| 2026-12-22 | Kredensial Basic Auth plaintext dihapus dari §5 (ganti `<BASE64_CREDENTIAL>`, rotasi NPM Access List wajib) dan hostname diselaraskan ke `mcp-spbs.certivo.cloud` (konfirmasi prod).                          |
+| 2026-12-02 | `next-devtools-mcp` didaftarkan di `.mcp.json` (bagian 9).                                                                                                                                                    |
+| 2026-12-02 | MCP Studio dipublish ke `192.168.1.173:8300`; proxy host NPM `mcp-spbs-certivo.cloud` + Access List MCP + Let's Encrypt. Percobaan membuka `/mcp` di Envoy dibatalkan karena membuka akses tanpa autentikasi. |
 
 ---
 

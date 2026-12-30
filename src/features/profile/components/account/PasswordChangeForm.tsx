@@ -63,13 +63,13 @@ export function PasswordChangeForm() {
           />
         </div>
       )}
-      <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-1 sm:gap-3">
         <button
           type="button"
           onClick={() => void form.sendOtp()}
           disabled={form.sendingOtp || form.saving}
           aria-busy={form.sendingOtp}
-          className={buttonStyles({ variant: "ghost", size: "sm", className: "w-full sm:w-auto" })}
+          className={buttonStyles({ variant: "ghost", size: "sm" })}
         >
           {form.sendingOtp && (
             <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -83,7 +83,6 @@ export function PasswordChangeForm() {
           className={buttonStyles({
             variant: "secondary",
             size: "sm",
-            className: "w-full sm:w-auto",
           })}
         >
           {form.saving && (

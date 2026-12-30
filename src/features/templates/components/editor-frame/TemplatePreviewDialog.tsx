@@ -76,7 +76,6 @@ export function TemplatePreviewDialog({
       open={open}
       onOpenChange={(next) => (next ? onOpenChange(true) : close())}
       title={t("app.editor.preview.title")}
-      description={t("app.editor.preview.lead")}
       size="xl"
     >
       <div className="space-y-4 px-5 py-4">

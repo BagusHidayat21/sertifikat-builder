@@ -153,20 +153,22 @@ export function TopUpModal({ tenantId, slug, currency, taxRateBps, packages }: T
               t={t}
             />
 
-            <button
-              type="button"
-              onClick={() => void checkout.handleCheckout()}
-              disabled={checkout.busy || verifying || checkout.outOfRange}
-              className={buttonStyles({ size: "sm", className: "h-9 w-full" })}
-            >
-              {checkout.busy && (
-                <Loader2
-                  className="size-4 animate-spin motion-reduce:animate-none"
-                  aria-hidden="true"
-                />
-              )}
-              {checkout.busy ? t("app.billing.topupRedirecting") : t("app.billing.topupPayNow")}
-            </button>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => void checkout.handleCheckout()}
+                disabled={checkout.busy || verifying || checkout.outOfRange}
+                className={buttonStyles({ size: "sm", className: "h-9" })}
+              >
+                {checkout.busy && (
+                  <Loader2
+                    className="size-4 animate-spin motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
+                )}
+                {checkout.busy ? t("app.billing.topupRedirecting") : t("app.billing.topupPayNow")}
+              </button>
+            </div>
           </>
         )}
       </DialogContent>

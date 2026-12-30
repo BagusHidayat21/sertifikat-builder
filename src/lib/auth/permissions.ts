@@ -3,8 +3,8 @@
  *
  * Pure module: safe to import from Server Components, API routes, Server Actions, and Client Components.
  *
- * Layer 1 — Platform / Internal Certify Roles (`profiles.platform_role`):
- *   admin_certify | team_certify | billing_certify | support_certify
+ * Layer 1 — Platform / Internal Certivo Roles (`profiles.platform_role`):
+ *   admin_certivo | team_certivo | billing_certivo | support_certivo
  *
  * Layer 2 — Tenant / Customer Roles (`tenant_members.role` mapped to canonical SaaS names):
  *   owner   -> admin_tenant
@@ -16,10 +16,10 @@
 import type { OrgRole } from "./session-types";
 
 export const PLATFORM_ROLES = [
-  "admin_certify",
-  "team_certify",
-  "billing_certify",
-  "support_certify",
+  "admin_certivo",
+  "team_certivo",
+  "billing_certivo",
+  "support_certivo",
 ] as const;
 
 export type PlatformRole = (typeof PLATFORM_ROLES)[number];
@@ -38,7 +38,8 @@ export type PlatformCapability =
   | "suspend_tenant"
   | "suspend_tenant_billing"
   | "view_diagnostics"
-  | "view_audit_logs";
+  | "view_audit_logs"
+  | "manage_support";
 
 export type TenantCapability =
   | "manage_org"
@@ -56,7 +57,7 @@ export type TenantCapability =
   | "view_own_certificates";
 
 const PLATFORM_MATRIX: Readonly<Record<PlatformRole, readonly PlatformCapability[]>> = {
-  admin_certify: [
+  admin_certivo: [
     "manage_staff",
     "manage_pricing",
     "manage_promos",
@@ -67,17 +68,19 @@ const PLATFORM_MATRIX: Readonly<Record<PlatformRole, readonly PlatformCapability
     "suspend_tenant_billing",
     "view_diagnostics",
     "view_audit_logs",
+    "manage_support",
   ],
-  team_certify: ["view_all_tenants", "view_diagnostics", "view_audit_logs"],
-  billing_certify: [
+  team_certivo: ["view_all_tenants", "view_diagnostics", "view_audit_logs", "manage_support"],
+  billing_certivo: [
     "manage_promos",
     "adjust_wallet",
     "view_all_tenants",
     "view_revenue",
     "suspend_tenant_billing",
     "view_audit_logs",
+    "manage_support",
   ],
-  support_certify: ["view_all_tenants", "view_diagnostics", "view_audit_logs"],
+  support_certivo: ["view_all_tenants", "view_diagnostics", "view_audit_logs", "manage_support"],
 };
 
 const TENANT_MATRIX: Readonly<Record<TenantRole, readonly TenantCapability[]>> = {

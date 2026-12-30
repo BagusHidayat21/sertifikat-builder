@@ -18,6 +18,6 @@ export function toCertificateView(row: CertificateRow, origin: string): Certific
     imageUrl: imageSrc(row.imageUrl, row.updatedAt),
     scoreImageUrl: imageSrc(row.scoreImageUrl, row.updatedAt),
     pdfUrl: imageSrc(row.pdfUrl, row.updatedAt),
-    checkUrl: `${origin}${checkPath(row.certificateNo)}`,
+    checkUrl: `${origin}${checkPath(row.checkNumber || row.certificateNo)}`,
   };
 }

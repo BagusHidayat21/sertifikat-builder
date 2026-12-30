@@ -72,7 +72,7 @@ export function BatchActionsBar({
         </span>
       )}
 
-      <div className="flex w-full flex-wrap items-center gap-2 [&>*]:flex-1 sm:flex-1 sm:w-auto sm:[&>*]:flex-none">
+      <div className="flex flex-wrap items-center gap-2 sm:flex-1">
         {panel.canManage && (
           <button
             type="button"

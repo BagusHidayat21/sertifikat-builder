@@ -43,7 +43,6 @@ export async function IssueTemplates({ slug, templates }: IssueTemplatesProps) {
     <Panel
       id="issue-templates"
       title={t("app.issue.templates.title")}
-      description={t("app.issue.templates.lead")}
       action={
         <Link href={orgHref(slug, "templates")} className={panelLinkClass}>
           {t("app.issue.templates.manage")}
@@ -68,36 +67,39 @@ export async function IssueTemplates({ slug, templates }: IssueTemplatesProps) {
           />
         </div>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {shown.map((template) => (
             <li key={template.id} className="min-w-0">
               <Link
                 href={issueWith(template.id)}
                 aria-label={t("app.issue.templates.useNamed", { name: template.name })}
-                className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-paper transition-[border-color,box-shadow] hover:border-brand hover:shadow-[0_10px_28px_-18px_rgb(14_42_71/0.45)]"
+                className="group flex h-full flex-col overflow-hidden rounded-2xl border-2 border-line bg-paper transition-all duration-200 hover:-translate-y-0.5 hover:border-brand hover:shadow-[0_18px_38px_-20px_rgb(14_42_71/0.45)]"
               >
-                <span className="relative grid aspect-[3/2] place-items-center bg-surface">
+                <span className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-surface p-4">
                   {template.image ? (
                     <Image
                       src={template.image}
                       alt=""
-                      fill
+                      width={0}
+                      height={0}
                       sizes="(min-width: 1536px) 18rem, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
                       unoptimized
-                      className="object-contain p-4 drop-shadow-[0_6px_14px_rgb(14_42_71/0.18)] transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                      className="h-auto max-h-full w-auto max-w-full rounded-[5px] border border-line bg-paper object-contain shadow-[0_10px_24px_-10px_rgb(14_42_71/0.26)] transition-transform duration-300 motion-safe:group-hover:scale-[1.03]"
                     />
                   ) : (
-                    <FileImage className="size-6 text-ink-soft" aria-hidden="true" />
+                    <span className="grid aspect-[4/3] w-28 place-items-center rounded-[5px] border border-line bg-paper shadow-sm">
+                      <FileImage className="size-6 text-ink-soft" aria-hidden="true" />
+                    </span>
                   )}
                   {template.dual && (
-                    <span className="absolute left-2.5 top-2.5 rounded-full border border-line bg-paper/90 px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-soft backdrop-blur">
+                    <span className="absolute left-3 top-3 rounded-full bg-paper/95 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-ink shadow-sm backdrop-blur-sm">
                       {t("app.templates.dualBadge")}
                     </span>
                   )}
                 </span>
-                <span className="flex flex-1 items-center gap-3 border-t border-line px-4 py-3">
+                <span className="flex flex-1 items-center gap-3 border-t border-line px-4 py-3.5">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-ink">
+                    <span className="block truncate text-sm font-bold text-ink">
                       {template.name}
                     </span>
                     <span className="block truncate text-xs text-ink-soft">

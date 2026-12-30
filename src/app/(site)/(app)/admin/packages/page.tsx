@@ -16,7 +16,7 @@ export default async function AdminPackagesPage() {
 
   return (
     <div className="space-y-4">
-      <AppPageHeader title={t("admin.packages.title")} description={t("admin.packages.lead")} />
+      <AppPageHeader title={t("admin.packages.title")} />
       <TopupPackagesManager packages={packages} />
     </div>
   );

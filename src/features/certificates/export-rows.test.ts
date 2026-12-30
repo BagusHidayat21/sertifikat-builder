@@ -57,7 +57,7 @@ describe("buildCertificateExportRows", () => {
   it("builds flat rows with valid/expired status and verification URL", () => {
     const rows = buildCertificateExportRows(
       SAMPLE,
-      "https://certify.example",
+      "https://certivo.example",
       "2026-12-14",
       LABELS,
     );
@@ -71,10 +71,10 @@ describe("buildCertificateExportRows", () => {
       "Tanggal Terbit": "2026-06-01",
       "Berlaku Sampai": "2029-06-01",
       Status: "Sah",
-      "Tautan Verifikasi": "https://certify.example/c/abc123",
+      "Tautan Verifikasi": "https://certivo.example/c/abc123",
     });
     expect(rows[1].Status).toBe("Kedaluwarsa");
-    expect(rows[1]["Tautan Verifikasi"]).toBe("https://certify.example/cek/2601010002");
+    expect(rows[1]["Tautan Verifikasi"]).toBe("https://certivo.example/cek/2601010002");
   });
 });
 

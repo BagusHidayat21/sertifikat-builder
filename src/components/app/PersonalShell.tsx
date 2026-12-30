@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { LifeBuoy, ScanSearch, Shield } from "lucide-react";
+import { ScanSearch, Shield } from "lucide-react";
 import { LanguageToggle } from "@/components/site/LanguageToggle";
 import { Logo } from "@/components/site/Logo";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
@@ -26,7 +26,7 @@ const utilityLink =
   "flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium text-ink-soft transition-colors hover:bg-surface hover:text-ink";
 
 /**
- * Sidebar shell for personal pages (/dashboard?semua=1, /my-certificates, /account).
+ * Sidebar shell for personal pages (/dashboard?semua=1, /my-certificates, /account, /help).
  * Mirrors AppShell and shows the unified Personal <-> Organization switcher whenever the user
  * belongs to at least one organization or may create one.
  */
@@ -69,19 +69,13 @@ export async function PersonalShell({
           {t("site.nav.verify")}
         </Link>
       </li>
-      <li>
-        <Link href="/faq" className={utilityLink}>
-          <LifeBuoy className="size-[1.125rem] text-ink-soft/80" aria-hidden="true" />
-          {t("app.help")}
-        </Link>
-      </li>
     </ul>
   );
 
   return (
-    <div className="min-h-dvh bg-surface lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-surface lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-paper lg:flex">
-        <div className="flex h-14 shrink-0 items-center justify-center border-b border-line px-4">
+        <div className="flex h-12 shrink-0 items-center justify-center border-b border-line px-4">
           <Logo label={t("app.logoLabel")} href="/dashboard?semua=1" />
         </div>
         {showSwitcher && (
@@ -109,8 +103,8 @@ export async function PersonalShell({
         </div>
       </aside>
 
-      <div className="flex min-h-dvh min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-paper/85 px-3 backdrop-blur-md sm:gap-3 sm:px-4 lg:px-5">
+      <div className="flex min-h-dvh w-full min-w-0 max-w-full flex-col">
+        <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2 border-b border-line bg-paper/90 px-3 backdrop-blur-md sm:gap-3 sm:px-4 lg:px-5">
           <PersonalMobileNav
             organizations={orgItems}
             personal={personal}

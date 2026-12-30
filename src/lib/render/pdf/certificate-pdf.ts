@@ -74,8 +74,8 @@ export async function renderCertificatePdf(
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
-  doc.setCreator("Certify");
-  doc.setProducer("Certify");
+  doc.setCreator("Certivo");
+  doc.setProducer("Certivo");
   if (meta.title) doc.setTitle(meta.title);
 
   const resources = createJobResources(doc);

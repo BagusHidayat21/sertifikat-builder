@@ -24,10 +24,7 @@ export function AccessOrganizationsList({
   return (
     <section className="rounded-2xl border border-line bg-paper p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-ink">{t("app.org.yours")}</h2>
-          <p className="mt-0.5 text-sm text-ink-soft">{t("app.access.orgsSectionLead")}</p>
-        </div>
+        <h2 className="text-base font-semibold text-ink">{t("app.org.yours")}</h2>
         {canCreate && (
           <Link
             href="/dashboard/new"
@@ -38,31 +35,58 @@ export function AccessOrganizationsList({
           </Link>
         )}
       </div>
-      <ul className="mt-4 divide-y divide-line overflow-hidden rounded-xl border border-line">
-        {organizations.map((org) => (
-          <li key={org.slug}>
-            <Link
-              href={orgHref(org.slug)}
-              className="group flex items-center gap-3.5 px-4 py-3 transition-colors hover:bg-surface/70"
-            >
-              <OrgMark name={org.name} logoUrl={org.logoUrl} size="sm" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-ink">{org.name}</span>
-                <span className="block text-xs text-ink-soft sm:hidden">
-                  {t(`app.role.${org.role}`)}
-                </span>
-              </span>
-              <span className="hidden shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs font-medium text-ink-soft sm:inline">
-                {t(`app.role.${org.role}`)}
-              </span>
-              <ChevronRight
-                className="size-4 shrink-0 text-ink-soft transition-transform motion-safe:group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className="mt-4 overflow-x-auto rounded-xl border border-line">
+        <table className="w-full min-w-[420px] border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-line bg-surface/60 text-xs font-semibold text-ink-soft">
+              <th scope="col" className="px-4 py-2.5 font-semibold">
+                {t("app.org.name")}
+              </th>
+              <th scope="col" className="px-3 py-2.5 font-semibold">
+                Slug
+              </th>
+              <th scope="col" className="px-3 py-2.5 font-semibold">
+                {t("app.team.inviteRole")}
+              </th>
+              <th scope="col" className="w-16 px-4 py-2.5 text-right">
+                <span className="sr-only">{t("app.list.actions")}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {organizations.map((org) => (
+              <tr key={org.slug} className="group transition-colors hover:bg-surface/50">
+                <td className="px-4 py-2.5 align-middle">
+                  <Link
+                    href={orgHref(org.slug)}
+                    className="flex items-center gap-3 font-semibold text-ink hover:text-brand-strong"
+                  >
+                    <OrgMark name={org.name} logoUrl={org.logoUrl} size="sm" />
+                    <span className="truncate text-sm">{org.name}</span>
+                  </Link>
+                </td>
+                <td className="whitespace-nowrap px-3 py-2.5 align-middle font-mono text-[0.8125rem] text-ink-soft">
+                  {org.slug}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2.5 align-middle">
+                  <span className="inline-flex rounded-full border border-line bg-surface/60 px-2.5 py-0.5 text-xs font-medium text-ink-soft">
+                    {t(`app.role.${org.role}`)}
+                  </span>
+                </td>
+                <td className="px-4 py-2.5 text-right align-middle">
+                  <Link
+                    href={orgHref(org.slug)}
+                    aria-label={org.name}
+                    className="inline-flex items-center text-ink-soft transition-colors group-hover:text-ink"
+                  >
+                    <ChevronRight className="size-4" aria-hidden="true" />
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

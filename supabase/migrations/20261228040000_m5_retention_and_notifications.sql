@@ -65,7 +65,7 @@ create policy retention_renewals_select_authorized on public.retention_renewals
   for select to authenticated
   using (
     private.is_tenant_member(tenant_id, array['owner', 'manager', 'staff'])
-    or private.is_platform_role(array['admin_certify', 'team_certify', 'billing_certify', 'support_certify'])
+    or private.is_platform_role(array['admin_certivo', 'team_certivo', 'billing_certivo', 'support_certivo'])
   );
 
 -- ------------------------------------------------------------

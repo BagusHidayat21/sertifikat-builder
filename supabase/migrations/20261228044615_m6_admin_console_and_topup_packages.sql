@@ -40,7 +40,7 @@ create policy topup_packages_select_authenticated on public.topup_packages
   for select to authenticated
   using (
     is_active
-    or private.is_platform_role(array['admin_certify', 'team_certify', 'billing_certify', 'support_certify'])
+    or private.is_platform_role(array['admin_certivo', 'team_certivo', 'billing_certivo', 'support_certivo'])
   );
 
 -- Seed default packages matching initial preset tiers when empty.
@@ -101,14 +101,14 @@ drop policy if exists tenants_select_platform on public.tenants;
 create policy tenants_select_platform on public.tenants
   for select to authenticated
   using (
-    private.is_platform_role(array['admin_certify', 'team_certify', 'billing_certify', 'support_certify'])
+    private.is_platform_role(array['admin_certivo', 'team_certivo', 'billing_certivo', 'support_certivo'])
   );
 
 drop policy if exists profiles_select_platform on public.profiles;
 create policy profiles_select_platform on public.profiles
   for select to authenticated
   using (
-    private.is_platform_role(array['admin_certify', 'team_certify', 'billing_certify', 'support_certify'])
+    private.is_platform_role(array['admin_certivo', 'team_certivo', 'billing_certivo', 'support_certivo'])
   );
 
 create or replace function private.guard_tenant_protected_columns() returns trigger
@@ -153,7 +153,7 @@ revoke all on function private.guard_tenant_protected_columns() from public;
 -- 4. Platform Admin RPCs (SECURITY DEFINER + audit_logs)
 -- ------------------------------------------------------------
 
--- 4a. Upsert top-up package (admin_certify only)
+-- 4a. Upsert top-up package (admin_certivo only)
 create or replace function public.admin_upsert_topup_package(
   p_id                  uuid default null,
   p_currency            text default 'IDR',
@@ -179,7 +179,7 @@ declare
   v_row      public.topup_packages%rowtype;
   v_action   text;
 begin
-  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certify']) then
+  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certivo']) then
     raise exception 'not allowed to manage top-up packages' using errcode = '42501';
   end if;
   if v_currency not in ('IDR', 'USD', 'EUR', 'SGD', 'GBP') then
@@ -228,7 +228,7 @@ begin
   insert into public.audit_logs (
     tenant_id, actor_user_id, actor_role, action, resource_type, resource_id, metadata
   ) values (
-    null, v_uid, 'admin_certify', v_action, 'topup_package', v_row.id::text,
+    null, v_uid, 'admin_certivo', v_action, 'topup_package', v_row.id::text,
     jsonb_build_object(
       'currency', v_row.currency,
       'name', v_row.name,
@@ -244,11 +244,11 @@ begin
 end
 $$;
 comment on function public.admin_upsert_topup_package(uuid, text, text, text, bigint, bigint, bigint, integer, boolean, boolean) is
-  'RPC (admin_certify / service_role): creates or updates a dynamic top-up package and writes an audit log.';
+  'RPC (admin_certivo / service_role): creates or updates a dynamic top-up package and writes an audit log.';
 revoke all on function public.admin_upsert_topup_package(uuid, text, text, text, bigint, bigint, bigint, integer, boolean, boolean) from public;
 grant execute on function public.admin_upsert_topup_package(uuid, text, text, text, bigint, bigint, bigint, integer, boolean, boolean) to authenticated, service_role;
 
--- 4b. Reorder top-up packages within a currency (admin_certify only)
+-- 4b. Reorder top-up packages within a currency (admin_certivo only)
 create or replace function public.admin_reorder_topup_packages(
   p_currency    text,
   p_package_ids uuid[]
@@ -263,7 +263,7 @@ declare
   v_currency text := upper(btrim(coalesce(p_currency, '')));
   v_updated  integer := 0;
 begin
-  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certify']) then
+  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certivo']) then
     raise exception 'not allowed to reorder top-up packages' using errcode = '42501';
   end if;
   if v_currency not in ('IDR', 'USD', 'EUR', 'SGD', 'GBP') then
@@ -288,7 +288,7 @@ begin
   insert into public.audit_logs (
     tenant_id, actor_user_id, actor_role, action, resource_type, resource_id, metadata
   ) values (
-    null, v_uid, 'admin_certify', 'admin.packages_reordered', 'topup_package', v_currency,
+    null, v_uid, 'admin_certivo', 'admin.packages_reordered', 'topup_package', v_currency,
     jsonb_build_object('currency', v_currency, 'package_ids', p_package_ids, 'updated_count', v_updated)
   );
 
@@ -296,11 +296,11 @@ begin
 end
 $$;
 comment on function public.admin_reorder_topup_packages(text, uuid[]) is
-  'RPC (admin_certify / service_role): updates sort_order for top-up packages in a currency.';
+  'RPC (admin_certivo / service_role): updates sort_order for top-up packages in a currency.';
 revoke all on function public.admin_reorder_topup_packages(text, uuid[]) from public;
 grant execute on function public.admin_reorder_topup_packages(text, uuid[]) to authenticated, service_role;
 
--- 4c. Toggle top-up package active status (admin_certify only)
+-- 4c. Toggle top-up package active status (admin_certivo only)
 create or replace function public.admin_toggle_topup_package(
   p_id        uuid,
   p_is_active boolean
@@ -314,7 +314,7 @@ declare
   v_uid  uuid := (select auth.uid());
   v_row  public.topup_packages%rowtype;
 begin
-  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certify']) then
+  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certivo']) then
     raise exception 'not allowed to toggle top-up package' using errcode = '42501';
   end if;
 
@@ -330,7 +330,7 @@ begin
   insert into public.audit_logs (
     tenant_id, actor_user_id, actor_role, action, resource_type, resource_id, metadata
   ) values (
-    null, v_uid, 'admin_certify', 'admin.package_toggled', 'topup_package', v_row.id::text,
+    null, v_uid, 'admin_certivo', 'admin.package_toggled', 'topup_package', v_row.id::text,
     jsonb_build_object('currency', v_row.currency, 'name', v_row.name, 'is_active', v_row.is_active)
   );
 
@@ -340,7 +340,7 @@ $$;
 revoke all on function public.admin_toggle_topup_package(uuid, boolean) from public;
 grant execute on function public.admin_toggle_topup_package(uuid, boolean) to authenticated, service_role;
 
--- 4d. Update Pricing Catalog entry (admin_certify only)
+-- 4d. Update Pricing Catalog entry (admin_certivo only)
 create or replace function public.admin_upsert_pricing(
   p_action_code      text,
   p_currency         text,
@@ -358,7 +358,7 @@ declare
   v_prev     bigint;
   v_row      public.pricing_catalog%rowtype;
 begin
-  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certify']) then
+  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certivo']) then
     raise exception 'not allowed to manage pricing catalog' using errcode = '42501';
   end if;
   if v_action not in ('issue_certificate', 'renew_retention_10y', 'esign_document') then
@@ -392,7 +392,7 @@ begin
   insert into public.audit_logs (
     tenant_id, actor_user_id, actor_role, action, resource_type, resource_id, metadata
   ) values (
-    null, v_uid, 'admin_certify', 'admin.pricing_updated', 'pricing_catalog', v_row.id::text,
+    null, v_uid, 'admin_certivo', 'admin.pricing_updated', 'pricing_catalog', v_row.id::text,
     jsonb_build_object(
       'action_code', v_action,
       'currency', v_currency,
@@ -405,11 +405,11 @@ begin
 end
 $$;
 comment on function public.admin_upsert_pricing(text, text, bigint) is
-  'RPC (admin_certify / service_role): versions active pricing_catalog rate per action and currency.';
+  'RPC (admin_certivo / service_role): versions active pricing_catalog rate per action and currency.';
 revoke all on function public.admin_upsert_pricing(text, text, bigint) from public;
 grant execute on function public.admin_upsert_pricing(text, text, bigint) to authenticated, service_role;
 
--- 4e. Update Platform Setting (admin_certify only)
+-- 4e. Update Platform Setting (admin_certivo only)
 create or replace function public.admin_update_platform_setting(
   p_key   text,
   p_value jsonb
@@ -426,7 +426,7 @@ declare
   v_prev jsonb;
   v_row  public.platform_settings%rowtype;
 begin
-  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certify']) then
+  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certivo']) then
     raise exception 'not allowed to update platform settings' using errcode = '42501';
   end if;
   if v_key not in ('welcome_bonus_certificates', 'default_tax_id_bps', 'max_free_orgs_per_user') then
@@ -462,7 +462,7 @@ begin
   insert into public.audit_logs (
     tenant_id, actor_user_id, actor_role, action, resource_type, resource_id, metadata
   ) values (
-    null, v_uid, 'admin_certify', 'admin.setting_updated', 'platform_setting', v_key,
+    null, v_uid, 'admin_certivo', 'admin.setting_updated', 'platform_setting', v_key,
     jsonb_build_object('previous', v_prev, 'value', v_row.value)
   );
 
@@ -472,7 +472,7 @@ $$;
 revoke all on function public.admin_update_platform_setting(text, jsonb) from public;
 grant execute on function public.admin_update_platform_setting(text, jsonb) to authenticated, service_role;
 
--- 4f. Upsert Promo Code (admin_certify or billing_certify)
+-- 4f. Upsert Promo Code (admin_certivo or billing_certivo)
 create or replace function public.admin_upsert_promo_code(
   p_id              uuid default null,
   p_code            text default '',
@@ -499,7 +499,7 @@ declare
   v_row        public.promo_codes%rowtype;
   v_action     text;
 begin
-  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certify', 'billing_certify']) then
+  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certivo', 'billing_certivo']) then
     raise exception 'not allowed to manage promo codes' using errcode = '42501';
   end if;
   if length(v_code) < 2 or length(v_code) > 64 or v_code !~ '^[A-Z0-9_-]+$' then
@@ -584,11 +584,11 @@ begin
 end
 $$;
 comment on function public.admin_upsert_promo_code(uuid, text, text, text, bigint, text, integer, timestamptz, timestamptz, uuid, boolean) is
-  'RPC (admin_certify / billing_certify / service_role): creates or updates a promo code and writes an audit log.';
+  'RPC (admin_certivo / billing_certivo / service_role): creates or updates a promo code and writes an audit log.';
 revoke all on function public.admin_upsert_promo_code(uuid, text, text, text, bigint, text, integer, timestamptz, timestamptz, uuid, boolean) from public;
 grant execute on function public.admin_upsert_promo_code(uuid, text, text, text, bigint, text, integer, timestamptz, timestamptz, uuid, boolean) to authenticated, service_role;
 
--- 4g. Toggle Promo Code active status (admin_certify or billing_certify)
+-- 4g. Toggle Promo Code active status (admin_certivo or billing_certivo)
 create or replace function public.admin_toggle_promo_code(
   p_id        uuid,
   p_is_active boolean
@@ -603,7 +603,7 @@ declare
   v_actor_role text;
   v_row        public.promo_codes%rowtype;
 begin
-  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certify', 'billing_certify']) then
+  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certivo', 'billing_certivo']) then
     raise exception 'not allowed to toggle promo code' using errcode = '42501';
   end if;
 
@@ -631,7 +631,7 @@ $$;
 revoke all on function public.admin_toggle_promo_code(uuid, boolean) from public;
 grant execute on function public.admin_toggle_promo_code(uuid, boolean) to authenticated, service_role;
 
--- 4h. Update Tenant Flags: is_suspended (admin_certify / billing_certify) & billing_exempt (admin_certify only)
+-- 4h. Update Tenant Flags: is_suspended (admin_certivo / billing_certivo) & billing_exempt (admin_certivo only)
 create or replace function public.admin_update_tenant_flags(
   p_tenant_id      uuid,
   p_is_suspended   boolean default null,
@@ -650,7 +650,7 @@ declare
   v_existing   public.tenants%rowtype;
   v_updated    public.tenants%rowtype;
 begin
-  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certify', 'billing_certify']) then
+  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certivo', 'billing_certivo']) then
     raise exception 'not allowed to update tenant flags' using errcode = '42501';
   end if;
   if length(v_reason) < 3 then
@@ -671,8 +671,8 @@ begin
   if p_billing_exempt is not null
      and p_billing_exempt is distinct from v_existing.billing_exempt
      and v_role <> 'service_role'
-     and coalesce(v_actor_role, '') <> 'admin_certify' then
-    raise exception 'only admin_certify may modify billing_exempt' using errcode = '42501';
+     and coalesce(v_actor_role, '') <> 'admin_certivo' then
+    raise exception 'only admin_certivo may modify billing_exempt' using errcode = '42501';
   end if;
 
   perform set_config('app.allow_admin_tenant_update', '1', true);
@@ -700,7 +700,7 @@ begin
 end
 $$;
 comment on function public.admin_update_tenant_flags(uuid, boolean, boolean, text) is
-  'RPC (admin_certify / billing_certify / service_role): updates tenant suspension (and billing_exempt for admin_certify) with mandatory audit reason.';
+  'RPC (admin_certivo / billing_certivo / service_role): updates tenant suspension (and billing_exempt for admin_certivo) with mandatory audit reason.';
 revoke all on function public.admin_update_tenant_flags(uuid, boolean, boolean, text) from public;
 grant execute on function public.admin_update_tenant_flags(uuid, boolean, boolean, text) to authenticated, service_role;
 
@@ -719,7 +719,7 @@ declare
   v_credits    jsonb;
 begin
   if v_role <> 'service_role'
-     and not private.is_platform_role(array['admin_certify', 'team_certify', 'billing_certify', 'support_certify']) then
+     and not private.is_platform_role(array['admin_certivo', 'team_certivo', 'billing_certivo', 'support_certivo']) then
     raise exception 'not allowed to view platform overview' using errcode = '42501';
   end if;
 
@@ -842,7 +842,7 @@ declare
   v_offset    integer := (v_page - 1) * v_page_size;
 begin
   if v_role <> 'service_role'
-     and not private.is_platform_role(array['admin_certify', 'team_certify', 'billing_certify', 'support_certify']) then
+     and not private.is_platform_role(array['admin_certivo', 'team_certivo', 'billing_certivo', 'support_certivo']) then
     raise exception 'not allowed to list tenants' using errcode = '42501';
   end if;
 

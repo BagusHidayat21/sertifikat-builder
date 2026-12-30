@@ -44,7 +44,7 @@ export function AccountDetailsForm({ fullName, username }: AccountDetailsFormPro
           maxLength={50}
         />
       </div>
-      <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
         {form.dirty && !form.saving && (
           <span className="text-center text-sm text-ink-soft sm:text-left" role="status">
             {t("app.account.profile.unsaved")}
@@ -54,7 +54,7 @@ export function AccountDetailsForm({ fullName, username }: AccountDetailsFormPro
           type="submit"
           disabled={!form.dirty || form.saving}
           aria-busy={form.saving}
-          className={buttonStyles({ size: "sm", className: "w-full sm:w-auto" })}
+          className={buttonStyles({ size: "sm" })}
         >
           {form.saving && (
             <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />

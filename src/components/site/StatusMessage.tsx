@@ -86,7 +86,7 @@ function resolveDefaultVariant(code: string): StatusVariant {
 }
 
 /**
- * Centered status card for 404, 403, 401, 500, and 503 screens using Certify's semantic tokens.
+ * Centered status card for 404, 403, 401, 500, and 503 screens using Certivo's semantic tokens.
  * Pure props (no hooks), so both Server Components (`not-found.tsx`, `global-not-found.tsx`) and
  * Client Components (`error.tsx`) can render it.
  */
@@ -135,7 +135,7 @@ export function StatusMessage({
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">{description}</p>
 
-          <div className="mt-5 flex flex-col gap-2.5">{actions}</div>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">{actions}</div>
 
           {digest && (
             <div className="mt-4 flex justify-center">
@@ -211,7 +211,7 @@ export function StatusMessage({
             {description}
           </p>
 
-          <div className="mt-6 flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
             {actions}
           </div>
 

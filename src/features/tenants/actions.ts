@@ -69,20 +69,25 @@ export async function createOrganization(
 // ─── Team ────────────────────────────────────────────────────────────────────
 
 const INVITE_DAYS = 7;
+const inviteDaysSchema = z
+  .union([z.literal(1), z.literal(3), z.literal(7), z.literal(30)])
+  .catch(INVITE_DAYS);
 
 /**
- * A new invite link for `role` (manager or staff, never owner), valid for 7 days. Owners and
- * managers only; RLS (tenant_invites_all_manager) enforces the same.
+ * A new invite link for `role` (manager or staff, never owner), valid for `expiresDays`
+ * (1, 3, 7, or 30 days; default 7). Owners and managers only; RLS enforces the same.
  */
 export async function createInvite(
   slug: string,
   role: unknown,
+  expiresDays: unknown = INVITE_DAYS,
 ): Promise<{ ok: boolean; token?: string }> {
   const organization = await organizationForAction(slug, ["owner", "manager"]);
   const parsedRole = z.enum(["manager", "staff"]).safeParse(role);
   const viewer = await getViewer();
   if (!organization || !parsedRole.success || !viewer) return { ok: false };
 
+  const validDays = inviteDaysSchema.parse(expiresDays);
   const token = randomBytes(24).toString("base64url");
   const sb = await createSessionServerClient();
   const { error } = await sb.from("tenant_invites").insert({
@@ -90,7 +95,7 @@ export async function createInvite(
     token,
     role: parsedRole.data,
     status: "pending",
-    expires_at: new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString(),
+    expires_at: new Date(Date.now() + validDays * 86_400_000).toISOString(),
     invited_by_user_id: viewer.id,
     created_by_user_id: viewer.id,
   });
@@ -100,6 +105,29 @@ export async function createInvite(
   }
   refresh();
   return { ok: true, token };
+}
+
+/** Revokes every active/pending invite link belonging to the organization. */
+export async function revokeAllInvites(
+  slug: string,
+): Promise<{ ok: boolean; revoked: number }> {
+  const organization = await organizationForAction(slug, ["owner", "manager"]);
+  if (!organization) return { ok: false, revoked: 0 };
+
+  const sb = await createSessionServerClient();
+  const { data, error } = await sb
+    .from("tenant_invites")
+    .update({ status: "revoked" })
+    .eq("tenant_id", organization.id)
+    .in("status", ["pending", "active"])
+    .select("id");
+
+  if (error) {
+    console.error("[tenants] revoke all invites failed:", error.message);
+    return { ok: false, revoked: 0 };
+  }
+  refresh();
+  return { ok: true, revoked: data?.length ?? 0 };
 }
 
 /** Stops an invite link from working. */

@@ -23,11 +23,11 @@
 -- ------------------------------------------------------------
 alter table public.profiles
   add column if not exists platform_role text
-    check (platform_role in ('admin_certify', 'team_certify', 'billing_certify', 'support_certify')),
+    check (platform_role in ('admin_certivo', 'team_certivo', 'billing_certivo', 'support_certivo')),
   add column if not exists welcome_bonus_claimed_at timestamptz;
 
 comment on column public.profiles.platform_role is
-  'Internal Certify staff role (separate from tenant membership). Written by service_role only.';
+  'Internal Certivo staff role (separate from tenant membership). Written by service_role only.';
 comment on column public.profiles.welcome_bonus_claimed_at is
   'Timestamp when the account claimed its one-time welcome bonus (anti-abuse for M3).';
 
@@ -79,7 +79,7 @@ as $$
   );
 $$;
 comment on function private.is_platform_role(text[]) is
-  'True when the active caller holds one of the specified Certify internal platform roles.';
+  'True when the active caller holds one of the specified Certivo internal platform roles.';
 
 create or replace function private.can_access_tenant_storage(p_name text) returns boolean
 language plpgsql
@@ -164,7 +164,7 @@ create policy audit_logs_select_authorized on public.audit_logs
   for select to authenticated
   using (
     (tenant_id is not null and private.is_tenant_member(tenant_id, array['owner', 'manager']))
-    or private.is_platform_role(array['admin_certify', 'team_certify', 'billing_certify', 'support_certify'])
+    or private.is_platform_role(array['admin_certivo', 'team_certivo', 'billing_certivo', 'support_certivo'])
   );
 
 -- ------------------------------------------------------------

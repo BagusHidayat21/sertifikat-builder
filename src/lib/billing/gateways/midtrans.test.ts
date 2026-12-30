@@ -36,7 +36,7 @@ describe("buildMidtransCorePayload", () => {
     taxMinor: 11_000,
     gatewayFeeMinor: 783,
     taxLabel: "PPN 11%",
-    description: "Certify Credits",
+    description: "Certivo Credits",
     customerName: "Test User",
     customerEmail: "test@example.com",
     returnUrl: "http://localhost:3000/org/acme/billing",

@@ -17,10 +17,14 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={t("site.theme.toggle")}
       title={t("site.theme.toggle")}
-      className={buttonStyles({ variant: "ghost", size: "icon" })}
+      className={buttonStyles({
+        variant: "ghost",
+        size: "icon",
+        className: "size-8 rounded-full text-ink-soft hover:bg-paper hover:text-ink",
+      })}
     >
-      <Moon className="dark:hidden" aria-hidden="true" />
-      <Sun className="hidden dark:block" aria-hidden="true" />
+      <Moon className="size-3.5 dark:hidden" aria-hidden="true" />
+      <Sun className="hidden size-3.5 dark:block" aria-hidden="true" />
     </button>
   );
 }

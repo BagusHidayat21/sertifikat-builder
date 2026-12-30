@@ -12,7 +12,7 @@ export default async function ResetPasswordPage() {
   const t = await getT();
   return (
     <div className="space-y-6">
-      <AuthHeading title={t("authPage.reset.title")} lead={t("authPage.reset.lead")} />
+      <AuthHeading title={t("authPage.reset.title")} />
       <ResetPasswordForm />
     </div>
   );

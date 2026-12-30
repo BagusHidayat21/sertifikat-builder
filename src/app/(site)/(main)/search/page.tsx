@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Container } from "@/components/site/Container";
+import type { ReactNode } from "react";
 import { getT } from "@/contexts/language/server";
 import {
   FindNumberGuide,
   parseSearchQuery,
   SearchAnswer,
   SearchHero,
+  SearchMatchesList,
   type SearchQuery,
 } from "@/features/search";
-import { checkPath } from "@/features/verification";
+import { certificateVerifyCode, checkPath } from "@/features/verification";
 import {
-  getPublicCertificate,
   getPublicCertificateByShortId,
+  lookupPublicCertificates,
 } from "@/features/verification/server";
 
 type Props = PageProps<"/search">;
@@ -38,62 +39,83 @@ export default async function SearchPage({ searchParams }: Props) {
   const raw = firstValue(params.q);
   const query = parseSearchQuery(raw);
 
-  // A pasted link or an exact certificate number opens the certificate right away.
-  if (query.kind === "checkLink" || query.kind === "shortLink" || query.kind === "text") {
-    const certificate =
-      query.kind === "shortLink"
-        ? await getPublicCertificateByShortId(query.id)
-        : await getPublicCertificate(query.kind === "text" ? query.term : query.certificateNo);
-    if (certificate) redirect(checkPath(certificate.certificate_no));
+  // A pasted link or an exact check/certificate number opens the certificate right away.
+  // When multiple organizations share the same human certificate_no, show a chooser list.
+  let answer: ReactNode = null;
+  if (query.kind === "shortLink") {
+    const certificate = await getPublicCertificateByShortId(query.id);
+    if (certificate) redirect(checkPath(certificateVerifyCode(certificate)));
+    answer = <SearchMissAnswer query={query} />;
+  } else if (query.kind === "checkLink" || query.kind === "text") {
+    const term = query.kind === "text" ? query.term : query.certificateNo;
+    const lookup = await lookupPublicCertificates(term);
+    if (lookup.kind === "single") {
+      redirect(checkPath(certificateVerifyCode(lookup.certificate)));
+    }
+    if (lookup.kind === "multiple") {
+      answer = <SearchMatchesList term={term} certificates={lookup.certificates} />;
+    } else {
+      answer = <SearchMissAnswer query={query} />;
+    }
+  } else if (query.kind !== "empty") {
+    answer = <SearchMissAnswer query={query} />;
   }
 
   return (
     <>
-      <SearchHero defaultValue={raw.trim()} />
-      <Container className="py-10 lg:py-14">
-        <SearchBody query={query} />
-      </Container>
+      <SearchHero defaultValue={raw.trim()} answer={answer} />
+      <FindNumberGuide />
     </>
   );
 }
 
-/** Below the search field: the guide or an answer for a miss (number/link only; no name search). */
-async function SearchBody({ query }: { query: SearchQuery }) {
+/** Inline miss feedback rendered directly beneath the search capsule (null when query is empty). */
+async function SearchMissAnswer({ query }: { query: SearchQuery }) {
   const t = await getT();
-  const miss = (title: string, text: string, term: string) => (
-    <>
-      <SearchAnswer title={title} text={text} term={term} />
-      <div className="mt-12 border-t border-line pt-10 lg:mt-14 lg:pt-14">
-        <FindNumberGuide />
-      </div>
-    </>
-  );
 
   switch (query.kind) {
     case "empty":
-      return <FindNumberGuide />;
+      return null;
     case "tooShort":
-      return miss(t("searchPage.tooShort.title"), t("searchPage.tooShort.text"), query.term);
+      return (
+        <SearchAnswer
+          title={t("searchPage.tooShort.title")}
+          text={t("searchPage.tooShort.text")}
+          term={query.term}
+        />
+      );
     case "checkLink":
-      return miss(
-        t("searchPage.linkNotFound.title"),
-        t("searchPage.linkNotFound.text"),
-        query.certificateNo,
+      return (
+        <SearchAnswer
+          title={t("searchPage.linkNotFound.title")}
+          text={t("searchPage.linkNotFound.text")}
+          term={query.certificateNo}
+        />
       );
     case "shortLink":
-      return miss(t("searchPage.linkNotFound.title"), t("searchPage.linkNotFound.text"), query.id);
+      return (
+        <SearchAnswer
+          title={t("searchPage.linkNotFound.title")}
+          text={t("searchPage.linkNotFound.text")}
+          term={query.id}
+        />
+      );
     case "text": {
       if (!/\d/.test(query.term)) {
-        return miss(
-          t("searchPage.nameDisabled.title"),
-          t("searchPage.nameDisabled.text"),
-          query.term,
+        return (
+          <SearchAnswer
+            title={t("searchPage.nameDisabled.title")}
+            text={t("searchPage.nameDisabled.text")}
+            term={query.term}
+          />
         );
       }
-      return miss(
-        t("searchPage.noExact.title", { term: query.term }),
-        t("searchPage.noExact.text"),
-        query.term,
+      return (
+        <SearchAnswer
+          title={t("searchPage.noExact.title", { term: query.term })}
+          text={t("searchPage.noExact.text")}
+          term={query.term}
+        />
       );
     }
   }

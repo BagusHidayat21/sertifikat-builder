@@ -86,8 +86,7 @@ export function useTemplatePreview({
     if (!open || !runKey) return;
     let cancelled = false;
 
-    const verifyUrl =
-      given?.numberingVars.verify_url || `${certificateOrigin()}/cek/CERT-2026-0001`;
+    const verifyUrl = given?.numberingVars.verify_url || `${certificateOrigin()}/verify/VSDFFESZV3`;
     const values =
       given ??
       buildPreviewValues({

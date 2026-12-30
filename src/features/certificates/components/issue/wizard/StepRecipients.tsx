@@ -75,8 +75,8 @@ export function StepRecipients({ wizard, members, recipientsHref }: StepRecipien
   return (
     <div className="space-y-5">
       <fieldset>
-        <legend className="text-sm text-ink-soft">{t("app.issue.source.lead")}</legend>
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <legend className="sr-only">{t("app.issue.source.lead")}</legend>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {SOURCES.map(({ value, icon: Icon, labelKey, hintKey }) => {
             const checked = wizard.source === value;
             return (

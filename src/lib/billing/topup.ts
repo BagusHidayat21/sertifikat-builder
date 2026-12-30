@@ -102,7 +102,7 @@ export const MIDTRANS_PAYMENT_METHODS: Record<MidtransPaymentMethod, MidtransPay
 };
 
 /**
- * Gateway fee configuration for gross-up pass-through so Certify receives 100% net.
+ * Gateway fee configuration for gross-up pass-through so Certivo receives 100% net.
  * - IDR (Midtrans): fallback QRIS base rate; per-method rates + 11% PPN live in `MIDTRANS_PAYMENT_METHODS`.
  * - Global (PayPal): 4.4% + fixed international fee per currency.
  */
@@ -224,7 +224,7 @@ export function computePromoDiscount(
 
 /**
  * Computes tax-exclusive top-up totals with gross-up payment gateway fee pass-through.
- * Wallet receives `(baseCreditMinor ?? subtotalMinor) + bonusCreditMinor`, and Certify receives 100% of `taxable + tax`.
+ * Wallet receives `(baseCreditMinor ?? subtotalMinor) + bonusCreditMinor`, and Certivo receives 100% of `taxable + tax`.
  */
 export function computeTopupBreakdown(
   currency: CurrencyCode,

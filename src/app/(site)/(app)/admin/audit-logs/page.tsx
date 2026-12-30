@@ -29,7 +29,7 @@ export default async function AdminAuditLogsPage({
 
   return (
     <div className="space-y-4">
-      <AppPageHeader title={t("admin.audit.title")} description={t("admin.audit.lead")} />
+      <AppPageHeader title={t("admin.audit.title")} />
       <AuditLogsView
         logs={logs}
         total={total}

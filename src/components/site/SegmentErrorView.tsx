@@ -8,7 +8,6 @@ import { StatusFrame } from "@/components/site/StatusFrame";
 import { StatusMessage } from "@/components/site/StatusMessage";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
-import { cn } from "@/lib/utils";
 
 interface SegmentErrorViewProps {
   error: unknown;
@@ -41,14 +40,14 @@ export function SegmentErrorView({
       <button
         type="button"
         onClick={retry}
-        className={cn(buttonStyles({ variant: "primary", size: "md" }), "w-full sm:w-auto")}
+        className={buttonStyles({ variant: "primary", size: "md" })}
       >
         <RotateCw aria-hidden="true" />
         {t("common.tryAgain")}
       </button>
       <Link
         href={primaryHref}
-        className={cn(buttonStyles({ variant: "secondary", size: "md" }), "w-full sm:w-auto")}
+        className={buttonStyles({ variant: "secondary", size: "md" })}
       >
         {primaryHref === "/dashboard" ? (
           <LayoutDashboard aria-hidden="true" />
@@ -61,7 +60,7 @@ export function SegmentErrorView({
         <button
           type="button"
           onClick={() => window.history.back()}
-          className={cn(buttonStyles({ variant: "ghost", size: "md" }), "w-full sm:w-auto")}
+          className={buttonStyles({ variant: "ghost", size: "md" })}
         >
           <ArrowLeft aria-hidden="true" />
           {t("status.goBack")}

@@ -3,13 +3,12 @@ import { Plus, Stamp } from "lucide-react";
 import { AppPageHeader } from "@/components/app/AppPageHeader";
 import { orgHref } from "@/components/app/nav";
 import { buttonStyles } from "@/components/site/button-styles";
-import { getLanguage, getT } from "@/contexts/language/server";
+import { getT } from "@/contexts/language/server";
 import type { Organization, Viewer } from "@/lib/auth/session-types";
-import { formatDate } from "@/lib/i18n/format";
 import { getUserTimeZone } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
 import { getOverview } from "../server";
-import { dayPartInTimeZone } from "../service";
+import { dayPartInTimeZone, type OverviewRange } from "../service";
 import { GetStarted } from "./GetStarted";
 import { IssuanceChart } from "./IssuanceChart";
 import { OverviewStats } from "./OverviewStats";
@@ -20,24 +19,27 @@ import { TemplateShelf } from "./TemplateShelf";
 interface OverviewContentProps {
   viewer: Viewer;
   organization: Organization;
+  range?: OverviewRange;
 }
 
 /**
- * /org/[org]: a greeting, the organization's numbers, issuance over the last months and the newest
+ * /org/[org]: a greeting, the organization's numbers, issuance over the selected range and the newest
  * certificates on the left; the next step (or shortcuts) and the latest templates on the right.
  */
-export async function OverviewContent({ viewer, organization }: OverviewContentProps) {
-  const [t, language, timeZone] = await Promise.all([getT(), getLanguage(), getUserTimeZone()]);
+export async function OverviewContent({
+  viewer,
+  organization,
+  range = "6m",
+}: OverviewContentProps) {
+  const [t, timeZone] = await Promise.all([getT(), getUserTimeZone()]);
   const now = new Date();
-  const overview = await getOverview(organization.id);
+  const overview = await getOverview(organization.id, range);
   const canDesign = organization.role !== "staff";
-  const today = formatDate(now, { language, timeZone, weekday: "long", month: "long" });
 
   return (
     <>
       <AppPageHeader
         title={t(`app.greeting.${dayPartInTimeZone(now, timeZone)}`, { name: viewer.name })}
-        description={t("app.overview.lead", { date: today, org: organization.name })}
         actions={
           <>
             {canDesign && (
@@ -61,19 +63,22 @@ export async function OverviewContent({ viewer, organization }: OverviewContentP
       />
       <div className="space-y-4">
         <OverviewStats counts={overview.counts} />
-        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
-          <div className="min-w-0 space-y-4">
-            <IssuanceChart slug={organization.slug} months={overview.issuance} />
-            <RecentCertificates
+        <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
+          {/* Row 1 Left: Issuance Chart */}
+          <div className="min-w-0 md:col-span-2 xl:col-span-1 xl:order-1">
+            <IssuanceChart
               slug={organization.slug}
-              certificates={overview.recentCertificates}
+              months={overview.issuance}
+              range={overview.range}
+              granularity={overview.granularity}
             />
           </div>
-          {/* While setting up, the next step comes first on narrow screens. */}
+
+          {/* Row 1 Right: Get Started or Quick Actions */}
           <div
             className={cn(
-              "grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-1",
-              overview.checklist.next && "order-first xl:order-none",
+              "min-w-0 xl:order-2",
+              overview.checklist.next && "order-first xl:order-2",
             )}
           >
             {overview.checklist.next ? (
@@ -81,6 +86,18 @@ export async function OverviewContent({ viewer, organization }: OverviewContentP
             ) : (
               <QuickActions slug={organization.slug} canDesign={canDesign} />
             )}
+          </div>
+
+          {/* Row 2 Left: Recent Certificates */}
+          <div className="min-w-0 md:col-span-2 xl:col-span-1 xl:order-3">
+            <RecentCertificates
+              slug={organization.slug}
+              certificates={overview.recentCertificates}
+            />
+          </div>
+
+          {/* Row 2 Right: Template Shelf */}
+          <div className="min-w-0 xl:order-4">
             <TemplateShelf
               slug={organization.slug}
               templates={overview.recentTemplates}

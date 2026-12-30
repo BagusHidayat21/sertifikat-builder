@@ -56,7 +56,7 @@ export function buildMidtransCorePayload(
   const netItemPrice = Math.max(0, input.totalMinor - input.taxMinor - input.gatewayFeeMinor);
   const itemDetails: Array<{ id: string; price: number; quantity: number; name: string }> = [
     {
-      id: "certify-credit",
+      id: "certivo-credit",
       price: netItemPrice,
       quantity: 1,
       name: input.description.slice(0, 50),
@@ -107,7 +107,7 @@ export function buildMidtransCorePayload(
         payment_type: "echannel",
         echannel: {
           bill_info1: "Payment:",
-          bill_info2: "Certify Credits",
+          bill_info2: "Certivo Credits",
         },
       };
     }

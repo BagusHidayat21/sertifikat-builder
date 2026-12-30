@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
+import { ListSearch } from "@/components/app/ListSearch";
 import { Pagination } from "@/components/app/Pagination";
-import { buttonStyles } from "@/components/site/button-styles";
 import { inputStyles } from "@/components/site/input-styles";
 import { getLanguage, getT } from "@/contexts/language/server";
 import { formatDateTime } from "@/lib/i18n/format";
@@ -41,38 +41,31 @@ export async function AuditLogsView({
 }: AuditLogsViewProps) {
   const [t, language, timeZone] = await Promise.all([getT(), getLanguage(), getUserTimeZone()]);
 
+  const filtered = Boolean(actionFilter || (resourceFilter && resourceFilter !== "all"));
+
   return (
     <div className="space-y-3">
-      <form
-        method="get"
-        action="/admin/audit-logs"
-        className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-paper p-3"
-      >
-        <input
-          type="search"
-          name="action"
-          defaultValue={actionFilter}
-          placeholder={t("admin.audit.actionPlaceholder")}
-          className={cn(inputStyles, "h-8 min-w-[14rem] flex-1 text-xs")}
-        />
-        <select
-          name="resource"
-          defaultValue={resourceFilter}
-          aria-label={t("admin.audit.resource")}
-          className={cn(inputStyles, "h-8 w-44 text-xs")}
-        >
-          {RESOURCE_TYPES.map((rt) => (
-            <option key={rt} value={rt}>
-              {rt === "all" ? t("admin.audit.allResources") : rt}
-            </option>
-          ))}
-        </select>
-        <button type="submit" className={buttonStyles({ size: "sm", className: "h-8 px-3 text-xs" })}>
-          {t("common.search")}
-        </button>
-      </form>
-
       <section className="overflow-hidden rounded-2xl border border-line bg-paper">
+        <ListSearch
+          q={actionFilter}
+          paramName="action"
+          placeholder={t("admin.audit.actionPlaceholder")}
+          hasActiveFilters={filtered}
+          resetHref="/admin/audit-logs"
+        >
+          <select
+            name="resource"
+            defaultValue={resourceFilter}
+            aria-label={t("admin.audit.resource")}
+            className={cn(inputStyles, "h-9 w-full text-sm")}
+          >
+            {RESOURCE_TYPES.map((rt) => (
+              <option key={rt} value={rt}>
+                {rt === "all" ? t("admin.audit.allResources") : rt}
+              </option>
+            ))}
+          </select>
+        </ListSearch>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>

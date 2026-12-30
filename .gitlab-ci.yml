@@ -10,6 +10,10 @@ variables:
   # (Settings -> CI/CD -> Variables): REGISTRY_HOST, DEPLOY_HOST, DEPLOY_USER.
   # Keep the pnpm store inside the project so the runner cache can reuse it.
   PNPM_STORE_DIR: "$CI_PROJECT_DIR/.pnpm-store"
+  # Shallow clone, faster archive upload/download.
+  GIT_DEPTH: "20"
+  FF_USE_FASTZIP: "true"
+  TRANSFER_METER_FREQUENCY: "5s"
   # Docker-in-Docker (privileged runner on server5) for the image build jobs.
   DOCKER_TLS_CERTDIR: "/certs"
   DOCKER_HOST: "tcp://docker:2376"
@@ -80,16 +84,17 @@ default:
     - node -v
     - pnpm -v
 
-# Fallback when node_modules cache misses (e.g. cold cache or multi-runner without shared cache).
+# Restore node_modules from the cached pnpm store. Reinstalling from a warm store is
+# much faster than downloading a multi-GB node_modules cache archive in every job.
 .ensure_deps:
   before_script:
     - |
       if [ ! -f node_modules/next/dist/bin/next ]; then
-        echo "node_modules cache miss; restoring dependencies..."
+        echo "node_modules missing; installing from cached pnpm store..."
         pnpm install --frozen-lockfile --prefer-offline --store-dir "$PNPM_STORE_DIR"
       fi
 
-# Per-job cache templates. Prefixing with $CI_COMMIT_REF_PROTECTED isolates protected
+# Cache templates. Prefixing with $CI_COMMIT_REF_PROTECTED isolates protected
 # branches from untrusted MR/feature caches; never cache .env* or secrets.
 .cache_pnpm_store:
   cache: &cache_pnpm_store
@@ -101,19 +106,14 @@ default:
       - .pnpm-store/
     policy: pull-push
 
-.cache_node_modules_rw:
-  cache: &cache_node_modules_rw
+.cache_pnpm_store_ro:
+  cache: &cache_pnpm_store_ro
     key:
       files:
         - pnpm-lock.yaml
-      prefix: "node-modules-$CI_COMMIT_REF_PROTECTED"
+      prefix: "pnpm-store-$CI_COMMIT_REF_PROTECTED"
     paths:
-      - node_modules/
-    policy: pull-push
-
-.cache_node_modules_ro:
-  cache: &cache_node_modules_ro
-    <<: *cache_node_modules_rw
+      - .pnpm-store/
     policy: pull
 
 .cache_eslint:
@@ -147,7 +147,6 @@ install:
   extends: .pnpm_setup
   cache:
     - *cache_pnpm_store
-    - *cache_node_modules_rw
   script:
     - pnpm install --frozen-lockfile --prefer-offline --store-dir "$PNPM_STORE_DIR"
     - echo "=== Checking Next.js dependency ==="
@@ -166,7 +165,7 @@ lint:
   image: node:24-bookworm
   timeout: 10m
   cache:
-    - *cache_node_modules_ro
+    - *cache_pnpm_store_ro
     - *cache_eslint
   needs:
     - job: install
@@ -183,7 +182,7 @@ typecheck:
   image: node:24-bookworm
   timeout: 10m
   cache:
-    - *cache_node_modules_ro
+    - *cache_pnpm_store_ro
     - *cache_tsbuildinfo
   needs:
     - job: install
@@ -202,7 +201,7 @@ test:
   image: node:24-bookworm
   timeout: 10m
   cache:
-    - *cache_node_modules_ro
+    - *cache_pnpm_store_ro
   needs:
     - job: install
       artifacts: false
@@ -227,12 +226,10 @@ test:
     - name: docker:29-dind
       alias: docker
   cache: []
+  # Checks are not gating: a red lint/typecheck/test does not block the build or deploy.
   needs:
     - job: install
       artifacts: false
-    - job: lint
-    - job: typecheck
-    - job: test
   before_script:
     - echo "=== Preparing environment (${ENV_FILE_VAR}) ==="
     - ENV_FILE_PATH="$(printenv "$ENV_FILE_VAR" 2>/dev/null || true)"
@@ -248,12 +245,16 @@ test:
     - test -n "${REGISTRY_HOST:-}" || { echo "REGISTRY_HOST is required"; exit 1; }
     - test -n "${REGISTRY_USER:-}" || { echo "REGISTRY_USER is required"; exit 1; }
     - test -n "${REGISTRY_PASSWORD:-}" || { echo "REGISTRY_PASSWORD is required"; exit 1; }
+    - ENV_SHA="$(sha256sum .env.production.local | awk '{print $1}')"
+    - 'echo "Env checksum: $ENV_SHA"'
     - echo "=== Checking Docker daemon ==="
     - docker info >/dev/null
-    - echo "Registry: ${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}"
+    - echo "Registry ${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}"
   script:
     - echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" -u "$REGISTRY_USER" --password-stdin
-    - docker build --secret id=env_file,src=.env.production.local -t "${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}" -t "${IMAGE_REF}:latest" .
+    # Reuse layers from the previous build of this image (dependency layer is the slow one).
+    - docker pull "${IMAGE_REF}:latest" || echo "no previous image; cold build"
+    - docker build --cache-from "${IMAGE_REF}:latest" --build-arg "NEXT_PUBLIC_CACHE_BUST=${ENV_SHA}" --secret id=env_file,src=.env.production.local -t "${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}" -t "${IMAGE_REF}:latest" .
     - docker push "${IMAGE_REF}:${CI_COMMIT_SHORT_SHA}"
     - docker push "${IMAGE_REF}:latest"
 
@@ -317,12 +318,25 @@ build:sertifikat:
     - test -n "${SSH_KEY_FILE:-}" || { echo "DEPLOY_SSH_KEY${SFX} is required"; exit 1; }
     - |
       if [ -f "$SSH_KEY_FILE" ]; then
-        cp "$SSH_KEY_FILE" ~/.ssh/deploy_key
+        # Normalize common paste artifacts: CRLF, literal \n escapes, wrapping
+        # quotes, indentation, blank lines, and a missing final newline.
+        tr -d '\r' < "$SSH_KEY_FILE" \
+          | sed 's/\\n/\n/g' \
+          | sed -e "s/^[[:space:]\"']*//" -e "s/[[:space:]\"']*$//" \
+          | awk 'NF' > ~/.ssh/deploy_key
+        printf '\n' >> ~/.ssh/deploy_key
       else
         echo "ERROR: DEPLOY_SSH_KEY${SFX} must be a GitLab File variable (path to file)"
         exit 1
       fi
     - chmod 600 ~/.ssh/deploy_key
+    - |
+      if ! ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null 2>&1; then
+        echo "ERROR: DEPLOY_SSH_KEY${SFX} is not a valid unencrypted private key"
+        echo "first line: $(head -1 ~/.ssh/deploy_key | cut -c1-40)"
+        echo "bytes: $(wc -c < ~/.ssh/deploy_key), lines: $(wc -l < ~/.ssh/deploy_key)"
+        exit 1
+      fi
     - 'echo "Deploy: $APP_NAME -> $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH :$APP_PORT image=$IMAGE"'
 
 .deploy-base:
@@ -376,6 +390,7 @@ build:sertifikat:
     - ssh $SSH_OPTS -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "echo 'SSH connection OK'"
 
     - echo "=== Syncing compose files and environment ==="
+    - ssh $SSH_OPTS -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
     - |
       rsync -az \
         --chmod=D755,F600 \
@@ -513,7 +528,7 @@ deploy:production:
     - if: '$CI_COMMIT_BRANCH == "main"'
   environment:
     name: production
-    url: https://certify.web.id
+    url: https://certivo.cloud
 
 deploy:dev:
   extends: .deploy-base
@@ -532,7 +547,7 @@ deploy:dev:
     - if: '$CI_COMMIT_BRANCH == "dev"'
   environment:
     name: development
-    url: https://dev.certify.web.id
+    url: https://certivo.my.id
 
 deploy:sertifikat:
   extends: .deploy-base

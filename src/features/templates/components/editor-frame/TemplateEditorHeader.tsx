@@ -29,7 +29,6 @@ export interface TemplateEditorLabels {
   save: string;
   saving: string;
   loading: string;
-  hint: string;
   undo: string;
   redo: string;
   unsaved: string;
@@ -110,7 +109,6 @@ export function TemplateEditorHeader({
             </span>
           ) : null}
         </div>
-        <p className="hidden truncate text-xs text-ink-soft lg:block">{labels.hint}</p>
       </div>
 
       <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">

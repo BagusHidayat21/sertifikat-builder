@@ -8,7 +8,7 @@ describe("parseSearchQuery", () => {
   });
 
   it("recognises pasted check links, including numbers with slashes", () => {
-    expect(parseSearchQuery("https://certify.example/cek/LPC/K3/2026/0141")).toEqual({
+    expect(parseSearchQuery("https://certivo.example/cek/LPC/K3/2026/0141")).toEqual({
       kind: "checkLink",
       certificateNo: "LPC/K3/2026/0141",
     });
@@ -16,14 +16,14 @@ describe("parseSearchQuery", () => {
       kind: "checkLink",
       certificateNo: "CERT-001",
     });
-    expect(parseSearchQuery("https://certify.example/certificate/CERT-9")).toEqual({
+    expect(parseSearchQuery("https://certivo.example/certificate/CERT-9")).toEqual({
       kind: "checkLink",
       certificateNo: "CERT-9",
     });
   });
 
   it("recognises short links", () => {
-    expect(parseSearchQuery("https://certify.example/c/abc123xyz")).toEqual({
+    expect(parseSearchQuery("https://certivo.example/c/abc123xyz")).toEqual({
       kind: "shortLink",
       id: "abc123xyz",
     });

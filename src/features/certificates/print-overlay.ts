@@ -143,7 +143,7 @@ export async function renderPrintJob(
       .filter((p): p is CertificatePdfPage => Boolean(p));
     if (pdfPages.length === 0) continue;
     const offset = completed;
-    const label = mode === "full" ? "Certify PDF" : "Certify print";
+    const label = mode === "full" ? "Certivo PDF" : "Certivo print";
     const title = plan.suffix ? `${label} (${plan.suffix})` : label;
     const bytes = await renderCertificatePdf(
       pdfPages,

@@ -182,7 +182,7 @@ export async function createMidtransCheckout(input: CheckoutInput): Promise<Chec
   const netItemPrice = Math.max(0, input.totalMinor - input.taxMinor - input.gatewayFeeMinor);
   const itemDetails: Array<{ id: string; price: number; quantity: number; name: string }> = [
     {
-      id: "certify-credit",
+      id: "certivo-credit",
       price: netItemPrice,
       quantity: 1,
       name: input.description.slice(0, 50),

@@ -27,7 +27,7 @@ export async function AdminOverviewView({
 
   return (
     <div className="space-y-4">
-      <AppPageHeader title={t("admin.overview.title")} description={t("admin.overview.lead")} />
+      <AppPageHeader title={t("admin.overview.title")} />
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-2xl border border-line bg-paper p-4">
@@ -100,19 +100,14 @@ export async function AdminOverviewView({
 
       {canViewRevenue && (
         <div className="grid gap-4 xl:grid-cols-2">
-          <Panel
-            id="admin-revenue-panel"
-            title={t("admin.overview.revenueTitle")}
-            description={t("admin.overview.revenueLead")}
-            flush
-          >
+          <Panel id="admin-revenue-panel" title={t("admin.overview.revenueTitle")} flush>
             {overview.revenueByCurrency.length === 0 ? (
               <p className="px-4 py-6 text-sm text-ink-soft">{t("admin.overview.noRevenue")}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-y border-line bg-surface/60 font-semibold text-ink-soft">
+                    <tr className="border-y border-line bg-surface/70 text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-soft">
                       <th className="px-4 py-2">{t("admin.col.currency")}</th>
                       <th className="px-3 py-2 text-right">{t("admin.col.orders")}</th>
                       <th className="px-3 py-2 text-right">{t("admin.col.subtotal")}</th>
@@ -150,19 +145,14 @@ export async function AdminOverviewView({
             )}
           </Panel>
 
-          <Panel
-            id="admin-credits-panel"
-            title={t("admin.overview.creditsTitle")}
-            description={t("admin.overview.creditsLead")}
-            flush
-          >
+          <Panel id="admin-credits-panel" title={t("admin.overview.creditsTitle")} flush>
             {overview.creditsByCurrency.length === 0 ? (
               <p className="px-4 py-6 text-sm text-ink-soft">{t("admin.overview.noCredits")}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-y border-line bg-surface/60 font-semibold text-ink-soft">
+                    <tr className="border-y border-line bg-surface/70 text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-soft">
                       <th className="px-4 py-2">{t("admin.col.currency")}</th>
                       <th className="px-3 py-2 text-right">{t("admin.col.walletBalance")}</th>
                       <th className="px-3 py-2 text-right">{t("admin.col.topupCredits")}</th>
@@ -205,7 +195,6 @@ export async function AdminOverviewView({
       <Panel
         id="admin-recent-orders"
         title={t("admin.overview.recentOrdersTitle")}
-        description={t("admin.overview.recentOrdersLead")}
         action={
           <Link href={"/admin/tenants" as Route} className={panelLinkClass}>
             {t("admin.nav.tenants")}
@@ -222,7 +211,7 @@ export async function AdminOverviewView({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-y border-line bg-surface/60 font-semibold text-ink-soft">
+                <tr className="border-y border-line bg-surface/70 text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-soft">
                   <th className="px-4 py-2">{t("admin.col.date")}</th>
                   <th className="px-3 py-2">{t("admin.col.orderNo")}</th>
                   <th className="px-3 py-2">{t("admin.col.tenant")}</th>

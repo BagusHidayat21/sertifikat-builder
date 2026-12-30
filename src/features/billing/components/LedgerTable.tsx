@@ -68,10 +68,7 @@ export async function LedgerTable({ slug, entries, total, page, activeType }: Le
   return (
     <section className="overflow-hidden rounded-2xl border border-line bg-paper">
       <div className="flex flex-col gap-2.5 border-b border-line px-3.5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5 sm:py-4">
-        <div>
-          <h2 className="text-base font-semibold text-ink">{t("app.billing.ledgerTitle")}</h2>
-          <p className="mt-0.5 text-xs text-ink-soft">{t("app.billing.ledgerLead")}</p>
-        </div>
+        <h2 className="text-base font-semibold text-ink">{t("app.billing.ledgerTitle")}</h2>
         <div className="flex gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {FILTER_TYPES.map((type) => {
             const active = activeType === type;

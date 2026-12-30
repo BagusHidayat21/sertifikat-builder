@@ -13,7 +13,7 @@ test.describe("guest pages", () => {
     test(`${path} is rendered on the server with its title`, async ({ page }) => {
       const response = await page.goto(path);
       expect(response?.status()).toBe(200);
-      await expect(page).toHaveTitle(`${title} | Certify`);
+      await expect(page).toHaveTitle(`${title} | Certivo.cloud`);
       await expect(heading(page)).toHaveText(h1);
     });
   }

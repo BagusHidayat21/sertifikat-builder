@@ -1,6 +1,6 @@
-# Certify — Platform E-Certificate
+# Certivo — Platform E-Certificate
 
-Certify adalah aplikasi web multi-tenant untuk **membuat, mengelola, mengirim, dan memverifikasi sertifikat digital** (e-certificate). Organisasi mengunggah desain sertifikat, mengatur posisi teks/foto/QR di editor kanvas, menerbitkan ratusan sertifikat dari data penerima atau file Excel, mengirimkannya via email, dan menyediakan tautan verifikasi publik.
+Certivo adalah aplikasi web multi-tenant untuk **membuat, mengelola, mengirim, dan memverifikasi sertifikat digital** (e-certificate). Organisasi mengunggah desain sertifikat, mengatur posisi teks/foto/QR di editor kanvas, menerbitkan ratusan sertifikat dari data penerima atau file Excel, mengirimkannya via email, dan menyediakan tautan verifikasi publik.
 
 > Nama paket di `package.json`: `sertificate-project` · nama proses PM2 production: `Sertifikat` (staging: `Sertifikat-Dev`).
 
@@ -127,7 +127,7 @@ Semua ada di `src/app/api/` dan diautentikasi lewat `src/lib/auth/server-auth.ts
 Ringkasan singkat. Detail & aturan dependensi: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```text
-certify/
+certivo/
 ├── src/
 │   ├── instrumentation.ts    # validasi env server saat startup (Node.js)
 │   ├── proxy.ts              # refresh session cookie & redirect /c/{xid}
@@ -175,7 +175,7 @@ Database memakai **Supabase self-hosted (PostgreSQL 17)** dengan skema sebagai k
 ### Prasyarat & Setup
 
 - Node.js `>=24` (`nvm use` membaca `.nvmrc`) dan pnpm `>=10` (`corepack enable pnpm`).
-- Project Supabase (atau Docker untuk stack lokal: `pnpm db:start`, login seed `owner@certify.local` / `certify-local-dev`).
+- Project Supabase (atau Docker untuk stack lokal: `pnpm db:start`, login seed `owner@certivo.local` / `certivo-local-dev`).
 
 ```bash
 pnpm install
@@ -237,7 +237,7 @@ Pipeline [.gitlab-ci.yml](.gitlab-ci.yml) berjalan di shell runner (tag `nodejs`
 
 - **Branch & MR (dengan perubahan kode/config):** `install` → `lint`, `typecheck`, `test`.
 - **Branch `staging`:** check + `build:staging` → `deploy:staging` (**manual**, `Sertifikat-Dev`, port `3001`) + notifikasi Telegram (`notify-success` / `notify-failure`).
-- **Branch `main`:** check + `build:production` → `deploy:production` (**otomatis**, `Sertifikat`, port `3000`, `https://certify.web.id`) + notifikasi Telegram.
+- **Branch `main`:** check + `build:production` → `deploy:production` (**otomatis**, `Sertifikat`, port `3000`, `https://certivo.cloud`) + notifikasi Telegram.
 
 Server tidak menjalankan `install` atau `build`; runner mengirim hasil build via `rsync` lalu menjalankan `pm2 reload` memakai [ecosystem.config.js](ecosystem.config.js) (2 instance cluster mode, `--keepAliveTimeout 65000`, batas memori `1G`). Detail: [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
 

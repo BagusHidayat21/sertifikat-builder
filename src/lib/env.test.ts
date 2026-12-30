@@ -5,7 +5,7 @@ const VALID_ENV: Record<string, string> = {
   NEXT_PUBLIC_SUPABASE_URL: "https://supabase.example.com",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key-value",
   SUPABASE_SERVICE_ROLE_KEY: "service-role-secret-value",
-  NEXT_PUBLIC_APP_URL: "https://certify.example.com",
+  NEXT_PUBLIC_APP_URL: "https://certivo.example.com",
   INTERNAL_API_SECRET: "a".repeat(32),
   SMTP_HOST: "smtp.example.com",
   SMTP_PORT: "587",

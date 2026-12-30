@@ -19,8 +19,9 @@ import {
   listCertificates,
   listTemplateOptions,
 } from "../../server";
+import { CertificateCardGrid } from "./CertificateCardGrid";
 import { CertificatePanelProvider } from "./CertificatePanelProvider";
-import { CertificateSelectionBar } from "./CertificateSelection";
+import { CertificatePageCheckbox, CertificateSelectionBar } from "./CertificateSelection";
 import { buildCertificatesHref, CertificatesFilterBar } from "./CertificatesFilterBar";
 import { CertificatesGroupedList } from "./CertificatesGroupedList";
 
@@ -49,7 +50,15 @@ export async function CertificatesContent({
     timeZone: "UTC",
   });
   const filtered = Boolean(
-    filters.q || filters.template || filters.status || filters.retention || filters.batch,
+    filters.q ||
+      filters.template ||
+      filters.status ||
+      filters.retention ||
+      filters.email ||
+      filters.dateFrom ||
+      filters.dateTo ||
+      (filters.sort && filters.sort !== "newest") ||
+      filters.batch,
   );
   const pageSize = filters.perPage ?? PAGE_SIZE;
   const perPageParam = pageSize !== PAGE_SIZE ? String(pageSize) : undefined;
@@ -58,12 +67,16 @@ export async function CertificatesContent({
     batch: filters.batch || undefined,
     template: filters.template || undefined,
     status: filters.status || undefined,
+    email: filters.email || undefined,
     retention: filters.retention || undefined,
-    view: view === "grouped" ? "grouped" : undefined,
+    dateFrom: filters.dateFrom || undefined,
+    dateTo: filters.dateTo || undefined,
+    sort: filters.sort && filters.sort !== "newest" ? filters.sort : undefined,
+    view: view !== "list" ? view : undefined,
     perPage: perPageParam,
   };
   const resetHref = buildCertificatesHref(organization.slug, {
-    view: view === "grouped" ? "grouped" : undefined,
+    view: view !== "list" ? view : undefined,
     perPage: perPageParam,
   });
 
@@ -120,15 +133,11 @@ export async function CertificatesContent({
 
   return (
     <>
-      <AppPageHeader
-        title={t("app.nav.certificates")}
-        description={t("app.certs.lead")}
-        actions={issueButton}
-      />
+      <AppPageHeader title={t("app.nav.certificates")} actions={issueButton} />
 
       <section
         aria-label={t("app.nav.certificates")}
-        className="overflow-x-clip rounded-2xl border border-line bg-paper"
+        className="w-full max-w-full min-w-0 overflow-hidden rounded-2xl border border-line bg-paper"
       >
         <CertificatesFilterBar
           t={t}
@@ -180,20 +189,38 @@ export async function CertificatesContent({
                 template: filters.template,
                 status: filters.status,
                 retention: filters.retention ?? "",
+                email: filters.email ?? "",
+                dateFrom: filters.dateFrom ?? "",
+                dateTo: filters.dateTo ?? "",
                 batch: filters.batch,
               }}
             />
-            <CertificatesGroupedList
-              t={t}
-              rows={rows}
-              grouped={view === "grouped"}
-              organizationSlug={organization.slug}
-              activeBatchFilter={filters.batch}
-              keep={keep}
-              origin={origin}
-              date={date}
-              rowLabels={rowLabels}
-            />
+            {view === "card" ? (
+              <>
+                {canManage && (
+                  <div className="flex items-center border-b border-line bg-surface/40 px-4 py-2">
+                    <CertificatePageCheckbox
+                      pageIds={rows.map((row) => row.id)}
+                      label={t("app.certs.select.page")}
+                    />
+                  </div>
+                )}
+                <CertificateCardGrid rows={rows} origin={origin} date={date} labels={rowLabels} />
+              </>
+            ) : (
+              <CertificatesGroupedList
+                t={t}
+                rows={rows}
+                grouped={view === "grouped"}
+                canManage={canManage}
+                organizationSlug={organization.slug}
+                activeBatchFilter={filters.batch}
+                keep={keep}
+                origin={origin}
+                date={date}
+                rowLabels={rowLabels}
+              />
+            )}
           </CertificatePanelProvider>
         )}
 

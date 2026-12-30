@@ -4,11 +4,11 @@ Pipeline `.gitlab-ci.yml` berjalan di runner Docker executor dengan tag `server5
 
 ## Branch dan target
 
-| Branch       | Environment   | App / container | Path di server            | Port host | Image                                 | Env file          |
-| ------------ | ------------- | --------------- | ------------------------- | --------- | ------------------------------------- | ----------------- |
-| `main`       | production    | `Certivo`      | `/www/wwwroot/Certivo`     | `3000`    | `registry.ubig.web.id/certivo`        | `ENV_PRODUCTION`  |
-| `dev`        | development   | `Certivo-Dev`  | `/www/wwwroot/Certivo-Dev` | `3002`    | `registry.ubig.web.id/certivo-dev`    | `ENV_DEV`         |
-| `sertifikat` | sertifikat    | `Sertifikat`    | `/www/wwwroot/Sertifikat`  | `3001`    | `registry.ubig.web.id/sertifikat`     | `ENV_SERTIFIKAT`  |
+| Branch       | Environment | App / container | Domain                         | Path di server             | Port host | Image                              | Env file         |
+| ------------ | ----------- | --------------- | ------------------------------ | -------------------------- | --------- | ---------------------------------- | ---------------- |
+| `main`       | production  | `Certivo`       | `https://certivo.cloud`        | `/www/wwwroot/Certivo`     | `3000`    | `registry.ubig.web.id/certivo`     | `ENV_PRODUCTION` |
+| `dev`        | development | `Certivo-Dev`   | `https://certivo.my.id`        | `/www/wwwroot/Certivo-Dev` | `3002`    | `registry.ubig.web.id/certivo-dev` | `ENV_DEV`        |
+| `sertifikat` | sertifikat  | `Sertifikat`    | `https://sertifikat.ubig.co.id` | `/www/wwwroot/Sertifikat`  | `3001`    | `registry.ubig.web.id/sertifikat`  | `ENV_SERTIFIKAT` |
 
 Setiap push ke salah satu branch di atas menjalankan `install` → `lint`/`typecheck`/`test` → `build` (image Docker di-push ke registry dengan tag `<short-sha>` dan `latest`) → `deploy` (SSH ke server, `docker compose pull && up -d`, health check, verifikasi `NEXT_PUBLIC_APP_URL`) → notifikasi Telegram. Merge request dan branch lain hanya menjalankan pengecekan.
 
@@ -30,7 +30,7 @@ Wajib ada di _Settings → CI/CD → Variables_:
 | `REGISTRY_HOST` | Variable | Host registry, mis. `registry.ubig.web.id` |
 | `REGISTRY_USER` | Variable | User login registry |
 | `REGISTRY_PASSWORD` | Variable (masked) | Password/token registry |
-| `DEPLOY_HOST` | Variable | Host server deploy (mis. `192.168.1.105`) |
+| `DEPLOY_HOST` | Variable | Host server deploy (mis. `192.168.1.229`) |
 | `DEPLOY_USER` | Variable | User SSH deploy (mis. `root`) |
 | `DEPLOY_SSH_KEY` | File | SSH private key ke server deploy |
 | `TELEGRAM_BOT_TOKEN` | Variable (masked) | Opsional; notify skip bila kosong |

@@ -65,24 +65,28 @@ export function IssueBatchCard({
     <li className="min-w-0">
       <details className="group/issue min-w-0">
         <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface/50 sm:gap-4 sm:px-5 [&::-webkit-details-marker]:hidden">
-          <span aria-hidden="true" className="relative hidden h-12 w-16 shrink-0 sm:block">
-            {many && (
-              <span className="absolute inset-0 translate-x-1 -translate-y-1 rounded-[3px] border border-line bg-surface" />
-            )}
-            <span className="absolute inset-0 grid place-items-center overflow-hidden rounded-[3px] border border-line bg-surface">
-              {thumbnail ? (
+          <span
+            aria-hidden="true"
+            className="hidden h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-surface p-1 sm:flex"
+          >
+            {thumbnail ? (
+              <span className="relative inline-flex max-h-full max-w-full items-center justify-center">
+                {many && (
+                  <span className="absolute inset-0 translate-x-1 -translate-y-1 rounded-[2px] border border-line bg-paper shadow-sm" />
+                )}
                 <Image
                   src={thumbnail}
                   alt=""
-                  fill
+                  width={0}
+                  height={0}
                   sizes="64px"
                   unoptimized
-                  className="object-cover"
+                  className="relative h-auto max-h-full w-auto max-w-full rounded-[2px] border border-line bg-paper object-contain shadow-sm"
                 />
-              ) : (
-                <FileImage className="size-4 text-ink-soft" />
-              )}
-            </span>
+              </span>
+            ) : (
+              <FileImage className="size-4 text-ink-soft" />
+            )}
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">

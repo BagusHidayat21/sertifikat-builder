@@ -94,8 +94,8 @@ export async function renderInvoicePdf(input: InvoicePdfInput): Promise<Uint8Arr
   // 1. Top accent bar + Header
   page.drawRectangle({ x: 0, y: height - 6, width, height: 6, color: brand });
 
-  page.drawText("CERTIFY", { x: margin, y: y - 16, size: 17, font: bold, color: brand });
-  page.drawText("PT Universal Big Data · certify.web.id", {
+  page.drawText("CERTIVO", { x: margin, y: y - 16, size: 17, font: bold, color: brand });
+  page.drawText("PT Universal Big Data · Certivo", {
     x: margin,
     y: y - 31,
     size: 8.5,
@@ -204,7 +204,7 @@ export async function renderInvoicePdf(input: InvoicePdfInput): Promise<Uint8Arr
   const subtotalText = moneyLabel(input.subtotalMinor, input.currency);
 
   y -= 30;
-  page.drawText("Certify Issuance Credits", {
+  page.drawText("Certivo Issuance Credits", {
     x: margin + 10,
     y,
     size: 10,
@@ -300,7 +300,7 @@ export async function renderInvoicePdf(input: InvoicePdfInput): Promise<Uint8Arr
     thickness: 0.75,
     color: line,
   });
-  page.drawText("Generated automatically by Certify · PT Universal Big Data · certify.web.id", {
+  page.drawText("Generated automatically by Certivo · PT Universal Big Data · Certivo", {
     x: margin,
     y: margin + 12,
     size: 8.5,

@@ -168,7 +168,6 @@ export function PricingCatalogManager({ pricing, settings }: PricingCatalogManag
 
       <section className="rounded-2xl border border-line bg-paper p-4">
         <h2 className="text-sm font-semibold text-ink">{t("admin.pricing.settingsTitle")}</h2>
-        <p className="mt-0.5 text-xs text-ink-soft">{t("admin.pricing.settingsLead")}</p>
         <div className="mt-3 grid gap-3 md:grid-cols-3">
           <div className="rounded-xl border border-line bg-surface/40 p-3">
             <label className="text-xs font-semibold text-ink">

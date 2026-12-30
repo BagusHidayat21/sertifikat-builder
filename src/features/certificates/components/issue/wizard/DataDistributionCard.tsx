@@ -29,7 +29,6 @@ export function DataDistributionCard({
         />
       </summary>
       <div className="space-y-3 border-t border-line px-4 py-3">
-        <p className="text-xs text-ink-soft">{t("app.issue.review.distributionHint")}</p>
         <div className="space-y-2.5">
           {distributions.map((group) => (
             <div key={group.fieldId} className="space-y-1">

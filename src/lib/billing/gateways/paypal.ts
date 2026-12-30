@@ -67,7 +67,7 @@ export async function createPayPalCheckout(input: CheckoutInput): Promise<Checko
         },
       ],
       application_context: {
-        brand_name: "Certify",
+        brand_name: "Certivo",
         user_action: "PAY_NOW",
         return_url: input.returnUrl,
         cancel_url: input.cancelUrl,

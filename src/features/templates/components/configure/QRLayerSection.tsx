@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Trash2, QrCode } from "lucide-react";
+import { Hash, QrCode, Trash2 } from "lucide-react";
 import { STANDARD_CANVAS_WIDTH, STANDARD_CANVAS_HEIGHT } from "@/lib/constants/canvas";
 import type { QRCodeLayerConfig } from "@/types/template-layout";
 import { PositionControls } from "./shared/PositionControls";
@@ -22,6 +22,8 @@ interface QRLayerSectionProps {
   setSelectedLayerId: (id: string | null) => void;
   setSelectedPhotoLayerId: (id: string | null) => void;
   addQRCodeLayer: () => void;
+  ensureCheckNumberBelowQR?: (qrId: string) => void;
+  hasCheckNumberLayer?: boolean;
   updateQRLayer: (id: string, updates: Partial<QRCodeLayerConfig>) => void;
   onCenter?: (id: string, axis: "x" | "y") => void;
   deleteQRLayer: (id: string) => void;
@@ -36,6 +38,8 @@ export function QRLayerSection({
   setSelectedLayerId,
   setSelectedPhotoLayerId,
   addQRCodeLayer,
+  ensureCheckNumberBelowQR,
+  hasCheckNumberLayer,
   updateQRLayer,
   onCenter,
   deleteQRLayer,
@@ -219,6 +223,28 @@ export function QRLayerSection({
                 </SelectContent>
               </Select>
             </div>
+
+            {ensureCheckNumberBelowQR && (
+              <div className="space-y-2 border-t border-line pt-3">
+                <button
+                  type="button"
+                  onClick={() => ensureCheckNumberBelowQR(selectedQR.id)}
+                  className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-line bg-paper px-3 text-xs font-semibold text-ink transition-colors hover:border-brand/50 hover:bg-surface hover:text-brand-strong"
+                >
+                  <Hash className="size-3.5 text-brand" aria-hidden="true" />
+                  <span>
+                    {t(
+                      hasCheckNumberLayer
+                        ? "configure.qr.alignCheckCode"
+                        : "configure.qr.addCheckCode",
+                    )}
+                  </span>
+                </button>
+                <p className="text-[0.6875rem] leading-relaxed text-ink-soft">
+                  {t("configure.qr.autoHint")}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )}

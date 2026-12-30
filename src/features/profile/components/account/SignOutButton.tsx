@@ -11,7 +11,7 @@ export function SignOutButton({ label }: { label: string }) {
     <button
       type="button"
       onClick={() => void signOut()}
-      className={buttonStyles({ variant: "secondary", size: "sm", className: "w-full" })}
+      className={buttonStyles({ variant: "secondary", size: "sm" })}
     >
       <LogOut aria-hidden="true" />
       {label}

@@ -25,18 +25,24 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
     metadataBase: new URL(getSiteUrl()),
-    title: { template: "%s | Certify", default: "Certify" },
+    title: { template: "%s | Certivo", default: "Certivo" },
     description: t("landing.meta.description"),
-    applicationName: "Certify",
-    icons: { icon: "/favicon.png", apple: "/icons/apple-touch-icon.png" },
-    appleWebApp: { capable: true, title: "Certify", statusBarStyle: "default" },
+    applicationName: "Certivo",
+    icons: {
+      icon: [
+        { url: "/favicon.svg", type: "image/svg+xml" },
+        { url: "/favicon.png", type: "image/png" },
+      ],
+      apple: "/icons/apple-touch-icon.png",
+    },
+    appleWebApp: { capable: true, title: "Certivo", statusBarStyle: "default" },
   };
 }
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#127FE8",
+  themeColor: "#1D4ED8",
 };
 
 export default async function SiteLayout({ children }: LayoutProps<"/">) {

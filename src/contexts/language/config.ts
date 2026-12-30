@@ -10,7 +10,7 @@ export type { TranslationKey };
 export const LANGUAGES = ["id", "en"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-/** Certify targets international organizations by default, with multi-language support. */
+/** Certivo targets international organizations by default, with multi-language support. */
 export const DEFAULT_LANGUAGE: Language = "en";
 
 /** Cookie (and localStorage key) that remembers the visitor's choice. */

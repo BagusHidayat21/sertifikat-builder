@@ -69,7 +69,11 @@ export function QrDownloadButton({ qrSvg, certificateNo }: QrDownloadButtonProps
       type="button"
       onClick={() => void handleDownload()}
       disabled={busy}
-      className={buttonStyles({ variant: "ghost", size: "sm", className: "-ml-2 mt-1.5 h-8" })}
+      className={buttonStyles({
+        variant: "secondary",
+        size: "sm",
+        className: "h-8 rounded-lg px-3 text-xs",
+      })}
     >
       <Download className="size-3.5" aria-hidden="true" />
       {t("checkPage.share.downloadQr")}

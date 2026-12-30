@@ -1,106 +1,140 @@
+import Form from "next/form";
 import Link from "next/link";
-import { BadgeCheck, MailCheck } from "lucide-react";
+import { ArrowUpRight, Check, Search } from "lucide-react";
 import { Container } from "@/components/site/Container";
-import { SignUpButton } from "@/components/site/SignUpButton";
+import { HashLink } from "@/components/site/HashLink";
 import { buttonStyles } from "@/components/site/button-styles";
 import { getT } from "@/contexts/language/server";
-import { specimenRows, useCases } from "../../content";
-import { specimenLabels, specimenQrSvg } from "../../specimen";
-import { SpecimenShowcase } from "./SpecimenShowcase";
-import { StageNote } from "./StageNote";
-import { VerifyForm } from "./VerifyForm";
+import { HeroKineticCanvas } from "./HeroKineticCanvas";
+import { HeroParallaxShowcase } from "./HeroParallaxShowcase";
+import { ProofStrip } from "./ProofStrip";
 
 /**
- * First screen: a centred promise for issuers, then the product on a stage (one design filled row
- * by row from the participant file), then a working certificate check for everyone else.
+ * Full-screen (100svh) Editorial SaaS Hero with integrated bottom Running Text marquee.
+ * First viewport shows:
+ * - Main asymmetric 12-column stage (left: copy + CTAs + instant verify capsule; right: PNG cutout + 3 live floating cards)
+ * - Dual-ribbon editorial running text (ProofStrip) docked flush at the bottom of the first screen.
  */
 export async function Hero() {
   const t = await getT();
-  const qrSvg = await specimenQrSvg();
 
   return (
-    <section aria-labelledby="hero-title" className="overflow-x-clip">
-      <Container className="pt-10 text-center sm:pt-14 lg:pt-16">
-        <h1
-          id="hero-title"
-          className="mx-auto max-w-[21ch] text-balance text-[clamp(2.3rem,1.5rem+3vw,4rem)] font-bold leading-[1.05] tracking-[-0.025em] text-ink"
-        >
-          {t("landing.hero.title")}
-        </h1>
-        <p className="mx-auto mt-6 max-w-[54ch] text-pretty text-lg leading-relaxed text-ink-soft">
-          {t("landing.hero.lead")}
-        </p>
-        <div className="mt-7 flex flex-wrap justify-center gap-3">
-          <SignUpButton />
-          <Link href="/#cara-kerja" className={buttonStyles({ variant: "secondary", size: "lg" })}>
-            {t("landing.hero.secondary")}
-          </Link>
-        </div>
+    <section
+      aria-labelledby="hero-title"
+      className="relative flex min-h-[calc(100svh-var(--site-header-height))] flex-col justify-between overflow-hidden bg-paper"
+    >
+      {/* Subtle interactive Guilloché wave field behind the pure white stage */}
+      <div className="pointer-events-none absolute inset-0 opacity-65" aria-hidden="true">
+        <HeroKineticCanvas />
+      </div>
 
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-          <span className="text-sm text-ink-soft">{t("landing.hero.usedFor")}</span>
-          <ul className="flex flex-wrap justify-center gap-2">
-            {useCases.map((useCase) => (
-              <li
-                key={useCase.title}
-                className="rounded-full border border-line bg-paper px-3.5 py-1 text-sm font-medium text-ink"
+      {/* Main Hero Stage (vertically centered in the available viewport space above the marquee) */}
+      <div className="relative z-10 flex flex-1 items-center">
+        <Container className="py-6 sm:py-8 lg:py-4">
+          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+            {/* Left 6 Cols: Editorial Copy, Primary CTAs, and Instant Verify Capsule */}
+            <div className="flex flex-col items-start lg:col-span-6">
+              <h1
+                id="hero-title"
+                className="mt-4 max-w-[15ch] text-balance text-[clamp(2.4rem,4.1vw,4.15rem)] font-bold leading-[1.03] tracking-[-0.04em] text-ink"
               >
-                {t(useCase.title)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Container>
+                {t("landing.hero.title")}
+              </h1>
 
-      <Container className="mt-10 lg:mt-12">
-        {/* The stage: a quiet panel with a dot grid, like a work surface. */}
-        <div className="relative rounded-[28px] border border-line bg-surface bg-[radial-gradient(rgb(var(--c-line))_1px,transparent_1px)] px-5 pb-6 pt-8 [background-size:22px_22px] sm:px-10 lg:px-14 lg:pb-10 lg:pt-10">
-          <div className="mx-auto max-w-3xl">
-            <SpecimenShowcase
-              rows={specimenRows}
-              qrSvg={qrSvg}
-              caption={t("landing.specimen.caption")}
-              certificateLabels={specimenLabels(t)}
-              controlLabels={{
-                pause: t("landing.specimen.pause"),
-                play: t("landing.specimen.play"),
-              }}
-              sheetLabels={{
-                file: t("landing.specimen.file"),
-                name: t("landing.specimen.columnName"),
-                email: t("landing.specimen.columnEmail"),
-              }}
-            />
+              <p className="mt-4 max-w-[48ch] text-pretty text-base leading-relaxed text-ink-soft sm:text-[1.0625rem]">
+                {t("landing.hero.lead")}
+              </p>
+
+              {/* Primary & Secondary Action Pills */}
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/register"
+                  className={buttonStyles({
+                    size: "lg",
+                    className:
+                      "group h-12 rounded-full px-7 text-[0.9375rem] shadow-[0_2px_4px_rgb(var(--c-brand-strong)/0.25),0_16px_32px_-12px_rgb(var(--c-brand-strong)/0.55)]",
+                  })}
+                >
+                  <span>{t("site.account.signUp")}</span>
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  />
+                </Link>
+                <HashLink
+                  href="/#how-it-works"
+                  className={buttonStyles({
+                    variant: "secondary",
+                    size: "lg",
+                    className:
+                      "h-12 rounded-full border-line bg-paper/90 px-6 text-[0.9375rem] backdrop-blur-md",
+                  })}
+                >
+                  {t("landing.hero.secondary")}
+                </HashLink>
+              </div>
+
+              {/* Elevated Instant Certificate Verify Capsule (works without JS via GET /search?q=...) */}
+              <Form
+                action="/search"
+                className="mt-6 w-full max-w-[520px] rounded-2xl border border-line bg-paper/95 p-1.5 shadow-[0_14px_34px_-18px_rgb(11_18_32/0.16),0_1px_3px_rgb(11_18_32/0.04)] transition-colors focus-within:border-brand/60"
+              >
+                <label htmlFor="hero-verify-input" className="sr-only">
+                  {t("landing.verify.label")}
+                </label>
+                <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5 pl-3">
+                    <Search className="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
+                    <input
+                      id="hero-verify-input"
+                      name="q"
+                      type="search"
+                      required
+                      minLength={2}
+                      autoComplete="off"
+                      placeholder={t("landing.verify.placeholder")}
+                      className="h-10 min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-ink-soft/75 focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl bg-brand-strong px-4 text-xs font-semibold text-brand-on shadow-[0_1px_2px_rgb(var(--c-brand-strong)/0.28)] transition-colors hover:bg-brand-strong/90"
+                  >
+                    {t("landing.verify.submit")}
+                    <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </Form>
+
+              {/* Clean Trust Micro-Strip */}
+              <ul className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-ink-soft">
+                <li className="inline-flex items-center gap-1.5">
+                  <Check className="size-3.5 text-verified" aria-hidden="true" />
+                  <span>Public QR &amp; URL</span>
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <Check className="size-3.5 text-verified" aria-hidden="true" />
+                  <span>Bulk CSV Issuance</span>
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <Check className="size-3.5 text-verified" aria-hidden="true" />
+                  <span>Zero Watermark</span>
+                </li>
+              </ul>
+            </div>
+
+            {/* Right 6 Cols: Multi-Layer Parallax PNG Cutout Stage */}
+            <div className="lg:col-span-6">
+              <HeroParallaxShowcase verifiedLabel={t("landing.stage.verified")} />
+            </div>
           </div>
+        </Container>
+      </div>
 
-          {/* What happens next to each certificate. Repeats the text above, so hidden from readers. */}
-          <div aria-hidden="true" className="hidden lg:block">
-            <StageNote
-              icon={BadgeCheck}
-              tone="verified"
-              title={t("landing.stage.verified")}
-              note={t("landing.stage.verifiedNote")}
-              className="absolute right-6 top-16 xl:right-10"
-            />
-            <StageNote
-              icon={MailCheck}
-              tone="brand"
-              title={t("landing.stage.sent")}
-              className="absolute bottom-16 right-10 xl:right-16"
-            />
-          </div>
-        </div>
-
-        <div className="mx-auto mt-8 max-w-xl pb-14 lg:pb-16">
-          <VerifyForm
-            labels={{
-              label: t("landing.verify.label"),
-              placeholder: t("landing.verify.placeholder"),
-              submit: t("landing.verify.submit"),
-            }}
-          />
-        </div>
-      </Container>
+      {/* Bottom Docked Editorial Running Text Marquee (visible inside the first screen) */}
+      <div className="relative z-10 shrink-0">
+        <ProofStrip />
+      </div>
     </section>
   );
 }

@@ -8,24 +8,42 @@ interface SearchAnswerProps {
   term: string;
 }
 
-/** The answer when a search finds nothing: plain, centred, with the search echoed back. */
+/**
+ * Compact inline editorial feedback panel rendered directly under the lookup capsule on /search
+ * whenever a query finds no matching certificate: echoes the exact term in mono so typos jump out.
+ */
 export async function SearchAnswer({ title, text, term }: SearchAnswerProps) {
   const t = await getT();
   return (
-    <section aria-labelledby="search-answer" className="mx-auto max-w-2xl text-center">
-      <span className="mx-auto grid size-12 place-items-center rounded-full bg-ink/5 text-ink-soft">
-        <SearchX className="size-6" aria-hidden="true" />
-      </span>
-      <h2 id="search-answer" className="mt-5 text-2xl font-bold text-ink">
-        {title}
-      </h2>
-      <p className="mx-auto mt-3 max-w-[56ch] leading-relaxed text-ink-soft">{text}</p>
-      <p className="mt-5 text-sm text-ink-soft">
-        {t("searchPage.answer.searched")}{" "}
-        <span className="break-all rounded-md bg-surface px-2 py-1 font-medium text-ink ring-1 ring-line">
-          {term}
+    <section
+      aria-labelledby="search-answer"
+      className="overflow-hidden rounded-2xl border border-line bg-paper/95 shadow-[0_14px_34px_-22px_rgb(11_18_32/0.16)] backdrop-blur-md"
+    >
+      <div
+        aria-hidden="true"
+        className="h-[2.5px] w-full bg-gradient-to-r from-warning/80 via-brand/35 to-transparent"
+      />
+      <div className="flex items-start gap-3.5 p-4 sm:p-5">
+        <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-warning/10 text-warning">
+          <SearchX className="size-4" aria-hidden="true" />
         </span>
-      </p>
+
+        <div className="min-w-0 flex-1">
+          <h2
+            id="search-answer"
+            className="text-[0.9375rem] font-bold leading-snug tracking-[-0.02em] text-ink sm:text-base"
+          >
+            {title}
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-ink-soft sm:text-sm">{text}</p>
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-xs font-medium text-ink-soft">
+            <span>{t("searchPage.answer.searched")}</span>
+            <span className="break-all rounded-md bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-ink ring-1 ring-line">
+              {term}
+            </span>
+          </p>
+        </div>
+      </div>
     </section>
   );
 }

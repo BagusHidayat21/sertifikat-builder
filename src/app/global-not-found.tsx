@@ -8,13 +8,12 @@ import { ThemeInitScript } from "@/components/site/ThemeInitScript";
 import { buttonStyles } from "@/components/site/button-styles";
 import { siteFontVariables } from "@/components/site/fonts";
 import { getLanguage, getT } from "@/contexts/language/server";
-import { cn } from "@/lib/utils";
 
 /**
  * 404 for URLs that match no route at all.
  * Brings its own <html>, fonts, stylesheet (experimental.globalNotFound), and minimal top bar.
  */
-export const metadata: Metadata = { title: "404 | Certify", robots: { index: false } };
+export const metadata: Metadata = { title: "404 | Certivo", robots: { index: false } };
 
 export default async function GlobalNotFound() {
   const [t, language] = await Promise.all([getT(), getLanguage()]);
@@ -43,20 +42,14 @@ export default async function GlobalNotFound() {
               <>
                 <Link
                   href="/"
-                  className={cn(
-                    buttonStyles({ variant: "primary", size: "md" }),
-                    "w-full sm:w-auto",
-                  )}
+                  className={buttonStyles({ variant: "primary", size: "md" })}
                 >
                   <Home aria-hidden="true" />
                   {t("status.goHome")}
                 </Link>
                 <Link
                   href="/search"
-                  className={cn(
-                    buttonStyles({ variant: "secondary", size: "md" }),
-                    "w-full sm:w-auto",
-                  )}
+                  className={buttonStyles({ variant: "secondary", size: "md" })}
                 >
                   <ScanSearch aria-hidden="true" />
                   {t("status.linkVerify")}

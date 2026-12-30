@@ -3,8 +3,8 @@ import { canPlatform, canTenant, normalizePlatformRole, toTenantRole } from "./p
 
 describe("2-layer RBAC permissions", () => {
   it("normalizes platform roles strictly", () => {
-    expect(normalizePlatformRole("admin_certify")).toBe("admin_certify");
-    expect(normalizePlatformRole(" BILLING_CERTIFY ")).toBe("billing_certify");
+    expect(normalizePlatformRole("admin_certivo")).toBe("admin_certivo");
+    expect(normalizePlatformRole(" BILLING_CERTIVO ")).toBe("billing_certivo");
     expect(normalizePlatformRole("owner")).toBeNull();
     expect(normalizePlatformRole(null)).toBeNull();
   });
@@ -19,15 +19,15 @@ describe("2-layer RBAC permissions", () => {
   });
 
   it("enforces platform capability matrix", () => {
-    expect(canPlatform("admin_certify", "manage_staff")).toBe(true);
-    expect(canPlatform("admin_certify", "manage_pricing")).toBe(true);
-    expect(canPlatform("billing_certify", "adjust_wallet")).toBe(true);
-    expect(canPlatform("billing_certify", "manage_pricing")).toBe(false);
-    expect(canPlatform("billing_certify", "manage_staff")).toBe(false);
-    expect(canPlatform("team_certify", "view_diagnostics")).toBe(true);
-    expect(canPlatform("team_certify", "adjust_wallet")).toBe(false);
-    expect(canPlatform("support_certify", "view_audit_logs")).toBe(true);
-    expect(canPlatform("support_certify", "suspend_tenant")).toBe(false);
+    expect(canPlatform("admin_certivo", "manage_staff")).toBe(true);
+    expect(canPlatform("admin_certivo", "manage_pricing")).toBe(true);
+    expect(canPlatform("billing_certivo", "adjust_wallet")).toBe(true);
+    expect(canPlatform("billing_certivo", "manage_pricing")).toBe(false);
+    expect(canPlatform("billing_certivo", "manage_staff")).toBe(false);
+    expect(canPlatform("team_certivo", "view_diagnostics")).toBe(true);
+    expect(canPlatform("team_certivo", "adjust_wallet")).toBe(false);
+    expect(canPlatform("support_certivo", "view_audit_logs")).toBe(true);
+    expect(canPlatform("support_certivo", "suspend_tenant")).toBe(false);
     expect(canPlatform(null, "view_all_tenants")).toBe(false);
   });
 

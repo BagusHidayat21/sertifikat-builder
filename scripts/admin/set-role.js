@@ -14,7 +14,7 @@ require("dotenv").config({ path: ".env.local" });
 const { createClient } = require("@supabase/supabase-js");
 
 const ROLES = ["owner", "manager", "staff", "user"];
-const PLATFORM_ROLES = ["admin_certify", "team_certify", "billing_certify", "support_certify"];
+const PLATFORM_ROLES = ["admin_certivo", "team_certivo", "billing_certivo", "support_certivo"];
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !key) {

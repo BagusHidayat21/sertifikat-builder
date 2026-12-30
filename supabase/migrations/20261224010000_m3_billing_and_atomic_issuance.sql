@@ -14,7 +14,7 @@ create table if not exists public.platform_settings (
   updated_at timestamptz not null default now()
 );
 comment on table public.platform_settings is
-  'Global SaaS platform configuration (welcome bonus size, default tax rates). Managed by admin_certify / service_role.';
+  'Global SaaS platform configuration (welcome bonus size, default tax rates). Managed by admin_certivo / service_role.';
 
 alter table public.platform_settings enable row level security;
 revoke all on public.platform_settings from anon, authenticated;
@@ -36,7 +36,7 @@ on conflict (key) do nothing;
 alter table public.tenants
   add column if not exists billing_exempt boolean not null default false;
 comment on column public.tenants.billing_exempt is
-  'true = internal/house organization exempt from credit deductions (unlimited issuance; audit & ledger still recorded at 0 minor). Service-role / admin_certify only.';
+  'true = internal/house organization exempt from credit deductions (unlimited issuance; audit & ledger still recorded at 0 minor). Service-role / admin_certivo only.';
 
 -- Extend protected tenant column guard to include billing_exempt.
 create or replace function private.guard_tenant_protected_columns() returns trigger
@@ -125,7 +125,7 @@ grant select, insert, update, delete on public.pricing_catalog to service_role;
 drop policy if exists pricing_catalog_select_active on public.pricing_catalog;
 create policy pricing_catalog_select_active on public.pricing_catalog
   for select to anon, authenticated
-  using (is_active or private.is_platform_role(array['admin_certify', 'billing_certify']));
+  using (is_active or private.is_platform_role(array['admin_certivo', 'billing_certivo']));
 
 insert into public.pricing_catalog (action_code, currency, unit_price_minor, is_active)
 values
@@ -175,7 +175,7 @@ grant select, insert, update, delete on public.promo_codes to service_role;
 drop policy if exists promo_codes_select_platform on public.promo_codes;
 create policy promo_codes_select_platform on public.promo_codes
   for select to authenticated
-  using (private.is_platform_role(array['admin_certify', 'billing_certify']));
+  using (private.is_platform_role(array['admin_certivo', 'billing_certivo']));
 
 -- ------------------------------------------------------------
 -- 4. Tenant Wallets & Immutable Credit Ledger
@@ -206,7 +206,7 @@ create policy tenant_wallets_select_member on public.tenant_wallets
   for select to authenticated
   using (
     private.is_tenant_member(tenant_id)
-    or private.is_platform_role(array['admin_certify', 'team_certify', 'billing_certify', 'support_certify'])
+    or private.is_platform_role(array['admin_certivo', 'team_certivo', 'billing_certivo', 'support_certivo'])
   );
 
 create table if not exists public.credit_ledger (
@@ -264,7 +264,7 @@ create policy credit_ledger_select_authorized on public.credit_ledger
   for select to authenticated
   using (
     private.is_tenant_member(tenant_id)
-    or private.is_platform_role(array['admin_certify', 'team_certify', 'billing_certify', 'support_certify'])
+    or private.is_platform_role(array['admin_certivo', 'team_certivo', 'billing_certivo', 'support_certivo'])
   );
 
 -- Auto-create wallet when a tenant is created.
@@ -331,7 +331,7 @@ create policy topup_orders_select_authorized on public.topup_orders
   for select to authenticated
   using (
     private.is_tenant_member(tenant_id, array['owner', 'manager'])
-    or private.is_platform_role(array['admin_certify', 'team_certify', 'billing_certify', 'support_certify'])
+    or private.is_platform_role(array['admin_certivo', 'team_certivo', 'billing_certivo', 'support_certivo'])
   );
 
 create table if not exists public.invoices (
@@ -363,7 +363,7 @@ create policy invoices_select_authorized on public.invoices
   for select to authenticated
   using (
     private.is_tenant_member(tenant_id, array['owner', 'manager'])
-    or private.is_platform_role(array['admin_certify', 'team_certify', 'billing_certify', 'support_certify'])
+    or private.is_platform_role(array['admin_certivo', 'team_certivo', 'billing_certivo', 'support_certivo'])
   );
 
 create table if not exists public.payment_events (
@@ -1012,7 +1012,7 @@ $$;
 revoke all on function public.refund_ledger_entry(uuid, text) from public;
 grant execute on function public.refund_ledger_entry(uuid, text) to service_role;
 
--- 8e. Admin manual wallet adjustment RPC (service_role or admin_certify / billing_certify)
+-- 8e. Admin manual wallet adjustment RPC (service_role or admin_certivo / billing_certivo)
 create or replace function public.admin_adjust_wallet(
   p_tenant_id    uuid,
   p_amount_minor bigint,
@@ -1034,7 +1034,7 @@ declare
   v_new_bal bigint;
   v_id      uuid;
 begin
-  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certify', 'billing_certify']) then
+  if v_role <> 'service_role' and not private.is_platform_role(array['admin_certivo', 'billing_certivo']) then
     raise exception 'not allowed to adjust tenant wallet' using errcode = '42501';
   end if;
   if p_amount_minor is null or p_amount_minor = 0 then
@@ -1141,8 +1141,8 @@ begin
     raise exception 'EMAIL_NOT_CONFIRMED' using errcode = 'P0001';
   end if;
 
-  -- Enforce Free Tier cap (default 3 owned orgs) for regular users; global owners & admin_certify are uncapped.
-  if v_profile.role <> 'owner' and coalesce(v_profile.platform_role, '') <> 'admin_certify' then
+  -- Enforce Free Tier cap (default 3 owned orgs) for regular users; global owners & admin_certivo are uncapped.
+  if v_profile.role <> 'owner' and coalesce(v_profile.platform_role, '') <> 'admin_certivo' then
     select coalesce((ps.value)::integer, 3) into v_max_orgs
     from public.platform_settings ps
     where ps.key = 'max_free_orgs_per_user';

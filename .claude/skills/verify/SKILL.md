@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Verify a change in Certify before committing or asking for review — typecheck (with route types), lint, unit tests, production build, then HTTP smoke checks and Playwright E2E for public pages. Use after editing code in this repo, when asked to "check", "verify", "test", or before a commit/MR.
+description: Verify a change in Certivo before committing or asking for review — typecheck (with route types), lint, unit tests, production build, then HTTP smoke checks and Playwright E2E for public pages. Use after editing code in this repo, when asked to "check", "verify", "test", or before a commit/MR.
 ---
 
 # /verify — memastikan perubahan benar-benar jalan

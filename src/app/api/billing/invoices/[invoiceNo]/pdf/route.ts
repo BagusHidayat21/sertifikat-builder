@@ -42,7 +42,7 @@ export async function GET(
     }
 
     const isPlatformBillingViewer =
-      auth.ctx.platformRole === "admin_certify" || auth.ctx.platformRole === "billing_certify";
+      auth.ctx.platformRole === "admin_certivo" || auth.ctx.platformRole === "billing_certivo";
     if (!isPlatformBillingViewer) {
       const access = await checkTenantAccess(auth.ctx, invoice.tenant_id, ["owner", "manager"]);
       if (!access.ok) return access.response;

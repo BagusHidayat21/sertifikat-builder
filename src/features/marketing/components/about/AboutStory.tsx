@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { aboutStory } from "../../content";
 import { SectionHeading } from "../landing/SectionHeading";
 
-/** Why Certify exists: two problems, then the answer, read top to bottom along a line. */
+/** Why Certivo exists: two problems, then the answer, read top to bottom along a line. */
 export async function AboutStory() {
   const t = await getT();
 

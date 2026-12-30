@@ -1,6 +1,6 @@
-# Blueprint Transformasi Commercial SaaS — Certify
+# Blueprint Transformasi Commercial SaaS — Certivo
 
-Dokumen ini berisi hasil audit teknis codebase Certify saat ini serta arsitektur target, desain skema Supabase (PostgreSQL + RLS + RPC), sistem billing deposit/kredit, retensi penyimpanan 10 tahun, kesiapan internasional (i18n, timezone, locale, multi-currency), pluggable e-Sign, dan milestone implementasi bertahap.
+Dokumen ini berisi hasil audit teknis codebase Certivo saat ini serta arsitektur target, desain skema Supabase (PostgreSQL + RLS + RPC), sistem billing deposit/kredit, retensi penyimpanan 10 tahun, kesiapan internasional (i18n, timezone, locale, multi-currency), pluggable e-Sign, dan milestone implementasi bertahap.
 
 ---
 
@@ -15,7 +15,7 @@ Dokumen ini berisi hasil audit teknis codebase Certify saat ini serta arsitektur
 | **Database & RLS**        | Shared schema + `tenant_id` + RLS aktif di seluruh **10 tabel** (`profiles`, `tenants`, `tenant_members`, `tenant_invites`, `members`, `templates`, `certificates`, `certificate_counters`, `certificate_render_data`, `audit_logs`), helper `private.*` (termasuk isolasi storage M2), serta **6 RPC publik** (`next_certificate_seq`, `tenant_team`, `list_my_certificates`, + 3 RPC scaling di migrasi lokal `20261222010323_audit_scaling_rpcs.sql`). | `supabase/migrations/` (16 file) |
 | **i18n & Timezone (M1)**  | `DEFAULT_LANGUAGE = "en"` dengan deteksi `Accept-Language`, komponen `TimezoneSync` (`ecert-tz`), dan helper format lokal `src/lib/i18n/format.ts` (`formatDate`, `formatDateTime`, `formatNumber`, `formatMoney`). | `src/contexts/language/config.ts`, `src/lib/i18n/` |
 | **RBAC, Audit & Storage (M2)** | Kolom `platform_role`, tabel immutable `public.audit_logs`, portal penerima `/my-certificates`, helper storage per-tenant/profile (`private.can_access_tenant_storage`, `private.can_write_tenant_storage`, `private.can_access_profile_storage`, `private.can_write_profile_storage`), dan endpoint `api/subscription/demo` sudah dihapus. | `supabase/migrations/20261221*.sql`, `src/lib/audit/server.ts` |
-| **Ekstensi Supabase**     | `pg_net` (`0.20.3`) & `pgcrypto` (`1.3`) sudah aktif; `pg_cron` (`1.6.4`), `pgmq` (`1.5.1`), dan `pgtap` tersedia dan siap diaktifkan. | Instance `supabase-certify` |
+| **Ekstensi Supabase**     | `pg_net` (`0.20.3`) & `pgcrypto` (`1.3`) sudah aktif; `pg_cron` (`1.6.4`), `pgmq` (`1.5.1`), dan `pgtap` tersedia dan siap diaktifkan. | Instance `supabase-certivo` |
 | **Certificate Engine**    | Render PNG/PDF vektor (`pdf-lib`), ekspor ZIP tanpa dependensi, bulk email + pelacakan `email_sent_at`, bulk re-render, serta pre-flight hook `beforeIssue?: BeforeIssueCheck`. | `src/features/certificates/generation/generate-single.ts`, `src/features/certificates/hooks/useIssueRun.ts`, `src/features/certificates/generate-helpers.ts` |
 
 ### 1.2 Gap Kritis Menuju Commercial SaaS (Sisa M3–M7)
@@ -64,7 +64,7 @@ erDiagram
 #### A. RBAC 2-Layer & Preferensi Global
 
 - **`public.profiles` (alter):**
-  - `platform_role text null check (platform_role in ('admin_certify', 'team_certify', 'billing_certify', 'support_certify'))`
+  - `platform_role text null check (platform_role in ('admin_certivo', 'team_certivo', 'billing_certivo', 'support_certivo'))`
   - `preferred_locale text not null default 'en'`
   - `timezone text not null default 'UTC'`
   - `welcome_bonus_claimed_at timestamptz null` _(anti-abuse: setiap akun hanya boleh mengklaim bonus onboarding 1x)_
@@ -114,7 +114,7 @@ Kompetitor global sertifikat digital (seperti Certifier, Accredible, Sertifier) 
 
 ##### B.1 Strategi Freemium & Welcome Bonus (Anti-Abuse)
 
-Untuk mempercepat adopsi dan menurunkan friksi pengguna baru (_product-led growth_), Certify menerapkan model **Freemium Permanen + Welcome Bonus**:
+Untuk mempercepat adopsi dan menurunkan friksi pengguna baru (_product-led growth_), Certivo menerapkan model **Freemium Permanen + Welcome Bonus**:
 
 - **Free Tier Permanen (Rp0 / \$0 selamanya):** Daftar akun gratis, buat organisasi, desain & konfigurasi template tanpa batas, impor/kelola data penerima, serta lakukan **live preview akurat 100%** secara gratis sebelum menerbitkan.
 - **Welcome Bonus (Gratis Sertifikat Pertama):** Setiap tenant baru milik pengguna yang baru pertama kali mendaftar otomatis berhak atas saldo uji coba gratis setara **10 sertifikat penuh (tanpa watermark)**:
@@ -172,7 +172,7 @@ Seluruh operasi saldo & penerbitan berjalan di dalam satu transaksi database den
 | `public.check_issue_quote`             | `admin_tenant`, `team_tenant`      | Pre-flight read-only untuk UI Wizard & `beforeIssue`: menghitung `unit_price`, `discount`, `total_cost`, `current_balance`, `sufficient`, `shortfall`.                                                                                                                                                                                                                     |
 | `public.apply_topup_payment`           | `service_role` (Webhook)           | Insert `payment_events` (`ON CONFLICT DO NOTHING`) → lock `topup_orders` & `tenant_wallets FOR UPDATE` → ubah status order ke `paid` → tambah saldo → tulis `credit_ledger` (`topup`) → buat record `invoices` → tulis `audit_logs`.                                                                                                                                       |
 | `public.renew_certificate_retention`   | `admin_tenant`, `team_tenant`      | Lock wallet (`FOR UPDATE`) → validasi seluruh `certificate_id` milik `p_tenant_id` → hitung `count × tarif renew_retention_10y` → potong saldo → tulis `credit_ledger` (`renewal_debit`) → perpanjang `storage_expires_at = GREATEST(storage_expires_at, now()) + interval '10 years'`, `retention_status = 'active'` → tulis `retention_renewals` + `audit_logs`.         |
-| `public.admin_adjust_wallet`           | `admin_certify`, `billing_certify` | Koreksi/refund/manual top-up oleh tim internal dengan alasan wajib → tulis `credit_ledger` (`manual_adjustment`) + `audit_logs`.                                                                                                                                                                                                                                           |
+| `public.admin_adjust_wallet`           | `admin_certivo`, `billing_certivo` | Koreksi/refund/manual top-up oleh tim internal dengan alasan wajib → tulis `credit_ledger` (`manual_adjustment`) + `audit_logs`.                                                                                                                                                                                                                                           |
 | `public.grant_welcome_bonus`           | `admin_tenant`                     | Cek `email_confirmed_at IS NOT NULL` + `profiles.welcome_bonus_claimed_at IS NULL` → lock wallet (`FOR UPDATE`) → baca nominal dari `platform_settings` → kreditkan saldo gratis + tulis `credit_ledger` (`welcome_bonus`) + update `welcome_bonus_claimed_at` + tulis `audit_logs`.                                                                                       |
 | `public.refund_ledger_entry`           | `service_role` / internal server   | Idempotent auto-refund atas `p_original_ledger_id`: cek belum pernah di-refund (`reference_id` unique per refund) → lock wallet (`FOR UPDATE`) → kembalikan penuh `amount_minor` ke `balance_minor` → tulis `credit_ledger` (`refund`) + `audit_logs`.                                                                                                                     |
 
@@ -186,7 +186,7 @@ Seluruh operasi saldo & penerbitan berjalan di dalam satu transaksi database den
 
 ## 4. Matriks RBAC (Platform & Tenant Roles)
 
-| Capability / Resource                                    | `Admin Certify` | `Team Certify` | `Billing Certify` | `Support Certify` |  `Admin Tenant`  |   `Team Tenant`   | `User` (Penerima) |
+| Capability / Resource                                    | `Admin Certivo` | `Team Certivo` | `Billing Certivo` | `Support Certivo` |  `Admin Tenant`  |   `Team Tenant`   | `User` (Penerima) |
 | -------------------------------------------------------- | :-------------: | :------------: | :---------------: | :---------------: | :--------------: | :---------------: | :---------------: |
 | Kelola Staff Platform & Pricing Global                   |       ✅        |       ❌       |        ❌         |        ❌         |        ❌        |        ❌         |        ❌         |
 | Kelola Promo Code & Manual Adjustment Wallet             |       ✅        |       ❌       |        ✅         |        ❌         |        ❌        |        ❌         |        ❌         |
@@ -199,7 +199,7 @@ Seluruh operasi saldo & penerbitan berjalan di dalam satu transaksi database den
 | Hapus Sertifikat / Batch / Penerima                      |       ❌*       |       ❌       |        ❌         |        ❌         | ✅ (Org sendiri) |        ❌         |        ❌         |
 | Portal Penerima (`/my-certificates`) & Verifikasi Publik |       ✅        |       ✅       |        ✅         |        ✅         |        ✅        |        ✅         |   ✅ (Miliknya)   |
 
-_\*`Admin Certify` tidak langsung mengubah data operasional tenant kecuali melalui jalur support yang diaudit di `audit_logs`._
+_\*`Admin Certivo` tidak langsung mengubah data operasional tenant kecuali melalui jalur support yang diaudit di `audit_logs`._
 
 Modul terpusat `src/lib/auth/permissions.ts` akan menjadi _single source of truth_ antara UI, Server Actions, API Routes, dan RLS, ditambah route group `/admin/*` khusus untuk Platform Roles.
 

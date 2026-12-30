@@ -67,10 +67,10 @@ describe("spliceRichText", () => {
       { text: "World", fontWeight: "bold" },
       { text: "!", fontWeight: "normal" },
     ];
-    const next = spliceRichText(spans, 6, 11, "Certify");
+    const next = spliceRichText(spans, 6, 11, "Certivo");
     expect(next).toEqual([
       { text: "Hello ", fontWeight: "normal" },
-      { text: "Certify", fontWeight: "bold" },
+      { text: "Certivo", fontWeight: "bold" },
       { text: "!", fontWeight: "normal" },
     ]);
   });

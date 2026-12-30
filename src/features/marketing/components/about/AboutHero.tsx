@@ -9,7 +9,7 @@ import { specimenLabels, specimenQrSvg } from "../../specimen";
 import { CertificateSpecimen } from "../landing/CertificateSpecimen";
 import { StageNote } from "../landing/StageNote";
 
-/** Top of /about: what Certify believes, next to a certificate that carries its own proof. */
+/** Top of /about: what Certivo believes, next to a certificate that carries its own proof. */
 export async function AboutHero() {
   const t = await getT();
   const qrSvg = await specimenQrSvg();

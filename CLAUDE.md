@@ -1,4 +1,4 @@
-# CLAUDE.md — Certify
+# CLAUDE.md — Certivo
 
 Platform e-certificate multi-tenant: organisasi mengunggah template, mengatur layout (teks/foto/QR) di editor kanvas, menerbitkan sertifikat massal dari data penerima/Excel, mengirim via email, dan publik memverifikasi di `/verify/[...certificate_no]`. Gambaran fitur: [README.md](README.md). Onboarding: [CONTRIBUTING.md](CONTRIBUTING.md). Indeks dokumentasi: [docs/README.md](docs/README.md).
 
@@ -28,7 +28,7 @@ Stack: Next.js 16 (App Router, `src/`, Turbopack), React 19, TypeScript strict, 
 | Ikon PWA           | `pnpm pwa:icons`                                                                                                 |
 | Audit dependency   | `pnpm audit --prod`                                                                                              |
 | Kelola role user   | `pnpm user:role <email> <role>` ([scripts/README.md](scripts/README.md))                                         |
-| DB lokal (Docker)  | `pnpm db:start` / `db:status` / `db:stop`; seed login `owner@certify.local` / `certify-local-dev`                |
+| DB lokal (Docker)  | `pnpm db:start` / `db:status` / `db:stop`; seed login `owner@certivo.local` / `certivo-local-dev`                |
 | Migrasi baru       | `pnpm db:new <nama> < /dev/null` lalu `pnpm db:reset && pnpm db:test && pnpm db:lint`                            |
 | Uji RLS lewat REST | `pnpm test:rls` (18 pemeriksaan; perintah di header skripnya)                                                    |
 
@@ -110,7 +110,7 @@ Aturan lengkap: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Git & deploy
 
-- **Push ke `main` = deploy production otomatis** (`.gitlab-ci.yml`: `build:production` → `deploy:production` → rsync → PM2 reload, `https://certify.web.id`).
+- **Push ke `main` = deploy production otomatis** (`.gitlab-ci.yml`: `build:production` → `deploy:production` → rsync → PM2 reload, `https://certivo.cloud`).
 - **Push ke `staging`** menjalankan `build:staging` dan menyediakan job **`deploy:staging` manual** (`Sertifikat-Dev`, port `3001`, `https://sertifikat.ubig.co.id`).
 - `notify-success` / `notify-failure` mengirim notifikasi Telegram bila variabel CI tersedia. `ecosystem.config.js` memakai `--keepAliveTimeout 65000`.
 - Selalu kerja di branch (`feat/…`, `fix/…`, `security/…`, `refactor/…`, `chore/…`). CI menjalankan `lint`, `typecheck`, dan `test` di branch/MR saat file kode/config berubah.

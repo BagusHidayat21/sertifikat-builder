@@ -47,7 +47,7 @@ export function renderCertificateEmail(input: CertificateEmailInput): string {
   const issueDate = input.issueDate?.trim() || "";
   const expiryDate = input.expiryDate?.trim() || "Seumur hidup";
   const verifyHref = safeHref(input.verifyUrl);
-  const baseUrl = safeHref(input.siteUrl)?.replace(/\/+$/, "") || "https://certify.web.id";
+  const baseUrl = safeHref(input.siteUrl)?.replace(/\/+$/, "") || "https://certivo.cloud";
   const logoUrl = `${baseUrl}/headerdark.png`;
 
   const customMessage = input.customMessage?.trim()
@@ -144,7 +144,7 @@ export function renderCertificateEmail(input: CertificateEmailInput): string {
             <tr>
               <td class="px-main" style="padding:26px 36px 20px 36px;border-bottom:1px solid #E8EEF5;">
                 <a href="${escapeEmailHtml(baseUrl)}" target="_blank" style="text-decoration:none;">
-                  <img src="${escapeEmailHtml(logoUrl)}" width="95" height="32" alt="Certify" style="display:block;border:0;outline:none;text-decoration:none;width:95px;height:32px;" />
+                  <img src="${escapeEmailHtml(logoUrl)}" width="95" height="32" alt="Certivo" style="display:block;border:0;outline:none;text-decoration:none;width:95px;height:32px;" />
                 </a>
               </td>
             </tr>
@@ -173,7 +173,7 @@ export function renderCertificateEmail(input: CertificateEmailInput): string {
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="540" class="email-container" style="width:100%;max-width:540px;">
             <tr>
               <td class="px-main" style="padding:18px 36px 0 36px;font-family:${FONT};font-size:12px;line-height:1.6;color:#627D98;">
-                Email otomatis dari <a href="${escapeEmailHtml(baseUrl)}" target="_blank" style="color:#4A6580;text-decoration:none;font-weight:600;">Certify</a>. Mohon tidak membalas email ini.
+                Email otomatis dari <a href="${escapeEmailHtml(baseUrl)}" target="_blank" style="color:#4A6580;text-decoration:none;font-weight:600;">Certivo</a>. Mohon tidak membalas email ini.
               </td>
             </tr>
           </table>
@@ -206,7 +206,7 @@ export interface TopupReceiptEmailInput {
 }
 
 export function renderTopupReceiptEmail(input: TopupReceiptEmailInput): string {
-  const baseUrl = safeHref(input.siteUrl)?.replace(/\/+$/, "") || "https://certify.web.id";
+  const baseUrl = safeHref(input.siteUrl)?.replace(/\/+$/, "") || "https://certivo.cloud";
   const logoUrl = `${baseUrl}/headerdark.png`;
   const billingHref = safeHref(input.billingUrl);
 
@@ -268,13 +268,13 @@ export function renderTopupReceiptEmail(input: TopupReceiptEmailInput): string {
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" style="width:100%;max-width:560px;background-color:#FFFFFF;border:1px solid #D9E2EC;border-radius:16px;overflow:hidden;">
             <tr>
               <td style="padding:24px 32px;border-bottom:1px solid #E8EEF5;">
-                <img src="${escapeEmailHtml(logoUrl)}" alt="Certify" width="124" style="display:block;border:0;height:auto;" />
+                <img src="${escapeEmailHtml(logoUrl)}" alt="Certivo" width="124" style="display:block;border:0;height:auto;" />
               </td>
             </tr>
             <tr>
               <td style="padding:28px 32px;">
                 <p style="margin:0 0 6px 0;font-family:${FONT};font-size:13px;font-weight:600;color:#4A6580;">
-                  Receipt from Certify
+                  Receipt from Certivo
                 </p>
                 <h1 style="margin:0 0 4px 0;font-family:${FONT};font-size:28px;line-height:1.2;color:#0E2A47;">
                   ${escapeEmailHtml(input.totalLabel)}
@@ -291,7 +291,7 @@ export function renderTopupReceiptEmail(input: TopupReceiptEmailInput): string {
                   Summary
                 </p>
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border:1px solid #D9E2EC;border-radius:10px;overflow:hidden;margin-bottom:16px;">
-                  ${summaryRow(`Certify Credits (${input.creditsQtyLabel} × ${input.unitPriceLabel})`, input.subtotalLabel)}
+                  ${summaryRow(`Certivo Credits (${input.creditsQtyLabel} × ${input.unitPriceLabel})`, input.subtotalLabel)}
                   ${summaryRow("Subtotal", input.subtotalLabel, { borderTop: true })}
                   ${input.discountLabel ? summaryRow("Discount", input.discountLabel, { color: "#0B7A54", borderTop: true }) : ""}
                   ${summaryRow(input.taxLabel || "Tax (0%)", input.taxAmountLabel || input.amountDueLabel, { borderTop: true })}
@@ -315,7 +315,7 @@ export function renderTopupReceiptEmail(input: TopupReceiptEmailInput): string {
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" style="width:100%;max-width:560px;">
             <tr>
               <td style="padding:16px 32px 0 32px;font-family:${FONT};font-size:12px;color:#627D98;">
-                PT Universal Big Data · certify.web.id
+                PT Universal Big Data · Certivo
               </td>
             </tr>
           </table>
@@ -341,13 +341,13 @@ export function renderRetentionReminderEmail(input: RetentionReminderEmailInput)
   text: string;
 } {
   const safeActionHref = safeHref(input.actionUrl);
-  const baseUrl = safeHref(input.siteUrl)?.replace(/\/+$/, "") || "https://certify.web.id";
+  const baseUrl = safeHref(input.siteUrl)?.replace(/\/+$/, "") || "https://certivo.cloud";
   const logoUrl = `${baseUrl}/headerdark.png`;
   const heading =
     input.stage === "expired"
       ? "Certificate storage retention expired"
       : `Certificate storage expires in ${input.stage}`;
-  const subject = `[Certify] ${heading} (${input.certificateCount})`;
+  const subject = `[Certivo] ${heading} (${input.certificateCount})`;
   const message = `${input.certificateCount} certificate(s) in ${input.tenantName} reached the ${input.stage} storage retention notice. Renew for another 10 years to keep files active.`;
   const buttonHtml = safeActionHref
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0 0;"><tr><td align="center" bgcolor="#0F6FD1" style="background-color:#0F6FD1;border-radius:10px;"><a href="${escapeEmailHtml(safeActionHref)}" target="_blank" style="display:inline-block;padding:11px 22px;font-family:${FONT};font-size:14px;font-weight:600;color:#FFFFFF;text-decoration:none;">Review certificates</a></td></tr></table>`
@@ -360,7 +360,7 @@ export function renderRetentionReminderEmail(input: RetentionReminderEmailInput)
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#F4F7FB" style="background-color:#F4F7FB;padding:32px 12px;">
       <tr><td align="center">
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" style="width:100%;max-width:560px;background-color:#FFFFFF;border:1px solid #D9E2EC;border-radius:16px;overflow:hidden;">
-          <tr><td style="padding:24px 32px;border-bottom:1px solid #E8EEF5;"><img src="${escapeEmailHtml(logoUrl)}" alt="Certify" width="124" style="display:block;border:0;height:auto;" /></td></tr>
+          <tr><td style="padding:24px 32px;border-bottom:1px solid #E8EEF5;"><img src="${escapeEmailHtml(logoUrl)}" alt="Certivo" width="124" style="display:block;border:0;height:auto;" /></td></tr>
           <tr><td style="padding:28px 32px;">
             <h1 style="margin:0 0 12px 0;font-family:${FONT};font-size:20px;line-height:1.3;color:#0E2A47;">${escapeEmailHtml(heading)}</h1>
             <p style="margin:0;font-family:${FONT};font-size:14px;line-height:1.6;color:#334E68;">${escapeEmailHtml(message)}</p>

@@ -36,7 +36,7 @@ Next.js 16 berbeda dari data latih. Sebelum memakai API Next, baca bagiannya di 
 - Setiap halaman publik mengekspor `metadata` atau `generateMetadata`.
 - `generateMetadata` memakai fungsi DAL yang sama dengan halaman (sudah di-`cache()`, jadi query tidak dobel).
 - Data orang (sertifikat, peserta) → `robots: { index: false, follow: false }`. Jangan menambah path itu ke Disallow `robots.ts`.
-- Judul cukup bagian khususnya; template judul ada di root layout (`%s | Certify`). Teks metadata lewat `getT()` (lihat `.claude/rules/i18n.md`).
+- Judul cukup bagian khususnya; template judul ada di root layout (`%s | Certivo`). Teks metadata lewat `getT()` (lihat `.claude/rules/i18n.md`).
 
 ## Status & navigasi
 

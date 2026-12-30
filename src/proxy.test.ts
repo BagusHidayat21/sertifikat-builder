@@ -3,12 +3,12 @@ import { hasSupabaseSessionCookie } from "./proxy";
 
 describe("hasSupabaseSessionCookie", () => {
   it("detects single and chunked Supabase session cookies", () => {
-    expect(hasSupabaseSessionCookie([{ name: "sb-certify-auth-token" }])).toBe(true);
+    expect(hasSupabaseSessionCookie([{ name: "sb-certivo-auth-token" }])).toBe(true);
     expect(
       hasSupabaseSessionCookie([
         { name: "ecert-language" },
-        { name: "sb-certify-auth-token.0" },
-        { name: "sb-certify-auth-token.1" },
+        { name: "sb-certivo-auth-token.0" },
+        { name: "sb-certivo-auth-token.1" },
       ]),
     ).toBe(true);
   });
@@ -18,8 +18,8 @@ describe("hasSupabaseSessionCookie", () => {
     expect(
       hasSupabaseSessionCookie([
         { name: "ecert-language" },
-        { name: "sb-certify-auth-token-code-verifier" },
-        { name: "sb-certify-auth-token-user" },
+        { name: "sb-certivo-auth-token-code-verifier" },
+        { name: "sb-certivo-auth-token-user" },
       ]),
     ).toBe(false);
   });

@@ -8,7 +8,7 @@ select plan(16);
 insert into auth.users (id, email, email_confirmed_at) values
   ('10000000-0000-4000-8000-000000000001', 'owner-a@test.local', now()),
   ('10000000-0000-4000-8000-000000000002', 'owner-b@test.local', now()),
-  ('10000000-0000-4000-8000-000000000003', 'admin@certify.local', now()),
+  ('10000000-0000-4000-8000-000000000003', 'admin@certivo.local', now()),
   ('10000000-0000-4000-8000-000000000004', 'recipient@test.local', now()),
   ('10000000-0000-4000-8000-000000000005', 'unconfirmed@test.local', null);
 
@@ -16,7 +16,7 @@ update public.profiles set role = 'owner' where id in (
   '10000000-0000-4000-8000-000000000001',
   '10000000-0000-4000-8000-000000000002'
 );
-update public.profiles set platform_role = 'admin_certify' where id = '10000000-0000-4000-8000-000000000003';
+update public.profiles set platform_role = 'admin_certivo' where id = '10000000-0000-4000-8000-000000000003';
 
 insert into public.tenants (id, name, slug, owner_user_id, is_suspended, billing_currency) values
   ('20000000-0000-4000-8000-00000000000a', 'Org A', 'org-a', '10000000-0000-4000-8000-000000000001', false, 'USD'),

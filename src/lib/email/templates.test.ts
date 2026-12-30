@@ -16,15 +16,15 @@ describe("email templates", () => {
       certificateType: "Pelatihan",
       issueDate: "21 Des 2026",
       expiryDate: "21 Des 2027",
-      verifyUrl: "https://certify.web.id/cek/UBIG-001",
+      verifyUrl: "https://certivo.cloud/cek/UBIG-001",
       hasScoreAttachment: true,
     });
 
     expect(html).toContain("Halo Azzam &lt;Dev&gt;,");
-    expect(html).toContain("https://certify.web.id/headerdark.png");
+    expect(html).toContain("https://certivo.cloud/headerdark.png");
     expect(html).not.toContain("<Dev>");
     expect(html).toContain("UBIG-001");
-    expect(html).toContain("https://certify.web.id/cek/UBIG-001");
+    expect(html).toContain("https://certivo.cloud/cek/UBIG-001");
     expect(html).toContain("Verifikasi sertifikat");
     expect(html).toContain("lembar nilai terlampir");
   });

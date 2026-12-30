@@ -80,9 +80,9 @@ export function sampleNumbers(
   };
 }
 
-/** Public verification URL for a certificate code (certificate_no or check_number). */
+/** Public verification URL for a certificate code (prefers globally-unique `check_number`). */
 export function buildVerifyUrl(code: string): string {
-  return `${certificateOrigin()}/cek/${code.split("/").map(encodeURIComponent).join("/")}`;
+  return `${certificateOrigin()}/verify/${code.split("/").map(encodeURIComponent).join("/")}`;
 }
 
 /**

@@ -91,7 +91,7 @@ describe("recipientValues", () => {
     expect(values?.memberName).toBe("Aretha Damayanthi");
     expect(values?.final.certificate_no).toBe("SERKOM/UBIG/VGD/041/2026");
     expect(values?.numberingVars.registration_no).toBe("REG-UBIG/VGD/2026/041");
-    expect(values?.numberingVars.verify_url).toMatch(/\/cek\/ABC1234567$/);
+    expect(values?.numberingVars.verify_url).toMatch(/\/verify\/ABC1234567$/);
     expect(values?.excelRowData?.["Kode 1"]).toBe("J.62GIM00.002.2");
     expect(values?.scoreData).toEqual({ nilai: "92", prestasi: "SANGAT BAIK" });
   });
@@ -105,13 +105,13 @@ describe("recipientValues", () => {
       {
         certificateNo: "SERKOM/UBIG/RPL/002/2026",
         checkNumber: "",
-        verifyUrl: "https://example.test/cek/contoh",
+        verifyUrl: "https://example.test/verify/contoh",
         variables: { registration_no: "REG-UBIG/2026/002" },
       },
       0,
     );
     expect(values?.final.certificate_no).toBe("SERKOM/UBIG/RPL/002/2026");
     expect(values?.numberingVars.registration_no).toBe("REG-UBIG/2026/002");
-    expect(values?.numberingVars.verify_url).toMatch(/\/cek\/SERKOM\/UBIG\/RPL\/002\/2026$/);
+    expect(values?.numberingVars.verify_url).toMatch(/\/verify\/SERKOM\/UBIG\/RPL\/002\/2026$/);
   });
 });

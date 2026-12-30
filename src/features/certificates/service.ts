@@ -92,20 +92,18 @@ export async function generateCertificateNumber(
   return allocateAtomicNumber(scope, {
     nextSeq: rpcNextSeq,
     exists: async (candidate) => {
-      const { data } = await supabaseClient
-        .from("certificates")
-        .select("id")
-        .eq("certificate_no", candidate)
-        .limit(1);
+      let query = supabaseClient.from("certificates").select("id").eq("certificate_no", candidate);
+      if (tenantId) query = query.eq("tenant_id", tenantId);
+      const { data } = await query.limit(1);
       return Boolean(data && data.length > 0);
     },
     legacyMaxSeq: async () => {
-      const { data, error } = await supabaseClient
+      let query = supabaseClient
         .from("certificates")
         .select("certificate_no")
-        .like("certificate_no", `${likePrefix}%`)
-        .order("certificate_no", { ascending: false })
-        .limit(1);
+        .like("certificate_no", `${likePrefix}%`);
+      if (tenantId) query = query.eq("tenant_id", tenantId);
+      const { data, error } = await query.order("certificate_no", { ascending: false }).limit(1);
       if (error || !data || data.length === 0) return 0;
       return parseLegacySequence(data[0].certificate_no, prefix, tenantCode);
     },

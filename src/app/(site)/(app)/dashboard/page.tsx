@@ -51,6 +51,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       recentCertificates = result.items.slice(0, 3).map((cert) => ({
         id: cert.id,
         certificateNo: cert.certificate_no,
+        checkNumber: cert.check_number ?? null,
         title: cert.category || cert.template_name || cert.certificate_no,
         tenantName: cert.tenant_name,
         issueDate: cert.issue_date,

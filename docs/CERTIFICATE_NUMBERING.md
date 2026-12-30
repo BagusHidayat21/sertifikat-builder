@@ -2,7 +2,7 @@
 
 Template bisa mencetak nomor sertifikat otomatis, beserta QR code dan link ke halaman publik `/verify/<kode>` untuk memeriksa keaslian. Aturannya disimpan di `templates.layout_config.numbering`, dan nomor urutnya diambil dari database secara atomik lewat `next_certificate_seq()` ([migrasi certificates](../supabase/migrations/20261202102034_certificates.sql)). Untuk alokasi massal, RPC `allocate_certificate_seq_batch()` sudah disiapkan lokal ([migrasi audit_scaling_rpcs](../supabase/migrations/20261222010323_audit_scaling_rpcs.sql), menunggu verifikasi Docker & penerapan ke server). Template tanpa konfigurasi kustom dapat memakai pola bawaan dari [default-numbering.ts](../src/features/certificates/default-numbering.ts).
 
-> **Catatan transisi rute:** `buildVerifyUrl()` di [numbering.ts](../src/features/certificates/numbering.ts#L84-L86) saat ini masih menghasilkan URL `/cek/<kode>`; rute lama tersebut otomatis 308-redirect ke `/verify/<kode>`.
+> **Catatan rute:** `buildVerifyUrl()` di [numbering.ts](../src/features/certificates/numbering.ts#L83-L86) menghasilkan URL kanonis `/verify/<check_number>`. Rute lama `/cek/<kode>` tetap di-redirect permanen (308) ke `/verify/<kode>`.
 
 ## Konfigurasi
 
@@ -31,12 +31,12 @@ Template bisa mencetak nomor sertifikat otomatis, beserta QR code dan link ke ha
 
 Variabel ini dipakai di teks layer (`{nama}`) dan **tidak perlu** ada di Excel:
 
-| Variabel             | Isi                                                               |
-| -------------------- | ----------------------------------------------------------------- |
-| `{check_number}`     | Hasil `checkNumber`                                               |
-| `{verify_url}`       | `NEXT_PUBLIC_APP_URL` + `/verify/<check_number atau certificate_no>` (saat ini `numbering.ts` masih emit `/cek/...` yang di-redirect 308) |
-| `{nama_kapital}`     | Nama penerima dalam huruf kapital                                 |
-| kunci di `variables` | Hasil polanya, misalnya `{registration_no}`                       |
+| Variabel             | Isi                                                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `{check_number}`     | Hasil `checkNumber`                                                                                                    |
+| `{verify_url}`       | `NEXT_PUBLIC_APP_URL` + `/verify/<check_number>` (unik global, selalu di-generate otomatis termasuk untuk impor Excel) |
+| `{nama_kapital}`     | Nama penerima dalam huruf kapital                                                                                      |
+| kunci di `variables` | Hasil polanya, misalnya `{registration_no}`                                                                            |
 
 QR layer dengan `qrData: "{{CERTIFICATE_URL}}"` berisi URL yang sama dengan `{verify_url}`.
 
@@ -51,10 +51,12 @@ on conflict (scope) do update set last_value = excluded.last_value;
 
 ## Batasan
 
-- `check_number` unik **di seluruh database** (`/verify/<kode>` tidak tahu tenant). Bila tenant lain juga memakai kode pendek, beri awalan, misalnya `"checkNumber": "ABC{SEQ:4}"`.
-- **Jangan pakai kode berurutan di `checkNumber`** (`{SEQ:3}` → 001, 002, …): siapa pun bisa mengetik `/verify/002` dan membuka sertifikat orang lain yang `is_public`. Dengan `{RAND:10}`, link dan QR tidak bisa ditebak. Tanpa `checkNumber`, link memakai nomor sertifikat lengkap, yang berurutan juga.
-- Kode acak melindungi **link/QR**, bukan **nomor sertifikat**. `/verify/<nomor sertifikat lengkap>` dan halaman `/search` (cari nama atau nomor) tetap bisa dipakai siapa saja, karena itu cara memeriksa sertifikat kertas dengan mengetik nomornya. Sertifikat yang tidak boleh ditemukan publik harus `is_public = false`.
-- Alamat dasar link berasal dari `NEXT_PUBLIC_APP_URL`; nilainya ikut tercetak dan masuk QR. Dengan `https://certify.ubig.web.id` link menjadi `https://certify.ubig.web.id/verify/VSDFFESZV3` (44 karakter; `/cek/...` yang tercetak sebelumnya tetap diarahkan 308). Nilainya tertanam saat build, jadi sertifikat yang sudah dicetak tidak berubah bila domain ganti.
+- **`certificate_no` unik per organisasi (`UNIQUE (tenant_id, certificate_no)`)**, bukan global ([migrasi 20261230020000](../supabase/migrations/20261230020000_tenant_scoped_certificate_no_and_check_number.sql)). Dua organisasi boleh mengimpor nomor manusia yang sama (mis. `001/SK/2026`) tanpa saling bentrok; duplikat di dalam organisasi yang sama tetap ditolak.
+- **`check_number` wajib (`NOT NULL`) dan unik di seluruh database.** Generator penerbitan, mutasi `createCertificate`, dan trigger `BEFORE INSERT` selalu mengisi `check_number` acak 10 karakter bila tidak diberikan — termasuk saat `certificate_no` diimpor manual dari Excel.
+- **Disambiguasi `/search` & `/verify`:** pencarian dan URL `/verify/<kode>` mencocokkan `check_number` lebih dulu (selalu unik 1 sertifikat). Bila pengunjung mengetik `certificate_no` manusia yang dipakai oleh lebih dari satu organisasi, `/verify/<nomor>` mengarahkan ke `/search?q=<nomor>` dan menampilkan daftar organisasi penerbit; setiap kartu membuka `/verify/<check_number>` unik miliknya.
+- **Jangan pakai kode berurutan di `checkNumber`** (`{SEQ:3}` → 001, 002, …): siapa pun bisa mengetik `/verify/002` dan membuka sertifikat orang lain yang `is_public`. Dengan `{RAND:10}`, link dan QR tidak bisa ditebak.
+- Kode acak melindungi **link/QR**, bukan **nomor sertifikat**. `/verify/<nomor sertifikat lengkap>` dan halaman `/search` tetap bisa dipakai siapa saja untuk memeriksa sertifikat kertas dengan mengetik nomornya. Sertifikat yang tidak boleh ditemukan publik harus `is_public = false`.
+- Alamat dasar link berasal dari `NEXT_PUBLIC_APP_URL`; nilainya ikut tercetak dan masuk QR. Dengan `https://certivo.cloud` link menjadi `https://certivo.cloud/verify/VSDFFESZV3` (`/cek/...` yang tercetak sebelumnya tetap diarahkan 308). Nilainya tertanam saat build, jadi sertifikat yang sudah dicetak tidak berubah bila domain ganti.
 
 ## Template PT Universal Big Data
 

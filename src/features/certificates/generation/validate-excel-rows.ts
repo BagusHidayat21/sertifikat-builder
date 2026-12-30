@@ -27,6 +27,7 @@ export function prepareExcelRows(
   );
   const fallbackIssue = params.certificateData?.issue_date || "";
   const fallbackExpiry = params.certificateData?.expired_date || "";
+  const seenNumbers = new Map<string, number>();
 
   (params.excelData ?? []).forEach((row, index) => {
     const at = (key: string, vars: Record<string, string> = {}) => {
@@ -41,6 +42,21 @@ export function prepareExcelRows(
       return;
     }
     const rowProblems: string[] = [];
+    const manualNo = text("certificate_no") || text("cert_no");
+    if (manualNo) {
+      const firstRow = seenNumbers.get(manualNo);
+      if (firstRow !== undefined) {
+        rowProblems.push(
+          at("certGenerate.rowDuplicateNumber", {
+            name,
+            number: manualNo,
+            firstRow: String(firstRow),
+          }),
+        );
+      } else {
+        seenNumbers.set(manualNo, index + 1);
+      }
+    }
     for (const [, column] of requiredColumns) {
       if (!String(row[column] ?? "").trim()) {
         rowProblems.push(at("certGenerate.rowColumnEmpty", { name, column }));

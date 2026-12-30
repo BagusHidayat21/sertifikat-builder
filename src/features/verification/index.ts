@@ -4,4 +4,10 @@
  */
 export { CertificateCheck } from "./components/CertificateCheck";
 export { CertificateNotFound } from "./components/CertificateNotFound";
-export { checkPath, formatCertificateDate, imageSrc, isCertificateExpired } from "./service";
+export {
+  certificateVerifyCode,
+  checkPath,
+  formatCertificateDate,
+  imageSrc,
+  isCertificateExpired,
+} from "./service";

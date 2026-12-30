@@ -45,7 +45,7 @@ export default async function MyCertificatesPage() {
 
   const viewItems: MyCertificateItem[] = result.items.map((cert) => {
     const validity = certificateValidity(cert.expired_date, today);
-    const verifyPath = checkPath(cert.certificate_no);
+    const verifyPath = checkPath(cert.check_number || cert.certificate_no);
     return {
       id: cert.id,
       certificateNo: cert.certificate_no,

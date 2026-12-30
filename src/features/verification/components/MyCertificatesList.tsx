@@ -1,15 +1,14 @@
 "use client";
 
-import type { Route } from "next";
-import Image from "next/image";
-import Link from "next/link";
-import { Award, Check, Download, ExternalLink, Link2, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useViewMode, ViewModeToggle } from "@/components/app/ViewModeToggle";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
-import { useDebounce } from "@/hooks/useDebounce";
+import { CLIENT_SEARCH_DEBOUNCE_MS, useDebounce } from "@/hooks/useDebounce";
+import { MyCertificatesItems } from "./MyCertificatesItems";
 import { cn } from "@/lib/utils";
 
 export interface MyCertificateItem {
@@ -41,8 +40,9 @@ interface MyCertificatesListProps {
 export function MyCertificatesList({ items }: MyCertificatesListProps) {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
-  const debouncedQuery = useDebounce(query, 150);
+  const debouncedQuery = useDebounce(query, CLIENT_SEARCH_DEBOUNCE_MS);
   const [status, setStatus] = useState<StatusFilter>("all");
+  const [viewMode, setViewMode] = useViewMode("my-certificates", "card");
   const { isCopied, copy } = useCopyToClipboard(2000);
 
   const counts = useMemo(() => {
@@ -137,35 +137,41 @@ export function MyCertificatesList({ items }: MyCertificatesListProps) {
           )}
         </div>
 
-        <div
-          className="flex flex-wrap items-center gap-1.5"
-          role="group"
-          aria-label={t("app.myCerts.filterAll")}
-        >
-          {filterOptions.map((opt) => {
-            const active = status === opt.key;
-            return (
-              <button
-                key={opt.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setStatus(opt.key)}
-                className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
-                  active
-                    ? "border-brand-strong bg-brand-strong text-on-brand"
-                    : "border-line bg-paper text-ink-soft hover:bg-surface hover:text-ink",
-                )}
-              >
-                <span>{opt.label}</span>
-                <span
-                  className={cn("tabular-nums", active ? "text-on-brand/85" : "text-ink-soft/80")}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="group"
+            aria-label={t("app.myCerts.filterAll")}
+          >
+            {filterOptions.map((opt) => {
+              const active = status === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setStatus(opt.key)}
+                  className={cn(
+                    "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                    active
+                      ? "border-brand-strong bg-brand-strong text-on-brand"
+                      : "border-line bg-paper text-ink-soft hover:bg-surface hover:text-ink",
+                  )}
                 >
-                  {opt.count}
-                </span>
-              </button>
-            );
-          })}
+                  <span>{opt.label}</span>
+                  <span
+                    className={cn(
+                      "tabular-nums",
+                      active ? "text-on-brand/85" : "text-ink-soft/80",
+                    )}
+                  >
+                    {opt.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <ViewModeToggle mode={viewMode} onChange={setViewMode} />
         </div>
       </div>
 
@@ -185,96 +191,12 @@ export function MyCertificatesList({ items }: MyCertificatesListProps) {
           </button>
         </section>
       ) : (
-        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {filtered.map((item) => {
-            const copied = isCopied(item.id);
-            return (
-              <li
-                key={item.id}
-                className="flex flex-col overflow-hidden rounded-2xl border border-line bg-paper"
-              >
-                <div className="flex flex-1 gap-4 p-4">
-                  <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-line bg-surface">
-                    {item.thumbUrl ? (
-                      <Image
-                        src={item.thumbUrl}
-                        alt={item.certificateNo}
-                        fill
-                        sizes="112px"
-                        unoptimized
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="grid size-full place-items-center text-ink-soft">
-                        <Award className="size-5" aria-hidden="true" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                          item.expired
-                            ? "bg-danger/10 text-danger"
-                            : "bg-verified/10 text-verified",
-                        )}
-                      >
-                        {t(item.expired ? "app.myCerts.expired" : "app.myCerts.valid")}
-                      </span>
-                      {item.tenantName && (
-                        <span className="truncate text-xs text-ink-soft">{item.tenantName}</span>
-                      )}
-                    </div>
-                    <h2 className="mt-1.5 truncate text-sm font-semibold text-ink">{item.title}</h2>
-                    <p className="mt-0.5 truncate font-mono text-xs text-ink-soft">
-                      {item.certificateNo}
-                    </p>
-                    <p className="mt-1 text-xs text-ink-soft">
-                      {item.issuedLabel && t("app.myCerts.issued", { date: item.issuedLabel })}
-                      {item.issuedLabel && " · "}
-                      {item.expiryLabel
-                        ? t("app.myCerts.expires", { date: item.expiryLabel })
-                        : t("app.myCerts.permanent")}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 border-t border-line bg-surface/50 px-4 py-2.5">
-                  <Link
-                    href={item.verifyPath as Route}
-                    className={buttonStyles({ variant: "secondary", size: "sm" })}
-                  >
-                    <ExternalLink aria-hidden="true" />
-                    {t("app.myCerts.view")}
-                  </Link>
-                  {item.pdfHref && (
-                    <a
-                      href={item.pdfHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={buttonStyles({ variant: "ghost", size: "sm" })}
-                    >
-                      <Download aria-hidden="true" />
-                      {t("app.myCerts.downloadPdf")}
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyLink(item)}
-                    className={buttonStyles({
-                      variant: "ghost",
-                      size: "sm",
-                      className: cn("ml-auto", copied && "text-verified hover:text-verified"),
-                    })}
-                  >
-                    {copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
-                    {t(copied ? "app.myCerts.linkCopied" : "app.myCerts.copyLink")}
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <MyCertificatesItems
+          items={filtered}
+          mode={viewMode}
+          isCopied={isCopied}
+          onCopy={(item) => void handleCopyLink(item)}
+        />
       )}
     </div>
   );

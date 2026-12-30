@@ -1,8 +1,8 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { cn } from "@/lib/utils";
 
 interface CopyTextButtonProps {
@@ -19,25 +19,12 @@ export function CopyTextButton({
   copiedAnnouncement,
   failedAnnouncement,
 }: CopyTextButtonProps) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+  const { isCopied, copy } = useCopyToClipboard(2000);
+  const copied = isCopied();
 
   async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error(failedAnnouncement);
-    }
+    const ok = await copy(value);
+    if (!ok) toast.error(failedAnnouncement);
   }
 
   return (

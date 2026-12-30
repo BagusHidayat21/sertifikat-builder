@@ -94,7 +94,7 @@ export function PrintSettingsSection({
         type="button"
         onClick={onCalibration}
         disabled={calibrating}
-        className={cn(buttonStyles({ variant: "secondary", size: "sm" }), "w-full")}
+        className={buttonStyles({ variant: "secondary", size: "sm" })}
       >
         {calibrating ? (
           <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />

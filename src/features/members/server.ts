@@ -46,7 +46,7 @@ export const listRecipients = cache(
 
     return {
       total: count ?? 0,
-      rows: (data ?? []).map((row) => mapRecipientRow(row as unknown as Record<string, unknown>)),
+      rows: (data ?? []).map(mapRecipientRow),
     };
   },
 );

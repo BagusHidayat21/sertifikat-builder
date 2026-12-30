@@ -7,7 +7,12 @@ import { generatePairedXIDFilenames } from "@/lib/utils/generate-xid";
 import { autoPopulatePrestasi } from "@/lib/utils/score-predicates";
 import { usesLegacyAdjustments, type TemplateLayoutConfig } from "@/types/template-layout";
 import { type BatchGenerateContext, isBatchFatal } from "../generate-helpers";
-import { createCertificate } from "../mutations";
+import {
+  createCertificate,
+  DuplicateCertificateNumberError,
+  InsufficientCreditsError,
+  PromoInvalidError,
+} from "../mutations";
 import type { CreateCertificateData } from "../types";
 import {
   allocateCertificateNumbers,
@@ -70,7 +75,7 @@ export async function generateSingleCertificate(input: GenerateSingleInput) {
 
   const manualNo = certData.certificate_no?.trim();
   if (manualNo && batchContext?.existingNumbers?.has(manualNo)) {
-    throw new Error(`[Database Phase] Error: Certificate with number ${manualNo} already exists`);
+    throw new DuplicateCertificateNumberError(manualNo);
   }
 
   let numbered: AllocatedNumbers | null = null;
@@ -102,11 +107,11 @@ export async function generateSingleCertificate(input: GenerateSingleInput) {
     expired_date: finalExpiredDate || certData.expired_date,
   };
 
-  const checkNumber = numbered?.checkNumber;
-  const verifyUrl = buildVerifyUrl(checkNumber || finalCertData.certificate_no || "");
+  const checkNumber = numbered?.checkNumber?.trim() || randomCode(10);
+  const verifyUrl = buildVerifyUrl(checkNumber);
   const numberingVars: Record<string, string> = {
     ...(numbered?.variables ?? {}),
-    check_number: checkNumber ?? "",
+    check_number: checkNumber,
     verify_url: verifyUrl,
     nama_kapital: (member.name || "").toLocaleUpperCase("id-ID"),
   };
@@ -274,8 +279,13 @@ export async function generateSingleCertificate(input: GenerateSingleInput) {
       skipRoleCheck: batchContext?.skipRoleCheck,
       skipDuplicateCheck: true,
       minimalReturn: true,
+      idempotencyKey: `${tenantId}:${xid}`,
+      promoCode: batchContext?.promoCode,
     });
   } catch (dbErr) {
+    if (dbErr instanceof InsufficientCreditsError || dbErr instanceof PromoInvalidError) {
+      throw dbErr;
+    }
     throw new Error(`[Database Phase] ${String(dbErr)}`);
   }
 

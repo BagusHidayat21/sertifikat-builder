@@ -1,6 +1,6 @@
-# Pedoman Next.js 16 untuk Certify
+# Pedoman Next.js 16 untuk Certivo
 
-Dokumen ini menerjemahkan best practice Next.js 16 ke kondisi nyata Certify. Rujukan utama selalu **dokumentasi yang ikut terpasang** di `node_modules/next/dist/docs/` (versi persis yang dipakai proyek). Kalau dokumen ini dan docs bawaan berbeda, docs bawaan yang benar; perbarui dokumen ini.
+Dokumen ini menerjemahkan best practice Next.js 16 ke kondisi nyata Certivo. Rujukan utama selalu **dokumentasi yang ikut terpasang** di `node_modules/next/dist/docs/` (versi persis yang dipakai proyek). Kalau dokumen ini dan docs bawaan berbeda, docs bawaan yang benar; perbarui dokumen ini.
 
 | Topik                       | Docs bawaan                                                                                                    |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -92,7 +92,7 @@ export default async function Page({ params, searchParams }: PageProps<"/tenants
 
 ## 5. Metadata & SEO
 
-- Judul halaman: `export const metadata` (statis) atau `generateMetadata` (dinamis). Template judul dan `metadataBase` ada di root layout masing-masing (`src/app/(site)/layout.tsx`: `%s | Certify`, teks lewat `getT()`). `metadataBase` berasal dari `NEXT_PUBLIC_APP_URL` lewat `getSiteUrl()`.
+- Judul halaman: `export const metadata` (statis) atau `generateMetadata` (dinamis). Template judul dan `metadataBase` ada di root layout masing-masing (`src/app/(site)/layout.tsx`: `%s | Certivo`, teks lewat `getT()`). `metadataBase` berasal dari `NEXT_PUBLIC_APP_URL` lewat `getSiteUrl()`.
 - **Dilarang** mengatur `document.title` (apalagi berulang dengan `setTimeout`). Sisa kode lama di halaman dashboard dibersihkan bertahap.
 - Halaman yang menampilkan data orang (`/verify`, `/cek` & `/certificate` yang di-redirect 308): `robots: { index: false, follow: false }`. Jangan masukkan ke `robots.txt` Disallow, karena URL yang di-_disallow_ masih bisa terindeks dari tautan luar dan crawler tidak pernah melihat `noindex`.
 - `src/app/robots.ts` dan `src/app/sitemap.ts` hanya memuat halaman publik statis.

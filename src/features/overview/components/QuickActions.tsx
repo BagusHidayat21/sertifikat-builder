@@ -12,17 +12,17 @@ export async function QuickActions({ slug, canDesign }: { slug: string; canDesig
   const t = await getT();
 
   return (
-    <Panel id="quick-title" title={t("app.quick.title")} flush>
-      <ul className="divide-y divide-line border-t border-line">
+    <Panel id="quick-title" title={t("app.quick.title")} flush className="h-full">
+      <ul className="flex h-full flex-col divide-y divide-line border-t border-line">
         {quickActions
           .filter((action) => canDesign || !action.designOnly)
           .map((action) => {
             const Icon = icons[action.icon];
             return (
-              <li key={action.segment}>
+              <li key={action.segment} className="flex flex-1">
                 <Link
                   href={orgHref(slug, action.segment)}
-                  className="group flex items-center gap-3.5 px-5 py-3 transition-colors hover:bg-surface/70"
+                  className="group flex w-full items-center gap-3.5 px-5 py-3.5 transition-colors hover:bg-surface/70"
                 >
                   <span
                     aria-hidden="true"

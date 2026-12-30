@@ -1,6 +1,6 @@
 ---
 name: db-migration
-description: Write and test a new Certify database migration with the Supabase CLI (supabase/migrations) — create the file with `pnpm db:new`, follow the schema conventions (RLS, explicit grants, private helpers, naming), add pgTAP attack tests, verify on the local stack with db:reset/db:test/db:lint, and update docs and types. Use for any schema, policy, trigger, function, grant or storage bucket change. Never applies anything to a hosted/self-hosted server.
+description: Write and test a new Certivo database migration with the Supabase CLI (supabase/migrations) — create the file with `pnpm db:new`, follow the schema conventions (RLS, explicit grants, private helpers, naming), add pgTAP attack tests, verify on the local stack with db:reset/db:test/db:lint, and update docs and types. Use for any schema, policy, trigger, function, grant or storage bucket change. Never applies anything to a hosted/self-hosted server.
 ---
 
 # /db-migration — migrasi database

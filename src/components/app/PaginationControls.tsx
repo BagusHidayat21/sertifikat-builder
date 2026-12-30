@@ -3,8 +3,11 @@
 import type { Route } from "next";
 import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useId, useState } from "react";
+import { useId } from "react";
 import { PAGE_SIZE_OPTIONS, withParams } from "@/lib/utils/list-params";
+
+const selectCls =
+  "h-8 cursor-pointer appearance-none rounded-lg border border-line bg-paper pl-2 pr-6 text-xs font-medium tabular-nums text-ink transition-colors hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
 
 interface RowsPerPageSelectProps {
   path: string;
@@ -12,6 +15,8 @@ interface RowsPerPageSelectProps {
   params: Record<string, string | undefined>;
   label: string;
   ariaLabel: string;
+  /** Hide visible text label for tight single-row mobile footers. */
+  compact?: boolean;
 }
 
 /** Dropdown to switch rows per page (10 / 25 / 50 / 100) and reset to page 1. */
@@ -21,15 +26,18 @@ export function RowsPerPageSelect({
   params,
   label,
   ariaLabel,
+  compact = false,
 }: RowsPerPageSelectProps) {
   const router = useRouter();
   const id = useId();
 
   return (
-    <div className="flex items-center gap-1.5">
-      <label htmlFor={id} className="whitespace-nowrap text-xs font-medium text-ink-soft">
-        {label}
-      </label>
+    <div className="flex shrink-0 items-center gap-1.5">
+      {!compact && (
+        <label htmlFor={id} className="whitespace-nowrap text-xs font-medium text-ink-soft">
+          {label}
+        </label>
+      )}
       <div className="relative inline-flex items-center">
         <select
           id={id}
@@ -40,7 +48,7 @@ export function RowsPerPageSelect({
             const href = `${path}${withParams(params, { page: 1, perPage: nextSize })}` as Route;
             router.push(href);
           }}
-          className="h-8 cursor-pointer appearance-none rounded-lg border border-line bg-paper pl-2 pr-6 text-xs font-medium tabular-nums text-ink transition-colors hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          className={selectCls}
         >
           {PAGE_SIZE_OPTIONS.map((option) => (
             <option key={option} value={option}>
@@ -57,66 +65,86 @@ export function RowsPerPageSelect({
   );
 }
 
-interface JumpToPageFormProps {
+/** Builds page dropdown options without rendering thousands of `<option>` nodes on huge lists. */
+function buildPageOptions(page: number, pages: number): number[] {
+  if (pages <= 200) {
+    return Array.from({ length: pages }, (_, i) => i + 1);
+  }
+  const set = new Set<number>();
+  for (let i = 1; i <= Math.min(20, pages); i++) set.add(i);
+  for (let i = Math.max(1, page - 20); i <= Math.min(pages, page + 20); i++) set.add(i);
+  const step = pages <= 1000 ? 10 : pages <= 5000 ? 50 : 100;
+  for (let i = step; i < pages; i += step) set.add(i);
+  set.add(pages);
+  return [...set].sort((a, b) => a - b);
+}
+
+interface PageSelectProps {
   path: string;
   page: number;
   pages: number;
   params: Record<string, string | undefined>;
-  label: string;
+  label?: string;
   ariaLabel: string;
-  goLabel: string;
+  /** When true, option labels display `{p} / {pages}` (e.g. `1 / 12`) for compact mobile rows. */
+  showTotal?: boolean;
 }
 
-/** Compact numeric input + button to jump directly to any page within `1..pages`. */
-export function JumpToPageForm({
+/** Dropdown to jump directly to any page within `1..pages`. */
+export function PageSelect({
   path,
   page,
   pages,
   params,
   label,
   ariaLabel,
-  goLabel,
-}: JumpToPageFormProps) {
+  showTotal = false,
+}: PageSelectProps) {
   const router = useRouter();
   const id = useId();
-  const [value, setValue] = useState("");
 
-  if (pages <= 1) return null;
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const parsed = Number.parseInt(value.trim(), 10);
-    if (!Number.isFinite(parsed)) return;
-    const target = Math.min(Math.max(1, parsed), pages);
-    setValue("");
-    if (target === page) return;
-    const href = `${path}${withParams(params, { page: target })}` as Route;
-    router.push(href);
+  if (pages <= 1) {
+    if (!showTotal) return null;
+    return (
+      <span className="inline-flex h-8 items-center px-1.5 text-xs font-medium tabular-nums text-ink-soft">
+        {page} / {pages}
+      </span>
+    );
   }
 
+  const options = buildPageOptions(page, pages);
+
   return (
-    <form onSubmit={handleSubmit} className="flex items-center gap-1">
-      <label htmlFor={id} className="whitespace-nowrap text-xs font-medium text-ink-soft">
-        {label}
-      </label>
-      <input
-        id={id}
-        type="number"
-        min={1}
-        max={pages}
-        inputMode="numeric"
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-        placeholder={String(page)}
-        aria-label={ariaLabel}
-        className="h-8 w-10 rounded-lg border border-line bg-paper px-1 text-center text-xs tabular-nums text-ink placeholder:text-ink-soft/70 hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:w-12 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-      />
-      <button
-        type="submit"
-        className="h-8 rounded-lg border border-line bg-paper px-2 text-xs font-semibold text-ink transition-colors hover:border-ink/30 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 active:scale-[0.97] motion-reduce:active:scale-100"
-      >
-        {goLabel}
-      </button>
-    </form>
+    <div className="flex shrink-0 items-center gap-1.5">
+      {label && (
+        <label htmlFor={id} className="whitespace-nowrap text-xs font-medium text-ink-soft">
+          {label}
+        </label>
+      )}
+      <div className="relative inline-flex items-center">
+        <select
+          id={id}
+          aria-label={ariaLabel}
+          value={page}
+          onChange={(event) => {
+            const target = Number.parseInt(event.target.value, 10);
+            if (!Number.isFinite(target) || target === page) return;
+            const href = `${path}${withParams(params, { page: target })}` as Route;
+            router.push(href);
+          }}
+          className={selectCls}
+        >
+          {options.map((p) => (
+            <option key={p} value={p}>
+              {showTotal ? `${p} / ${pages}` : p}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-1.5 size-3.5 text-ink-soft"
+          aria-hidden="true"
+        />
+      </div>
+    </div>
   );
 }

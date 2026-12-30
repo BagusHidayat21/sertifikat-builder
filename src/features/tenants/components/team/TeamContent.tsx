@@ -1,23 +1,20 @@
-import { Link2, ShieldCheck } from "lucide-react";
 import { AppPageHeader } from "@/components/app/AppPageHeader";
-import { Panel } from "@/components/app/Panel";
-import { UserAvatar } from "@/components/app/UserAvatar";
 import { getLanguage, getT } from "@/contexts/language/server";
 import { hasOrgRole, type Organization, type Viewer } from "@/lib/auth/session-types";
-import { localeForLanguage } from "@/lib/i18n/format";
+import { formatDateTime, localeForLanguage } from "@/lib/i18n/format";
 import { getUserTimeZone } from "@/lib/i18n/server";
 import { getSiteUrl } from "@/lib/utils/site-url";
-import { getInviteOverview, getTeam } from "../../server";
-import { teamRoles } from "../../content";
-import {
-  CopyInviteButton,
-  InviteButton,
-  PruneInvitesButton,
-  RevokeInviteButton,
-} from "./InviteControls";
-import { MemberControls } from "./MemberControls";
+import { getInviteOverview, getTeam, getTeamActivity } from "../../server";
+import { InviteButton } from "./InviteControls";
+import type { TeamActivityEntry, TeamInviteItem, TeamMemberItem } from "./RoleChip";
+import { TeamWorkspace } from "./TeamWorkspace";
 
-/** /org/[org]/tim: who works in the organization, their roles, and open invite links. */
+function daysUntil(iso: string | null): number | null {
+  if (!iso) return null;
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
+}
+
+/** /org/[org]/team: team directory, invites, role matrix, and audit timeline. */
 export async function TeamContent({
   organization,
   viewer,
@@ -27,14 +24,13 @@ export async function TeamContent({
 }) {
   const [t, language, timeZone] = await Promise.all([getT(), getLanguage(), getUserTimeZone()]);
   const canManage = hasOrgRole(organization.role, ["owner", "manager"]);
-  const [team, inviteOverview] = await Promise.all([
+  const [team, inviteOverview, activityRows] = await Promise.all([
     getTeam(organization.id),
     canManage
       ? getInviteOverview(organization.id)
       : Promise.resolve({ active: [], inactiveCount: 0 }),
+    canManage ? getTeamActivity(organization.id) : Promise.resolve([]),
   ]);
-  const invites = inviteOverview.active;
-  const inactiveInviteCount = inviteOverview.inactiveCount;
   const origin = getSiteUrl();
   const date = new Intl.DateTimeFormat(localeForLanguage(language), {
     day: "numeric",
@@ -43,142 +39,68 @@ export async function TeamContent({
     timeZone,
   });
 
+  const members: TeamMemberItem[] = team.map((member) => {
+    const isSelf = member.userId === viewer.id;
+    const name =
+      member.name ??
+      member.email?.split("@")[0] ??
+      (isSelf ? viewer.name : t("app.team.unnamed"));
+    const canChangeRole =
+      member.role !== "owner" &&
+      (organization.role === "owner" ||
+        (organization.role === "manager" && (member.role === "staff" || isSelf)));
+    const canShowControls = member.role !== "owner" && (canChangeRole || isSelf);
+    return {
+      memberId: member.memberId,
+      userId: member.userId,
+      name,
+      email: member.email ?? (isSelf ? viewer.email : null) ?? "–",
+      avatarUrl: member.avatarUrl ?? (isSelf ? viewer.avatarUrl : null),
+      role: member.role,
+      active: member.active,
+      joinedAt: member.joinedAt,
+      joinedLabel: date.format(new Date(member.joinedAt)),
+      isSelf,
+      canChangeRole,
+      canShowControls,
+    };
+  });
+
+  const invites: TeamInviteItem[] = inviteOverview.active.map((invite) => ({
+    id: invite.id,
+    url: `${origin}/invite/${invite.token}`,
+    tokenPreview: `${invite.token.slice(0, 6)}••••${invite.token.slice(-4)}`,
+    role: invite.role,
+    createdLabel: date.format(new Date(invite.createdAt)),
+    expiresLabel: invite.expiresAt ? date.format(new Date(invite.expiresAt)) : null,
+    remainingDays: daysUntil(invite.expiresAt),
+  }));
+
+  const activities: TeamActivityEntry[] = activityRows.map((entry) => ({
+    id: entry.id,
+    action: entry.action,
+    actorName: entry.actorName,
+    actorRole: entry.actorRole,
+    metadata: entry.metadata,
+    createdLabel: formatDateTime(entry.createdAt, { language, timeZone }),
+  }));
+
   return (
     <>
       <AppPageHeader
         title={t("app.nav.team")}
-        description={t("app.team.lead", { org: organization.name })}
         actions={canManage ? <InviteButton slug={organization.slug} origin={origin} /> : undefined}
       />
-
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
-        <div className="min-w-0 space-y-5">
-          <Panel
-            id="team-members"
-            title={t("app.team.members")}
-            description={t("app.team.membersCount", { count: team.length })}
-            flush
-          >
-            <ul className="divide-y divide-line border-t border-line">
-              {team.map((member) => {
-                const isSelf = member.userId === viewer.id;
-                const name =
-                  member.name ??
-                  member.email?.split("@")[0] ??
-                  (isSelf ? viewer.name : t("app.team.unnamed"));
-                return (
-                  <li key={member.memberId} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                    <UserAvatar
-                      name={name}
-                      avatarUrl={member.avatarUrl ?? (isSelf ? viewer.avatarUrl : null)}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-2 truncate font-semibold text-ink">
-                        <span className="truncate">{name}</span>
-                        {isSelf && (
-                          <span className="shrink-0 rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand-strong">
-                            {t("app.team.you")}
-                          </span>
-                        )}
-                        {!member.active && (
-                          <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-xs font-medium text-ink-soft">
-                            {t("app.team.inactive")}
-                          </span>
-                        )}
-                      </p>
-                      <p className="truncate text-sm text-ink-soft">
-                        {member.email ?? (isSelf ? viewer.email : null) ?? "–"} ·{" "}
-                        {t("app.team.since", { date: date.format(new Date(member.joinedAt)) })}
-                      </p>
-                    </div>
-                    <span className="hidden shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs font-medium text-ink-soft sm:inline">
-                      {t(`app.role.${member.role}`)}
-                    </span>
-                    {canManage && member.role !== "owner" ? (
-                      <MemberControls
-                        slug={organization.slug}
-                        memberId={member.memberId}
-                        name={name}
-                        role={member.role}
-                        isSelf={isSelf}
-                      />
-                    ) : (
-                      <span className="size-8 shrink-0" aria-hidden="true" />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </Panel>
-
-          {canManage && (
-            <Panel
-              id="team-invites"
-              title={t("app.team.invites")}
-              description={t("app.team.invitesLead")}
-              flush
-            >
-              {invites.length === 0 ? (
-                <div className="flex items-center gap-3 border-t border-line px-4 py-4 text-sm text-ink-soft sm:px-5">
-                  <Link2 className="size-4 shrink-0" aria-hidden="true" />
-                  {t("app.team.noInvites")}
-                </div>
-              ) : (
-                <ul className="divide-y divide-line border-t border-line">
-                  {invites.map((invite) => (
-                    <li
-                      key={invite.id}
-                      className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:px-5"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-ink">
-                          {t("app.team.inviteFor", { role: t(`app.role.${invite.role}`) })}
-                        </p>
-                        <p className="truncate text-sm text-ink-soft">
-                          {invite.expiresAt
-                            ? t("app.team.expires", {
-                                date: date.format(new Date(invite.expiresAt)),
-                              })
-                            : t("app.team.noExpiry")}
-                        </p>
-                      </div>
-                      <CopyInviteButton url={`${origin}/invite/${invite.token}`} />
-                      <RevokeInviteButton slug={organization.slug} inviteId={invite.id} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {inactiveInviteCount > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface/50 px-5 py-2.5 text-sm">
-                  <p className="text-ink-soft">
-                    {t("app.team.inactiveSummary", { count: inactiveInviteCount })}
-                  </p>
-                  <PruneInvitesButton slug={organization.slug} />
-                </div>
-              )}
-            </Panel>
-          )}
-        </div>
-
-        <Panel id="team-roles" title={t("app.team.rolesTitle")}>
-          <ul className="space-y-4">
-            {teamRoles.map((role) => (
-              <li key={role.id} className="flex gap-3">
-                <span
-                  aria-hidden="true"
-                  className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand-strong"
-                >
-                  <ShieldCheck className="size-4" />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-ink">{t(`app.role.${role.id}`)}</p>
-                  <p className="mt-0.5 text-sm leading-relaxed text-ink-soft">{t(role.body)}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      </div>
+      <TeamWorkspace
+        slug={organization.slug}
+        origin={origin}
+        viewerRole={organization.role}
+        canManage={canManage}
+        members={members}
+        invites={invites}
+        inactiveInviteCount={inviteOverview.inactiveCount}
+        activities={activities}
+      />
     </>
   );
 }

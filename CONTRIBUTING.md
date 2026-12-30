@@ -52,7 +52,7 @@ Struktur singkat: halaman di `src/app/(site)/`, **logika di `src/features/<fitur
 > **Deploy CI/CD (`.gitlab-ci.yml`):**
 > - Branch/MR (saat file kode/config berubah): `install` → `lint`, `typecheck`, `test`.
 > - **`staging`:** `build:staging` → `deploy:staging` (**manual**, `Sertifikat-Dev`, port `3001`, `https://sertifikat.ubig.co.id`).
-> - **`main`:** `build:production` → `deploy:production` (**otomatis**, `Sertifikat`, port `3000`, `https://certify.web.id`).
+> - **`main`:** `build:production` → `deploy:production` (**otomatis**, `Sertifikat`, port `3000`, `https://certivo.cloud`).
 > - Kedua branch mengirim notifikasi Telegram (`notify-success` / `notify-failure`) bila variabel CI tersedia.
 
 ## 4. Checklist sebelum minta review

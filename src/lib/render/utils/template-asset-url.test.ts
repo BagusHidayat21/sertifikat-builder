@@ -6,7 +6,7 @@ import {
 } from "./template-asset-url";
 
 describe("proxiedTemplateAssetUrl", () => {
-  const OWN = "https://supabase-certify.ubig.web.id";
+  const OWN = "https://supabase-certivo.cloud";
 
   it("rewrites public templates-bucket URLs on our Supabase to /api/template-image", () => {
     expect(
@@ -29,7 +29,7 @@ describe("proxiedTemplateAssetUrl", () => {
   it("leaves data URLs, other buckets, relative paths, and external URLs unchanged", () => {
     const unchanged = [
       "data:image/png;base64,iVBORw0KGgo=",
-      "blob:https://certify.local/123",
+      "blob:https://certivo.local/123",
       "/api/template-image?path=x.png&bucket=templates",
       `${OWN}/storage/v1/object/public/certificates/abc_cert.png`,
       "https://other.example/storage/v1/object/public/templates/x.png",

@@ -1,12 +1,14 @@
 import "server-only";
 
+import { asRecord, relationCount } from "@/lib/supabase/relation";
 import { searchPattern } from "@/lib/utils/list-params";
 import type { RecipientRow } from "./server";
 
 export const RECIPIENT_ROW_COLUMNS =
   "id, name, email, phone, organization, job, date_of_birth, address, city, notes, created_at, certificates(count)";
 
-export function mapRecipientRow(row: Record<string, unknown>): RecipientRow {
+export function mapRecipientRow(raw: unknown): RecipientRow {
+  const row = asRecord(raw) ?? {};
   return {
     id: row.id as string,
     name: row.name as string,
@@ -19,7 +21,7 @@ export function mapRecipientRow(row: Record<string, unknown>): RecipientRow {
     city: (row.city as string | null) ?? null,
     notes: (row.notes as string | null) ?? null,
     createdAt: row.created_at as string,
-    certificates: (row.certificates as unknown as { count: number }[] | null)?.[0]?.count ?? 0,
+    certificates: relationCount(row.certificates),
   };
 }
 

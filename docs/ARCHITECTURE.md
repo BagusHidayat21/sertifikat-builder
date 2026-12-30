@@ -19,7 +19,7 @@ Rujukan: [Next.js — Project Structure](https://nextjs.org/docs/app/getting-sta
 ## 2. Struktur sekarang
 
 ```
-certify/
+certivo/
 ├── CLAUDE.md  README.md  CONTRIBUTING.md
 ├── docs/                    # dokumentasi pengembang (indeks: docs/README.md, keputusan: docs/adr/)
 ├── .claude/rules/           # aturan per-area untuk AI assistant (dan bacaan bagus untuk manusia)
@@ -42,13 +42,13 @@ certify/
     │   │   ├── (main)/      # dengan header + footer: /, about, faq, search, verify/[...certificate_no], c/redirect (+ not-found, error)
     │   │   ├── (auth)/      # tampilan ramping dua kolom: login, register, forgot-password, reset-password, auth/callback, invite/[token]
     │   │   └── (app)/       # dashboard di balik login: /dashboard, /dashboard/new, /account, /my-certificates, /org/[org]/…
-    │   └── api/             # 9 route handler aktif (klasifikasi lengkap di docs/SECURITY.md)
+    │   └── api/             # 19 route handler aktif (klasifikasi lengkap di docs/SECURITY.md)
     ├── features/            # logika per fitur (lihat bagian 4)
-    │   ├── auth/  profile/  tenants/  members/  templates/
+    │   ├── auth/  billing/  profile/  tenants/  members/  templates/
     │   └── certificates/  search/  verification/  marketing/  overview/
     ├── components/
     │   ├── site/            # shell publik & utilitas: SiteHeader, SiteFooter, HeaderNavLinks, PageHeader, Field, button-styles, input-styles, fonts, NumberWithBreaks, SegmentErrorView, SilenceConsole, ThemeInitScript, ThemeRestore, TimezoneSync, Container, toggle, StatusMessage
-    │   ├── app/             # shell dashboard: AppShell, AppBreadcrumb, AppMobileNav, AppNavLinks, AppPageHeader, AppSheet, AccountFrame, AppDialog, ConfirmDialog, EmptyState, FilterCombobox, ImageLightbox, ListSearch, ListSearchForm, Menu, OrgMark, OrgSwitcher, Pagination, PaginationControls, Panel, SelectionBar, UserAvatar, UserMenu, fields
+    │   ├── app/             # shell dashboard: AppShell, AppBreadcrumb, AppMobileNav, AppNavLinks, AppPageHeader, AppSheet, AccountFrame, AppDialog, ConfirmDialog, EmptyState, FilterCombobox, ImageLightbox, ListSearch, ListSearchForm, Menu, NotificationBell, OrgMark, OrgSwitcher, Pagination, PaginationControls, Panel, SelectionBar, UserAvatar, UserMenu, fields
     │   ├── ui/              # primitive shadcn (button, dialog, input, label, loading-button, select, sheet, skeleton, slider), tanpa logika bisnis
     │   └── shared/          # komponen generik lintas fitur: ConfirmToast.tsx, ServiceWorkerRegister.tsx
     ├── contexts/            # AuthContext (ramping), language/ (terjemahan id/en, default "en", server.ts = getT() dari cookie/Accept-Language)
@@ -56,11 +56,12 @@ certify/
     ├── lib/
     │   ├── audit/           # pencatatan audit_logs di server (server.ts)
     │   ├── auth/            # server-auth.ts (guard API; SERVER ONLY), session.ts (SSR), session-types.ts, permissions.ts (RBAC)
+    │   ├── billing/         # gateways/ (Midtrans Core/Snap, PayPal), topup.ts, topup-promo.ts, invoice-pdf.ts, notify-topup.ts, retention.ts
     │   ├── api/             # authFetch (client)
     │   ├── email/           # nodemailer + branded HTML templates
     │   ├── env.ts           # validasi env berbasis zod (+ env.test.ts)
     │   ├── i18n/            # format.ts, timezone.ts, server.ts (format tanggal/angka/uang & deteksi timezone)
-    │   ├── security/        # safe-path, escapeHtml
+    │   ├── security/        # safe-path, html, magic-bytes, rate-limit
     │   ├── supabase/        # client.ts, server.ts (anon SSR, server-only), legacy-session.ts, storage-paths.ts, storage-cleanup.ts
     │   ├── render/          # engine render sertifikat ke canvas & PDF, certificate-fonts.ts, template-thumbnail.ts
     │   ├── utils/           # util murni: cn, variable-parser, excel-mapping, qr-code, xid, chunk, site-url, ...

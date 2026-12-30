@@ -1,7 +1,8 @@
 import { authFetch } from "@/lib/api/auth-fetch";
 import { supabaseClient } from "@/lib/supabase/client";
 import type { Certificate, CreateCertificateData, UpdateCertificateData } from "./types";
-import { getCertificateByNumber } from "./queries";
+import { randomCode } from "./numbering";
+import { hasTenantCertificateNumber } from "./queries";
 import {
   generateCertificateNumber,
   generatePublicId,
@@ -12,6 +13,31 @@ import { generateXID } from "@/lib/utils/generate-xid";
 
 // ─── Create ───────────────────────────────────────────────────────────────────
 
+export class InsufficientCreditsError extends Error {
+  constructor(message = "Insufficient credits to issue certificate") {
+    super(message);
+    this.name = "InsufficientCreditsError";
+  }
+}
+
+export class PromoInvalidError extends Error {
+  readonly code: string;
+  constructor(code: string) {
+    super(`Invalid promo code (${code})`);
+    this.name = "PromoInvalidError";
+    this.code = code;
+  }
+}
+
+export class DuplicateCertificateNumberError extends Error {
+  readonly certificateNo: string;
+  constructor(certificateNo: string) {
+    super(`Certificate with number ${certificateNo} already exists in this organization`);
+    this.name = "DuplicateCertificateNumberError";
+    this.certificateNo = certificateNo;
+  }
+}
+
 export interface CreateCertificateOptions {
   /** Skip the extra client-side role query when the caller already verified tenant membership for a batch. */
   skipRoleCheck?: boolean;
@@ -21,6 +47,10 @@ export interface CreateCertificateOptions {
   minimalReturn?: boolean;
   /** Defer client cache invalidation until a bulk run finishes. */
   skipCacheInvalidation?: boolean;
+  /** Deterministic key so retries never double-charge the tenant wallet. */
+  idempotencyKey?: string;
+  /** Optional promo code applied to the issuance fee. */
+  promoCode?: string;
 }
 
 export async function createCertificate(
@@ -36,9 +66,9 @@ export async function createCertificate(
     certificateNo = await generateCertificateNumber(new Date(certificateData.issue_date), {
       id: certificateData.tenant_id,
     });
-  } else if (!options.skipDuplicateCheck) {
-    const existing = await getCertificateByNumber(certificateNo);
-    if (existing) throw new Error(`Certificate with number ${certificateNo} already exists`);
+  } else if (certificateData.tenant_id && !options.skipDuplicateCheck) {
+    const exists = await hasTenantCertificateNumber(certificateData.tenant_id, certificateNo);
+    if (exists) throw new DuplicateCertificateNumberError(certificateNo);
   }
 
   if (certificateData.tenant_id && !options.skipRoleCheck) {
@@ -46,9 +76,15 @@ export async function createCertificate(
     if (!role) throw new Error("You are not a member of this tenant");
   }
 
-  const insertData = {
+  if (!certificateData.tenant_id) {
+    throw new Error("Missing required tenant_id for certificate issuance");
+  }
+
+  const xid = certificateData.xid || generateXID();
+  let checkNumber = certificateData.check_number?.trim() || randomCode(10);
+  const baseInsertData = {
     certificate_no: certificateNo,
-    check_number: certificateData.check_number?.trim() || null,
+    check_number: checkNumber,
     name: certificateData.name.trim(),
     description: certificateData.description?.trim() || null,
     issue_date: certificateData.issue_date,
@@ -57,7 +93,7 @@ export async function createCertificate(
     batch_name: certificateData.batch_name?.trim() || null,
     template_id: certificateData.template_id || null,
     member_id: certificateData.member_id || null,
-    tenant_id: certificateData.tenant_id || null,
+    tenant_id: certificateData.tenant_id,
     certificate_image_url:
       certificateData.certificate_image_url || certificateData.merged_image || null,
     certificate_thumbnail_url: certificateData.certificate_thumbnail_url || null,
@@ -66,24 +102,60 @@ export async function createCertificate(
     pdf_url: certificateData.pdf_url || null,
     text_layers: certificateData.text_layers || [],
     public_id: generatePublicId(),
-    xid: certificateData.xid || generateXID(),
+    xid,
     is_public: true,
   };
 
-  const selectColumns: string = options.minimalReturn ? "*" : CERT_SELECT_FULL;
-  const { data, error } = await supabaseClient
-    .from("certificates")
-    .insert([insertData])
-    .select(selectColumns)
-    .single<Certificate>();
+  const idempotencyKey =
+    options.idempotencyKey?.trim() || `${certificateData.tenant_id}:${xid}:${certificateNo}`;
+
+  let data: unknown = null;
+  let error: { code?: string; message?: string } | null = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const res = await supabaseClient.rpc("issue_certificate_with_credit", {
+      p_tenant_id: certificateData.tenant_id,
+      p_cert: { ...baseInsertData, check_number: checkNumber },
+      p_idempotency_key: idempotencyKey,
+      p_promo_code: options.promoCode?.trim() || null,
+    });
+    data = res.data;
+    error = res.error;
+    if (
+      error &&
+      error.code === "23505" &&
+      (error.message ?? "").includes("check_number") &&
+      attempt === 0
+    ) {
+      checkNumber = randomCode(10);
+      continue;
+    }
+    break;
+  }
 
   if (error) {
-    if (error.code === "23505") {
-      throw new Error(`Certificate with number ${certificateNo} already exists`);
+    const message = error.message ?? "";
+    if (message.includes("INSUFFICIENT_CREDITS")) {
+      throw new InsufficientCreditsError();
     }
-    throw new Error(`Failed to create certificate: ${error.message}`);
+    const promoMatch = message.match(/PROMO_INVALID:([a-z_]+)/);
+    if (promoMatch?.[1]) {
+      throw new PromoInvalidError(promoMatch[1]);
+    }
+    if (error.code === "23505") {
+      throw new DuplicateCertificateNumberError(certificateNo);
+    }
+    throw new Error(`Failed to create certificate: ${message}`);
   }
-  return data;
+
+  const created = data as Certificate;
+  if (options.minimalReturn) return created;
+
+  const { data: full } = await supabaseClient
+    .from("certificates")
+    .select(CERT_SELECT_FULL)
+    .eq("id", created.id)
+    .single<Certificate>();
+  return full ?? created;
 }
 
 // ─── Update ───────────────────────────────────────────────────────────────────

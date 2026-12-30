@@ -19,7 +19,7 @@ import { useState } from "react";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/app/Menu";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
-import { exportCertificatesExcel, runCertificatesZipDownload } from "../../export-excel-client";
+import { useCertificateBatchExport } from "../../hooks/useCertificateBatchExport";
 import { BatchRenameDialog } from "../list/BatchRenameDialog";
 import { BulkDeleteCertificatesDialog } from "../list/BulkDeleteCertificatesDialog";
 import { BulkRerenderDialog } from "../list/BulkRerenderDialog";
@@ -53,34 +53,16 @@ export function BatchActionsBar({
 }: BatchActionsBarProps) {
   const { t } = useLanguage();
   const panel = useCertificatePanel();
-  const [exporting, setExporting] = useState(false);
-  const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
+  const { exporting, zipProgress, handleExportExcel, handleDownloadZip } =
+    useCertificateBatchExport({
+      organizationSlug,
+      certificateIds,
+      label,
+    });
   const [renameOpen, setRenameOpen] = useState(false);
   const [rerenderOpen, setRerenderOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [remainingDeleteIds, setRemainingDeleteIds] = useState<string[]>(certificateIds);
-
-  async function handleExportExcel() {
-    if (exporting || certificateIds.length === 0) return;
-    setExporting(true);
-    try {
-      await exportCertificatesExcel(organizationSlug, certificateIds, label, t);
-    } finally {
-      setExporting(false);
-    }
-  }
-
-  async function handleDownloadZip() {
-    if (zipProgress || certificateIds.length === 0) return;
-    setZipProgress({ done: 0, total: certificateIds.length });
-    try {
-      await runCertificatesZipDownload(certificateIds, label, t, (done, tot) =>
-        setZipProgress({ done, total: tot }),
-      );
-    } finally {
-      setZipProgress(null);
-    }
-  }
 
   return (
     <div className="flex flex-col gap-2 border-t border-line px-4 py-3 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:px-5 sm:pl-24">
@@ -90,7 +72,7 @@ export function BatchActionsBar({
         </span>
       )}
 
-      <div className="flex w-full flex-wrap items-center gap-2 [&>*]:flex-1 sm:flex-1 sm:w-auto sm:[&>*]:flex-none">
+      <div className="flex flex-wrap items-center gap-2 sm:flex-1">
         {panel.canManage && (
           <button
             type="button"

@@ -1,6 +1,6 @@
-# Blueprint Transformasi Commercial SaaS — Certify
+# Blueprint Transformasi Commercial SaaS — Certivo
 
-Dokumen ini berisi hasil audit teknis codebase Certify saat ini serta arsitektur target, desain skema Supabase (PostgreSQL + RLS + RPC), sistem billing deposit/kredit, retensi penyimpanan 10 tahun, kesiapan internasional (i18n, timezone, locale, multi-currency), pluggable e-Sign, dan milestone implementasi bertahap.
+Dokumen ini berisi hasil audit teknis codebase Certivo saat ini serta arsitektur target, desain skema Supabase (PostgreSQL + RLS + RPC), sistem billing deposit/kredit, retensi penyimpanan 10 tahun, kesiapan internasional (i18n, timezone, locale, multi-currency), pluggable e-Sign, dan milestone implementasi bertahap.
 
 ---
 
@@ -15,15 +15,13 @@ Dokumen ini berisi hasil audit teknis codebase Certify saat ini serta arsitektur
 | **Database & RLS**        | Shared schema + `tenant_id` + RLS aktif di seluruh **10 tabel** (`profiles`, `tenants`, `tenant_members`, `tenant_invites`, `members`, `templates`, `certificates`, `certificate_counters`, `certificate_render_data`, `audit_logs`), helper `private.*` (termasuk isolasi storage M2), serta **6 RPC publik** (`next_certificate_seq`, `tenant_team`, `list_my_certificates`, + 3 RPC scaling di migrasi lokal `20261222010323_audit_scaling_rpcs.sql`). | `supabase/migrations/` (16 file) |
 | **i18n & Timezone (M1)**  | `DEFAULT_LANGUAGE = "en"` dengan deteksi `Accept-Language`, komponen `TimezoneSync` (`ecert-tz`), dan helper format lokal `src/lib/i18n/format.ts` (`formatDate`, `formatDateTime`, `formatNumber`, `formatMoney`). | `src/contexts/language/config.ts`, `src/lib/i18n/` |
 | **RBAC, Audit & Storage (M2)** | Kolom `platform_role`, tabel immutable `public.audit_logs`, portal penerima `/my-certificates`, helper storage per-tenant/profile (`private.can_access_tenant_storage`, `private.can_write_tenant_storage`, `private.can_access_profile_storage`, `private.can_write_profile_storage`), dan endpoint `api/subscription/demo` sudah dihapus. | `supabase/migrations/20261221*.sql`, `src/lib/audit/server.ts` |
-| **Ekstensi Supabase**     | `pg_net` (`0.20.3`) & `pgcrypto` (`1.3`) sudah aktif; `pg_cron` (`1.6.4`), `pgmq` (`1.5.1`), dan `pgtap` tersedia dan siap diaktifkan. | Instance `supabase-certify` |
+| **Ekstensi Supabase**     | `pg_net` (`0.20.3`) & `pgcrypto` (`1.3`) sudah aktif; `pg_cron` (`1.6.4`), `pgmq` (`1.5.1`), dan `pgtap` tersedia dan siap diaktifkan. | Instance `supabase-certivo` |
 | **Certificate Engine**    | Render PNG/PDF vektor (`pdf-lib`), ekspor ZIP tanpa dependensi, bulk email + pelacakan `email_sent_at`, bulk re-render, serta pre-flight hook `beforeIssue?: BeforeIssueCheck`. | `src/features/certificates/generation/generate-single.ts`, `src/features/certificates/hooks/useIssueRun.ts`, `src/features/certificates/generate-helpers.ts` |
 
 ### 1.2 Gap Kritis Menuju Commercial SaaS (Sisa M3–M7)
 
-1. **Celah Bypass Billing pada Penerbitan Sertifikat (CRITICAL — M3):**
-   - `src/features/certificates/mutations.ts` (`createCertificate`) dan policy `certificates_insert_tenant_member` pada `supabase/migrations/20261202102034_certificates.sql` masih mengizinkan `INSERT` langsung dari role `authenticated`.
-   - **Risiko:** Pengguna dapat memanggil REST API Supabase langsung dan menerbitkan sertifikat tanpa pemotongan kredit.
-   - **Solusi:** Cabut izin `INSERT` langsung untuk role `authenticated` pada `public.certificates`, lalu wajibkan seluruh penerbitan melewati PostgreSQL RPC `issue_certificate_with_credit(...)`.
+1. **~~Celah Bypass Billing pada Penerbitan Sertifikat~~ (SELESAI pada M3):**
+   - `INSERT` langsung untuk role `authenticated` pada `public.certificates` sudah dicabut (`20261224010000_m3_billing_and_atomic_issuance.sql`), dan `src/features/certificates/mutations.ts` (`createCertificate`) kini memanggil PostgreSQL RPC atomik `issue_certificate_with_credit(...)`.
 2. **Isolasi Supabase Storage (M2 selesai sebagian, verifikasi prefix legacy di M3):**
    - Helper `private.can_access_tenant_storage`, `private.can_write_tenant_storage`, `private.can_access_profile_storage`, dan `private.can_write_profile_storage` sudah ditambahkan di migrasi M2 (`20261221130000` & `20261221133000`).
 3. **~~Endpoint Demo Subscription Terbuka~~ (SELESAI — dihapus pada M2):**
@@ -66,7 +64,7 @@ erDiagram
 #### A. RBAC 2-Layer & Preferensi Global
 
 - **`public.profiles` (alter):**
-  - `platform_role text null check (platform_role in ('admin_certify', 'team_certify', 'billing_certify', 'support_certify'))`
+  - `platform_role text null check (platform_role in ('admin_certivo', 'team_certivo', 'billing_certivo', 'support_certivo'))`
   - `preferred_locale text not null default 'en'`
   - `timezone text not null default 'UTC'`
   - `welcome_bonus_claimed_at timestamptz null` _(anti-abuse: setiap akun hanya boleh mengklaim bonus onboarding 1x)_
@@ -88,15 +86,15 @@ erDiagram
 
 ##### Matriks Pricing & Benchmark Pasar Global (PPP-Calibrated)
 
-Kompetitor global sertifikat digital (seperti Certifier, Accredible, Sertifier) rata-rata mengenakan biaya efektif **\$0.35–\$1.00 per sertifikat** pada paket komersial. Mengingat struktur harga pay-as-you-go dengan retensi penyimpanan **10 tahun**, tarif dasar internasional ditetapkan di kisaran **\$0.50/sertifikat** (jauh lebih sehat secara margin terhadap fee kartu internasional Stripe ~2.9% + \$0.30, namun tetap kompetitif):
+Kompetitor global sertifikat digital (seperti Certifier, Accredible, Sertifier) rata-rata mengenakan biaya efektif **\$0.35–\$1.00 per sertifikat** pada paket komersial. Mengingat struktur harga pay-as-you-go dengan retensi penyimpanan **10 tahun**, tarif dasar internasional ditetapkan di kisaran **\$0.50/sertifikat** (jauh lebih sehat secara margin terhadap fee pembayaran internasional PayPal ~3.49% + \$0.49, namun tetap kompetitif):
 
 | Mata Uang           | Gateway      | Terbit (`issue_certificate`) | Promo 50%                   | Perpanjangan 10 Thn (`renew_retention_10y`) | Minimal Top-Up & Preset Paket                                           |
 | ------------------- | ------------ | ---------------------------- | --------------------------- | ------------------------------------------- | ----------------------------------------------------------------------- |
 | **IDR** (Indonesia) | **Midtrans** | `2000` (Rp2.000)             | `1000` (Rp1.000)            | `2000` (Rp2.000)                            | Min Rp50.000 (Preset: Rp50rb, Rp100rb, Rp250rb, Rp500rb, Rp1jt, Custom) |
-| **USD** (Global)    | **Stripe**   | `50` (\$0.50)                | `25` (\$0.25)               | `50` (\$0.50)                               | Min \$20 (Preset: \$20, \$50, \$100, \$250, \$500, Custom)              |
-| **EUR** (Eropa)     | **Stripe**   | `45` (€0.45)                 | `22`–`23` (€0.22–€0.23)     | `45` (€0.45)                                | Min €20 (Preset: €20, €50, €100, €250, €500, Custom)                    |
-| **SGD** (Singapura) | **Stripe**   | `65` (S\$0.65)               | `32`–`33` (S\$0.32–S\$0.33) | `65` (S\$0.65)                              | Min S\$25 (Preset: S\$25, S\$65, S\$130, S\$325, Custom)                |
-| **GBP** (Inggris)   | **Stripe**   | `40` (£0.40)                 | `20` (£0.20)                | `40` (£0.40)                                | Min £20 (Preset: £20, £50, £100, £250, £500, Custom)                    |
+| **USD** (Global)    | **PayPal**   | `50` (\$0.50)                | `25` (\$0.25)               | `50` (\$0.50)                               | Min \$20 (Preset: \$20, \$50, \$100, \$250, \$500, Custom)              |
+| **EUR** (Eropa)     | **PayPal**   | `45` (€0.45)                 | `22`–`23` (€0.22–€0.23)     | `45` (€0.45)                                | Min €20 (Preset: €20, €50, €100, €250, €500, Custom)                    |
+| **SGD** (Singapura) | **PayPal**   | `65` (S\$0.65)               | `32`–`33` (S\$0.32–S\$0.33) | `65` (S\$0.65)                              | Min S\$25 (Preset: S\$25, S\$65, S\$130, S\$325, Custom)                |
+| **GBP** (Inggris)   | **PayPal**   | `40` (£0.40)                 | `20` (£0.20)                | `40` (£0.40)                                | Min £20 (Preset: £20, £50, £100, £250, £500, Custom)                    |
 
 **Aturan Anti-Arbitrase Mata Uang:**
 
@@ -109,14 +107,14 @@ Kompetitor global sertifikat digital (seperti Certifier, Accredible, Sertifier) 
 | `public.promo_codes`       | `id`, `code unique`, `applies_to` (`topup` \| `issue` \| `renewal` \| `all`), `discount_type` (`percent` \| `fixed_minor`), `discount_value`, `currency` (nullable untuk persen), `max_redemptions`, `redeemed_count`, `valid_from`, `valid_until`, `tenant_id` (nullable = promo global), `is_active`. Mendukung promo mis. diskon 50% (Rp2.000 → Rp1.000 atau \$0.50 → \$0.25).                                                                                       |
 | `public.tenant_wallets`    | `tenant_id pk`, `currency text not null`, `balance_minor bigint not null default 0 check (balance_minor >= 0)`, `reserved_minor bigint not null default 0`, `low_balance_threshold_minor bigint`, `updated_at`.                                                                                                                                                                                                                                                         |
 | `public.credit_ledger`     | _Append-only / immutable_ (tanpa `UPDATE`/`DELETE` policy): `id`, `tenant_id`, `entry_type` (`topup` \| `welcome_bonus` \| `issue_debit` \| `renewal_debit` \| `esign_debit` \| `refund` \| `promo_bonus` \| `manual_adjustment`), `amount_minor bigint`, `balance_after_minor bigint`, `currency`, `unit_price_minor`, `discount_minor`, `promo_code_id`, `reference_type`, `reference_id`, `idempotency_key unique`, `actor_user_id`, `metadata jsonb`, `created_at`. |
-| `public.topup_orders`      | `id`, `tenant_id`, `order_no unique`, `currency`, `subtotal_minor`, `discount_minor`, `tax_rate_bps integer`, `tax_label text`, `tax_jurisdiction text`, `tax_minor`, `total_minor`, `credit_amount_minor`, `promo_code_id`, `provider` (`stripe` \| `midtrans` \| `manual_transfer`), `provider_session_id`, `status` (`pending` \| `paid` \| `failed` \| `expired` \| `refunded`), `paid_at`, `created_by`, `created_at`.                                             |
+| `public.topup_orders`      | `id`, `tenant_id`, `order_no unique`, `currency`, `subtotal_minor`, `discount_minor`, `tax_rate_bps integer`, `tax_label text`, `tax_jurisdiction text`, `tax_minor`, `total_minor`, `credit_amount_minor`, `promo_code_id`, `provider` (`paypal` \| `midtrans` \| `manual_transfer`), `provider_session_id`, `status` (`pending` \| `paid` \| `failed` \| `expired` \| `refunded`), `paid_at`, `created_by`, `created_at`.                                             |
 | `public.invoices`          | `id`, `tenant_id`, `topup_order_id unique`, `invoice_no unique`, `billing_snapshot jsonb`, `currency`, `subtotal_minor`, `discount_minor`, `tax_label text`, `tax_minor`, `total_minor`, `pdf_storage_path`, `issued_at`.                                                                                                                                                                                                                                               |
 | `public.payment_events`    | `id`, `provider`, `provider_event_id unique` (idempotency webhook), `payload jsonb`, `processed_at`, `status`.                                                                                                                                                                                                                                                                                                                                                          |
 | `public.platform_settings` | Konfigurasi platform global (`key pk`, `value jsonb`, `updated_by`, `updated_at`), antara lain untuk mengatur nominal/jumlah sertifikat gratis Welcome Bonus dan tarif pajak default.                                                                                                                                                                                                                                                                                   |
 
 ##### B.1 Strategi Freemium & Welcome Bonus (Anti-Abuse)
 
-Untuk mempercepat adopsi dan menurunkan friksi pengguna baru (_product-led growth_), Certify menerapkan model **Freemium Permanen + Welcome Bonus**:
+Untuk mempercepat adopsi dan menurunkan friksi pengguna baru (_product-led growth_), Certivo menerapkan model **Freemium Permanen + Welcome Bonus**:
 
 - **Free Tier Permanen (Rp0 / \$0 selamanya):** Daftar akun gratis, buat organisasi, desain & konfigurasi template tanpa batas, impor/kelola data penerima, serta lakukan **live preview akurat 100%** secara gratis sebelum menerbitkan.
 - **Welcome Bonus (Gratis Sertifikat Pertama):** Setiap tenant baru milik pengguna yang baru pertama kali mendaftar otomatis berhak atas saldo uji coba gratis setara **10 sertifikat penuh (tanpa watermark)**:
@@ -136,8 +134,8 @@ Seluruh tarif sertifikat (`Rp2.000` / `\$0.50`) dan nilai saldo wallet adalah **
 | --------------------------------------------------- | --------------- | ------------------- | --------------------- | ------------------------------------- | ------------------- | ------------------------------------ | ---------------------------------------------------------------------- |
 | **Indonesia (`IDR`) — Midtrans (PPN 11%)**          | Rp100.000       | Rp0                 | Rp100.000             | **+ Rp11.000** (PPN 11%)              | **Rp111.000**       | **Rp100.000**                        | **50 sertifikat** (@ Rp2.000) atau **100 sertifikat** (saat promo 50%) |
 | **Indonesia (`IDR`) — Midtrans + Promo 20%**        | Rp100.000       | - Rp20.000          | Rp80.000              | **+ Rp8.800** (PPN 11%)               | **Rp88.800**        | **Rp100.000** _(nilai kredit penuh)_ | **50 sertifikat** (@ Rp2.000)                                          |
-| **Global (`USD`) — Stripe Tax (Contoh VAT 20%)**    | \$50.00         | \$0                 | \$50.00               | **+ \$10.00** (VAT 20% sesuai negara) | **\$60.00**         | **\$50.00**                          | **100 sertifikat** (@ \$0.50)                                          |
-| **Global (`USD`) — Stripe B2B Reverse Charge / 0%** | \$50.00         | \$0                 | \$50.00               | **\$0.00** (Tax ID valid / non-VAT)   | **\$50.00**         | **\$50.00**                          | **100 sertifikat** (@ \$0.50)                                          |
+| **Global (`USD`) — PayPal (Contoh VAT 20%)**        | \$50.00         | \$0                 | \$50.00               | **+ \$10.00** (VAT 20% sesuai negara) | **\$60.00**         | **\$50.00**                          | **100 sertifikat** (@ \$0.50)                                          |
+| **Global (`USD`) — PayPal B2B Reverse Charge / 0%** | \$50.00         | \$0                 | \$50.00               | **\$0.00** (Tax ID valid / non-VAT)   | **\$50.00**         | **\$50.00**                          | **100 sertifikat** (@ \$0.50)                                          |
 
 - **Invoice Pajak:** `invoices` menyimpan rincian terpisah (`subtotal_minor`, `discount_minor`, `tax_label`, `tax_minor`, `total_minor`) beserta NPWP/Tax ID pelanggan (`tenants.tax_id`) untuk keperluan audit dan pelaporan pajak B2B.
 
@@ -174,7 +172,7 @@ Seluruh operasi saldo & penerbitan berjalan di dalam satu transaksi database den
 | `public.check_issue_quote`             | `admin_tenant`, `team_tenant`      | Pre-flight read-only untuk UI Wizard & `beforeIssue`: menghitung `unit_price`, `discount`, `total_cost`, `current_balance`, `sufficient`, `shortfall`.                                                                                                                                                                                                                     |
 | `public.apply_topup_payment`           | `service_role` (Webhook)           | Insert `payment_events` (`ON CONFLICT DO NOTHING`) → lock `topup_orders` & `tenant_wallets FOR UPDATE` → ubah status order ke `paid` → tambah saldo → tulis `credit_ledger` (`topup`) → buat record `invoices` → tulis `audit_logs`.                                                                                                                                       |
 | `public.renew_certificate_retention`   | `admin_tenant`, `team_tenant`      | Lock wallet (`FOR UPDATE`) → validasi seluruh `certificate_id` milik `p_tenant_id` → hitung `count × tarif renew_retention_10y` → potong saldo → tulis `credit_ledger` (`renewal_debit`) → perpanjang `storage_expires_at = GREATEST(storage_expires_at, now()) + interval '10 years'`, `retention_status = 'active'` → tulis `retention_renewals` + `audit_logs`.         |
-| `public.admin_adjust_wallet`           | `admin_certify`, `billing_certify` | Koreksi/refund/manual top-up oleh tim internal dengan alasan wajib → tulis `credit_ledger` (`manual_adjustment`) + `audit_logs`.                                                                                                                                                                                                                                           |
+| `public.admin_adjust_wallet`           | `admin_certivo`, `billing_certivo` | Koreksi/refund/manual top-up oleh tim internal dengan alasan wajib → tulis `credit_ledger` (`manual_adjustment`) + `audit_logs`.                                                                                                                                                                                                                                           |
 | `public.grant_welcome_bonus`           | `admin_tenant`                     | Cek `email_confirmed_at IS NOT NULL` + `profiles.welcome_bonus_claimed_at IS NULL` → lock wallet (`FOR UPDATE`) → baca nominal dari `platform_settings` → kreditkan saldo gratis + tulis `credit_ledger` (`welcome_bonus`) + update `welcome_bonus_claimed_at` + tulis `audit_logs`.                                                                                       |
 | `public.refund_ledger_entry`           | `service_role` / internal server   | Idempotent auto-refund atas `p_original_ledger_id`: cek belum pernah di-refund (`reference_id` unique per refund) → lock wallet (`FOR UPDATE`) → kembalikan penuh `amount_minor` ke `balance_minor` → tulis `credit_ledger` (`refund`) + `audit_logs`.                                                                                                                     |
 
@@ -188,7 +186,7 @@ Seluruh operasi saldo & penerbitan berjalan di dalam satu transaksi database den
 
 ## 4. Matriks RBAC (Platform & Tenant Roles)
 
-| Capability / Resource                                    | `Admin Certify` | `Team Certify` | `Billing Certify` | `Support Certify` |  `Admin Tenant`  |   `Team Tenant`   | `User` (Penerima) |
+| Capability / Resource                                    | `Admin Certivo` | `Team Certivo` | `Billing Certivo` | `Support Certivo` |  `Admin Tenant`  |   `Team Tenant`   | `User` (Penerima) |
 | -------------------------------------------------------- | :-------------: | :------------: | :---------------: | :---------------: | :--------------: | :---------------: | :---------------: |
 | Kelola Staff Platform & Pricing Global                   |       ✅        |       ❌       |        ❌         |        ❌         |        ❌        |        ❌         |        ❌         |
 | Kelola Promo Code & Manual Adjustment Wallet             |       ✅        |       ❌       |        ✅         |        ❌         |        ❌        |        ❌         |        ❌         |
@@ -201,7 +199,7 @@ Seluruh operasi saldo & penerbitan berjalan di dalam satu transaksi database den
 | Hapus Sertifikat / Batch / Penerima                      |       ❌*       |       ❌       |        ❌         |        ❌         | ✅ (Org sendiri) |        ❌         |        ❌         |
 | Portal Penerima (`/my-certificates`) & Verifikasi Publik |       ✅        |       ✅       |        ✅         |        ✅         |        ✅        |        ✅         |   ✅ (Miliknya)   |
 
-_\*`Admin Certify` tidak langsung mengubah data operasional tenant kecuali melalui jalur support yang diaudit di `audit_logs`._
+_\*`Admin Certivo` tidak langsung mengubah data operasional tenant kecuali melalui jalur support yang diaudit di `audit_logs`._
 
 Modul terpusat `src/lib/auth/permissions.ts` akan menjadi _single source of truth_ antara UI, Server Actions, API Routes, dan RLS, ditambah route group `/admin/*` khusus untuk Platform Roles.
 
@@ -217,10 +215,10 @@ Modul terpusat `src/lib/auth/permissions.ts` akan menjadi _single source of trut
    - Komponen ringan `TimezoneSync` di `(site)/layout.tsx` mendeteksi `Intl.DateTimeFormat().resolvedOptions().timeZone` dan menyinkronkan ke cookie `ecert-tz`.
    - Helper `getUserTimeZone()` membaca `ecert-tz` → `profiles.timezone` → `tenants.default_timezone` → `"UTC"`.
    - Seluruh 43 hardcode `Asia/Jakarta` dan `id-ID` diganti dengan `src/lib/i18n/format.ts` (`formatDate`, `formatDateTime`, `formatNumber`, `formatMoney`).
-3. **Multi-Currency & Dual Payment Gateway (Midtrans + Stripe):**
+3. **Multi-Currency & Dual Payment Gateway (Midtrans + PayPal):**
    - Interface `PaymentGatewayAdapter` (`src/lib/billing/gateways/`) merutekan pembayaran otomatis berdasarkan `tenants.billing_currency`:
      - **`IDR` → Midtrans** (Snap / Core API: QRIS, Virtual Account BCA/BNI/BRI/Mandiri/Permata, GoPay/ShopeePay). Webhook `/api/webhooks/midtrans` memverifikasi signature `SHA-512(order_id + status_code + gross_amount + MIDTRANS_SERVER_KEY)` sebelum memanggil `apply_topup_payment`.
-     - **Global (`USD`, `EUR`, `SGD`, `GBP`, dll.) → Stripe** (Checkout Session: Kartu Kredit/Debit internasional, Apple Pay, Google Pay, Link). Webhook `/api/webhooks/stripe` memverifikasi header `Stripe-Signature` HMAC sebelum memanggil `apply_topup_payment`.
+     - **Global (`USD`, `EUR`, `SGD`, `GBP`, dll.) → PayPal** (Orders v2 API / Checkout: Saldo PayPal, Kartu Kredit/Debit internasional, Apple Pay, Google Pay). Webhook `/api/webhooks/paypal` memverifikasi signature via PayPal Webhook Signature Verification API (`PAYPAL-TRANSMISSION-SIG`) sebelum memanggil `apply_topup_payment`.
    - Kedua webhook wajib bersifat **idempotent** menggunakan kunci unik `payment_events(provider, provider_event_id)` agar _webhook retry_ tidak pernah menggandakan saldo.
 
 ---
@@ -255,10 +253,10 @@ export interface ESignProvider {
 | ------------------------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **M1 — Global i18n, Timezone & Localization Foundation**     | **Selesai**  | Default bahasa `en` + `Accept-Language`, deteksi timezone otomatis (`TimezoneSync` / `ecert-tz`), `src/lib/i18n/format.ts` (`formatDate`, `formatDateTime`, `formatMoney`, `formatNumber`), migrasi `20261215050000_global_i18n_preferences.sql` (`preferred_locale`, `timezone`, `billing_currency`).                                      |
 | **M2 — 2-Layer RBAC, Storage Isolation & Audit Log**         | **Selesai**  | `platform_role`, `src/lib/auth/permissions.ts`, helper isolasi storage M2 (`20261221130000` & `20261221133000`), penghapusan `/api/subscription/demo`, tabel immutable `public.audit_logs`, portal penerima `/my-certificates` + RPC `list_my_certificates()`.                                                                                |
-| **M3 — Credit Wallet, Pricing/Promo & Atomic Issuance**      | Rencana      | Migrasi `pricing_catalog`, `promo_codes`, `tenant_wallets`, `credit_ledger`, `topup_orders`, `invoices`, `payment_events`; buat RPC `check_issue_quote` & `issue_certificate_with_credit` (cabut direct client `INSERT` di `certificates`); sambungkan ke `beforeIssue` di `generation/generate-single.ts` & `hooks/useIssueRun.ts`; buat halaman `/org/[org]/billing`. |
-| **M4 — Payment Gateway Integration (Midtrans + Stripe)**     | Rencana      | Implementasi `PaymentGatewayAdapter` untuk **Midtrans (IDR)** dan **Stripe (Global)** + checkout top-up + webhook idempotent (`/api/webhooks/midtrans`, `/api/webhooks/stripe`) + generate invoice PDF otomatis + notifikasi top-up berhasil.                                                                                              |
-| **M5 — 10-Year Retention Tracking, Notifications & Renewal** | Rencana      | Migrasi `storage_expires_at`, `retention_status`, `retention_renewals`, `notifications`; RPC `renew_certificate_retention`; `pg_cron` harian untuk H-90/H-30/H-7 + grace period 30 hari + email reminder; UI filter & perpanjangan massal di `/org/[org]/certificates` + bell notifikasi di `AppShell`.                                    |
-| **M6 — Platform Superadmin Console (`/admin`)**              | Rencana      | Dashboard khusus `Admin Certify`, `Team Certify`, `Billing Certify`, `Support Certify`: manajemen tenant, pricing catalog, promo code, manual adjustment wallet, laporan pendapatan & konsumsi kredit, serta audit log viewer.                                                                                                             |
+| **M3 — Credit Wallet, Pricing/Promo & Atomic Issuance**      | **Selesai**  | Migrasi `20261224010000_m3_billing_and_atomic_issuance.sql` (`pricing_catalog`, `promo_codes`, `tenant_wallets`, `credit_ledger` immutable, `topup_orders`, `invoices`, `payment_events`, `platform_settings`, `tenants.billing_exempt`); RPC `check_issue_quote`, `issue_certificate_with_credit` (direct `INSERT` dicabut), `grant_welcome_bonus`, `refund_ledger_entry`, `admin_adjust_wallet`, `create_organization`; integrasi `IssueQuoteCard` + `beforeIssue` di Issue Wizard; halaman `/org/[org]/billing`. |
+| **M4 — Payment Gateway Integration (Midtrans + PayPal)**     | **Selesai**  | Implementasi `PaymentGatewayAdapter` untuk **Midtrans (IDR Core API custom modal + Snap fallback)** dan **PayPal (Global)** + checkout top-up + webhook idempotent (`/api/webhooks/midtrans`, `/api/webhooks/paypal`) + generate invoice PDF otomatis + notifikasi top-up berhasil + gross-up fee & promo bonus kredit. |
+| **M5 — 10-Year Retention Tracking, Notifications & Renewal** | **Selesai**  | Migrasi `20261228040000_m5_retention_and_notifications.sql` (`storage_expires_at`, `retention_status`, `retention_renewals`, `notifications`); RPC `renew_certificate_retention` & `process_certificate_retention_sweep`; endpoint cron `/api/internal/retention-sweep` + `/api/notifications` + template email reminder; `NotificationBell` di `AppShell`; filter & perpanjangan massal 10 tahun di `/org/[org]/certificates`. |
+| **M6 — Platform Superadmin Console (`/admin`)**              | **Selesai**  | Migrasi `20261228044615_m6_admin_console_and_topup_packages.sql` (`public.topup_packages` dinamis per mata uang, kolom `topup_orders.package_id`/`package_bonus_minor`, RLS read-only platform, 10 RPC admin `SECURITY DEFINER` + audit log); konsol `/admin` (`Overview & Revenue`, `Paket Top-Up`, `Pricing & Pengaturan`, `Kode Promo`, `Tenant & Wallet` + detail tenant + manual adjustment, `Audit Log`); integrasi paket dinamis di `TopUpModal` & `POST /api/billing/topup`. |
 | **M7 — B2B API Keys, Webhooks & Pluggable e-Sign (Tahap 2)** | Rencana      | Manajemen API Key + REST API penerbitan B2B, outbound webhooks, serta interface `ESignProvider` + skema `signing_configurations` / `certificate_signatures` + sandbox provider siap sambung ke Privy/Peruri/Mekari/DocuSign.                                                                                                               |
 
 ---
@@ -270,8 +268,8 @@ Seluruh keputusan arsitektur dan aturan bisnis inti telah difinalisasi sehingga 
 1. **Model Freemium + Welcome Bonus:** Gratis mendaftar, kelola template/penerima tanpa batas, dan preview 100% akurat gratis; tenant baru dengan email terverifikasi mendapat **10 sertifikat gratis (welcome bonus, 1x klaim per akun)** untuk mendorong adopsi user baru.
 2. **Pricing PPP Global (Di Luar Pajak / _Tax-Exclusive_):**
    - **Indonesia (`IDR` via Midtrans):** **Rp2.000/sertifikat** (promo 50% → Rp1.000, perpanjangan 10 tahun Rp2.000), ditambah **PPN 11%** saat checkout top-up sehingga saldo wallet bersih 100%.
-   - **Internasional (`USD` dst. via Stripe):** **\$0.50/sertifikat** (promo 50% → \$0.25, perpanjangan 10 tahun \$0.50; setara `EUR €0.45`, `SGD S$0.65`, `GBP £0.40`), ditambah **Stripe Tax / VAT** sesuai negara & Tax ID saat checkout top-up.
-3. **Dual Payment Gateway (Midtrans + Stripe):** Keduanya dibangun sekaligus pada Milestone M4 sesuai mata uang wallet tenant, dilengkapi aturan _currency lock_ anti-arbitrase.
+   - **Internasional (`USD` dst. via PayPal):** **\$0.50/sertifikat** (promo 50% → \$0.25, perpanjangan 10 tahun \$0.50; setara `EUR €0.45`, `SGD S$0.65`, `GBP £0.40`), ditambah **pajak/VAT** sesuai negara & Tax ID saat checkout top-up.
+3. **Dual Payment Gateway (Midtrans + PayPal):** Keduanya dibangun sekaligus pada Milestone M4 sesuai mata uang wallet tenant, dilengkapi aturan _currency lock_ anti-arbitrase.
 4. **Zero-Loss & Auto-Refund:** Kegagalan pra-komit tidak memotong saldo; kegagalan transaksi DB di-rollback atomik; kegagalan asinkron pasca-debit otomatis dikembalikan via RPC `refund_ledger_entry`.
 5. **Retensi 10 Tahun + Grace Period 30 Hari:** Notifikasi berjenjang (H-90, H-30, H-7, expired) + 30 hari masa tenggang (`grace_period`) sebelum arsip/penghapusan objek Storage, dan perpanjangan 10 tahun berikutnya dipotong dari saldo wallet.
-6. **Status Kerja Saat Ini:** **M1 dan M2 sudah selesai** (plus hardening `20261221133000`); migrasi scaling lokal `20261222010323_audit_scaling_rpcs.sql` menunggu verifikasi Docker & penerapan ke server. Implementasi berikutnya dimulai dari **M3** (billing kredit & atomic issuance).
+6. **Status Kerja Saat Ini:** **M1–M6 sudah selesai** (`20261228044615_m6_admin_console_and_topup_packages.sql`). Implementasi berikutnya dimulai dari **M7** (B2B API Keys, Webhooks & Pluggable e-Sign).

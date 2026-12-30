@@ -3,6 +3,7 @@ import type { Member } from "@/features/members";
 import { getTemplateLayout } from "@/features/templates";
 import { getTemplateDefaults, type TemplateDefaults } from "@/lib/constants/template-defaults";
 import { ImageLoadError } from "@/lib/render/utils/image-loader";
+import type { TemplateLayoutConfig } from "@/types/template-layout";
 import {
   type BatchGenerateContext,
   excelCellText,
@@ -14,10 +15,16 @@ import {
   quietToast,
   RENDER_DATA_FLUSH_SIZE,
   SYSTEM_COLUMNS,
+  UploadRejectedError,
 } from "../generate-helpers";
+import {
+  DuplicateCertificateNumberError,
+  InsufficientCreditsError,
+  PromoInvalidError,
+} from "../mutations";
 import { layoutToCertificateDefaults } from "../layout-defaults";
 import { getExistingCertificateNumbers } from "../queries";
-import { saveRenderDataMany, type RenderDataEntry } from "../render-data";
+import { createRenderDataBuffer } from "../render-data";
 import { getCurrentUserTenantRoleForCertificate, getTenantCertificateCode } from "../service";
 import type { IssueGenerateParams } from "../types";
 import { generateSingleCertificate } from "./generate-single";
@@ -29,9 +36,32 @@ export interface RunGenerationDeps {
   t: (key: string) => string;
 }
 
+interface BatchJobItem {
+  label: string;
+  logLabel: string;
+  rowIndex: number;
+  member: Member;
+  certData: NonNullable<IssueGenerateParams["certificateData"]>;
+  scoreData?: Record<string, string>;
+  excelRowData?: Record<string, string>;
+}
+
+const SCORE_SYSTEM_LAYER_IDS = new Set([
+  "name",
+  "certificate_no",
+  "issue_date",
+  "score_date",
+  "description",
+]);
+
 function failureReason(err: unknown, t: (key: string) => string): string {
-  if (isBatchFatal(err)) {
-    if (err instanceof ImageLoadError) return t("certGenerate.templateImageUnavailable");
+  if (err instanceof InsufficientCreditsError) return t("app.billing.insufficientCredits");
+  if (err instanceof PromoInvalidError) return t("app.billing.promoInvalid");
+  if (err instanceof DuplicateCertificateNumberError) {
+    return t("certGenerate.duplicateNumber").replace("{number}", err.certificateNo);
+  }
+  if (err instanceof ImageLoadError) return t("certGenerate.templateImageUnavailable");
+  if (err instanceof UploadRejectedError) {
     return t(err.status === 401 ? "certGenerate.sessionExpired" : "certGenerate.uploadRejected");
   }
   return t("certGenerate.renderFailed");
@@ -70,6 +100,93 @@ function reportBatchToast(
   }
 }
 
+function buildMemberBatchItems(params: IssueGenerateParams): {
+  items: BatchJobItem[];
+  manualNumbers: string[];
+} {
+  if (!params.members?.length || !params.certificateData) {
+    throw new Error("No member(s) provided for certificate generation");
+  }
+  const certData = params.certificateData;
+  const manualNo = certData.certificate_no?.trim();
+  const items: BatchJobItem[] = params.members.map((member, memberIndex) => ({
+    label: member.name,
+    logLabel: member.name,
+    rowIndex: memberIndex,
+    member,
+    certData,
+    scoreData: params.scoreDataMap?.[member.id],
+  }));
+  return { items, manualNumbers: manualNo ? [manualNo] : [] };
+}
+
+function buildExcelBatchItems(
+  params: IssueGenerateParams,
+  layoutConfig: TemplateLayoutConfig | null,
+  validRows: ReturnType<typeof prepareExcelRows>["valid"],
+): { items: BatchJobItem[]; manualNumbers: string[] } {
+  const nowIso = new Date().toISOString();
+  const timestamp = Date.now();
+  const manualNumbers = validRows
+    .map(({ row }) => String(row.certificate_no || row.cert_no || "").trim())
+    .filter(Boolean);
+
+  const items: BatchJobItem[] = validRows.map(({ row, name, issueDate, expiredDate }, index) => {
+    const certNo = String(row.certificate_no || row.cert_no || "");
+    const savedId = typeof row.member_id === "string" ? row.member_id : "";
+    const tempMember: Member = {
+      id: savedId || `temp-${timestamp}-${index}`,
+      name,
+      email: String(row.email || ""),
+      organization: String(row.organization || ""),
+      phone: String(row.phone || ""),
+      job: String(row.job || ""),
+      date_of_birth: null,
+      address: String(row.address || ""),
+      city: String(row.city || ""),
+      notes: "",
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+
+    const excelRowData: Record<string, string> = {};
+    for (const [k, v] of Object.entries(row)) {
+      if (SYSTEM_COLUMNS.has(k)) continue;
+      const text = excelCellText(v, params.dateFormat);
+      if (text) excelRowData[k] = text;
+    }
+
+    let excelScoreData: Record<string, string> | undefined;
+    if (params.template.score_image_url && layoutConfig?.score) {
+      excelScoreData = {};
+      for (const layer of layoutConfig.score.textLayers || []) {
+        if (SCORE_SYSTEM_LAYER_IDS.has(layer.id)) continue;
+        const text = excelCellText(row[layer.id], params.dateFormat);
+        if (text) excelScoreData[layer.id] = text;
+      }
+    }
+
+    const rawIndex = params.excelData ? params.excelData.indexOf(row) : index;
+    return {
+      label: name,
+      logLabel: `Excel row ${index + 1}: ${name}`,
+      rowIndex: rawIndex >= 0 ? rawIndex : index,
+      member: tempMember,
+      certData: {
+        certificate_no: certNo,
+        description: String(row.description || ""),
+        issue_date: issueDate,
+        expired_date: expiredDate,
+        no_expiry: params.certificateData?.no_expiry,
+      },
+      scoreData: excelScoreData,
+      excelRowData,
+    };
+  });
+
+  return { items, manualNumbers };
+}
+
 /**
  * Imperative certificate batch generation runner (members or Excel/paste rows).
  * Replaces the former 836-line `useCertificateGenerate` pseudo-hook with zero React hook state.
@@ -80,7 +197,7 @@ export async function runGenerationBatch(
   options: GenerateRunOptions = {},
 ): Promise<GenerateSummary> {
   const { tenantId, refresh, t } = deps;
-  const { onProgress, silent = false } = options;
+  const { onProgress, silent = false, promoCode, beforeIssue } = options;
   const notify = silent ? quietToast : toast;
   const summary: GenerateSummary = {
     total: 0,
@@ -88,16 +205,6 @@ export async function runGenerationBatch(
     failures: [],
     warnings: [],
     problems: [],
-  };
-
-  const report = (
-    total: number,
-    generated: number,
-    failures: GenerateFailure[],
-    warnings: string[],
-  ) => {
-    Object.assign(summary, { total, generated, failures, warnings });
-    if (!silent) reportBatchToast(total, generated, failures, warnings, t);
   };
 
   const loadingToast = notify.loading(t("quickGenerate.generatingCertificates"));
@@ -125,71 +232,9 @@ export async function runGenerationBatch(
       );
     }
 
+    let batch: { items: BatchJobItem[]; manualNumbers: string[] } | null = null;
     if (params.dataSource === "member") {
-      if (!params.members?.length || !params.certificateData) {
-        throw new Error("No member(s) provided for certificate generation");
-      }
-      const total = params.members.length;
-      let generated = 0;
-      let done = 0;
-      onProgress?.(0, total);
-      const failures: GenerateFailure[] = [];
-      const warnings: string[] = [];
-      const pendingRenderData: RenderDataEntry[] = [];
-      const flushRenderData = async () => {
-        if (pendingRenderData.length === 0) return;
-        await saveRenderDataMany(pendingRenderData.splice(0, pendingRenderData.length));
-      };
-      const manualNo = params.certificateData.certificate_no?.trim();
-      const existingNumbers = manualNo
-        ? await getExistingCertificateNumbers([manualNo])
-        : new Set<string>();
-      const batchContext: BatchGenerateContext = {
-        skipRoleCheck: true,
-        tenantCode,
-        existingNumbers,
-        enqueueRenderData: (entry) => pendingRenderData.push(entry),
-      };
-      try {
-        for (const [memberIndex, member] of params.members.entries()) {
-          try {
-            const result = await generateSingleCertificate({
-              tenantId,
-              template: params.template,
-              member,
-              certData: params.certificateData,
-              defaults,
-              dateFormat: params.dateFormat,
-              scoreData: params.scoreDataMap?.[member.id],
-              layoutConfig,
-              includeSignatures: params.includeSignatures ?? true,
-              batchName: params.batchName,
-              batchContext,
-              t,
-            });
-            generated++;
-            warnings.push(...result.warnings.map((w) => `${member.name}: ${w}`));
-            if (pendingRenderData.length >= RENDER_DATA_FLUSH_SIZE) await flushRenderData();
-            notify.loading(`${t("quickGenerate.generatingCertificates")} ${generated}/${total}`, {
-              id: loadingToast,
-            });
-          } catch (e) {
-            logGenerateFailure(member.name, e);
-            failures.push({
-              label: member.name,
-              reason: failureReason(e, t),
-              rowIndex: memberIndex,
-            });
-            if (isBatchFatal(e)) break;
-          } finally {
-            onProgress?.(++done, total);
-          }
-        }
-      } finally {
-        await flushRenderData();
-      }
-      notify.dismiss(loadingToast);
-      report(total, generated, failures, warnings);
+      batch = buildMemberBatchItems(params);
     } else if (params.dataSource === "excel" && params.excelData) {
       const rows = prepareExcelRows(params, t);
       if (rows.problems.length > 0) {
@@ -203,101 +248,70 @@ export async function runGenerationBatch(
         );
         return summary;
       }
+      batch = buildExcelBatchItems(params, layoutConfig, rows.valid);
+    }
 
-      const total = rows.valid.length;
+    if (batch) {
+      const { items, manualNumbers } = batch;
+      const total = items.length;
+      if (beforeIssue) {
+        const gate = await beforeIssue(total);
+        if (!gate.ok) {
+          notify.dismiss(loadingToast);
+          summary.error = gate.reason;
+          notify.error(gate.reason, { duration: 6000 });
+          return summary;
+        }
+      }
+
       let generated = 0;
       let done = 0;
       onProgress?.(0, total);
       const failures: GenerateFailure[] = [];
       const warnings: string[] = [];
-      const pendingRenderData: RenderDataEntry[] = [];
-      const flushRenderData = async () => {
-        if (pendingRenderData.length === 0) return;
-        await saveRenderDataMany(pendingRenderData.splice(0, pendingRenderData.length));
-      };
-      const manualNumbers = rows.valid
-        .map(({ row }) => String(row.certificate_no || row.cert_no || "").trim())
-        .filter(Boolean);
-      const existingNumbers = await getExistingCertificateNumbers(manualNumbers);
+      const renderDataBuffer = createRenderDataBuffer(RENDER_DATA_FLUSH_SIZE);
+      const existingNumbers =
+        manualNumbers.length > 0 && tenantId
+          ? await getExistingCertificateNumbers(tenantId, manualNumbers)
+          : new Set<string>();
       const batchContext: BatchGenerateContext = {
         skipRoleCheck: true,
         tenantCode,
+        promoCode,
         existingNumbers,
-        enqueueRenderData: (entry) => pendingRenderData.push(entry),
+        enqueueRenderData: renderDataBuffer.push,
       };
+
       try {
-        for (const [index, { row, name, issueDate, expiredDate }] of rows.valid.entries()) {
+        for (const item of items) {
           try {
-            const certNo = String(row.certificate_no || row.cert_no || "");
-            const savedId = typeof row.member_id === "string" ? row.member_id : "";
-            const tempMember: Member = {
-              id: savedId || `temp-${Date.now()}-${index}`,
-              name,
-              email: String(row.email || ""),
-              organization: String(row.organization || ""),
-              phone: String(row.phone || ""),
-              job: String(row.job || ""),
-              date_of_birth: null,
-              address: String(row.address || ""),
-              city: String(row.city || ""),
-              notes: "",
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            };
-            const excelRowData: Record<string, string> = {};
-            for (const [k, v] of Object.entries(row)) {
-              if (SYSTEM_COLUMNS.has(k)) continue;
-              const text = excelCellText(v, params.dateFormat);
-              if (text) excelRowData[k] = text;
-            }
-            let excelScoreData: Record<string, string> | undefined;
-            if (params.template.score_image_url && layoutConfig?.score) {
-              excelScoreData = {};
-              for (const layer of layoutConfig.score.textLayers || []) {
-                if (
-                  ["name", "certificate_no", "issue_date", "score_date", "description"].includes(
-                    layer.id,
-                  )
-                )
-                  continue;
-                const text = excelCellText(row[layer.id], params.dateFormat);
-                if (text) excelScoreData[layer.id] = text;
-              }
-            }
             const result = await generateSingleCertificate({
               tenantId,
               template: params.template,
-              member: tempMember,
-              certData: {
-                certificate_no: certNo,
-                description: String(row.description || ""),
-                issue_date: issueDate,
-                expired_date: expiredDate,
-                no_expiry: params.certificateData?.no_expiry,
-              },
+              member: item.member,
+              certData: item.certData,
               defaults,
               dateFormat: params.dateFormat,
-              scoreData: excelScoreData,
+              scoreData: item.scoreData,
               layoutConfig,
-              excelRowData,
+              excelRowData: item.excelRowData,
               includeSignatures: params.includeSignatures ?? true,
               batchName: params.batchName,
               batchContext,
               t,
             });
             generated++;
-            warnings.push(...result.warnings.map((w) => `${name}: ${w}`));
-            if (pendingRenderData.length >= RENDER_DATA_FLUSH_SIZE) await flushRenderData();
+            warnings.push(...result.warnings.map((w) => `${item.label}: ${w}`));
+            await renderDataBuffer.flushIfNeeded();
             notify.loading(`${t("quickGenerate.generatingCertificates")} ${generated}/${total}`, {
               id: loadingToast,
             });
           } catch (e) {
-            logGenerateFailure(`Excel row ${index + 1}: ${name}`, e);
-            const rawIndex = params.excelData ? params.excelData.indexOf(row) : index;
+            logGenerateFailure(item.logLabel, e);
             failures.push({
-              label: name,
+              label: item.label,
               reason: failureReason(e, t),
-              rowIndex: rawIndex >= 0 ? rawIndex : index,
+              rowIndex: item.rowIndex,
             });
             if (isBatchFatal(e)) break;
           } finally {
@@ -305,10 +319,12 @@ export async function runGenerationBatch(
           }
         }
       } finally {
-        await flushRenderData();
+        await renderDataBuffer.flush();
       }
+
       notify.dismiss(loadingToast);
-      report(total, generated, failures, warnings);
+      Object.assign(summary, { total, generated, failures, warnings });
+      if (!silent) reportBatchToast(total, generated, failures, warnings, t);
     }
 
     await refresh();

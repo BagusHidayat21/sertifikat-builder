@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, Home, UserRound, type LucideIcon } from "lucide-react";
+import { Award, Building2, Home, LifeBuoy, UserRound, type LucideIcon } from "lucide-react";
 import { useLanguage } from "@/contexts/language";
 import type { TranslationKey } from "@/contexts/language/translations/id";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 interface PersonalNavItem {
   href: Route;
   match: string;
+  exact?: boolean;
   label: TranslationKey;
   icon: LucideIcon;
 }
@@ -20,46 +21,71 @@ interface PersonalNavGroup {
   items: readonly PersonalNavItem[];
 }
 
-const personalNavGroups: readonly PersonalNavGroup[] = [
-  {
-    label: "app.nav.group.main",
-    items: [
-      {
-        href: "/dashboard?semua=1" as Route,
-        match: "/dashboard",
-        label: "app.personal.home",
-        icon: Home,
-      },
-      {
-        href: "/my-certificates",
-        match: "/my-certificates",
-        label: "app.personal.myCerts",
-        icon: Award,
-      },
-    ],
-  },
-  {
-    label: "app.personal.group.account",
-    items: [{ href: "/account", match: "/account", label: "app.account.title", icon: UserRound }],
-  },
-];
+function buildPersonalNavGroups(canCreate: boolean): readonly PersonalNavGroup[] {
+  return [
+    {
+      label: "app.nav.group.main",
+      items: [
+        {
+          href: "/dashboard?semua=1" as Route,
+          match: "/dashboard",
+          exact: true,
+          label: "app.personal.home",
+          icon: Home,
+        },
+        {
+          href: "/my-certificates",
+          match: "/my-certificates",
+          label: "app.personal.myCerts",
+          icon: Award,
+        },
+      ],
+    },
+    ...(canCreate
+      ? [
+          {
+            label: "app.nav.group.organization" as TranslationKey,
+            items: [
+              {
+                href: "/dashboard/new" as Route,
+                match: "/dashboard/new",
+                label: "app.org.create" as TranslationKey,
+                icon: Building2,
+              },
+            ],
+          },
+        ]
+      : []),
+    {
+      label: "app.personal.group.account",
+      items: [{ href: "/account", match: "/account", label: "app.account.title", icon: UserRound }],
+    },
+    {
+      label: "app.nav.group.help",
+      items: [{ href: "/help", match: "/help", label: "app.nav.help", icon: LifeBuoy }],
+    },
+  ];
+}
 
-function isPersonalNavActive(pathname: string, match: string): boolean {
+function isPersonalNavActive(pathname: string, match: string, exact?: boolean): boolean {
+  if (exact) return pathname === match;
   return pathname === match || pathname.startsWith(`${match}/`);
 }
 
 interface PersonalNavLinksProps {
+  canCreate?: boolean;
   onNavigate?: () => void;
 }
 
 /** Sidebar navigation for personal accounts (outside an organization), matching AppNavLinks. */
-export function PersonalNavLinks({ onNavigate }: PersonalNavLinksProps) {
+export function PersonalNavLinks({ canCreate = false, onNavigate }: PersonalNavLinksProps) {
   const { t } = useLanguage();
   const pathname = usePathname();
+  const groups = buildPersonalNavGroups(canCreate);
 
   return (
     <div className="space-y-5">
-      {personalNavGroups.map((group, index) => {
+      {groups.map((group, index) => {
         const headingId = group.label ? `personal-nav-group-${index}` : undefined;
         return (
           <div key={group.label ?? "main"}>
@@ -69,8 +95,8 @@ export function PersonalNavLinks({ onNavigate }: PersonalNavLinksProps) {
               </p>
             )}
             <ul className="space-y-0.5" aria-labelledby={headingId}>
-              {group.items.map(({ href, match, label, icon: Icon }) => {
-                const active = isPersonalNavActive(pathname, match);
+              {group.items.map(({ href, match, exact, label, icon: Icon }) => {
+                const active = isPersonalNavActive(pathname, match, exact);
                 return (
                   <li key={match}>
                     <Link

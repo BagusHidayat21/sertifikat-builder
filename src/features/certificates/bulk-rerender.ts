@@ -9,7 +9,7 @@ import { RENDER_DATA_FLUSH_SIZE } from "./generate-helpers";
 import { updateCertificate } from "./mutations";
 import { inNumberOrder } from "./print-plan";
 import { getCertificatesByIds } from "./queries";
-import { getRenderDataMany, saveRenderDataMany, type RenderDataEntry } from "./render-data";
+import { createRenderDataBuffer, getRenderDataMany } from "./render-data";
 import { rerenderBlocker, rerenderCertificate } from "./rerender";
 
 export interface BulkRerenderFailure {
@@ -51,11 +51,7 @@ export async function rerenderCertificatesBatch(
   let done = 0;
   const skipped: string[] = [];
   const failed: BulkRerenderFailure[] = [];
-  const pendingRenderData: RenderDataEntry[] = [];
-  const flushRenderData = async () => {
-    if (pendingRenderData.length === 0) return;
-    await saveRenderDataMany(pendingRenderData.splice(0, pendingRenderData.length));
-  };
+  const renderDataBuffer = createRenderDataBuffer(RENDER_DATA_FLUSH_SIZE);
   let aborted = false;
 
   callbacks?.onProgress?.(0, total);
@@ -102,7 +98,7 @@ export async function rerenderCertificatesBatch(
           pdf_url: rendered.pdf_url,
         });
 
-        pendingRenderData.push({
+        renderDataBuffer.push({
           certificateId: certificate.id,
           tenantId: certificate.tenant_id,
           data: {
@@ -110,9 +106,7 @@ export async function rerenderCertificatesBatch(
             layoutSavedAt: layout.lastSavedAt,
           },
         });
-        if (pendingRenderData.length >= RENDER_DATA_FLUSH_SIZE) {
-          await flushRenderData();
-        }
+        await renderDataBuffer.flushIfNeeded();
 
         updated += 1;
       } catch (err) {
@@ -128,7 +122,7 @@ export async function rerenderCertificatesBatch(
       }
     }
   } finally {
-    await flushRenderData();
+    await renderDataBuffer.flush();
   }
 
   return { updated, skipped, failed, aborted };

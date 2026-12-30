@@ -14,6 +14,7 @@ require("dotenv").config({ path: ".env.local" });
 const { createClient } = require("@supabase/supabase-js");
 
 const ROLES = ["owner", "manager", "staff", "user"];
+const PLATFORM_ROLES = ["admin_certivo", "team_certivo", "billing_certivo", "support_certivo"];
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !key) {
@@ -39,7 +40,7 @@ async function findProfile(email) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) fail("a valid email is required");
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, email, role, subscription, is_active")
+    .select("id, email, role, platform_role, subscription, is_active")
     .eq("email", normalized)
     .maybeSingle();
   if (error) fail(error.message);
@@ -65,7 +66,28 @@ async function main() {
     const profile = await findProfile(emailArg);
     const changes = { role };
     if (flags.subscription !== undefined) changes.subscription = flags.subscription === "on";
+    if (flags.platform !== undefined) {
+      const pRole = String(flags.platform).toLowerCase();
+      if (pRole === "none" || pRole === "null" || pRole === "") {
+        changes.platform_role = null;
+      } else if (PLATFORM_ROLES.includes(pRole)) {
+        changes.platform_role = pRole;
+      } else {
+        fail(`platform role must be one of: ${PLATFORM_ROLES.join(", ")}, none`);
+      }
+    }
     return apply(profile, changes);
+  }
+  if (command === "platform") {
+    const pRole = String(roleArg || "").toLowerCase();
+    const profile = await findProfile(emailArg);
+    if (pRole === "none" || pRole === "null") {
+      return apply(profile, { platform_role: null });
+    }
+    if (!PLATFORM_ROLES.includes(pRole)) {
+      fail(`platform role must be one of: ${PLATFORM_ROLES.join(", ")}, none`);
+    }
+    return apply(profile, { platform_role: pRole });
   }
   if (command === "disable" || command === "enable") {
     return apply(await findProfile(emailArg), { is_active: command === "enable" });

@@ -14,10 +14,10 @@ export function FormAlert({ tone, children }: FormAlertProps) {
     <div
       role={tone === "error" ? "alert" : "status"}
       className={cn(
-        "flex gap-3 rounded-[10px] border px-4 py-3 text-sm leading-relaxed",
+        "flex gap-3 rounded-lg border px-3.5 py-3 text-sm leading-relaxed",
         tone === "error"
-          ? "border-destructive/30 bg-destructive/5 text-ink"
-          : "border-brand/30 bg-brand/5 text-ink",
+          ? "border-destructive/30 bg-destructive/10 text-ink"
+          : "border-brand/30 bg-brand/10 text-ink",
       )}
     >
       <Icon
@@ -27,7 +27,7 @@ export function FormAlert({ tone, children }: FormAlertProps) {
         )}
         aria-hidden="true"
       />
-      <div>{children}</div>
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }

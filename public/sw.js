@@ -1,4 +1,4 @@
-/* Certify service worker.
+/* Certivo service worker.
  *
  * Deliberately small and safe:
  *  - Static, content-hashed assets (/_next/static, /icons) are cached (cache-first).
@@ -8,10 +8,10 @@
  *
  * When you change this file, bump VERSION so old caches are removed on activate.
  */
-const VERSION = "v2";
-const CACHE = `certify-static-${VERSION}`;
+const VERSION = "v6";
+const CACHE = `certivo-static-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/favicon.png"];
+const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/favicon.svg", "/favicon.png"];
 const IS_LOCALHOST =
   self.location.hostname === "localhost" || self.location.hostname === "127.0.0.1";
 
@@ -28,7 +28,11 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("certify-") && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) =>
+        Promise.all(
+          keys.filter((k) => k.startsWith("certivo-") && k !== CACHE).map((k) => caches.delete(k)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });

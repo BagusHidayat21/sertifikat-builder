@@ -13,6 +13,38 @@ import {
 const PROFILE_COLUMNS =
   "id, email, full_name, username, gender, avatar_url, role, auth_provider, created_at, updated_at";
 
+function isAllowedAvatarUrl(value: string): boolean {
+  if (value === "") return true;
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return false;
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (
+    process.env.NODE_ENV !== "production" &&
+    (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+    (host === "localhost" || host === "127.0.0.1")
+  ) {
+    return true;
+  }
+  if (parsed.protocol !== "https:") return false;
+  if (host === "lh3.googleusercontent.com") return true;
+  if (host.endsWith(".supabase.co") || host.endsWith(".supabase.in")) return true;
+  try {
+    if (
+      process.env.NEXT_PUBLIC_SUPABASE_URL &&
+      host === new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname.toLowerCase()
+    ) {
+      return true;
+    }
+  } catch {
+    /* ignore malformed env value */
+  }
+  return false;
+}
+
 const patchSchema = z.object({
   full_name: z
     .string()
@@ -29,7 +61,11 @@ const patchSchema = z.object({
     .regex(/^[a-z0-9_]+$/, "Username can only contain letters, numbers, and underscores")
     .optional(),
   gender: z.enum(["male", "female"]).optional(),
-  avatar_url: z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(2048)]).nullish(),
+  avatar_url: z
+    .string()
+    .max(2048)
+    .refine(isAllowedAvatarUrl, "Avatar URL host is not allowed")
+    .nullish(),
 });
 
 export async function GET(request: NextRequest) {

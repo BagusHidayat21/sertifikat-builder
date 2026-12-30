@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/app/EmptyState";
 import { FilterCombobox, type FilterOption } from "@/components/app/FilterCombobox";
 import { ListSearch } from "@/components/app/ListSearch";
+import { ViewModeFrame } from "@/components/app/ViewModeToggle";
 import { Panel, panelLinkClass } from "@/components/app/Panel";
 import { orgHref } from "@/components/app/nav";
 import { buttonStyles } from "@/components/site/button-styles";
@@ -13,6 +14,7 @@ import { UNGROUPED_BATCH, type IssueBatch } from "../../issue-batches";
 import type { BatchOptionsResult, CertificateRow, IssueHistoryFilters } from "../../server";
 import { CertificatePanelProvider } from "../list/CertificatePanelProvider";
 import { IssueBatchCard } from "./IssueBatchCard";
+import { IssueBatchGrid } from "./IssueBatchGrid";
 
 interface IssueHistoryProps {
   slug: string;
@@ -82,7 +84,6 @@ export async function IssueHistory({
     <Panel
       id="issue-history"
       title={t("app.issue.history.title")}
-      description={t("app.issue.history.lead")}
       flush
       action={
         hasAnyCerts && (
@@ -148,21 +149,43 @@ export async function IssueHistory({
         )
       ) : (
         <CertificatePanelProvider canManage={canManage}>
-          <ul className="divide-y divide-line">
-            {batches.map((batch) => (
-              <IssueBatchCard
-                key={batch.key}
-                batch={batch}
+          <ViewModeFrame
+            storageKey="issuance"
+            defaultMode="list"
+            meta={t("app.list.count", { count: batches.length })}
+            list={
+              <ul className="divide-y divide-line">
+                {batches.map((batch) => (
+                  <IssueBatchCard
+                    key={batch.key}
+                    batch={batch}
+                    slug={slug}
+                    origin={origin}
+                    canManage={canManage}
+                    language={language}
+                    timeZone={timeZone}
+                    namesSummary={names(batch.items)}
+                    labels={cardLabels}
+                  />
+                ))}
+              </ul>
+            }
+            card={
+              <IssueBatchGrid
+                batches={batches}
                 slug={slug}
-                origin={origin}
-                canManage={canManage}
                 language={language}
-                timeZone={timeZone}
-                namesSummary={names(batch.items)}
-                labels={cardLabels}
+                names={names}
+                labels={{
+                  noTemplate: cardLabels.noTemplate,
+                  count: cardLabels.count,
+                  templateOutdated: cardLabels.templateOutdated,
+                  dated: cardLabels.dated,
+                  viewAll: t("app.recent.all"),
+                }}
               />
-            ))}
-          </ul>
+            }
+          />
         </CertificatePanelProvider>
       )}
     </Panel>

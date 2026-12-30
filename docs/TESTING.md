@@ -55,7 +55,7 @@ E2E_BASE_URL=http://localhost:3123 E2E_CERT_NO="NOMOR/SERTIFIKAT/YANG/ADA" pnpm 
 ```
 
 - `E2E_CERT_NO` harus nomor sertifikat yang ada di database tujuan. Tanpa variabel ini, test itu di-_skip_.
-- `E2E_LOGIN_EMAIL` + `E2E_LOGIN_PASSWORD`: akun untuk test dashboard. Di stack lokal pakai akun seed (`owner@certify.local` / `certify-local-dev`). Tanpa keduanya, test yang butuh login di-_skip_. Jangan memakai akun sungguhan.
+- `E2E_LOGIN_EMAIL` + `E2E_LOGIN_PASSWORD`: akun untuk test dashboard. Di stack lokal pakai akun seed (`owner@certivo.local` / `certivo-local-dev`). Tanpa keduanya, test yang butuh login di-_skip_. Jangan memakai akun sungguhan.
 - Jangan menjalankan E2E yang **menulis** data ke database production. Smoke test saat ini hanya membaca.
 - Laporan gagal: `playwright-report/` dan `test-results/` (di-gitignore). Trace aktif saat retry pertama.
 

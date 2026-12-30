@@ -28,6 +28,7 @@ export async function RecentCertificates({ slug, certificates }: RecentCertifica
       id="recent-title"
       title={t("app.recent.title")}
       flush
+      className="h-full"
       action={
         certificates.length > 0 && (
           <Link href={orgHref(slug, "certificates")} className={panelLinkClass}>
@@ -38,7 +39,7 @@ export async function RecentCertificates({ slug, certificates }: RecentCertifica
       }
     >
       {certificates.length === 0 ? (
-        <div className="mx-5 mb-5 flex flex-col items-center rounded-xl border border-dashed border-line px-6 py-8 text-center">
+        <div className="mx-5 mb-5 flex h-full min-h-[12rem] flex-col items-center justify-center rounded-xl border border-dashed border-line px-6 py-8 text-center">
           <FileBadge className="size-6 text-ink-soft" aria-hidden="true" />
           <p className="mt-3 max-w-[44ch] text-sm leading-relaxed text-ink-soft">
             {t("app.recent.empty")}
@@ -51,25 +52,26 @@ export async function RecentCertificates({ slug, certificates }: RecentCertifica
           </Link>
         </div>
       ) : (
-        <ul className="divide-y divide-line border-t border-line">
+        <ul className="flex h-full flex-col divide-y divide-line border-t border-line">
           {certificates.map((cert) => {
             const expired = isCertificateExpired(cert.expiredDate);
             const thumbnail = imageSrc(cert.thumbnail);
             return (
-              <li key={cert.id}>
+              <li key={cert.id} className="flex flex-1">
                 <Link
-                  href={checkPath(cert.certificateNo)}
-                  className="group flex items-center gap-4 px-5 py-2.5 transition-colors hover:bg-surface/70"
+                  href={checkPath(cert.checkNumber || cert.certificateNo)}
+                  className="group flex w-full items-center gap-4 px-5 py-2.5 transition-colors hover:bg-surface/70"
                 >
-                  <span className="relative grid h-11 w-[3.75rem] shrink-0 place-items-center overflow-hidden rounded-[3px] border border-line bg-surface">
+                  <span className="flex h-11 w-[3.75rem] shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-surface p-0.5">
                     {thumbnail ? (
                       <Image
                         src={thumbnail}
                         alt=""
-                        fill
+                        width={0}
+                        height={0}
                         sizes="60px"
                         unoptimized
-                        className="object-cover"
+                        className="h-auto max-h-full w-auto max-w-full rounded-[2px] border border-line bg-paper object-contain shadow-sm"
                       />
                     ) : (
                       <FileImage className="size-4 text-ink-soft" aria-hidden="true" />

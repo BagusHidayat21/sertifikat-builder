@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { createSessionServerClient } from "@/lib/supabase/server";
+import type { RetentionStatus } from "@/lib/billing/retention";
 import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
 import { getUserTimeZone } from "@/lib/i18n/server";
 import { DEFAULT_TIMEZONE } from "@/lib/i18n/timezone";
@@ -9,7 +10,10 @@ import { pageRange, PAGE_SIZE, searchPattern } from "@/lib/utils/list-params";
 import { groupIssueBatches, UNGROUPED_BATCH, type IssueBatch } from "./issue-batches";
 
 export type CertificateStatus = "valid" | "expired";
-export type CertificateListView = "list" | "grouped";
+export type CertificateEmailFilter = "sent" | "unsent";
+export type CertificateSort =
+  "newest" | "oldest" | "name_asc" | "name_desc" | "number_asc" | "number_desc";
+export type CertificateListView = "list" | "card" | "grouped";
 
 export interface CertificateFilters {
   q: string;
@@ -18,6 +22,15 @@ export interface CertificateFilters {
   /** Template id, or "" for every template. */
   template: string;
   status: CertificateStatus | "";
+  /** Storage retention status, or "" for every status. */
+  retention?: RetentionStatus | "";
+  /** Email delivery status, or "" for all. */
+  email?: CertificateEmailFilter | "";
+  /** Issue date range (YYYY-MM-DD), inclusive. */
+  dateFrom?: string;
+  dateTo?: string;
+  /** List ordering (default: newest issued). */
+  sort?: CertificateSort | "";
   /** Batch/group name, UNGROUPED_BATCH ("__none__"), or "" for every batch. */
   batch: string;
 }
@@ -42,6 +55,7 @@ export interface BatchOptionsResult {
 export interface CertificateRow {
   id: string;
   certificateNo: string;
+  checkNumber: string | null;
   name: string;
   email: string | null;
   templateId: string | null;
@@ -57,12 +71,15 @@ export interface CertificateRow {
   pdfUrl: string | null;
   xid: string | null;
   emailSentAt: string | null;
+  storageExpiresAt: string | null;
+  retentionStatus: RetentionStatus;
+  lastRenewedAt: string | null;
   createdAt: string;
   updatedAt: string | null;
 }
 
 const COLUMNS =
-  "id, certificate_no, name, template_id, batch_name, category, issue_date, expired_date, certificate_image_url, certificate_thumbnail_url, score_image_url, pdf_url, xid, email_sent_at, created_at, updated_at, members(email), templates(name, updated_at)";
+  "id, certificate_no, check_number, name, template_id, batch_name, category, issue_date, expired_date, certificate_image_url, certificate_thumbnail_url, score_image_url, pdf_url, xid, email_sent_at, storage_expires_at, retention_status, last_renewed_at, created_at, updated_at, members(email), templates(name, updated_at)";
 
 /** Today in any IANA timezone as YYYY-MM-DD. */
 export function todayInTimeZone(timeZone: string = DEFAULT_TIMEZONE, now = new Date()): string {
@@ -80,6 +97,7 @@ function toRow(row: Record<string, unknown>): CertificateRow {
   return {
     id: row.id as string,
     certificateNo: row.certificate_no as string,
+    checkNumber: (row.check_number as string | null) ?? null,
     name: row.name as string,
     email: member?.email ?? null,
     templateId: (row.template_id as string | null) ?? null,
@@ -95,6 +113,14 @@ function toRow(row: Record<string, unknown>): CertificateRow {
     pdfUrl: (row.pdf_url as string | null) ?? null,
     xid: (row.xid as string | null) ?? null,
     emailSentAt: (row.email_sent_at as string | null) ?? null,
+    storageExpiresAt: (row.storage_expires_at as string | null) ?? null,
+    retentionStatus:
+      row.retention_status === "expiring_soon" ||
+      row.retention_status === "grace_period" ||
+      row.retention_status === "archived"
+        ? row.retention_status
+        : "active",
+    lastRenewedAt: (row.last_renewed_at as string | null) ?? null,
     createdAt: row.created_at as string,
     updatedAt: (row.updated_at as string | null) ?? null,
   };
@@ -104,13 +130,19 @@ interface Filterable<Q> {
   or(filters: string): Q;
   eq(column: string, value: string): Q;
   lt(column: string, value: string): Q;
+  gte(column: string, value: string): Q;
+  lte(column: string, value: string): Q;
   is(column: string, value: null): Q;
+  not(column: string, operator: string, value: null): Q;
 }
 
 /** The list's search and filters, shared by the page, "every match" ids, and issue history. */
 function withFilters<Q extends Filterable<Q>>(
   query: Q,
-  filters: Pick<CertificateFilters, "q" | "template" | "batch"> & {
+  filters: Pick<
+    CertificateFilters,
+    "q" | "template" | "batch" | "retention" | "email" | "dateFrom" | "dateTo"
+  > & {
     status?: CertificateStatus | "";
   },
   timeZone: string = DEFAULT_TIMEZONE,
@@ -131,10 +163,35 @@ function withFilters<Q extends Filterable<Q>>(
   const today = todayInTimeZone(timeZone);
   if (filters.status === "expired") out = out.lt("expired_date", today);
   if (filters.status === "valid") out = out.or(`expired_date.is.null,expired_date.gte.${today}`);
+  if (filters.retention) out = out.eq("retention_status", filters.retention);
+  if (filters.email === "sent") out = out.not("email_sent_at", "is", null);
+  if (filters.email === "unsent") out = out.is("email_sent_at", null);
+  if (filters.dateFrom) out = out.gte("issue_date", filters.dateFrom);
+  if (filters.dateTo) out = out.lte("issue_date", filters.dateTo);
   return out;
 }
 
-/** One page of an organization's certificates, newest first, with search and filters. */
+function applySort<Q extends { order(column: string, opts: { ascending: boolean }): Q }>(
+  query: Q,
+  sort?: CertificateSort | "",
+): Q {
+  switch (sort) {
+    case "oldest":
+      return query.order("created_at", { ascending: true }).order("id", { ascending: true });
+    case "name_asc":
+      return query.order("name", { ascending: true }).order("id", { ascending: true });
+    case "name_desc":
+      return query.order("name", { ascending: false }).order("id", { ascending: false });
+    case "number_asc":
+      return query.order("certificate_no", { ascending: true }).order("id", { ascending: true });
+    case "number_desc":
+      return query.order("certificate_no", { ascending: false }).order("id", { ascending: false });
+    default:
+      return query.order("created_at", { ascending: false }).order("id", { ascending: false });
+  }
+}
+
+/** One page of an organization's certificates with search, filters, and sorting. */
 export const listCertificates = cache(
   async (
     tenantId: string,
@@ -142,16 +199,11 @@ export const listCertificates = cache(
   ): Promise<{ rows: CertificateRow[]; total: number }> => {
     const [sb, timeZone] = await Promise.all([createSessionServerClient(), getUserTimeZone()]);
     const { from, to } = pageRange(filters.page, filters.perPage ?? PAGE_SIZE);
-    const query = withFilters(
-      sb
-        .from("certificates")
-        .select(COLUMNS, { count: "exact" })
-        .eq("tenant_id", tenantId)
-        .order("created_at", { ascending: false })
-        .range(from, to),
-      filters,
-      timeZone,
+    const ordered = applySort(
+      sb.from("certificates").select(COLUMNS, { count: "exact" }).eq("tenant_id", tenantId),
+      filters.sort,
     );
+    const query = withFilters(ordered.range(from, to), filters, timeZone);
 
     const { data, error, count } = await query;
     if (error) throw new Error(`Loading certificates failed: ${error.message}`);

@@ -13,7 +13,7 @@ Database memakai Supabase **self-hosted**: Postgres 17, Auth, Storage, dan Postg
 ```
 supabase/
 ├── config.jsonc              # config stack LOKAL (port, auth URL, Postgres 17). Bukan config server
-├── migrations/               # 16 file migrasi berurutan menurut timestamp (`pnpm db:new <nama>`)
+├── migrations/               # 24 file migrasi berurutan menurut timestamp (`pnpm db:new <nama>`)
 │   ├── 20261202101818_foundation.sql                  # schema private, default privileges aman, set_updated_at()
 │   ├── 20261202102026_profiles.sql                    # profiles + trigger akun baru + is_dashboard_user()
 │   ├── 20261202102028_tenants.sql                     # tenants, tenant_members, tenant_invites + is_tenant_member()
@@ -29,9 +29,16 @@ supabase/
 │   ├── 20261215050000_global_i18n_preferences.sql     # M1: preferred_locale, timezone, billing_currency
 │   ├── 20261221130000_m2_rbac_storage_audit.sql       # M2: platform_role, audit_logs, storage helpers, list_my_certificates()
 │   ├── 20261221133000_m2_security_hardening.sql       # M2: guard immutability, active tenant helper, write storage helpers
-│   └── 20261222010323_audit_scaling_rpcs.sql          # lokal, menunggu verifikasi Docker & apply prod: allocate_certificate_seq_batch, list_tenant_batch_counts, find_referenced_storage_paths
+│   ├── 20261222010323_audit_scaling_rpcs.sql          # allocate_certificate_seq_batch, list_tenant_batch_counts, find_referenced_storage_paths
+│   ├── 20261223013955_tenant_code.sql                 # kode organisasi unik ({CODE}-{YYMMDD}-{SEQ:03})
+│   ├── 20261223015952_template_slugs.sql              # slug template unik per tenant (/org/[org]/templates/[slug])
+│   ├── 20261224010000_m3_billing_and_atomic_issuance.sql # M3: wallet, pricing, promo, ledger immutable, billing_exempt, atomic issuance RPC, self-serve create_organization
+│   ├── 20261228014113_m3_security_hardening.sql          # M3.1: penguncian policy write/delete & revoke direct INSERT certificates
+│   ├── 20261228015619_m4_topup_payment_rpc.sql           # M4: RPC apply_topup_payment & mark_topup_order_status (service_role only)
+│   ├── 20261228031000_m4_promo_bonus_credit_types.sql    # M4: dukungan promo bonus_percent & bonus_fixed_minor
+│   └── 20261228040000_m5_retention_and_notifications.sql # M5: kolom retensi 10 thn, retention_renewals, notifications, RPC renewal & sweep
 ├── seed.sql                  # data dev lokal (akun owner, tenant, sertifikat contoh). Tidak pernah ke server
-└── tests/database/*.test.sql # 9 file pgTAP (00_conventions s.d. 08_audit_scaling_rpcs)
+└── tests/database/*.test.sql # 16 file pgTAP (00_conventions s.d. 15_m5_retention_and_notifications)
 ```
 
 Delapan file pertama adalah **baseline** skema. `scripts/sql/` berisi [`seed-test-owner.sql`](../scripts/sql/seed-test-owner.sql) untuk membuat akun owner dan tenant di project uji. (Skrip transisi lama `adopt-supabase-baseline.sql` sudah dihapus setelah baseline selesai.)
@@ -57,7 +64,7 @@ Supaya `pnpm dev` memakai stack lokal, isi `.env.development.local`. File ini ha
 
 Ambil key dari `pnpm db:status`. Key lokal adalah nilai bawaan CLI, bukan rahasia.
 
-Login lokal dari seed: `owner@certify.local` / `certify-local-dev`. Sertifikat publik contoh: `/verify/DEV/0001/2026` (dipakai juga untuk `E2E_CERT_NO`). Email auth lokal tidak benar-benar terkirim; lihat di Mailpit (`http://127.0.0.1:54324`).
+Login lokal dari seed: `owner@certivo.local` / `certivo-local-dev`. Sertifikat publik contoh: `/verify/DEV/0001/2026` (dipakai juga untuk `E2E_CERT_NO`). Email auth lokal tidak benar-benar terkirim; lihat di Mailpit (`http://127.0.0.1:54324`).
 
 ## 3. Model data dan keamanan
 
@@ -88,6 +95,23 @@ Login lokal dari seed: `owner@certify.local` / `certify-local-dev`. Sertifikat p
 - **Helper `private` (akses M2 & RLS):** `is_tenant_member`, `is_tenant_owner`, `is_dashboard_user`, `is_active_tenant_member`, `is_platform_role`, `try_uuid`, `can_access_tenant_storage`, `can_write_tenant_storage`, `can_access_profile_storage`, `can_write_profile_storage`, `guard_tenant_protected_columns`, `guard_audit_logs_immutable`.
 
 Bucket storage `templates`, `certificates`, `profile`, dan `tenants` diatur oleh policy berbasis helper M2 di atas.
+
+### Tabel M3–M5 tambahan
+
+| Tabel | Kunci | Catatan |
+| --- | --- | --- |
+| `pricing_catalog`, `promo_codes`, `platform_settings` | global / `tenant_id` nullable | Tarif per aksi/mata uang, promo diskon harga & bonus kredit (`percent`, `fixed_minor`, `bonus_percent`, `bonus_fixed_minor`) |
+| `tenant_wallets`, `credit_ledger` | `tenant_id` | Wallet integer minor unit & ledger immutable append-only |
+| `topup_orders`, `invoices`, `payment_events` | `tenant_id` / `provider` | Order pembayaran Midtrans/PayPal, invoice PDF, dan idempotency webhook |
+| `retention_renewals` | `tenant_id`, `certificate_id` | Jejak audit perpanjangan retensi penyimpanan +10 tahun |
+| `notifications` | `user_id` | Notifikasi in-app per pengguna (`SELECT`/`UPDATE read_at` khusus pemilik) |
+
+### RPC publik tambahan (M3–M5)
+
+- `issue_certificate_with_credit`, `check_issue_quote`, `grant_welcome_bonus`, `refund_ledger_entry`, `admin_adjust_wallet`, `create_organization` (M3)
+- `apply_topup_payment`, `mark_topup_order_status` (M4 — `service_role` only)
+- `renew_certificate_retention` (M5 — atomic & anti-IDOR, `authenticated`/`service_role`)
+- `process_certificate_retention_sweep` (M5 — sweep harian & notifikasi, `service_role` only)
 
 ### Prinsip yang dijaga baseline (dan dicek pgTAP `00_conventions`)
 
@@ -167,7 +191,7 @@ export DB_URL
 
 ### 5.1 Alur rutin (setelah baseline diadopsi)
 
-1. **Backup**: `pg_dump "$DB_URL" -Fc -f certify_$(date +%F).dump`. Simpan di luar repo.
+1. **Backup**: `pg_dump "$DB_URL" -Fc -f certivo_$(date +%F).dump`. Simpan di luar repo.
 2. Cek riwayat: `pnpm exec supabase migration list --remote="$DB_URL"`.
 3. Lihat yang akan dijalankan: `pnpm exec supabase db push --remote="$DB_URL" --dry-run`.
 4. Terapkan: `pnpm exec supabase db push --remote="$DB_URL"` (CLI meminta konfirmasi).
@@ -195,7 +219,7 @@ Setelah itu atur di Studio server:
 | Server                                      | Status migrasi                                                                         | Migrasi terakhir | Tanggal | Oleh |
 | ------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------- | ------- | ---- |
 | Production (self-hosted)                    | Konfirmasi via `supabase migration list --remote`; `20261222010323` belum diterapkan   | —                |         |      |
-| `certify-test` (ref `sizkerfuugstymsxxehs`) | Konfirmasi via `supabase migration list --remote`; `20261222010323` belum diterapkan   | —                |         |      |
+| `certivo-test` (ref `sizkerfuugstymsxxehs`) | Konfirmasi via `supabase migration list --remote`; `20261222010323` belum diterapkan   | —                |         |      |
 
 Sumber kebenaran tetap `supabase migration list --remote`; tabel ini hanya catatan siapa dan kapan.
 
@@ -228,8 +252,8 @@ Setiap aturan RLS baru wajib disertai test pgTAP yang **mencoba menembusnya**, b
 ## 8. Backup dan restore
 
 ```bash
-pg_dump "$DB_URL" -Fc -f certify_$(date +%F).dump          # semua: skema + data + auth + storage metadata
-pg_restore --list certify_YYYY-MM-DD.dump | head            # cek isi backup
+pg_dump "$DB_URL" -Fc -f certivo_$(date +%F).dump          # semua: skema + data + auth + storage metadata
+pg_restore --list certivo_YYYY-MM-DD.dump | head            # cek isi backup
 ```
 
 File di Storage (gambar dan PDF) tidak ikut `pg_dump`. Cadangkan volume storage server terpisah. Backup disimpan di luar repo; `*.dump` dan `*.sql.gz` sudah di-gitignore.

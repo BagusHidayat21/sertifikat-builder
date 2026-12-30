@@ -1,7 +1,7 @@
-const DEPLOY_PATH = "/www/wwwroot/Certify";
-const APP_NAME = "Certify";
+const DEPLOY_PATH = "/www/wwwroot/Certivo";
+const APP_NAME = "Sertifikat";
 const APP_PORT = 3000;
-const LOG_NAME = "Certify";
+const LOG_NAME = "Certivo";
 const NODE_BIN = "/www/server/nvm/versions/node/v24.21.0/bin/node";
 
 module.exports = {

@@ -1,6 +1,6 @@
 ---
 name: server-page
-description: Create or convert a Certify page into a Next.js 16 Server Component with a client island, a server DAL function (public or session-authenticated), generateMetadata, and notFound()/redirect(). Use when creating a new page, adding SSR/SEO metadata to a route, or wiring Server Component data loading.
+description: Create or convert a Certivo page into a Next.js 16 Server Component with a client island, a server DAL function (public or session-authenticated), generateMetadata, and notFound()/redirect(). Use when creating a new page, adding SSR/SEO metadata to a route, or wiring Server Component data loading.
 ---
 
 # /server-page — halaman server-first

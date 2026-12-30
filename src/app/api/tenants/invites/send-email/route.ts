@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auditRequestMeta, writeAuditLog } from "@/lib/audit/server";
 import { checkTenantAccess, getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { getSiteUrl } from "@/lib/utils/site-url";
 
 const INVITE_DAYS = 7;
@@ -11,6 +12,10 @@ const bodySchema = z.object({
   slug: z.string().min(1).max(120),
   role: z.enum(["manager", "staff"]),
   email: z.email().max(254),
+  expiresDays: z
+    .union([z.literal(1), z.literal(3), z.literal(7), z.literal(30)])
+    .optional()
+    .default(INVITE_DAYS),
 });
 
 /**
@@ -49,6 +54,14 @@ export async function POST(request: NextRequest) {
     const access = await checkTenantAccess(auth.ctx, tenant.id, ["owner", "manager"]);
     if (!access.ok) return access.response;
 
+    const rl = checkRateLimit(`invite-email:${tenant.id}`, 20, 60_000);
+    if (!rl.ok) {
+      return NextResponse.json(
+        { error: "Too many invite requests. Please retry shortly." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
+      );
+    }
+
     const token = randomBytes(24).toString("base64url");
     const { data: insertedInvite, error: insertError } = await admin
       .from("tenant_invites")
@@ -57,7 +70,7 @@ export async function POST(request: NextRequest) {
         token,
         role: parsed.data.role,
         status: "pending",
-        expires_at: new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString(),
+        expires_at: new Date(Date.now() + parsed.data.expiresDays * 86_400_000).toISOString(),
         invited_by_user_id: auth.ctx.user.id,
         created_by_user_id: auth.ctx.user.id,
       })

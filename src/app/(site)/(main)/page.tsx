@@ -2,11 +2,9 @@ import type { Metadata } from "next";
 import { getLanguage, getT } from "@/contexts/language/server";
 import {
   ClosingCta,
-  FeatureTabs,
   Hero,
   HowItWorks,
   LandingFaq,
-  ProofStrip,
   UseCases,
   VerifyShowcase,
 } from "@/features/marketing";
@@ -20,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: "/" },
     openGraph: {
       type: "website",
-      siteName: "Certify",
+      siteName: "Certivo",
       title: t("landing.meta.title"),
       description: t("landing.meta.description"),
       url: "/",
@@ -36,7 +34,7 @@ export default async function HomePage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "Certify",
+    name: "Certivo",
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     url: getSiteUrl(),
@@ -51,9 +49,7 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <Hero />
-      <ProofStrip />
       <HowItWorks />
-      <FeatureTabs />
       <VerifyShowcase />
       <UseCases />
       <LandingFaq />

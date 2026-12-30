@@ -1,17 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { DASHBOARD_ROLES } from "@/features/auth/roles";
 import { checkPath } from "@/features/verification/service";
-import { checkTenantAccess, getSupabaseAdmin, requireRole } from "@/lib/auth/server-auth";
+import { auditRequestMeta, writeAuditLog } from "@/lib/audit/server";
+import { checkTenantAccess, getSupabaseAdmin, requireUser } from "@/lib/auth/server-auth";
 import { renderCertificateEmail } from "@/lib/email/templates";
 import { formatDate } from "@/lib/i18n/format";
 import { stripCrlf } from "@/lib/security/html";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { getSiteUrl } from "@/lib/utils/site-url";
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 
 const bodySchema = z.object({
-  certificateId: z.string().uuid().nullish(),
+  certificateId: z.uuid(),
   recipientEmail: z.email().max(254),
   recipientName: z.string().max(200).nullish(),
   imageUrl: z
@@ -110,7 +111,7 @@ async function loadImage(input: string): Promise<ImageFile> {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireRole(req, DASHBOARD_ROLES);
+  const auth = await requireUser(req);
   if (!auth.ok) return auth.response;
 
   try {
@@ -124,25 +125,30 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid recipient email" }, { status: 400 });
     }
 
-    // Authorize against the certificate's owning organization when certificateId is provided.
-    let verifiedTenantId: string | null = null;
-    if (body.certificateId) {
-      const admin = getSupabaseAdmin();
-      const { data: certRow, error: certErr } = await admin
-        .from("certificates")
-        .select("tenant_id")
-        .eq("id", body.certificateId)
-        .maybeSingle();
-      if (certErr) {
-        console.error("/api/send-certificate cert lookup failed", certErr.message);
-        return NextResponse.json({ error: "Failed to verify certificate" }, { status: 500 });
-      }
-      if (!certRow) {
-        return NextResponse.json({ error: "Certificate not found" }, { status: 404 });
-      }
-      const access = await checkTenantAccess(auth.ctx, certRow.tenant_id);
-      if (!access.ok) return access.response;
-      verifiedTenantId = certRow.tenant_id;
+    // Always authorize against the certificate's owning organization (blocks SMTP relay).
+    const admin = getSupabaseAdmin();
+    const { data: certRow, error: certErr } = await admin
+      .from("certificates")
+      .select("tenant_id, certificate_no, check_number")
+      .eq("id", body.certificateId)
+      .maybeSingle();
+    if (certErr) {
+      console.error("/api/send-certificate cert lookup failed", certErr.message);
+      return NextResponse.json({ error: "Failed to verify certificate" }, { status: 500 });
+    }
+    if (!certRow) {
+      return NextResponse.json({ error: "Certificate not found" }, { status: 404 });
+    }
+    const access = await checkTenantAccess(auth.ctx, certRow.tenant_id);
+    if (!access.ok) return access.response;
+    const verifiedTenantId = certRow.tenant_id;
+
+    const rl = checkRateLimit(`send-cert:${verifiedTenantId}`, 60, 60_000);
+    if (!rl.ok) {
+      return NextResponse.json(
+        { error: "Too many email requests. Please retry shortly." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
+      );
     }
 
     let mainFile: ImageFile;
@@ -198,7 +204,8 @@ export async function POST(req: NextRequest) {
           );
 
     const siteUrl = getSiteUrl();
-    const verifyUrl = body.certificateNo ? `${siteUrl}${checkPath(body.certificateNo)}` : undefined;
+    const verifyCode = certRow.check_number || certRow.certificate_no || body.certificateNo;
+    const verifyUrl = verifyCode ? `${siteUrl}${checkPath(verifyCode)}` : undefined;
 
     const info = await transporter.sendMail({
       from,
@@ -237,16 +244,25 @@ export async function POST(req: NextRequest) {
     // If using Ethereal, provide preview URL for dev
     const previewUrl = nodemailer.getTestMessageUrl?.(info) || undefined;
 
-    if (body.certificateId && verifiedTenantId) {
-      try {
-        await getSupabaseAdmin()
-          .from("certificates")
-          .update({ email_sent_at: new Date().toISOString() })
-          .eq("id", body.certificateId)
-          .eq("tenant_id", verifiedTenantId);
-      } catch (trackErr) {
-        console.error("/api/send-certificate email_sent_at update failed", trackErr);
-      }
+    try {
+      await admin
+        .from("certificates")
+        .update({ email_sent_at: new Date().toISOString() })
+        .eq("id", body.certificateId)
+        .eq("tenant_id", verifiedTenantId);
+      const reqMeta = auditRequestMeta(req);
+      await writeAuditLog(admin, {
+        tenantId: verifiedTenantId,
+        actorUserId: auth.ctx.user.id,
+        actorRole: access.ctx.role,
+        action: "certificate.emailed",
+        resourceType: "certificate",
+        resourceId: body.certificateId,
+        ipAddress: reqMeta.ipAddress,
+        userAgent: reqMeta.userAgent,
+      });
+    } catch (trackErr) {
+      console.error("/api/send-certificate post-send tracking failed", trackErr);
     }
 
     return NextResponse.json({ ok: true, messageId: info.messageId, previewUrl });

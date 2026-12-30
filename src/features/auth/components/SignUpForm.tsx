@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Field } from "@/components/site/Field";
 import { useLanguage } from "@/contexts/language";
@@ -21,26 +22,27 @@ export function SignUpForm({ next }: SignUpFormProps) {
 
   if (form.awaitingEmail) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-5">
         <FormAlert tone="info">
           <p className="font-semibold">{t("authPage.checkEmail.title")}</p>
-          <p className="mt-1">{t("authPage.checkEmail.body", { email: form.email.trim() })}</p>
+          <p className="mt-1 text-ink-soft">
+            {t("authPage.checkEmail.body", { email: form.email.trim() })}
+          </p>
         </FormAlert>
         <Link
           href={authHref("/login", next)}
-          className="inline-block font-semibold text-brand-strong underline-offset-4 hover:underline"
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-line bg-paper px-4 text-sm font-medium text-ink shadow-[0_1px_2px_rgb(11_18_32/0.04)] transition-colors hover:border-brand/40 hover:bg-surface"
         >
-          {t("authPage.backToSignIn")}
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          <span>{t("authPage.backToSignIn")}</span>
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <GoogleButton />
-      <OrDivider />
-      <form onSubmit={form.submit} noValidate className="space-y-5">
+    <div className="space-y-5">
+      <form onSubmit={form.submit} noValidate className="space-y-4">
         {form.errors.form && (
           <FormAlert tone="error">
             {t(form.errors.form)}{" "}
@@ -55,6 +57,7 @@ export function SignUpForm({ next }: SignUpFormProps) {
           label={t("authPage.field.name")}
           name="name"
           autoComplete="name"
+          placeholder={t("authPage.field.namePlaceholder")}
           value={form.fullName}
           onChange={(event) => form.setFullName(event.target.value)}
           error={form.errors.fullName && t(form.errors.fullName)}
@@ -65,6 +68,7 @@ export function SignUpForm({ next }: SignUpFormProps) {
           name="email"
           autoComplete="email"
           inputMode="email"
+          placeholder={t("authPage.field.emailPlaceholder")}
           value={form.email}
           onChange={(event) => form.setEmail(event.target.value)}
           error={form.errors.email && t(form.errors.email)}
@@ -74,16 +78,23 @@ export function SignUpForm({ next }: SignUpFormProps) {
           type="password"
           name="password"
           autoComplete="new-password"
+          placeholder={t("authPage.field.passwordPlaceholder")}
           hint={t("authPage.field.passwordHint")}
           value={form.password}
           onChange={(event) => form.setPassword(event.target.value)}
           error={form.errors.password && t(form.errors.password)}
         />
-        <SubmitButton
-          busy={form.submitting || redirecting}
-          label={redirecting ? t("authPage.redirecting") : t("authPage.signUp.submit")}
-        />
+        <div className="pt-1">
+          <SubmitButton
+            busy={form.submitting || redirecting}
+            label={redirecting ? t("authPage.redirecting") : t("authPage.signUp.submit")}
+          />
+        </div>
       </form>
+
+      <OrDivider />
+
+      <GoogleButton />
     </div>
   );
 }

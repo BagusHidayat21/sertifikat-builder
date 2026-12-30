@@ -15,6 +15,8 @@ import {
   summarizeColumnDistributions,
 } from "../../../issue-preview-helpers";
 import { formatRowSelection } from "../../../row-range";
+import { IssueQuoteCard } from "@/features/billing/components/IssueQuoteCard";
+import type { IssueQuote } from "@/features/billing";
 import { DataDistributionCard } from "./DataDistributionCard";
 import { IssuePreview } from "./IssuePreview";
 import { NameFitWarningBanner } from "./NameFitWarningBanner";
@@ -29,6 +31,9 @@ interface StepReviewProps {
   /** Which of the people being issued the preview shows (0 = the first). */
   previewIndex: number;
   onPreviewIndex: (index: number) => void;
+  promoCode: string;
+  onPromoCodeChange: (code: string) => void;
+  onQuoteChange: (quote: IssueQuote | null) => void;
 }
 
 const PROBLEMS_SHOWN = 8;
@@ -44,6 +49,9 @@ export function StepReview({
   values,
   previewIndex,
   onPreviewIndex,
+  promoCode,
+  onPromoCodeChange,
+  onQuoteChange,
 }: StepReviewProps) {
   const { t } = useLanguage();
   const { problems, span, sheet, selectedIndices, selection, selectionKey } = wizard;
@@ -218,6 +226,13 @@ export function StepReview({
           </div>
         )}
         <DataDistributionCard distributions={distributions} />
+        <IssueQuoteCard
+          slug={slug}
+          count={wizard.count}
+          promoCode={promoCode}
+          onPromoCodeChange={onPromoCodeChange}
+          onQuoteChange={onQuoteChange}
+        />
       </div>
 
       <div className="min-w-0 space-y-3">

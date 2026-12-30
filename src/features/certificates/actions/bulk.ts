@@ -15,6 +15,16 @@ const matchingIdsSchema = z.object({
   q: z.string().max(200).default(""),
   template: z.string().max(100).default(""),
   status: z.enum(["", "valid", "expired"]).default(""),
+  retention: z.enum(["", "active", "expiring_soon", "grace_period", "archived"]).default(""),
+  email: z.enum(["", "sent", "unsent"]).default(""),
+  dateFrom: z
+    .string()
+    .regex(/^$|^\d{4}-\d{2}-\d{2}$/)
+    .default(""),
+  dateTo: z
+    .string()
+    .regex(/^$|^\d{4}-\d{2}-\d{2}$/)
+    .default(""),
   batch: z.string().max(120).default(""),
 });
 
@@ -195,5 +205,76 @@ export async function cleanupOrphanBatchMembers(
   } catch (err) {
     console.error("[certificates] cleanupOrphanBatchMembers failed:", err);
     return { ok: false, deleted: 0 };
+  }
+}
+
+const renewRetentionSchema = z.object({
+  certificateIds: z.array(z.uuid()).min(1).max(500),
+});
+
+export interface RenewRetentionResult {
+  ok: boolean;
+  renewedCount: number;
+  totalCostMinor: number;
+  balanceAfterMinor: number;
+  currency: string;
+  error?: string;
+}
+
+/**
+ * Atomically renews 10-year storage retention for selected certificates in the active
+ * organization via `public.renew_certificate_retention` RPC.
+ */
+export async function renewCertificatesRetention(
+  slug: string,
+  rawInput: unknown,
+): Promise<RenewRetentionResult> {
+  const organization = await organizationForAction(slug, ["owner", "manager", "staff"]);
+  if (!organization) {
+    return { ok: false, renewedCount: 0, totalCostMinor: 0, balanceAfterMinor: 0, currency: "", error: "FORBIDDEN" };
+  }
+
+  const parsed = renewRetentionSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, renewedCount: 0, totalCostMinor: 0, balanceAfterMinor: 0, currency: "", error: "INVALID_INPUT" };
+  }
+
+  const uniqueIds = [...new Set(parsed.data.certificateIds)];
+  try {
+    const sb = await createSessionServerClient();
+    const { data, error } = await sb.rpc("renew_certificate_retention", {
+      p_tenant_id: organization.id,
+      p_certificate_ids: uniqueIds,
+    });
+
+    if (error) {
+      const code = error.message.includes("INSUFFICIENT_CREDITS")
+        ? "INSUFFICIENT_CREDITS"
+        : "RENEWAL_FAILED";
+      console.error("[certificates] renewCertificatesRetention failed:", error.message);
+      return { ok: false, renewedCount: 0, totalCostMinor: 0, balanceAfterMinor: 0, currency: "", error: code };
+    }
+
+    const row = (Array.isArray(data) ? data[0] : data) as
+      | {
+          renewed_count?: number;
+          total_cost_minor?: number;
+          balance_after_minor?: number;
+          currency?: string;
+        }
+      | undefined;
+
+    revalidatePath(orgHref(organization.slug, "certificates"));
+    revalidatePath(orgHref(organization.slug, "billing"));
+    return {
+      ok: true,
+      renewedCount: Number(row?.renewed_count ?? uniqueIds.length),
+      totalCostMinor: Number(row?.total_cost_minor ?? 0),
+      balanceAfterMinor: Number(row?.balance_after_minor ?? 0),
+      currency: String(row?.currency ?? ""),
+    };
+  } catch (err) {
+    console.error("[certificates] renewCertificatesRetention unexpected error:", err);
+    return { ok: false, renewedCount: 0, totalCostMinor: 0, balanceAfterMinor: 0, currency: "", error: "RENEWAL_FAILED" };
   }
 }

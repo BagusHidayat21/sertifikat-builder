@@ -8,7 +8,7 @@ import { inputStyles } from "@/components/site/Field";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import type { Member } from "@/features/members";
-import { useDebounce } from "@/hooks/useDebounce";
+import { CLIENT_SEARCH_DEBOUNCE_MS, useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/lib/utils";
 
 interface RecipientPickerProps {
@@ -29,7 +29,7 @@ export function RecipientPicker({
 }: RecipientPickerProps) {
   const { t } = useLanguage();
   const [q, setQ] = useState("");
-  const debouncedQ = useDebounce(q, 200);
+  const debouncedQ = useDebounce(q, CLIENT_SEARCH_DEBOUNCE_MS);
   const picked = useMemo(() => new Set(selected), [selected]);
   const shown = useMemo(() => {
     const needle = debouncedQ.trim().toLowerCase();
@@ -98,7 +98,7 @@ export function RecipientPicker({
           disabled={shown.length === 0}
           className={checkbox}
         />
-        {q.trim()
+        {debouncedQ.trim()
           ? t("app.issue.list.pickMatches", { count: shown.length })
           : t("app.issue.list.pickAll", { count: shown.length })}
       </label>

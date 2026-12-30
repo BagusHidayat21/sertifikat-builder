@@ -11,6 +11,7 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { FormAlert } from "@/features/auth";
 import { useActionDone } from "@/hooks/useActionDone";
+import { useUnsavedChangesWarning } from "@/hooks/useUnsavedChangesWarning";
 import { type SaveOrganizationState, saveOrganization } from "../../actions";
 import { organizationTypes } from "../../content";
 import { removeTenantLogo, uploadTenantLogo } from "../../storage";
@@ -70,15 +71,7 @@ export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
     description.trim() !== saved.description.trim() ||
     logo !== saved.logo;
 
-  useEffect(() => {
-    if (!isDirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [isDirty]);
+  useUnsavedChangesWarning(isDirty);
 
   useEffect(() => {
     return () => {
@@ -251,7 +244,7 @@ export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
       </div>
 
       {/* Action bar */}
-      <div className="flex flex-col-reverse gap-3 border-t border-line bg-surface/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface/40 px-4 py-3 sm:px-5">
         <div className="min-w-0 text-xs text-ink-soft">
           {isDirty && (
             <span className="inline-flex rounded-full bg-warning/10 px-2.5 py-1 font-semibold text-warning">
@@ -263,7 +256,7 @@ export function OrganizationSettingsForm(props: OrganizationSettingsFormProps) {
           type="submit"
           disabled={!isDirty || pending || uploading}
           aria-busy={pending}
-          className={buttonStyles({ size: "sm", className: "w-full sm:w-auto" })}
+          className={buttonStyles({ size: "sm" })}
         >
           {pending && (
             <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />

@@ -87,6 +87,66 @@ export interface InviteOverview {
   inactiveCount: number;
 }
 
+export interface TeamActivityItem {
+  id: string;
+  action: string;
+  actorName: string | null;
+  actorRole: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
+/** Recent team and invite audit entries for the organization (owners and managers only, by RLS). */
+export const getTeamActivity = cache(async (tenantId: string): Promise<TeamActivityItem[]> => {
+  const sb = await createSessionServerClient();
+  const { data, error } = await sb
+    .from("audit_logs")
+    .select("id, actor_user_id, actor_role, action, metadata, created_at")
+    .eq("tenant_id", tenantId)
+    .in("resource_type", ["tenant_member", "tenant_invite"])
+    .order("created_at", { ascending: false })
+    .limit(30);
+
+  if (error) {
+    console.error("[tenants] getTeamActivity failed:", error.message);
+    return [];
+  }
+
+  const rows = (data ?? []) as Array<Record<string, unknown>>;
+  const actorIds = [
+    ...new Set(
+      rows
+        .map((r) => (typeof r.actor_user_id === "string" ? r.actor_user_id : ""))
+        .filter(Boolean),
+    ),
+  ];
+
+  const profiles = new Map<string, string | null>();
+  if (actorIds.length > 0) {
+    const { data: profileRows } = await sb
+      .from("profiles")
+      .select("id, full_name, email")
+      .in("id", actorIds);
+    for (const p of profileRows ?? []) {
+      const fullName = ((p.full_name as string | null) ?? "").trim();
+      profiles.set(String(p.id), fullName || (p.email as string | null) || null);
+    }
+  }
+
+  return rows.map((row) => ({
+    id: String(row.id),
+    action: String(row.action),
+    actorName:
+      typeof row.actor_user_id === "string" ? (profiles.get(row.actor_user_id) ?? null) : null,
+    actorRole: (row.actor_role as string | null) ?? null,
+    metadata:
+      row.metadata && typeof row.metadata === "object"
+        ? (row.metadata as Record<string, unknown>)
+        : {},
+    createdAt: String(row.created_at),
+  }));
+});
+
 /** Open invite links + count of old revoked/expired invites (owners and managers only, by RLS). */
 export const getInviteOverview = cache(async (tenantId: string): Promise<InviteOverview> => {
   const sb = await createSessionServerClient();

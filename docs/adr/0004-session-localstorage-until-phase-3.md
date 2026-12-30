@@ -6,7 +6,7 @@
 
 ## Konteks
 
-Best practice Next.js + Supabase adalah session di cookie (`@supabase/ssr`), supaya Server Component, `proxy.ts`, dan Server Actions tahu siapa pengguna. Certify menyimpan session di localStorage, dan seluruh pengamanan API (fase hardening) dibangun di atas `Authorization: Bearer` + `authFetch`.
+Best practice Next.js + Supabase adalah session di cookie (`@supabase/ssr`), supaya Server Component, `proxy.ts`, dan Server Actions tahu siapa pengguna. Certivo menyimpan session di localStorage, dan seluruh pengamanan API (fase hardening) dibangun di atas `Authorization: Bearer` + `authFetch`.
 
 ## Keputusan
 

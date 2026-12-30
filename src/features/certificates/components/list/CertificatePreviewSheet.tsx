@@ -232,7 +232,6 @@ export function CertificatePreviewSheet({
               <ExternalLink className="size-4" aria-hidden="true" />
             </a>
           </div>
-          <p className="mt-1.5 text-xs text-ink-soft">{t("app.certs.panel.checkHint")}</p>
         </div>
       </div>
       <ImageLightbox

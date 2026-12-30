@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Stamp } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
+import type { IssueQuote } from "@/features/billing";
 import type { Member } from "@/features/members";
 import type { Template } from "@/features/templates";
 import { useIssueRun } from "../../../hooks/useIssueRun";
@@ -98,6 +99,8 @@ export function IssueWizard({
   const run = useIssueRun(tenantId, slug);
   // Which of the recipients being issued the review preview shows (0 = the first).
   const [previewIndex, setPreviewIndex] = useState(0);
+  const [promoCode, setPromoCode] = useState("");
+  const [quote, setQuote] = useState<IssueQuote | null>(null);
 
   const answers: IssueAnswers | null = wizard.template
     ? {
@@ -132,6 +135,10 @@ export function IssueWizard({
 
   const blocker = wizard.blocker(wizard.step);
   const last = wizard.step === ISSUE_STEPS.length - 1;
+  const creditBlocked = last && quote !== null && !quote.sufficient;
+  const promoBlocked =
+    last && Boolean(promoCode) && quote !== null && !quote.billingExempt && !quote.promoValid;
+  const submitDisabled = Boolean(blocker) || creditBlocked || promoBlocked;
 
   /** Opens a step; the preview starts again from the first person on the next review. */
   function goTo(index: number) {
@@ -140,7 +147,7 @@ export function IssueWizard({
   }
 
   function next() {
-    if (blocker) return;
+    if (submitDisabled) return;
     if (!last) {
       goTo(wizard.step + 1);
       return;
@@ -157,7 +164,7 @@ export function IssueWizard({
               answers,
             }
           : undefined;
-      void run.start(buildIssueParams(answers), wizard.count, sheetContext);
+      void run.start(buildIssueParams(answers), wizard.count, sheetContext, promoCode || undefined);
     }
   }
 
@@ -197,6 +204,7 @@ export function IssueWizard({
               templates={options}
               value={wizard.templateId}
               onChange={wizard.chooseTemplate}
+              onAdvance={() => goTo(1)}
               templatesHref={hrefs.templates}
             />
           )}
@@ -212,11 +220,14 @@ export function IssueWizard({
               values={values}
               previewIndex={previewIndex}
               onPreviewIndex={setPreviewIndex}
+              promoCode={promoCode}
+              onPromoCodeChange={setPromoCode}
+              onQuoteChange={setQuote}
             />
           )}
         </div>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-line bg-surface/50 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-line bg-surface/50 px-4 py-3.5 sm:px-5">
           <button
             type="button"
             onClick={() => goTo(wizard.step - 1)}
@@ -224,22 +235,31 @@ export function IssueWizard({
             className={buttonStyles({
               variant: "secondary",
               size: "sm",
-              className: "w-full whitespace-nowrap sm:w-auto",
+              className: "whitespace-nowrap",
             })}
           >
             <ArrowLeft aria-hidden="true" />
             {t("app.issue.back")}
           </button>
-          <p className="flex-1 text-sm text-ink-soft sm:text-right" aria-live="polite">
-            {blocker ? t(blocker) : null}
+          <p
+            className="order-first w-full text-sm text-ink-soft empty:hidden sm:order-none sm:w-auto sm:flex-1 sm:text-right"
+            aria-live="polite"
+          >
+            {blocker
+              ? t(blocker)
+              : creditBlocked
+                ? t("app.billing.insufficientCredits")
+                : promoBlocked
+                  ? t("app.billing.promoInvalid")
+                  : null}
           </p>
           <button
             type="button"
             onClick={next}
-            disabled={Boolean(blocker)}
+            disabled={submitDisabled}
             className={buttonStyles({
               size: "sm",
-              className: "w-full whitespace-nowrap sm:w-auto",
+              className: "whitespace-nowrap",
             })}
           >
             {last ? (

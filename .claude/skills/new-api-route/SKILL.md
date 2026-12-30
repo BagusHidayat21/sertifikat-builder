@@ -1,6 +1,6 @@
 ---
 name: new-api-route
-description: Scaffold or review a Certify API route handler (src/app/api/**/route.ts) with the mandatory order — auth guard first, zod validation, object-level tenant authorization, minimal response, generic errors. Use when adding or changing any route.ts, endpoint, or webhook in this repo.
+description: Scaffold or review a Certivo API route handler (src/app/api/**/route.ts) with the mandatory order — auth guard first, zod validation, object-level tenant authorization, minimal response, generic errors. Use when adding or changing any route.ts, endpoint, or webhook in this repo.
 ---
 
 # /new-api-route — route handler yang aman

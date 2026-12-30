@@ -46,7 +46,7 @@ export async function SettingsContent({ organization }: { organization: Organiza
 
   return (
     <>
-      <AppPageHeader title={t("app.nav.settings")} description={t("app.settings.lead")} />
+      <AppPageHeader title={t("app.nav.settings")} />
       <div className="grid w-full grid-cols-1 items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
         <section
           aria-labelledby="settings-profile"
@@ -56,7 +56,6 @@ export async function SettingsContent({ organization }: { organization: Organiza
             <h2 id="settings-profile" className="text-[0.9375rem] font-semibold text-ink">
               {t("app.settings.profileTitle")}
             </h2>
-            <p className="mt-0.5 text-sm text-ink-soft">{t("app.settings.profileLead")}</p>
           </div>
           <OrganizationSettingsForm
             tenantId={organization.id}

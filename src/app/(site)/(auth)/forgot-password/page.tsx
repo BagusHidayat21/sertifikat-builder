@@ -11,7 +11,7 @@ export default async function ForgotPasswordPage() {
   const t = await getT();
   return (
     <div className="space-y-6">
-      <AuthHeading title={t("authPage.forgot.title")} lead={t("authPage.forgot.lead")} />
+      <AuthHeading title={t("authPage.forgot.title")} />
       <ForgotPasswordForm />
     </div>
   );

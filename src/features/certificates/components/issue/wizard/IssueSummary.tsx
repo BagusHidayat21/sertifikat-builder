@@ -27,15 +27,16 @@ export function IssueSummary({
       <h2 className="text-[0.9375rem] font-semibold text-ink">{t("app.issue.summary.title")}</h2>
 
       <div className="overflow-hidden rounded-xl border border-line">
-        <div className="relative grid aspect-[4/3] place-items-center bg-surface">
+        <div className="flex aspect-[4/3] items-center justify-center bg-surface p-3">
           {option?.image ? (
             <Image
               src={option.image}
               alt=""
-              fill
+              width={0}
+              height={0}
               sizes="19rem"
               unoptimized
-              className="object-contain p-3"
+              className="h-auto max-h-full w-auto max-w-full rounded-[4px] border border-line bg-paper object-contain shadow-[0_6px_16px_-6px_rgb(14_42_71/0.22)]"
             />
           ) : (
             <FileImage className="size-6 text-ink-soft" aria-hidden="true" />
@@ -46,20 +47,20 @@ export function IssueSummary({
         </p>
       </div>
 
-      <dl className="space-y-3 text-sm">
-        <div className="flex items-center justify-between gap-3">
-          <dt className="flex items-center gap-2 text-ink-soft">
-            <Users className="size-4" aria-hidden="true" />
+      <dl className="space-y-2.5 text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <dt className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-ink-soft">
+            <Users className="size-3.5 shrink-0" aria-hidden="true" />
             {t("app.issue.review.recipients")}
           </dt>
-          <dd className="font-semibold text-ink">{wizard.count}</dd>
+          <dd className="font-semibold tabular-nums text-ink">{wizard.count}</dd>
         </div>
-        <div className="flex items-center justify-between gap-3">
-          <dt className="flex items-center gap-2 text-ink-soft">
-            <CalendarDays className="size-4" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-2">
+          <dt className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-ink-soft">
+            <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
             {t("app.issue.details.issueDate")}
           </dt>
-          <dd className="min-w-0 break-words text-right font-semibold text-ink">
+          <dd className="min-w-0 truncate text-right font-semibold tabular-nums text-ink">
             {wizard.issueDateFrom && wizard.fromSheet
               ? t("app.issue.details.issueDateFromExcel", {
                   field: fieldLabel(wizard.issueDateFrom),
@@ -67,12 +68,12 @@ export function IssueSummary({
               : formatDateString(wizard.issueDate, wizard.dateFormat)}
           </dd>
         </div>
-        <div className="flex items-center justify-between gap-3">
-          <dt className="flex items-center gap-2 text-ink-soft">
-            <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-2">
+          <dt className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-ink-soft">
+            <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
             {t("app.issue.details.expiry")}
           </dt>
-          <dd className="min-w-0 break-words text-right font-semibold text-ink">
+          <dd className="min-w-0 truncate text-right font-semibold tabular-nums text-ink">
             {wizard.expiredDate
               ? formatDateString(wizard.expiredDate, wizard.dateFormat)
               : t("app.issue.details.validityNone")}

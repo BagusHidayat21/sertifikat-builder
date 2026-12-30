@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
+import { saveBlob } from "@/lib/utils/download-file";
 import { qrDownloadFileName } from "../share-helpers";
 
 interface QrDownloadButtonProps {
@@ -14,17 +15,6 @@ interface QrDownloadButtonProps {
 
 const PNG_SIZE = 512;
 const PADDING = 32;
-
-function triggerBlobDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /**
  * Renders the verification QR SVG into a crisp 512x512 PNG with a white quiet zone
@@ -63,7 +53,7 @@ export function QrDownloadButton({ qrSvg, certificateNo }: QrDownloadButtonProps
           canvas.toBlob(resolve, "image/png"),
         );
         if (!pngBlob) throw new Error("PNG export failed");
-        triggerBlobDownload(pngBlob, qrDownloadFileName(certificateNo));
+        saveBlob(pngBlob, qrDownloadFileName(certificateNo));
       } finally {
         URL.revokeObjectURL(svgUrl);
       }
@@ -79,7 +69,11 @@ export function QrDownloadButton({ qrSvg, certificateNo }: QrDownloadButtonProps
       type="button"
       onClick={() => void handleDownload()}
       disabled={busy}
-      className={buttonStyles({ variant: "ghost", size: "sm", className: "-ml-2 mt-1.5 h-8" })}
+      className={buttonStyles({
+        variant: "secondary",
+        size: "sm",
+        className: "h-8 rounded-lg px-3 text-xs",
+      })}
     >
       <Download className="size-3.5" aria-hidden="true" />
       {t("checkPage.share.downloadQr")}

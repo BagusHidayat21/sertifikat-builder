@@ -1,6 +1,6 @@
-# Certify — Platform E-Certificate
+# Certivo — Platform E-Certificate
 
-Certify adalah aplikasi web multi-tenant untuk **membuat, mengelola, mengirim, dan memverifikasi sertifikat digital** (e-certificate). Organisasi mengunggah desain sertifikat, mengatur posisi teks/foto/QR di editor kanvas, menerbitkan ratusan sertifikat dari data penerima atau file Excel, mengirimkannya via email, dan menyediakan tautan verifikasi publik.
+Certivo adalah aplikasi web multi-tenant untuk **membuat, mengelola, mengirim, dan memverifikasi sertifikat digital** (e-certificate). Organisasi mengunggah desain sertifikat, mengatur posisi teks/foto/QR di editor kanvas, menerbitkan ratusan sertifikat dari data penerima atau file Excel, mengirimkannya via email, dan menyediakan tautan verifikasi publik.
 
 > Nama paket di `package.json`: `sertificate-project` · nama proses PM2 production: `Sertifikat` (staging: `Sertifikat-Dev`).
 
@@ -57,7 +57,7 @@ Aturan per area kode juga tersedia di `.claude/rules/` dan keputusan arsitektur 
 | Email | `nodemailer` (SMTP, opsi Ethereal di dev) |
 | Validasi | `zod` |
 | Kualitas kode | ESLint 9 (7 aturan React Compiler & strict TS = `"error"`, **0 error / 0 warning**), Prettier |
-| Test | Vitest (**60 file, 424 test**), Playwright (E2E smoke), pgTAP (9 file SQL) |
+| Test | Vitest (**68 file, 456 test**), Playwright (E2E smoke), pgTAP (16 file SQL) |
 | Runtime & PM | Node `>=24`, **pnpm `>=10`** (`pnpm@10.34.5`), PM2 cluster mode (`--keepAliveTimeout 65000`) |
 
 ---
@@ -82,7 +82,8 @@ Semua rute publik, autentikasi, dan aplikasi memakai satu root layout `src/app/(
 | `/my-certificates` | Login | Sertifikat milik pengguna |
 | `/org/[org]` | Anggota org | Ringkasan organisasi |
 | `/org/[org]/account` | Anggota org | Profil pengguna dalam konteks organisasi |
-| `/org/[org]/certificates` | Anggota org | Kelola, ekspor, dan kirim sertifikat |
+| `/org/[org]/billing` | Anggota org | Saldo kredit, top-up (Midtrans/PayPal), kode promo, riwayat transaksi & invoice PDF |
+| `/org/[org]/certificates` | Anggota org | Kelola, ekspor, kirim, filter retensi, dan perpanjang 10 tahun sertifikat |
 | `/org/[org]/issuance`, `/org/[org]/issuance/new` | Anggota org | Riwayat & penerbitan sertifikat baru |
 | `/org/[org]/recipients` | Anggota org | Kelola data penerima |
 | `/org/[org]/templates`, `/org/[org]/templates/new`, `/org/[org]/templates/[id]` | Anggota org | Kelola & editor layout template |
@@ -93,21 +94,31 @@ Rute lama berbahasa Indonesia (`/cek`, `/masuk`, `/daftar`, `/lupa-sandi`, `/atu
 
 ---
 
-## Daftar API Route (9 Aktif)
+## Daftar API Route (19 Aktif)
 
-Semua ada di `src/app/api/` dan diautentikasi lewat `src/lib/auth/server-auth.ts` (`Authorization: Bearer`, **bukan** cookie — lihat [docs/SECURITY.md](docs/SECURITY.md)).
+Semua ada di `src/app/api/` dan diautentikasi lewat `src/lib/auth/server-auth.ts` (`Authorization: Bearer`, **bukan** cookie — lihat [docs/SECURITY.md](docs/SECURITY.md)). Webhook memakai verifikasi signature gateway masing-masing.
 
 | Endpoint | Method | Guard | Fungsi |
 |---|---|---|---|
 | `/api/auth/register` | `POST` | `PUBLIC` | Registrasi email+password (profil role `user` dibuat trigger DB) |
+| `/api/billing/invoices/[invoiceNo]/pdf` | `GET` | `requireUser` + `checkTenantAccess` | Unduh invoice & receipt PDF A4 |
+| `/api/billing/midtrans/cancel` | `POST` | `requireUser` + `checkTenantAccess` (`owner`) | Batalkan transaksi Midtrans Core API |
+| `/api/billing/midtrans/verify` | `POST` | `requireUser` + `checkTenantAccess` (`owner`) | Sinkronisasi status pembayaran Midtrans |
+| `/api/billing/paypal/capture` | `POST` | `requireUser` + `checkTenantAccess` (`owner`) | Capture pembayaran PayPal Orders v2 |
+| `/api/billing/topup` | `POST` | `requireUser` + `checkTenantAccess` (`owner`) | Buat order top-up (Midtrans Core/Snap atau PayPal) |
+| `/api/billing/topup/quote` | `POST` | `requireUser` + `checkTenantAccess` (`owner`) | Validasi kode promo top-up & bonus kredit |
 | `/api/certificates/[certificateId]` | `PATCH`, `DELETE` | `requireUser` + `checkTenantAccess` (`owner`/`manager`) | Edit atau hapus sertifikat tenant |
+| `/api/internal/retention-sweep` | `POST` | `internalOnly` | Sweep status retensi 10 tahun & notifikasi harian |
+| `/api/notifications` | `GET`, `PATCH` | `requireUser` | Daftar notifikasi & tandai dibaca milik user sendiri |
 | `/api/profile` | `GET`, `PATCH` | `requireUser` | Baca/ubah profil milik sendiri |
 | `/api/regenerate-thumbnails` | `POST` | `internalOnly` | Regenerasi thumbnail semua template (`x-internal-secret`) |
-| `/api/send-certificate` | `POST` | `requireRole` (dashboard) + `checkTenantAccess` | Kirim email lampiran sertifikat via SMTP |
+| `/api/send-certificate` | `POST` | `requireUser` + `checkTenantAccess` | Kirim email lampiran sertifikat via SMTP |
 | `/api/template-image` | `GET` | `PUBLIC` | Proxy gambar dari bucket `templates` |
 | `/api/tenants/invites/accept` | `POST` | `requireUser` | Terima undangan organisasi |
 | `/api/tenants/invites/send-email` | `POST` | `requireUser` + `checkTenantAccess` (`owner`/`manager`) | Kirim email undangan organisasi |
-| `/api/upload-to-storage` | `POST` | `requireTenantAccess` | Upload aset sertifikat (PNG/WebP) ke bucket `certificates` |
+| `/api/upload-to-storage` | `POST` | `requireTenantAccess` | Upload aset sertifikat (PNG/WebP + magic bytes) ke bucket `certificates` |
+| `/api/webhooks/midtrans` | `POST` | `PUBLIC` (SHA-512 signature) | Webhook idempotent Midtrans |
+| `/api/webhooks/paypal` | `POST` | `PUBLIC` (PayPal verify API) | Webhook idempotent PayPal |
 
 ---
 
@@ -116,7 +127,7 @@ Semua ada di `src/app/api/` dan diautentikasi lewat `src/lib/auth/server-auth.ts
 Ringkasan singkat. Detail & aturan dependensi: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```text
-certify/
+certivo/
 ├── src/
 │   ├── instrumentation.ts    # validasi env server saat startup (Node.js)
 │   ├── proxy.ts              # refresh session cookie & redirect /c/{xid}
@@ -164,7 +175,7 @@ Database memakai **Supabase self-hosted (PostgreSQL 17)** dengan skema sebagai k
 ### Prasyarat & Setup
 
 - Node.js `>=24` (`nvm use` membaca `.nvmrc`) dan pnpm `>=10` (`corepack enable pnpm`).
-- Project Supabase (atau Docker untuk stack lokal: `pnpm db:start`, login seed `owner@certify.local` / `certify-local-dev`).
+- Project Supabase (atau Docker untuk stack lokal: `pnpm db:start`, login seed `owner@certivo.local` / `certivo-local-dev`).
 
 ```bash
 pnpm install
@@ -225,8 +236,8 @@ Detail folder `scripts/`: [scripts/README.md](scripts/README.md).
 Pipeline [.gitlab-ci.yml](.gitlab-ci.yml) berjalan di shell runner (tag `nodejs`, Node `>=24`, pnpm otomatis via `corepack` bila belum ada):
 
 - **Branch & MR (dengan perubahan kode/config):** `install` → `lint`, `typecheck`, `test`.
-- **Branch `sertifikat`:** check + `build:sertifikat` → `deploy:sertifikat` (**otomatis**, `Sertifikat`, port `3001`) + notifikasi Telegram (`notify-success` / `notify-failure`).
-- **Branch `main`:** check + `build:production` → `deploy:production` (**otomatis**, `Certify`, port `3000`, `https://certify.web.id`) + notifikasi Telegram.
+- **Branch `staging`:** check + `build:staging` → `deploy:staging` (**manual**, `Sertifikat-Dev`, port `3001`) + notifikasi Telegram (`notify-success` / `notify-failure`).
+- **Branch `main`:** check + `build:production` → `deploy:production` (**otomatis**, `Sertifikat`, port `3000`, `https://certivo.cloud`) + notifikasi Telegram.
 
 Server tidak menjalankan `install` atau `build`; runner mengirim hasil build via `rsync` lalu menjalankan `pm2 reload` memakai [ecosystem.config.js](ecosystem.config.js) (2 instance cluster mode, `--keepAliveTimeout 65000`, batas memori `1G`). Detail: [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
 

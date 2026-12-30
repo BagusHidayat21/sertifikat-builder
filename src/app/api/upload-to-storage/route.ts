@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSupabaseAdmin, requireTenantAccess } from "@/lib/auth/server-auth";
+import { hasValidMagicBytes } from "@/lib/security/magic-bytes";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { safeStoragePath } from "@/lib/security/safe-path";
 
 // The bucket is fixed by the server; any `bucketName` sent by the client is ignored.
@@ -74,45 +76,30 @@ export async function POST(request: Request) {
       }
     }
 
+    const rl = checkRateLimit(`upload:${tenantId}`, 120, 60_000);
+    if (!rl.ok) {
+      return NextResponse.json(
+        { success: false, error: "Too many upload requests. Please retry shortly." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
+      );
+    }
+
     const fileName = safeStoragePath(rawFileName);
     if (!fileName || !ALLOWED_EXT.test(fileName)) {
       return NextResponse.json({ success: false, error: "Invalid file name." }, { status: 400 });
     }
 
     const ext = fileName.split(".").pop()?.toLowerCase() ?? "";
-    // The bucket is public: a ".pdf" must really be a PDF, not HTML or script under a PDF name.
-    if (ext === "pdf" && buffer.subarray(0, 5).toString("latin1") !== "%PDF-") {
-      return NextResponse.json({ success: false, error: "Invalid PDF." }, { status: 400 });
+    // The bucket is public: verify real binary signatures so HTML/scripts cannot masquerade as assets.
+    if (!hasValidMagicBytes(buffer, ext)) {
+      return NextResponse.json({ success: false, error: "Invalid file content." }, { status: 400 });
     }
 
     const supabase = getSupabaseAdmin();
+    // Confine every uploaded object inside `{tenantId}/...` to structurally prevent cross-tenant overwrites.
+    const objectPath = fileName.startsWith(`${tenantId}/`) ? fileName : `${tenantId}/${fileName}`;
 
-    // Prevent cross-tenant overwrites when upserting over an existing certificate asset path.
-    const pathColumn =
-      ext === "pdf"
-        ? "pdf_url"
-        : ext === "webp"
-          ? fileName.startsWith("preview/")
-            ? "score_thumbnail_url"
-            : "certificate_thumbnail_url"
-          : fileName.includes("_score.")
-            ? "score_image_url"
-            : "certificate_image_url";
-    const { data: ownerRow, error: ownerErr } = await supabase
-      .from("certificates")
-      .select("tenant_id")
-      .like(pathColumn, `%/${fileName}`)
-      .limit(1)
-      .maybeSingle();
-    if (ownerErr) {
-      console.error("Storage ownership check error:", ownerErr.message);
-      return NextResponse.json({ success: false, error: "Upload failed." }, { status: 500 });
-    }
-    if (ownerRow && ownerRow.tenant_id !== tenantId) {
-      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
-    }
-
-    const { error } = await supabase.storage.from(BUCKET).upload(fileName, buffer, {
+    const { error } = await supabase.storage.from(BUCKET).upload(objectPath, buffer, {
       cacheControl: "3600",
       upsert: true,
       contentType: CONTENT_TYPES[ext] ?? "image/png",
@@ -123,7 +110,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "Upload failed." }, { status: 500 });
     }
 
-    const { data: urlData } = supabase.storage.from(BUCKET).getPublicUrl(fileName);
+    const { data: urlData } = supabase.storage.from(BUCKET).getPublicUrl(objectPath);
     if (!urlData?.publicUrl) {
       return NextResponse.json(
         { success: false, error: "Failed to get public URL" },

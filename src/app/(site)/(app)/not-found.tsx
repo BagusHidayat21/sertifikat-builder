@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LayoutDashboard } from "lucide-react";
+import { Home, LayoutDashboard } from "lucide-react";
+import { StatusFrame } from "@/components/site/StatusFrame";
 import { StatusMessage } from "@/components/site/StatusMessage";
 import { buttonStyles } from "@/components/site/button-styles";
 import { getT } from "@/contexts/language/server";
@@ -9,26 +10,54 @@ export const metadata: Metadata = { title: "404", robots: { index: false } };
 
 export default async function NotFound() {
   const t = await getT();
+  const year = new Date().getFullYear();
+
   return (
-    <StatusMessage
-      code="404"
-      variant="not-found"
-      badge={t("status.notFound.badge")}
-      title={t("status.notFound.title")}
-      description={t("status.notFound.description")}
-      homeLabel={t("status.goDashboard")}
-      homeHref="/dashboard"
-      links={[
-        { href: "/dashboard", label: t("status.linkDashboard") },
-        { href: "/my-certificates", label: t("app.personal.myCerts") },
-        { href: "/search", label: t("status.linkVerify") },
-        { href: "/faq", label: t("status.linkFaq") },
-      ]}
+    <StatusFrame
+      logoHref="/dashboard"
+      logoLabel={t("app.logoLabel")}
+      topAction={{ href: "/dashboard", label: t("status.linkDashboard") }}
+      footerText={t("status.footerCopyright", { year })}
     >
-      <Link href="/" className={buttonStyles({ variant: "secondary", size: "sm" })}>
-        <LayoutDashboard aria-hidden="true" />
-        {t("status.goHome")}
-      </Link>
-    </StatusMessage>
+      <StatusMessage
+        code="404"
+        variant="not-found"
+        layout="standalone"
+        badge={t("status.notFound.badge")}
+        title={t("status.notFound.title")}
+        description={t("status.notFound.description")}
+        actions={
+          <>
+            <Link
+              href="/dashboard"
+              className={buttonStyles({ variant: "primary", size: "md" })}
+            >
+              <LayoutDashboard aria-hidden="true" />
+              {t("status.goDashboard")}
+            </Link>
+            <Link
+              href="/"
+              className={buttonStyles({ variant: "secondary", size: "md" })}
+            >
+              <Home aria-hidden="true" />
+              {t("status.goHome")}
+            </Link>
+          </>
+        }
+        guidanceTitle={t("status.guidanceTitle")}
+        hints={[
+          t("status.notFound.hintAccess"),
+          t("status.notFound.hintUrl"),
+          t("status.notFound.hintVerify"),
+        ]}
+        quickLinksLabel={t("status.quickLinksLabel")}
+        links={[
+          { href: "/dashboard", label: t("status.linkDashboard"), icon: "dashboard" },
+          { href: "/my-certificates", label: t("app.personal.myCerts"), icon: "certificates" },
+          { href: "/search", label: t("status.linkVerify"), icon: "verify" },
+          { href: "/faq", label: t("status.linkFaq"), icon: "faq" },
+        ]}
+      />
+    </StatusFrame>
   );
 }

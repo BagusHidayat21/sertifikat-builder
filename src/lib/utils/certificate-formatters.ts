@@ -3,6 +3,14 @@
  * Extracted from src/app/templates/generate/page.tsx
  * Date: October 29, 2025
  */
+import { excelSerialToIso, toIsoDate } from "./parse-date";
+import { getScorePredicate } from "./score-predicates";
+
+const PREDIKAT_TITLE_CASE: Record<string, string> = {
+  "SANGAT BAIK": "Sangat Baik",
+  BAIK: "Baik",
+  "KURANG BAIK": "Kurang Baik",
+};
 
 /**
  * Get predikat (grade label) based on numerical score
@@ -15,10 +23,8 @@
  * getPredikat(50) // "Kurang Baik"
  */
 export function getPredikat(nilai: number): string {
-  if (nilai >= 90 && nilai <= 100) return "Sangat Baik";
-  if (nilai >= 75 && nilai <= 89) return "Baik";
-  if (nilai >= 0 && nilai <= 74) return "Kurang Baik";
-  return "Tidak Valid";
+  const predicate = getScorePredicate(nilai);
+  return PREDIKAT_TITLE_CASE[predicate] ?? "Tidak Valid";
 }
 
 /**
@@ -187,13 +193,12 @@ export function excelDateToISO(val: unknown): string {
   if (val == null || (typeof val === "string" && val === "")) return "";
 
   if (typeof val === "number") {
-    // Excel serial date (days since 1900-01-01, with leap year bug)
-    // Subtract 25569 to convert to Unix epoch, then multiply by milliseconds per day
-    const d = new Date((val - 25569) * 86400 * 1000);
-    return d.toISOString().split("T")[0];
+    return excelSerialToIso(val) ?? String(val);
   }
 
   if (typeof val === "string") {
+    const iso = toIsoDate(val);
+    if (iso) return iso;
     const parsed = Date.parse(val);
     if (!isNaN(parsed)) {
       return new Date(parsed).toISOString().split("T")[0];

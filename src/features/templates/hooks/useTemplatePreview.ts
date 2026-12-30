@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { formatIsoDateInTimeZone } from "@/lib/i18n/format";
-import { getBrowserTimeZone } from "@/lib/i18n/timezone";
+import { todayInBrowserTimeZone } from "@/lib/i18n/format";
 import {
   buildSideRenderParams,
   type CertificateSide,
@@ -64,10 +63,6 @@ interface UseTemplatePreviewOptions {
   printSettings?: PrintSettings;
 }
 
-function todayInJakarta(): string {
-  return formatIsoDateInTimeZone(new Date(), getBrowserTimeZone());
-}
-
 /**
  * Draws the template exactly as an issued certificate would be drawn (same renderer as
  * issuing), with sample values. Runs each time the preview opens, so it reflects unsaved edits.
@@ -91,14 +86,13 @@ export function useTemplatePreview({
     if (!open || !runKey) return;
     let cancelled = false;
 
-    const verifyUrl =
-      given?.numberingVars.verify_url || `${certificateOrigin()}/cek/CERT-2026-0001`;
+    const verifyUrl = given?.numberingVars.verify_url || `${certificateOrigin()}/verify/VSDFFESZV3`;
     const values =
       given ??
       buildPreviewValues({
         layers: sides.flatMap((side) => side.textLayers),
         previewTexts,
-        today: todayInJakarta(),
+        today: todayInBrowserTimeZone(),
         verifyUrl,
       });
     const print = mode === "print" ? resolvePrintSettings(printSettings) : null;

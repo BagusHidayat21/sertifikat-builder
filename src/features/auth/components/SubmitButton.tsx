@@ -13,10 +13,15 @@ export function SubmitButton({ busy, label }: SubmitButtonProps) {
       type="submit"
       disabled={busy}
       aria-busy={busy}
-      className={buttonStyles({ className: "w-full" })}
+      className={buttonStyles({
+        className:
+          "w-full shadow-[0_2px_4px_rgb(var(--c-brand-strong)/0.22),0_12px_24px_-10px_rgb(var(--c-brand-strong)/0.45)]",
+      })}
     >
-      {busy && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-      {label}
+      {busy && (
+        <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+      )}
+      <span>{label}</span>
     </button>
   );
 }

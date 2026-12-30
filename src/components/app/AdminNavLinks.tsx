@@ -7,6 +7,7 @@ import {
   Building2,
   Coins,
   LayoutDashboard,
+  LifeBuoy,
   Package,
   ScrollText,
   TicketPercent,
@@ -65,6 +66,13 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     label: "admin.nav.tenants",
     icon: Building2,
     capability: "view_all_tenants",
+  },
+  {
+    href: "/admin/support" as Route,
+    match: "/admin/support",
+    label: "admin.nav.support",
+    icon: LifeBuoy,
+    capability: "manage_support",
   },
   {
     href: "/admin/audit-logs" as Route,

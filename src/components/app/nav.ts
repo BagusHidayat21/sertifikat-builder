@@ -4,6 +4,7 @@ import {
   FileBadge,
   Home,
   LayoutTemplate,
+  LifeBuoy,
   Settings,
   Stamp,
   UserRound,
@@ -54,6 +55,10 @@ export const appNavGroups: readonly AppNavGroup[] = [
       { segment: "billing", label: "app.nav.billing", icon: Wallet },
       { segment: "settings", label: "app.nav.settings", icon: Settings, roles: ["owner"] },
     ],
+  },
+  {
+    label: "app.nav.group.help",
+    items: [{ segment: "help", label: "app.nav.help", icon: LifeBuoy }],
   },
 ];
 

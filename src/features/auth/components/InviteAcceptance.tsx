@@ -22,7 +22,7 @@ export function InviteAcceptance({ token }: InviteAcceptanceProps) {
   if (state === "signedOut") {
     return (
       <div className="space-y-8">
-        <AuthHeading title={t("authPage.invite.title")} lead={t("authPage.invite.signedOut")} />
+        <AuthHeading title={t("authPage.invite.title")} />
         <div className="space-y-3">
           <Link href={authHref("/login", here)} className={buttonStyles({ className: "w-full" })}>
             {t("site.account.signIn")}

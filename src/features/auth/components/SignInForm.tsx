@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { KeyRound, Mail } from "lucide-react";
 import Link from "next/link";
+import { useState, type FormEvent } from "react";
 import { Field } from "@/components/site/Field";
 import { useLanguage } from "@/contexts/language";
 import { isValidEmail, magicLinkErrorKey } from "../errors";
@@ -56,11 +57,9 @@ export function SignInForm({ next }: SignInFormProps) {
   }
 
   return (
-    <div className="space-y-6">
-      <GoogleButton />
-      <OrDivider />
+    <div className="space-y-5">
       {magicMode ? (
-        <form onSubmit={(event) => void submitMagicLink(event)} noValidate className="space-y-5">
+        <form onSubmit={(event) => void submitMagicLink(event)} noValidate className="space-y-4">
           {magicError && <FormAlert tone="error">{magicError}</FormAlert>}
           {magicSent && (
             <FormAlert tone="info">
@@ -73,6 +72,7 @@ export function SignInForm({ next }: SignInFormProps) {
             name="email"
             autoComplete="email"
             inputMode="email"
+            placeholder={t("authPage.field.emailPlaceholder")}
             value={form.email}
             onChange={(event) => {
               form.setEmail(event.target.value);
@@ -80,23 +80,12 @@ export function SignInForm({ next }: SignInFormProps) {
               setMagicSent(false);
             }}
           />
-          <SubmitButton busy={busy} label={t("authPage.magicLink.submit")} />
-          <div className="text-center">
-            <button
-              type="button"
-              onClick={() => {
-                setMagicMode(false);
-                setMagicError(null);
-                setMagicSent(false);
-              }}
-              className="text-sm font-medium text-brand-strong underline-offset-4 hover:underline"
-            >
-              {t("authPage.magicLink.back")}
-            </button>
+          <div className="pt-1">
+            <SubmitButton busy={busy} label={t("authPage.magicLink.submit")} />
           </div>
         </form>
       ) : (
-        <form onSubmit={form.submit} noValidate className="space-y-5">
+        <form onSubmit={form.submit} noValidate className="space-y-4">
           {form.errors.form && <FormAlert tone="error">{t(form.errors.form)}</FormAlert>}
           <Field
             label={t("authPage.field.email")}
@@ -104,6 +93,7 @@ export function SignInForm({ next }: SignInFormProps) {
             name="email"
             autoComplete="email"
             inputMode="email"
+            placeholder={t("authPage.field.emailPlaceholder")}
             value={form.email}
             onChange={(event) => form.setEmail(event.target.value)}
             error={form.errors.email && t(form.errors.email)}
@@ -113,37 +103,60 @@ export function SignInForm({ next }: SignInFormProps) {
             type="password"
             name="password"
             autoComplete="current-password"
+            placeholder={t("authPage.field.passwordPlaceholder")}
             value={form.password}
             onChange={(event) => form.setPassword(event.target.value)}
             error={form.errors.password && t(form.errors.password)}
             labelAside={
               <Link
                 href="/forgot-password"
-                className="text-sm font-medium text-brand-strong underline-offset-4 hover:underline"
+                className="text-xs font-semibold text-brand-strong underline-offset-4 transition-colors hover:underline"
               >
                 {t("authPage.signIn.forgot")}
               </Link>
             }
           />
-          <SubmitButton
-            busy={busy}
-            label={redirecting ? t("authPage.redirecting") : t("authPage.signIn.submit")}
-          />
-          <div className="text-center">
-            <button
-              type="button"
-              onClick={() => {
-                setMagicMode(true);
-                setMagicError(null);
-                setMagicSent(false);
-              }}
-              className="text-sm font-medium text-ink-soft underline-offset-4 hover:text-brand-strong hover:underline"
-            >
-              {t("authPage.magicLink.toggle")}
-            </button>
+          <div className="pt-1">
+            <SubmitButton
+              busy={busy}
+              label={redirecting ? t("authPage.redirecting") : t("authPage.signIn.submit")}
+            />
           </div>
         </form>
       )}
+
+      <OrDivider />
+
+      <div className="space-y-2.5">
+        <GoogleButton />
+        {magicMode ? (
+          <button
+            type="button"
+            onClick={() => {
+              setMagicMode(false);
+              setMagicError(null);
+              setMagicSent(false);
+            }}
+            className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-[10px] border border-line bg-paper px-4 text-[0.9375rem] font-medium text-ink shadow-[0_1px_2px_rgb(11_18_32/0.04)] transition-[color,background-color,border-color,transform] duration-150 ease-out hover:border-brand/40 hover:bg-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 active:scale-[0.99]"
+          >
+            <KeyRound className="size-4 text-ink-soft" aria-hidden="true" />
+            <span>{t("authPage.magicLink.back")}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setMagicMode(true);
+              setMagicError(null);
+              setMagicSent(false);
+            }}
+            className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-[10px] border border-line bg-paper px-4 text-[0.9375rem] font-medium text-ink shadow-[0_1px_2px_rgb(11_18_32/0.04)] transition-[color,background-color,border-color,transform] duration-150 ease-out hover:border-brand/40 hover:bg-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 active:scale-[0.99]"
+          >
+            <Mail className="size-4 text-ink-soft" aria-hidden="true" />
+            <span>{t("authPage.magicLink.toggle")}</span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }

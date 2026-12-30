@@ -110,9 +110,11 @@ Aturan lengkap: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Git & deploy
 
-- **Push ke `main` = deploy production otomatis** (`.gitlab-ci.yml`: `build:production` → `deploy:production` → rsync → PM2 reload, `https://certivo.cloud`).
-- **Push ke `staging`** menjalankan `build:staging` dan menyediakan job **`deploy:staging` manual** (`Sertifikat-Dev`, port `3001`, `https://sertifikat.ubig.co.id`).
-- `notify-success` / `notify-failure` mengirim notifikasi Telegram bila variabel CI tersedia. `ecosystem.config.js` memakai `--keepAliveTimeout 65000`.
+- **Push ke `main` = deploy production otomatis** (`Certivo`, port `3000`, `https://certivo.cloud`).
+- **Push ke `dev` = deploy development otomatis** (`Certivo-Dev`, port `3002`, `https://certivo.my.id`).
+- **Push ke `sertifikat` = deploy `Sertifikat` otomatis** (port `3001`, `https://sertifikat.ubig.co.id`).
+- Detail pipeline Docker CI/CD: [docs/CI_DEPLOY.md](docs/CI_DEPLOY.md).
+- `notify-success` / `notify-failure` mengirim notifikasi Telegram bila variabel CI tersedia.
 - Selalu kerja di branch (`feat/…`, `fix/…`, `security/…`, `refactor/…`, `chore/…`). CI menjalankan `lint`, `typecheck`, dan `test` di branch/MR saat file kode/config berubah.
 - Commit kecil, Conventional Commits. Detail: [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
 - Perubahan database = migrasi baru lewat `pnpm db:new <nama>` + test pgTAP, diuji di stack lokal (`pnpm db:reset && pnpm db:test`). Agen tidak pernah menerapkan migrasi ke server. Detail: [docs/DATABASE.md](docs/DATABASE.md).

@@ -89,6 +89,8 @@ export function TemplateEditor({
     updatePhotoLayer,
     deletePhotoLayer,
     addQRCodeLayer,
+    ensureCheckNumberBelowQR,
+    hasCheckNumberLayer,
     updateQRLayer,
     deleteQRLayer,
     handleSave,
@@ -262,6 +264,8 @@ export function TemplateEditor({
               selectedQRLayerId={selectedQRLayerId}
               setSelectedQRLayerId={setSelectedQRLayerId}
               addQRCodeLayer={addQRCodeLayer}
+              ensureCheckNumberBelowQR={ensureCheckNumberBelowQR}
+              hasCheckNumberLayer={hasCheckNumberLayer}
               updateQRLayer={updateQRLayer}
               deleteQRLayer={deleteQRLayer}
               centerLayer={centerLayer}

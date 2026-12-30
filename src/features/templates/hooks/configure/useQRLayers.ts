@@ -15,7 +15,7 @@ export function useQRLayers(
   const setQRLayers = configMode === "certificate" ? setCertificateQRLayers : setScoreQRLayers;
 
   const addQRCodeLayer = useCallback(
-    (clearSelections?: () => void) => {
+    (clearSelections?: () => void): QRCodeLayerConfig => {
       const tw = templateImageDimensions?.width || STANDARD_CANVAS_WIDTH;
       const th = templateImageDimensions?.height || STANDARD_CANVAS_HEIGHT;
       const qrSize = Math.round(tw * 0.1);
@@ -32,20 +32,22 @@ export function useQRLayers(
         height: qrSize,
         widthPercent: qrSize / tw,
         heightPercent: qrSize / th,
-        foregroundColor: "#000000",
+        foregroundColor: "#1f1f1f",
         backgroundColor: "#FFFFFF",
         zIndex: 50,
         opacity: 1,
         rotation: 0,
         maintainAspectRatio: true,
-        margin: 4,
+        margin: 0,
         visible: true,
+        layer: "overlay",
       };
 
       setQRLayers((prev) => [...prev, newLayer]);
       setSelectedQRLayerId(newLayer.id);
       if (clearSelections) clearSelections();
       toast.success("QR code layer added. Remember to save.");
+      return newLayer;
     },
     [templateImageDimensions, setQRLayers],
   );

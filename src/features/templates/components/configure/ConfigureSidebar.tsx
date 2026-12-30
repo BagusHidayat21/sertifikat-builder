@@ -50,6 +50,8 @@ export interface ConfigureSidebarProps {
   selectedQRLayerId: string | null;
   setSelectedQRLayerId: (id: string | null) => void;
   addQRCodeLayer: () => void;
+  ensureCheckNumberBelowQR?: (qrId: string) => void;
+  hasCheckNumberLayer?: boolean;
   updateQRLayer: (id: string, updates: Partial<QRCodeLayerConfig>) => void;
   deleteQRLayer: (id: string) => void;
   centerLayer?: (kind: "text" | "photo" | "qr", id: string, axis: "x" | "y") => void;

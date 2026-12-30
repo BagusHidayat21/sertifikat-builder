@@ -10,11 +10,13 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
+  useTransition,
 } from "react";
 
-const DEFAULT_DEBOUNCE_MS = 350;
+import { SEARCH_DEBOUNCE_MS } from "@/hooks/useDebounce";
 
 interface ToolbarGridClasses {
   form: string;
@@ -24,90 +26,96 @@ interface ToolbarGridClasses {
 }
 
 /** Adaptive full-width CSS Grid layout per filter count so zero dead space appears across breakpoints. */
-function getToolbarGridClasses(filterCount: number): ToolbarGridClasses {
+function getToolbarGridClasses(filterCount: number, showReset: boolean): ToolbarGridClasses {
   if (filterCount === 0) {
     return {
-      form: "grid grid-cols-1 gap-2 border-b border-line px-3 py-2.5 sm:flex sm:items-center sm:px-4",
-      search: "relative w-full min-w-0 sm:min-w-[13rem] sm:flex-1",
+      form: "flex items-center gap-2 border-b border-line px-3 py-2.5 sm:px-4",
+      search: "relative min-w-0 flex-1",
       filterAt: () => "",
-      actions:
-        "flex w-full items-center gap-2 [&>*]:flex-1 sm:w-auto sm:shrink-0 sm:[&>*]:flex-none",
+      actions: "flex shrink-0 items-center gap-2",
     };
   }
   if (filterCount === 1) {
     return {
-      form: "grid grid-cols-2 gap-2 border-b border-line px-3 py-2.5 sm:grid-cols-12 sm:items-center sm:px-4 xl:flex xl:flex-nowrap",
-      search: "relative col-span-2 min-w-0 sm:col-span-6 xl:min-w-[14rem] xl:flex-1",
-      filterAt: () => "col-span-2 min-w-0 sm:col-span-4 xl:w-48 xl:shrink-0",
-      actions:
-        "col-span-2 flex items-center gap-2 [&>*]:flex-1 sm:col-span-2 xl:w-auto xl:shrink-0 xl:[&>*]:flex-none",
+      form: "grid grid-cols-2 gap-2 border-b border-line px-3 py-2.5 sm:flex sm:flex-nowrap sm:items-center sm:px-4",
+      search: "relative col-span-2 min-w-0 sm:min-w-[13rem] sm:flex-1",
+      filterAt: () => "col-span-2 min-w-0 sm:w-52 sm:shrink-0",
+      actions: "col-span-2 flex items-center justify-end gap-2 sm:w-auto sm:shrink-0",
     };
   }
   if (filterCount === 2) {
     return {
-      form: "grid grid-cols-2 gap-2 border-b border-line px-3 py-2.5 sm:grid-cols-6 sm:items-center sm:px-4 xl:flex xl:flex-nowrap",
-      search: "relative col-span-2 min-w-0 sm:col-span-6 xl:min-w-[14rem] xl:flex-1",
-      filterAt: () => "col-span-1 min-w-0 sm:col-span-2 xl:w-44 2xl:w-48 xl:shrink-0",
+      form: "grid grid-cols-2 gap-2 border-b border-line px-3 py-2.5 sm:grid-cols-6 sm:items-center sm:px-4 lg:flex lg:flex-nowrap",
+      search: "relative col-span-2 min-w-0 sm:col-span-6 lg:min-w-[14rem] lg:flex-1",
+      filterAt: () =>
+        showReset
+          ? "col-span-1 min-w-0 sm:col-span-2 lg:w-44 xl:w-48 lg:shrink-0"
+          : "col-span-1 min-w-0 sm:col-span-3 lg:w-48 xl:w-52 lg:shrink-0",
       actions:
-        "col-span-2 flex items-center gap-2 [&>*]:flex-1 sm:col-span-2 xl:w-auto xl:shrink-0 xl:[&>*]:flex-none",
+        "col-span-2 flex items-center justify-end gap-2 sm:col-span-2 lg:w-auto lg:shrink-0",
     };
   }
   if (filterCount === 3) {
     return {
       form: "grid grid-cols-2 gap-2 border-b border-line px-3 py-2.5 sm:grid-cols-6 sm:items-center sm:px-4 xl:flex xl:flex-nowrap",
-      search: "relative col-span-2 min-w-0 sm:col-span-4 xl:min-w-[11rem] xl:flex-1",
+      search: "relative col-span-2 min-w-0 sm:col-span-6 xl:min-w-[11rem] xl:flex-1",
       filterAt: (index) => {
         if (index === 0) return "col-span-1 min-w-0 sm:col-span-2 xl:w-40 2xl:w-48 xl:shrink-0";
         if (index === 1) return "col-span-1 min-w-0 sm:col-span-2 xl:w-36 2xl:w-44 xl:shrink-0";
-        return "col-span-2 min-w-0 sm:col-span-2 xl:w-32 2xl:w-40 xl:shrink-0";
+        return "col-span-2 min-w-0 sm:col-span-2 xl:w-36 2xl:w-40 xl:shrink-0";
       },
       actions:
-        "col-span-2 flex items-center gap-2 [&>*]:flex-1 sm:col-span-2 xl:w-auto xl:shrink-0 xl:[&>*]:flex-none",
+        "col-span-2 flex items-center justify-end gap-2 sm:col-span-6 xl:w-auto xl:shrink-0",
     };
   }
   return {
     form: "grid grid-cols-2 gap-2 border-b border-line px-3 py-2.5 sm:grid-cols-6 sm:items-center sm:px-4 xl:grid-cols-12",
     search: "relative col-span-2 min-w-0 sm:col-span-6 xl:col-span-4",
     filterAt: () => "col-span-1 min-w-0 sm:col-span-2 xl:col-span-2",
-    actions: "col-span-2 flex items-center gap-2 [&>*]:flex-1 sm:col-span-2 xl:col-span-2",
+    actions: "col-span-2 flex items-center justify-end gap-2 sm:col-span-6 xl:col-span-2",
   };
 }
 
 interface ListSearchFormProps {
   q: string;
   placeholder: string;
-  submitLabel: string;
+  paramName?: string;
   clearLabel: string;
   resetLabel: string;
   keep: Record<string, string | undefined>;
   hasActiveFilters?: boolean;
   resetHref?: string;
   debounceMs?: number;
+  singleRow?: boolean;
   children?: ReactNode;
 }
 
 /**
  * Client island for `ListSearch`: updates URL search params automatically as the user types
  * (debounced so the server is not hit on every keystroke) or changes filter selects, without
- * requiring Enter. Pressing Enter still submits immediately, and plain GET works without JS.
+ * requiring a submit button. Pressing Enter still submits immediately, and plain GET works without JS.
  */
 export function ListSearchForm({
   q,
   placeholder,
-  submitLabel,
+  paramName = "q",
   clearLabel,
   resetLabel,
   keep,
   hasActiveFilters = false,
   resetHref,
-  debounceMs = DEFAULT_DEBOUNCE_MS,
+  debounceMs = SEARCH_DEBOUNCE_MS,
+  singleRow = false,
   children,
 }: ListSearchFormProps) {
+  const inputId = useId();
   const router = useRouter();
   const pathname = usePathname();
+  const [, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isComposingRef = useRef(false);
   const [draftState, setDraftState] = useState<{ syncedQ: string; hasText: boolean }>({
     syncedQ: q,
     hasText: q.trim().length > 0,
@@ -124,10 +132,10 @@ export function ListSearchForm({
   useEffect(() => cancelPending, [cancelPending]);
 
   // Keep the input synced when the URL query changes externally (e.g. "Reset filter" link),
-  // without interfering while the user is actively typing.
+  // without overwriting active typing or a pending debounced update.
   useEffect(() => {
     const input = inputRef.current;
-    if (input && document.activeElement !== input && input.value !== q) {
+    if (input && document.activeElement !== input && timerRef.current === null && input.value !== q) {
       input.value = q;
     }
   }, [q]);
@@ -149,8 +157,10 @@ export function ListSearchForm({
     if (nextQuery === current.toString()) return;
 
     const href = nextQuery ? `${pathname}?${nextQuery}` : pathname;
-    router.replace(href as Route, { scroll: false });
-  }, [pathname, router]);
+    startTransition(() => {
+      router.replace(href as Route, { scroll: false });
+    });
+  }, [pathname, router, startTransition]);
 
   const scheduleNavigate = useCallback(() => {
     cancelPending();
@@ -162,12 +172,19 @@ export function ListSearchForm({
 
   function handleFormChange(event: FormEvent<HTMLFormElement>) {
     const target = event.target;
+    if (target === inputRef.current && target instanceof HTMLInputElement) {
+      setDraftState({ syncedQ: q, hasText: target.value.trim().length > 0 });
+      cancelPending();
+      if (!isComposingRef.current) {
+        scheduleNavigate();
+      }
+      return;
+    }
+    // Ignore nested search inputs inside child filter popovers (e.g. FilterCombobox option search).
     if (
       target instanceof HTMLInputElement &&
       (target.type === "search" || target.type === "text")
     ) {
-      setDraftState({ syncedQ: q, hasText: target.value.trim().length > 0 });
-      scheduleNavigate();
       return;
     }
     // Select dropdowns and other discrete filters apply immediately without Enter.
@@ -193,7 +210,14 @@ export function ListSearchForm({
 
   const showReset = Boolean(resetHref && (hasActiveFilters || hasText));
   const filterItems = Children.toArray(children).filter(Boolean);
-  const grid = getToolbarGridClasses(filterItems.length);
+  const grid: ToolbarGridClasses = singleRow
+    ? {
+        form: "flex items-center gap-2 border-b border-line px-3 py-2.5 sm:px-4",
+        search: "relative min-w-0 flex-1",
+        filterAt: () => "shrink-0",
+        actions: "hidden shrink-0 items-center gap-2 sm:flex",
+      }
+    : getToolbarGridClasses(filterItems.length, showReset);
 
   return (
     <form
@@ -204,7 +228,7 @@ export function ListSearchForm({
       className={grid.form}
     >
       <div className={grid.search}>
-        <label className="sr-only" htmlFor="list-search-input">
+        <label className="sr-only" htmlFor={inputId}>
           {placeholder}
         </label>
         <Search
@@ -213,12 +237,21 @@ export function ListSearchForm({
         />
         <input
           ref={inputRef}
-          id="list-search-input"
+          id={inputId}
           type="search"
-          name="q"
+          name={paramName}
+          enterKeyHint="search"
           defaultValue={q}
           placeholder={placeholder}
           maxLength={100}
+          onCompositionStart={() => {
+            isComposingRef.current = true;
+            cancelPending();
+          }}
+          onCompositionEnd={() => {
+            isComposingRef.current = false;
+            scheduleNavigate();
+          }}
           className="h-9 w-full rounded-[10px] border border-line bg-paper pl-9 pr-9 text-sm text-ink transition-colors placeholder:text-ink-soft/80 hover:border-ink/30 focus:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 [&::-webkit-search-cancel-button]:hidden"
         />
         {hasText && (
@@ -240,14 +273,8 @@ export function ListSearchForm({
           {item}
         </div>
       ))}
-      <div className={grid.actions}>
-        <button
-          type="submit"
-          className="h-9 shrink-0 whitespace-nowrap rounded-[10px] border border-line bg-paper px-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink/30 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 active:scale-[0.97] motion-reduce:active:scale-100"
-        >
-          {submitLabel}
-        </button>
-        {showReset && resetHref && (
+      {showReset && resetHref && (
+        <div className={grid.actions}>
           <Link
             href={resetHref as Route}
             onClick={() => {
@@ -260,8 +287,8 @@ export function ListSearchForm({
             <RotateCcw className="size-3.5" aria-hidden="true" />
             {resetLabel}
           </Link>
-        )}
-      </div>
+        </div>
+      )}
     </form>
   );
 }

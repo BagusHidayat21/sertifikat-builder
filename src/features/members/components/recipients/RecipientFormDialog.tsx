@@ -36,7 +36,6 @@ export function RecipientFormDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={t(recipient ? "app.recipients.editTitle" : "app.recipients.addTitle")}
-      description={t("app.recipients.formLead")}
       size="lg"
     >
       {/* Mounted only while open, so every opening starts with a fresh form state. */}

@@ -35,7 +35,7 @@ export async function AccountContent({ profile, organizations }: AccountContentP
 
   return (
     <>
-      <AppPageHeader title={t("app.account.title")} description={t("app.account.lead")} />
+      <AppPageHeader title={t("app.account.title")} />
 
       {/* Compact summary header: avatar, info, change photo & sign out in one clean row */}
       <div className="mb-4 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-paper px-4 py-3.5 sm:px-5 sm:py-4">
@@ -57,7 +57,7 @@ export async function AccountContent({ profile, organizations }: AccountContentP
             )}
           </div>
         </AvatarUploader>
-        <div className="w-full shrink-0 border-t border-line pt-3 sm:w-auto sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0 [&>button]:w-full sm:[&>button]:w-auto">
+        <div className="flex w-full justify-end border-t border-line pt-3 sm:w-auto sm:shrink-0 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
           <SignOutButton label={t("app.account.info.signOut")} />
         </div>
       </div>
@@ -69,11 +69,7 @@ export async function AccountContent({ profile, organizations }: AccountContentP
           orgs: t("app.org.yours"),
         }}
         profile={
-          <Panel
-            id="account-profile"
-            title={t("app.account.profile.title")}
-            description={t("app.account.profile.lead")}
-          >
+          <Panel id="account-profile" title={t("app.account.profile.title")}>
             <AccountDetailsForm fullName={profile.fullName} username={profile.username ?? ""} />
           </Panel>
         }
@@ -81,10 +77,13 @@ export async function AccountContent({ profile, organizations }: AccountContentP
           <Panel
             id="account-security"
             title={t("app.account.security.title")}
-            description={t(
-              viaEmail ? "app.account.password.lead" : "app.account.password.leadProvider",
-              { provider: t(`app.account.provider.${profile.provider}`) },
-            )}
+            description={
+              viaEmail
+                ? undefined
+                : t("app.account.password.leadProvider", {
+                    provider: t(`app.account.provider.${profile.provider}`),
+                  })
+            }
           >
             <div className="space-y-6">
               <div>
@@ -107,7 +106,6 @@ export async function AccountContent({ profile, organizations }: AccountContentP
           <Panel
             id="account-orgs"
             title={t("app.org.yours")}
-            description={t("app.account.orgs.lead")}
             action={
               <Link href="/dashboard?semua=1" className={panelLinkClass}>
                 {t("app.account.orgs.all")}

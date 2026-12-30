@@ -66,13 +66,15 @@ export function JoinByInviteForm() {
           {error}
         </p>
       )}
-      <button
-        type="submit"
-        className={buttonStyles({ variant: "secondary", size: "sm", className: "w-full" })}
-      >
-        {t("app.access.inviteOpen")}
-        <ArrowRight aria-hidden="true" />
-      </button>
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          className={buttonStyles({ variant: "secondary", size: "sm" })}
+        >
+          {t("app.access.inviteOpen")}
+          <ArrowRight aria-hidden="true" />
+        </button>
+      </div>
     </form>
   );
 }

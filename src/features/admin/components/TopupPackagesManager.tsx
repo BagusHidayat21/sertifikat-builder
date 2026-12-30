@@ -4,12 +4,14 @@ import { ArrowDown, ArrowUp, Pencil, Plus, Power } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useViewMode, ViewModeToggle } from "@/components/app/ViewModeToggle";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { CURRENCY_OPTIONS, formatCredits, type TopupPackage } from "@/features/billing";
 import { formatMoney, type CurrencyCode } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { reorderTopupPackagesAction, toggleTopupPackageAction } from "../actions/packages";
+import { TopupPackageCardsGrid } from "./AdminDataCards";
 import { TopupPackageDialog } from "./TopupPackageDialog";
 
 interface TopupPackagesManagerProps {
@@ -24,6 +26,7 @@ export function TopupPackagesManager({ packages }: TopupPackagesManagerProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<TopupPackage | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useViewMode("admin-packages", "list");
 
   const visible = packages
     .filter((p) => p.currency === currency)
@@ -91,21 +94,33 @@ export function TopupPackagesManager({ packages }: TopupPackagesManagerProps) {
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className={buttonStyles({ size: "sm", className: "h-8 gap-1.5" })}
-        >
-          <Plus className="size-3.5" aria-hidden="true" />
-          {t("admin.packages.add")}
-        </button>
+        <div className="flex items-center gap-2">
+          <ViewModeToggle mode={viewMode} onChange={setViewMode} />
+          <button
+            type="button"
+            onClick={openCreate}
+            className={buttonStyles({ size: "sm", className: "h-8 gap-1.5" })}
+          >
+            <Plus className="size-3.5" aria-hidden="true" />
+            {t("admin.packages.add")}
+          </button>
+        </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-paper">
+      {viewMode === "card" ? (
+        <TopupPackageCardsGrid
+          packages={visible}
+          busyId={busyId}
+          onMove={(index, delta) => void handleMove(index, delta)}
+          onEdit={openEdit}
+          onToggle={(pkg) => void handleToggle(pkg)}
+        />
+      ) : (
+        <div className="overflow-hidden rounded-2xl border border-line bg-paper">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="w-full min-w-[680px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line bg-surface/60 font-semibold text-ink-soft">
+              <tr className="border-b border-line bg-surface/70 text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-soft">
                 <th className="px-4 py-2.5">{t("admin.packages.sortOrder")}</th>
                 <th className="px-3 py-2.5">{t("admin.packages.name")}</th>
                 <th className="px-3 py-2.5 text-right">{t("admin.packages.credits")}</th>
@@ -220,7 +235,8 @@ export function TopupPackagesManager({ packages }: TopupPackagesManagerProps) {
             </tbody>
           </table>
         </div>
-      </div>
+        </div>
+      )}
 
       {dialogOpen && (
         <TopupPackageDialog

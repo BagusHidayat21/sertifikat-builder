@@ -76,7 +76,6 @@ export function IssueRun({
             ? t("app.issue.run.done", { count: summary.generated, total: summary.total })
             : t("app.issue.run.none")}
         </p>
-        {allGood && <p className="mt-1 text-sm text-ink-soft">{t("app.issue.run.doneLead")}</p>}
       </div>
 
       {(summary.error || summary.problems.length > 0 || summary.failures.length > 0) && (

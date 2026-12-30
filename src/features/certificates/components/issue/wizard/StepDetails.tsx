@@ -72,7 +72,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
 
   return (
     <div className="space-y-6">
-      <Section title={t("app.batch.sectionTitle")} lead={t("app.batch.sectionLead")}>
+      <Section title={t("app.batch.sectionTitle")}>
         <Field
           label={t("app.batch.fieldLabel")}
           placeholder={t("app.batch.placeholder")}
@@ -88,7 +88,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
         lead={
           wizard.issueDateFrom
             ? t("app.issue.details.datesFromLead", { field: fieldLabel(wizard.issueDateFrom) })
-            : t("app.issue.details.datesLead")
+            : undefined
         }
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -167,7 +167,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
         </div>
       </Section>
 
-      <Section title={t("app.issue.details.numberTitle")} lead={t("app.issue.details.numberLead")}>
+      <Section title={t("app.issue.details.numberTitle")}>
         <p className="flex items-start gap-3 rounded-xl bg-surface px-4 py-3 text-sm text-ink">
           <Hash className="mt-0.5 size-4 shrink-0 text-brand-strong" aria-hidden="true" />
           <span>
@@ -196,10 +196,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
       </Section>
 
       {wizard.hasSignatures && (
-        <Section
-          title={t("app.issue.details.signaturesTitle")}
-          lead={t("app.issue.details.signaturesLead")}
-        >
+        <Section title={t("app.issue.details.signaturesTitle")}>
           <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-paper px-4 py-3 text-sm">
             <input
               type="checkbox"
@@ -235,10 +232,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
       )}
 
       {!excel && otherFields.length > 0 && (
-        <Section
-          title={t("app.issue.details.customTitle")}
-          lead={t("app.issue.details.customLead")}
-        >
+        <Section title={t("app.issue.details.customTitle")}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {otherFields.map((field) => (
               <Field
@@ -256,10 +250,7 @@ export function StepDetails({ wizard }: { wizard: IssueWizardState }) {
       )}
 
       {!excel && fields.scores.length > 0 && (
-        <Section
-          title={t("app.issue.details.scoresTitle")}
-          lead={t("app.issue.details.scoresLead")}
-        >
+        <Section title={t("app.issue.details.scoresTitle")}>
           <ScoreTable
             fields={fields.scores}
             recipients={wizard.recipients}

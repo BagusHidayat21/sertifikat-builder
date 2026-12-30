@@ -132,20 +132,28 @@ export function CertificatePreviewTrigger({
       type="button"
       onClick={() => panel.open("preview", certificate)}
       aria-label={t("app.certs.previewOf", { name: certificate.name })}
-      className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left sm:gap-4"
+      className="group flex w-full max-w-full min-w-0 flex-1 items-center gap-3 rounded-lg text-left sm:gap-4"
     >
-      <span className="relative hidden h-12 w-16 shrink-0 place-items-center overflow-hidden rounded-[3px] border border-line bg-surface transition-colors group-hover:border-brand sm:grid">
+      <span className="hidden h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-surface p-0.5 sm:flex">
         {thumbnail ? (
-          <Image src={thumbnail} alt="" fill sizes="64px" unoptimized className="object-cover" />
+          <Image
+            src={thumbnail}
+            alt=""
+            width={0}
+            height={0}
+            sizes="64px"
+            unoptimized
+            className="h-auto max-h-full w-auto max-w-full rounded-[2px] border border-line bg-paper object-contain shadow-sm transition-colors group-hover:border-brand"
+          />
         ) : (
           <FileImage className="size-4 text-ink-soft" aria-hidden="true" />
         )}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold text-ink group-hover:text-brand-strong">
+        <span className="block truncate text-sm font-semibold text-ink group-hover:text-brand-strong">
           {certificate.name}
         </span>
-        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-soft sm:text-sm">
+        <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-soft">
           {children}
         </span>
       </span>

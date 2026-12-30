@@ -74,4 +74,4 @@ export function AppDialog({
 /** Padding for a dialog's body and the action row at its foot. */
 export const dialogBody = "px-5 py-5";
 export const dialogFooter =
-  "flex flex-col-reverse gap-2 border-t border-line bg-surface/50 px-5 py-3.5 sm:flex-row sm:justify-end";
+  "flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface/50 px-5 py-3.5";

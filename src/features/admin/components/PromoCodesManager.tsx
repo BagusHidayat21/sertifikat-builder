@@ -4,6 +4,7 @@ import { Pencil, Plus, Power } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useViewMode, ViewModeToggle } from "@/components/app/ViewModeToggle";
 import { buttonStyles } from "@/components/site/button-styles";
 import { useLanguage } from "@/contexts/language";
 import { formatCredits } from "@/features/billing";
@@ -11,6 +12,7 @@ import { formatDateTime, formatMoney } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { togglePromoCodeAction } from "../actions/promos";
 import type { AdminPromoCode } from "../types";
+import { PromoCodeCardsGrid } from "./AdminDataCards";
 import { PromoCodeDialog } from "./PromoCodeDialog";
 
 interface PromoCodesManagerProps {
@@ -25,6 +27,7 @@ export function PromoCodesManager({ promos, timeZone }: PromoCodesManagerProps) 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<AdminPromoCode | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useViewMode("admin-promos", "list");
 
   function formatBenefit(promo: AdminPromoCode): string {
     if (promo.discountType === "percent") return `-${promo.discountValue}%`;
@@ -53,7 +56,8 @@ export function PromoCodesManager({ promos, timeZone }: PromoCodesManagerProps) 
 
   return (
     <div className="space-y-3">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <ViewModeToggle mode={viewMode} onChange={setViewMode} />
         <button
           type="button"
           onClick={() => {
@@ -67,11 +71,24 @@ export function PromoCodesManager({ promos, timeZone }: PromoCodesManagerProps) 
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-paper">
+      {viewMode === "card" ? (
+        <PromoCodeCardsGrid
+          promos={promos}
+          timeZone={timeZone}
+          busyId={busyId}
+          formatBenefit={formatBenefit}
+          onEdit={(promo) => {
+            setEditing(promo);
+            setDialogOpen(true);
+          }}
+          onToggle={(promo) => void handleToggle(promo)}
+        />
+      ) : (
+        <div className="overflow-hidden rounded-2xl border border-line bg-paper">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="w-full min-w-[680px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line bg-surface/60 font-semibold text-ink-soft">
+              <tr className="border-b border-line bg-surface/70 text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-soft">
                 <th className="px-4 py-2.5">{t("admin.promos.code")}</th>
                 <th className="px-3 py-2.5">{t("admin.promos.scope")}</th>
                 <th className="px-3 py-2.5">{t("admin.promos.benefit")}</th>
@@ -163,7 +180,8 @@ export function PromoCodesManager({ promos, timeZone }: PromoCodesManagerProps) 
             </tbody>
           </table>
         </div>
-      </div>
+        </div>
+      )}
 
       {dialogOpen && (
         <PromoCodeDialog

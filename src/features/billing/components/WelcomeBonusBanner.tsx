@@ -63,7 +63,7 @@ export function WelcomeBonusBanner({ slug, currency, bonusMinor }: WelcomeBonusB
         type="button"
         onClick={() => void handleClaim()}
         disabled={busy}
-        className={buttonStyles({ size: "sm", className: "w-full shrink-0 sm:w-auto" })}
+        className={buttonStyles({ size: "sm", className: "shrink-0 self-start sm:self-center" })}
       >
         {busy ? (
           <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />

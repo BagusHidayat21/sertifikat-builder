@@ -16,7 +16,7 @@ export default async function AdminPricingPage() {
 
   return (
     <div className="space-y-4">
-      <AppPageHeader title={t("admin.pricing.title")} description={t("admin.pricing.lead")} />
+      <AppPageHeader title={t("admin.pricing.title")} />
       <PricingCatalogManager pricing={data.pricing} settings={data.settings} />
     </div>
   );

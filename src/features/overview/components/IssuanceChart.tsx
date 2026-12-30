@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import Link from "next/link";
 import { BarChart3 } from "lucide-react";
 import { Panel } from "@/components/app/Panel";
@@ -6,35 +7,84 @@ import { buttonStyles } from "@/components/site/button-styles";
 import { getLanguage, getT } from "@/contexts/language/server";
 import { formatNumber, localeForLanguage } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
-import { barHeight } from "../service";
+import { barHeight, OVERVIEW_RANGES, type OverviewRange } from "../service";
 
 interface IssuanceChartProps {
   slug: string;
-  months: { month: Date; count: number }[];
+  months: { month: Date; end?: Date; count: number }[];
+  range?: OverviewRange;
+  granularity?: "day" | "month";
+}
+
+function rangeHref(slug: string, range: OverviewRange): Route {
+  const base = orgHref(slug);
+  return (range === "6m" ? base : `${base}?range=${range}`) as Route;
 }
 
 /**
- * Certificates issued per month, one series in the brand blue: the current month is solid and
- * labelled, earlier months are lighter. Hovering a month shows its number. The bars are hidden
- * from screen readers, which get the same numbers as a table.
+ * Certificates issued over the selected date range (default: last 6 months), with a compact
+ * segmented range switcher right in the panel header.
  */
-export async function IssuanceChart({ slug, months }: IssuanceChartProps) {
+export async function IssuanceChart({
+  slug,
+  months,
+  range = "6m",
+  granularity = "month",
+}: IssuanceChartProps) {
   const [t, language] = await Promise.all([getT(), getLanguage()]);
   const locale = localeForLanguage(language);
-  const short = new Intl.DateTimeFormat(locale, { month: "short" });
-  const long = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" });
+  const shortMonth = new Intl.DateTimeFormat(locale, { month: "short" });
+  const longMonth = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" });
+  const shortDay = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
   const total = months.reduce((sum, { count }) => sum + count, 0);
   const max = Math.max(...months.map(({ count }) => count));
   const last = months.length - 1;
+
+  const gridColsClass =
+    months.length <= 3
+      ? "grid-cols-3"
+      : months.length > 6
+        ? "grid-cols-6 sm:grid-cols-12"
+        : "grid-cols-6";
+
+  const rangeSwitcher = (
+    <div
+      role="group"
+      aria-label={t("app.chart.rangeLabel")}
+      className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5 text-[0.6875rem]"
+    >
+      {OVERVIEW_RANGES.map((opt) => {
+        const active = opt === range;
+        return (
+          <Link
+            key={opt}
+            href={rangeHref(slug, opt)}
+            scroll={false}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "rounded-md px-2 py-1 font-medium whitespace-nowrap transition-all",
+              active
+                ? "bg-paper text-ink shadow-sm ring-1 ring-line/60"
+                : "text-ink-soft hover:text-ink",
+            )}
+          >
+            {t(`app.chart.range.${opt}`)}
+          </Link>
+        );
+      })}
+    </div>
+  );
 
   return (
     <Panel
       id="issuance-title"
       title={t("app.chart.title")}
-      description={t("app.chart.lead", { count: formatNumber(total, language) })}
+      description={t(`app.chart.lead.${range}`, { count: formatNumber(total, language) })}
+      action={rangeSwitcher}
+      className="h-full"
     >
       {total === 0 ? (
-        <div className="flex flex-col items-center rounded-xl border border-dashed border-line px-6 py-8 text-center">
+        <div className="flex h-full min-h-[12rem] flex-col items-center justify-center rounded-xl border border-dashed border-line px-6 py-8 text-center">
           <BarChart3 className="size-6 text-ink-soft" aria-hidden="true" />
           <p className="mt-3 max-w-[44ch] text-sm leading-relaxed text-ink-soft">
             {t("app.chart.empty")}
@@ -55,10 +105,23 @@ export async function IssuanceChart({ slug, months }: IssuanceChartProps) {
               <span className="border-t border-dashed border-line" />
               <span className="border-t border-line" />
             </div>
-            <ol className="relative grid grid-cols-6 gap-2 sm:gap-4">
-              {months.map(({ month, count }, index) => {
+            <ol
+              className={cn(
+                "relative grid",
+                gridColsClass,
+                months.length > 6 ? "gap-1.5 sm:gap-2" : "gap-2 sm:gap-4",
+              )}
+            >
+              {months.map(({ month, end, count }, index) => {
                 const current = index === last;
                 const height = barHeight(count, max);
+                const axisLabel =
+                  granularity === "day" ? shortDay.format(month) : shortMonth.format(month);
+                const tooltipLabel =
+                  granularity === "day" && end
+                    ? `${shortDay.format(month)} – ${shortDay.format(new Date(end.getTime() - 1))}`
+                    : longMonth.format(month);
+
                 return (
                   <li key={month.toISOString()} className="group flex flex-col items-center">
                     <div className="flex h-[11.5rem] w-full flex-col justify-end pt-6">
@@ -79,7 +142,7 @@ export async function IssuanceChart({ slug, months }: IssuanceChartProps) {
                             current && "!hidden",
                           )}
                         >
-                          {long.format(month)}:{" "}
+                          {tooltipLabel}:{" "}
                           {t("app.chart.tooltip", { count: formatNumber(count, language) })}
                         </span>
                         <span
@@ -92,11 +155,11 @@ export async function IssuanceChart({ slug, months }: IssuanceChartProps) {
                     </div>
                     <span
                       className={cn(
-                        "mt-2.5 text-xs capitalize",
+                        "mt-2.5 truncate text-[0.6875rem] capitalize sm:text-xs",
                         current ? "font-semibold text-ink" : "text-ink-soft",
                       )}
                     >
-                      {short.format(month)}
+                      {axisLabel}
                     </span>
                   </li>
                 );
@@ -114,7 +177,9 @@ export async function IssuanceChart({ slug, months }: IssuanceChartProps) {
             <tbody>
               {months.map(({ month, count }) => (
                 <tr key={month.toISOString()}>
-                  <th scope="row">{long.format(month)}</th>
+                  <th scope="row">
+                    {granularity === "day" ? shortDay.format(month) : longMonth.format(month)}
+                  </th>
                   <td>{formatNumber(count, language)}</td>
                 </tr>
               ))}

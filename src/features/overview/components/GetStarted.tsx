@@ -22,6 +22,7 @@ export async function GetStarted({ slug, checklist }: { slug: string; checklist:
       id="start-title"
       title={t("app.start.title")}
       description={t("app.start.progress", { done: String(done), total: String(total) })}
+      className="h-full"
     >
       <div aria-hidden="true" className="-mt-1 mb-5 h-1.5 overflow-hidden rounded-full bg-surface">
         <div

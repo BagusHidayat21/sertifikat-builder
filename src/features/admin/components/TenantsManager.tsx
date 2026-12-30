@@ -3,15 +3,18 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Coins, ExternalLink, Search, ShieldAlert } from "lucide-react";
-import { useState } from "react";
+import { Coins, ExternalLink, Search, ShieldAlert, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useViewMode, ViewModeToggle } from "@/components/app/ViewModeToggle";
 import { buttonStyles } from "@/components/site/button-styles";
 import { inputStyles } from "@/components/site/Field";
 import { useLanguage } from "@/contexts/language";
 import { CURRENCY_OPTIONS, formatCredits } from "@/features/billing";
+import { SEARCH_DEBOUNCE_MS } from "@/hooks/useDebounce";
 import { formatMoney, formatNumber } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import type { AdminTenantRow } from "../types";
+import { TenantCardsGrid } from "./TenantCardsGrid";
 import { TenantFlagsDialog } from "./TenantFlagsDialog";
 import { WalletAdjustDialog } from "./WalletAdjustDialog";
 
@@ -37,23 +40,56 @@ export function TenantsManager({
 }: TenantsManagerProps) {
   const { t, language } = useLanguage();
   const router = useRouter();
+  const [, startTransition] = useTransition();
   const [q, setQ] = useState(initialQuery);
   const [currency, setCurrency] = useState(initialCurrency);
   const [status, setStatus] = useState(initialStatus);
   const [adjusting, setAdjusting] = useState<AdminTenantRow | null>(null);
   const [flagging, setFlagging] = useState<AdminTenantRow | null>(null);
+  const [viewMode, setViewMode] = useViewMode("admin-tenants", "list");
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isComposingRef = useRef(false);
 
-  function applyFilters(nextQ: string, nextCur: string, nextStatus: string) {
-    const params = new URLSearchParams();
-    if (nextQ.trim()) params.set("q", nextQ.trim());
-    if (nextCur !== "all") params.set("currency", nextCur);
-    if (nextStatus !== "all") params.set("status", nextStatus);
-    const qs = params.toString();
-    router.push((qs ? `/admin/tenants?${qs}` : "/admin/tenants") as Route);
-  }
+  const cancelPending = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => cancelPending, [cancelPending]);
+
+  const applyFilters = useCallback(
+    (nextQ: string, nextCur: string, nextStatus: string) => {
+      const params = new URLSearchParams();
+      if (nextQ.trim()) params.set("q", nextQ.trim());
+      if (nextCur !== "all") params.set("currency", nextCur);
+      if (nextStatus !== "all") params.set("status", nextStatus);
+      const qs = params.toString();
+      const currentQs = new URLSearchParams(window.location.search).toString();
+      if (qs === currentQs) return;
+      const href = (qs ? `/admin/tenants?${qs}` : "/admin/tenants") as Route;
+      startTransition(() => {
+        router.replace(href, { scroll: false });
+      });
+    },
+    [router, startTransition],
+  );
+
+  const scheduleFilters = useCallback(
+    (nextQ: string, nextCur: string, nextStatus: string) => {
+      cancelPending();
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        applyFilters(nextQ, nextCur, nextStatus);
+      }, SEARCH_DEBOUNCE_MS);
+    },
+    [applyFilters, cancelPending],
+  );
 
   function handleSearchSubmit(event: React.FormEvent) {
     event.preventDefault();
+    cancelPending();
     applyFilters(q, currency, status);
   }
 
@@ -70,15 +106,49 @@ export function TenantsManager({
           />
           <input
             type="search"
+            enterKeyHint="search"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setQ(next);
+              cancelPending();
+              if (!isComposingRef.current) {
+                scheduleFilters(next, currency, status);
+              }
+            }}
+            onCompositionStart={() => {
+              isComposingRef.current = true;
+              cancelPending();
+            }}
+            onCompositionEnd={(e) => {
+              isComposingRef.current = false;
+              scheduleFilters(e.currentTarget.value, currency, status);
+            }}
             placeholder={t("admin.tenants.searchPlaceholder")}
-            className={cn(inputStyles, "h-8 w-full pl-8 pr-2.5 text-xs")}
+            className={cn(
+              inputStyles,
+              "h-8 w-full pl-8 pr-7 text-xs [&::-webkit-search-cancel-button]:hidden",
+            )}
           />
+          {q && (
+            <button
+              type="button"
+              onClick={() => {
+                cancelPending();
+                setQ("");
+                applyFilters("", currency, status);
+              }}
+              aria-label={t("app.list.clearSearch")}
+              className="absolute right-1.5 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded text-ink-soft hover:bg-surface hover:text-ink"
+            >
+              <X className="size-3" aria-hidden="true" />
+            </button>
+          )}
         </div>
         <select
           value={currency}
           onChange={(e) => {
+            cancelPending();
             setCurrency(e.target.value);
             applyFilters(q, e.target.value, status);
           }}
@@ -95,6 +165,7 @@ export function TenantsManager({
         <select
           value={status}
           onChange={(e) => {
+            cancelPending();
             setStatus(e.target.value);
             applyFilters(q, currency, e.target.value);
           }}
@@ -106,16 +177,23 @@ export function TenantsManager({
           <option value="suspended">{t("admin.tenants.suspended")}</option>
           <option value="exempt">{t("admin.tenants.billingExempt")}</option>
         </select>
-        <button type="submit" className={buttonStyles({ size: "sm", className: "h-8 px-3 text-xs" })}>
-          {t("common.search")}
-        </button>
+        <ViewModeToggle mode={viewMode} onChange={setViewMode} className="ml-auto" />
       </form>
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-paper">
+      {viewMode === "card" ? (
+        <TenantCardsGrid
+          tenants={tenants}
+          canAdjustWallet={canAdjustWallet}
+          canSuspend={canSuspend}
+          onAdjust={setAdjusting}
+          onFlag={setFlagging}
+        />
+      ) : (
+        <div className="overflow-hidden rounded-2xl border border-line bg-paper">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="w-full min-w-[720px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line bg-surface/60 font-semibold text-ink-soft">
+              <tr className="border-b border-line bg-surface/70 text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-soft">
                 <th className="px-4 py-2.5">{t("admin.col.tenant")}</th>
                 <th className="px-3 py-2.5">{t("admin.tenants.owner")}</th>
                 <th className="px-3 py-2.5">{t("admin.col.status")}</th>
@@ -231,7 +309,8 @@ export function TenantsManager({
             </tbody>
           </table>
         </div>
-      </div>
+        </div>
+      )}
 
       {adjusting && (
         <WalletAdjustDialog

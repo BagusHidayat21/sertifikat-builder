@@ -57,7 +57,6 @@ export default async function TemplateEditorPage({
         save: t("configure.save"),
         saving: t("configure.saving"),
         loading: t("app.editor.loading"),
-        hint: t("app.editor.hint"),
         undo: t("app.editor.undo"),
         redo: t("app.editor.redo"),
         unsaved: t("app.editor.unsaved"),

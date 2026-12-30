@@ -39,7 +39,6 @@ export default async function NewIssuePage({
     <>
       <AppPageHeader
         title={t("app.action.issue")}
-        description={t("app.issue.pageLead")}
         actions={
           <Link
             href={orgHref(organization.slug, "issuance")}

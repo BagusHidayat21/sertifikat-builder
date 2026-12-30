@@ -31,7 +31,7 @@ export default async function AdminTenantsPage({
 
   return (
     <div className="space-y-4">
-      <AppPageHeader title={t("admin.tenants.title")} description={t("admin.tenants.lead")} />
+      <AppPageHeader title={t("admin.tenants.title")} />
       <TenantsManager
         tenants={tenants}
         initialQuery={q}

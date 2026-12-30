@@ -16,6 +16,15 @@ const matchingIdsSchema = z.object({
   template: z.string().max(100).default(""),
   status: z.enum(["", "valid", "expired"]).default(""),
   retention: z.enum(["", "active", "expiring_soon", "grace_period", "archived"]).default(""),
+  email: z.enum(["", "sent", "unsent"]).default(""),
+  dateFrom: z
+    .string()
+    .regex(/^$|^\d{4}-\d{2}-\d{2}$/)
+    .default(""),
+  dateTo: z
+    .string()
+    .regex(/^$|^\d{4}-\d{2}-\d{2}$/)
+    .default(""),
   batch: z.string().max(120).default(""),
 });
 

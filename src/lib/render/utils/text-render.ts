@@ -169,14 +169,18 @@ export function drawWrappedText(
     if (!letterSpacing) {
       ctx.fillText(line, adjustedDrawX, lineY);
     } else {
-      // Apply manual letter spacing by drawing character by character
-      let currentX = adjustedDrawX;
+      // Apply manual letter spacing character by character from the true left edge.
+      const prevAlign = ctx.textAlign;
+      const lineWidthLocal = measureTextWidth(ctx, line, letterSpacing);
+      let currentX = blockLeft(adjustedDrawX, lineWidthLocal, textAlign);
+      ctx.textAlign = "left";
       for (let i = 0; i < line.length; i++) {
         const char = line[i];
         ctx.fillText(char, currentX, lineY);
         const charWidth = ctx.measureText(char).width;
         currentX += charWidth + letterSpacing;
       }
+      ctx.textAlign = prevAlign;
     }
 
     if (textDecoration) {

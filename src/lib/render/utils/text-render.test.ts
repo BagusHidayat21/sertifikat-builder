@@ -117,4 +117,29 @@ describe("drawWrappedText letterSpacing", () => {
         .join(""),
     ).toBe("bb");
   });
+
+  it("centers character-by-character drawing when textAlign is center with letterSpacing", () => {
+    const { ctx, drawn } = fakeContext();
+    // "AB": 2 chars * 10px = 20px base + 1 * 4px spacing = 24px total -> starts at 100 - 12 = 88.
+    drawWrappedText(
+      ctx,
+      "AB",
+      100,
+      50,
+      200,
+      10,
+      1,
+      "center",
+      "check_number",
+      undefined,
+      false,
+      4,
+      1,
+      false,
+    );
+    expect(drawn.map((d) => ({ text: d.text, x: d.x }))).toEqual([
+      { text: "A", x: 88 },
+      { text: "B", x: 102 },
+    ]);
+  });
 });

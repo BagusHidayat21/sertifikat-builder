@@ -5,6 +5,16 @@ stages:
   - deploy
   - notify
 
+workflow:
+  rules:
+    # main/dev/sertifikat push pipelines already run every job (checks + build + deploy),
+    # so skip the duplicate merge-request pipeline for those branches. Otherwise an open MR
+    # (e.g. sertifikat -> main) creates a second pipeline with only check jobs, which hides
+    # build/deploy in the pipeline list for the branch.
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^(main|dev|sertifikat)$/'
+      when: never
+    - when: always
+
 variables:
   # Registry host, project deploy host/user and image paths come from CI/CD variables
   # (Settings -> CI/CD -> Variables): REGISTRY_HOST, DEPLOY_HOST, DEPLOY_USER.
